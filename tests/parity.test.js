@@ -255,6 +255,37 @@ section('campaign levels vs the campaign AI',stats=>{
   for(let level=0;level<LEVELS.length;level++)for(let seed=1;seed<=SEEDS;seed++)
     playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
 });
+// A level's last turn: White's turn count reaches turnLimit as the turn ends, and the volley that follows
+// fires in full before the deadline is judged (checkCampaignWin / campaignResult, midTurn) — it used to stop
+// at its first kill, losing a level the rest of the volley would have won. Each case plants its board on
+// level 1 (destroy_all, 5x5) one turn short of the limit, and White skips. want: the winner; left: Black
+// pieces still standing when it is over.
+const LAST_TURN=[
+  {name:'two pawns, one kill each',want:'w',left:0,pieces:[['pawn','w',4,0],['pawn','w',4,4],['pawn','b',3,0],['pawn','b',3,4]]},
+  {name:"a Guardian's shot down a file of three",want:'w',left:0,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0]]},
+  {name:"a Siege's shell and its splash",want:'w',left:0,pieces:[['siege','w',4,0,{sieged:true}],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',2,1]]},
+  {name:'a full volley that leaves one standing',want:'b',left:1,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',0,4]]},
+];
+section('the last turn of a campaign level fires its whole volley',stats=>{
+  const level=0,last=LEVELS[level].turnLimit-1;
+  for(const c of LAST_TURN){
+    let s;
+    const plant=st=>{
+      s=st;
+      const B=s.board.map(()=>null);
+      for(const[type,color,r,col,extra]of c.pieces)B[r*s.cols+col]=Object.assign({type,color,hp:E.STATS[type].hp,maxHp:E.STATS[type].maxHp},extra);
+      s.board=B;
+      game.set('pieces',B.map(p=>p&&Object.assign({},p)));
+      s.turnCount.w=last;game.set('whiteTurnCount',last);
+    };
+    playClassic({seed:1,level,plant,prefer:'skip'},'last turn: '+c.name,stats);
+    // both games already agree (playClassic); this is what they must agree on
+    checks++;
+    const got={over:s.over,winner:s.winner,turn:s.turnCount.w,left:s.board.filter(p=>p&&p.color==='b').length};
+    const want={over:true,winner:c.want,turn:last+1,left:c.left};
+    if(q(got)!==q(want)){failures++;console.log('  FAIL last turn: '+c.name+'\n       '+q(got)+' (got) vs '+q(want)+' (wanted)');}
+  }
+});
 
 console.log('\n'+(checks-failures)+'/'+checks+' checks passed');
 process.exit(failures?1:0);

@@ -401,7 +401,11 @@ function setupLevel(lv){
 //   survive       you are still there after surviveTurns turns
 //   hold          you stand on a goal square once those turns are up
 //   protect:type  losing your last piece of that type loses the level
-function checkCampaignWin(){
+// midTurn: asked by a kill, in the middle of the fighting (a volley, an order, a meteor). Any objective
+// met or lost is still decided on the spot, but the deadline is not judged then: the last turn's volley
+// fires in full, and the turn's checkpoints (startWhiteTurn, campaignCheckpoint, the handleCampaignEnd
+// calls) judge it once the fighting is done — as campaignResult(s,midTurn) does in engine.js.
+function checkCampaignWin(midTurn){
   if(!campaignLevel)return null;
   const lv=campaignLevel;
   const mine=p=>p&&p.color==='w';
@@ -433,7 +437,7 @@ function checkCampaignWin(){
     if(!anyWhite){campaignDefeat='Your army is gone';return 'lose';}
   }
   // the deadline: once your turns are spent the level is lost (campaignResult in engine.js)
-  if(lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat='Out of turns';return 'lose';}
+  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat='Out of turns';return 'lose';}
   return null; // game continues
 }
 

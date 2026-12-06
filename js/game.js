@@ -1,5 +1,5 @@
 // ── GAME ─────────────────────────────────────────────────────────────────────
-// Quick Match (the title screen's ⚔ button; "Single Player" in older notes): its own pre-game choices, made
+// Play vs AI (the title screen's ⚔ button; "Quick Match" and, before that, "Single Player" in older notes): its own pre-game choices, made
 // in its own setup overlay before Start Game (js/maps.js has the map library itself): which opponent, then
 // which map (its own theme is baked in, see selectSpMap). The overlay itself matches the campaign select
 // screen's own look (#campaign-select), not the plain title-screen buttons — a map or an opponent is a
@@ -32,9 +32,9 @@ const SP_LEVELS=SP_OPPONENTS.map(o=>o.id);
 
 // the last match started is set up again next visit (introNewPlayer, js/ui.js, also reads it: someone who
 // has played one isn't new)
-const QUICK_MATCH_STORE='semuncraft-quick-match';
+const VS_AI_STORE='semuncraft-quick-match'; // the key keeps the old Quick Match name, so a returning player's last match carries over
 let spMapId='random-forest', spDifficulty='easy';
-try{const saved=JSON.parse(localStorage.getItem(QUICK_MATCH_STORE)||'null');
+try{const saved=JSON.parse(localStorage.getItem(VS_AI_STORE)||'null');
   if(saved&&typeof saved.map==='string')spMapId=saved.map;
   if(saved&&SP_LEVELS.includes(saved.opponent))spDifficulty=saved.opponent;}catch(e){}
 
@@ -114,7 +114,7 @@ function selectSpDifficulty(d){
   if(desc&&o)desc.innerHTML='<b>'+o.name+'</b> — '+o.desc;
 }
 function confirmStartSp(){
-  try{localStorage.setItem(QUICK_MATCH_STORE,JSON.stringify({map:spMapId,opponent:spDifficulty}));}catch(e){}
+  try{localStorage.setItem(VS_AI_STORE,JSON.stringify({map:spMapId,opponent:spDifficulty}));}catch(e){}
   hideSpSetup();startGame(spDifficulty);
 }
 

@@ -63,7 +63,7 @@ function themeObstacle(theme){
 }
 
 // (the title screen's own Map Theme row, selectMap, is gone: each mode now picks its ground where its map is —
-// Quick Match's map list (selectSpMap, js/game.js), the Multiplayer lobby (pvpSelectTheme, js/pvp.js), AI vs
+// Play vs AI's map list (selectSpMap, js/game.js), the Multiplayer lobby (pvpSelectTheme, js/pvp.js), AI vs
 // AI's panel (aiVsAiCycleTheme, js/aivsai.js), Training's Map tab — so no two controls can disagree)
 
 // the body carries the map theme; the training ground's own class has to survive a theme change

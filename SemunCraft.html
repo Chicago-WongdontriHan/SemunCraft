@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206a" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206b" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -71,13 +71,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206a) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206b) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261206a) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206a);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261206b) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206b);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -501,7 +501,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .clb-stars{font-size:calc(var(--tw)*.048);color:var(--gold-lit);}
 #campaign-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
 
-/* ── QUICK MATCH SETUP ── */
+/* ── PLAY VS AI SETUP ── */
 /* same box the campaign list uses: a map or an opponent is a button you tap, not a native dropdown */
 #sp-setup{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #sp-setup.show{display:flex;}
@@ -807,12 +807,12 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   <!-- the menu in order of importance (renderIntroMenu in js/ui.js): one gold button for what to do next
        (the tutorial on a first visit, then the campaign's next level), the ways to play under it, and the
        tools in a small row at the bottom. There is no map theme here: each mode picks its ground where its
-       map is (Quick Match's map list, the Multiplayer lobby, AI vs AI's panel, Training's Map tab). -->
+       map is (Play vs AI's map list, the Multiplayer lobby, AI vs AI's panel, Training's Map tab). -->
   <div id="intro-card">
   <div id="intro-buttons">
     <button class="intro-btn intro-primary" id="intro-primary" onclick="introPrimary()">🏰 Campaign</button>
     <button class="intro-btn" id="intro-campaign" onclick="showCampaignSelect()">🏰 Campaign</button>
-    <button class="intro-btn" onclick="showSpSetup()">⚔ Quick Match</button>
+    <button class="intro-btn" onclick="showSpSetup()">⚔ Play vs AI</button>
     <button class="intro-btn" onclick="showPvpLobby()">⚡ Multiplayer</button>
   </div>
   <div id="intro-more">
@@ -880,12 +880,12 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   </div>
 </div>
 
-<!-- ── QUICK MATCH SETUP OVERLAY ── -->
+<!-- ── PLAY VS AI SETUP OVERLAY ── -->
 <!-- the opponent first (two ladders, weakest at the top, and a line on the one picked), then the map; both
      are filled in and remembered by js/game.js (SP_OPPONENTS, renderSpOpponents, renderSpMapList) -->
 <div id="sp-setup">
   <div id="sp-setup-box">
-    <h2>⚔ Quick Match</h2>
+    <h2>⚔ Play vs AI</h2>
     <div class="panel-label">Opponent</div>
     <div id="sp-opponents">
       <div class="sp-opp-col" id="sp-opp-ladder"><div class="sp-map-group">Difficulty</div></div>
@@ -1054,36 +1054,36 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261206a"></script>
-<script src="js/state.js?v=20261206a"></script>
-<script src="js/audio.js?v=20261206a"></script>
-<script src="js/music.js?v=20261206a"></script>
-<script src="pieces/pieces.js?v=20261206a"></script>
-<script src="pieces/forest.js?v=20261206a"></script>
-<script src="pieces/jungle.js?v=20261206a"></script>
-<script src="pieces/desert.js?v=20261206a"></script>
-<script src="pieces/ocean.js?v=20261206a"></script>
-<script src="pieces/units-art.js?v=20261206a"></script>
-<script src="js/movement.js?v=20261206a"></script>
-<script src="js/themes.js?v=20261206a"></script>
-<script src="js/maps.js?v=20261206a"></script>
-<script src="js/scenery.js?v=20261206a"></script>
-<script src="js/render.js?v=20261206a"></script>
-<script src="js/combat.js?v=20261206a"></script>
-<script src="js/animals.js?v=20261206a"></script>
-<script src="js/actions.js?v=20261206a"></script>
-<script src="js/ui.js?v=20261206a"></script>
-<script src="js/tutorial.js?v=20261206a"></script>
-<script src="js/campaign.js?v=20261206a"></script>
-<script src="js/training.js?v=20261206a"></script>
-<script src="js/pvp.js?v=20261206a"></script>
-<script src="js/ai.js?v=20261206a"></script>
-<script src="js/game.js?v=20261206a"></script>
-<script src="js/drag.js?v=20261206a"></script>
-<script src="js/resize.js?v=20261206a"></script>
-<!-- trained AI (Single Player difficulties, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261206a"></script>
-<script src="js/aivsai.js?v=20261206a"></script>
-<script src="js/update.js?v=20261206a"></script>
+<script src="js/constants.js?v=20261206b"></script>
+<script src="js/state.js?v=20261206b"></script>
+<script src="js/audio.js?v=20261206b"></script>
+<script src="js/music.js?v=20261206b"></script>
+<script src="pieces/pieces.js?v=20261206b"></script>
+<script src="pieces/forest.js?v=20261206b"></script>
+<script src="pieces/jungle.js?v=20261206b"></script>
+<script src="pieces/desert.js?v=20261206b"></script>
+<script src="pieces/ocean.js?v=20261206b"></script>
+<script src="pieces/units-art.js?v=20261206b"></script>
+<script src="js/movement.js?v=20261206b"></script>
+<script src="js/themes.js?v=20261206b"></script>
+<script src="js/maps.js?v=20261206b"></script>
+<script src="js/scenery.js?v=20261206b"></script>
+<script src="js/render.js?v=20261206b"></script>
+<script src="js/combat.js?v=20261206b"></script>
+<script src="js/animals.js?v=20261206b"></script>
+<script src="js/actions.js?v=20261206b"></script>
+<script src="js/ui.js?v=20261206b"></script>
+<script src="js/tutorial.js?v=20261206b"></script>
+<script src="js/campaign.js?v=20261206b"></script>
+<script src="js/training.js?v=20261206b"></script>
+<script src="js/pvp.js?v=20261206b"></script>
+<script src="js/ai.js?v=20261206b"></script>
+<script src="js/game.js?v=20261206b"></script>
+<script src="js/drag.js?v=20261206b"></script>
+<script src="js/resize.js?v=20261206b"></script>
+<!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
+<script src="js/netai.js?v=20261206b"></script>
+<script src="js/aivsai.js?v=20261206b"></script>
+<script src="js/update.js?v=20261206b"></script>
 </body>
 </html>

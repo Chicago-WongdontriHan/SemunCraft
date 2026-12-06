@@ -8,7 +8,7 @@
 // replaced 2026-12-06 because direct links failed between some networks).
 // MATCH_SERVER is the deployed Worker; ?server=ws://127.0.0.1:8787 on the page's link uses a local
 // one (`wrangler dev` in server/).
-const MATCH_SERVER='wss://semuncraft-match.codefinishalarm.workers.dev';
+const MATCH_SERVER='wss://semuncraft-match.semuncraft.workers.dev';
 
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; return pvpRole==='host'?'w':'b'; }
 function isMyTurn(){ return turn===myColor(); }

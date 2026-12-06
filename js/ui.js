@@ -234,17 +234,17 @@ function pcPage(dir){
 
 // ── INTRO ────────────────────────────────────────────────────────────────────
 // The title screen's menu, in order of importance: one gold button for what to do next, the three ways to
-// play under it (Campaign on a first visit, Quick Match, Multiplayer), and the tools in a small row (Tutorial
+// play under it (Campaign on a first visit, Play vs AI, Multiplayer), and the tools in a small row (Tutorial
 // once it has been played, Training, AI vs AI). On a first visit the gold button is the tutorial; after that it
 // is the campaign's next level, straight to its briefing (whose own button goes on to the whole list).
-// Quick Match's setup screen is showSpSetup()/hideSpSetup(), in js/game.js next to the state it reads and
+// Play vs AI's setup screen is showSpSetup()/hideSpSetup(), in js/game.js next to the state it reads and
 // writes (spMapId, spDifficulty).
 
-// a first visit: no tutorial ended yet, no campaign level won, no Quick Match started — so someone who
+// a first visit: no tutorial ended yet, no campaign level won, no match against the AI started — so someone who
 // already plays isn't sent back to the tutorial by this new menu
 function introNewPlayer(){
   try{return !localStorage.getItem(TUTORIAL_DONE_STORE)&&!loadCampaignProgress().some(Boolean)
-    &&!localStorage.getItem(QUICK_MATCH_STORE);}
+    &&!localStorage.getItem(VS_AI_STORE);}
   catch(e){return false;}
 }
 function renderIntroMenu(){

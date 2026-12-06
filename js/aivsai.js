@@ -1,5 +1,5 @@
 // ── AI VS AI ─────────────────────────────────────────────────────────────────
-// Watch two of Quick Match's opponents play each other: White and Black each pick theirs, Trained (the
+// Watch two of Play vs AI's opponents play each other: White and Black each pick theirs, Trained (the
 // current network), Master (the scripted AI), Rush (a march of helmeted pawns) or Strip (a network that builds
 // bishops and strips helmets) — the same one on both sides too — on the buttons right under
 // the resources (#aivsai-pick), on the map theme the actions panel's theme button names (aiVsAiCycleTheme).

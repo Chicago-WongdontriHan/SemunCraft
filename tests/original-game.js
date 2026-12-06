@@ -22,8 +22,8 @@ function setStatus(){} function addLog(m){logLines.push(m);if(logLines.length>4)
 function syncUI(){} function showGameOver(){} function hideGameOver(){}
 function showFloatingMessage(){} function renderMinimap(){} function updateViewportControls(){}
 function renderPcCards(){} function renderMergeGuide(){} function goIntro(){}
-function isTutorialActive(){return false;} function tutCheckAction(){} function tutMoveEnemyOnce(){} function tutHighlightPiece(){}
-const TUTORIAL_STEPS=[]; var tutStep=0;
+function isTutorialActive(){return false;} function tutCheckAction(){} function tutHighlightPiece(){}
+function tutBlackTurn(){} function tutWhiteTurn(){} function tutLevelEnd(){}
 var boxSelecting=false,boxMouseDownOnEmpty=false; function clearBoxSelect(){}
 function resizeBoard(){}
 `;

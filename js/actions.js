@@ -81,7 +81,7 @@ function handleTargetClick(i){
     }
   }else{
     if(pieces[i]&&pieces[i].color!==mc&&!isConcealedFrom(i,mc)){
-      tgts[targetSrc]=i; addLog(p.type+' will attack '+sqName(i));
+      tgts[targetSrc]=i; addLog(p.type+' will attack '+sqName(i));tutCheckAction('lock',{from:targetSrc,to:i});
     }
   }
   targetSrc=-1; targetMode=false; syncUI(); render();
@@ -300,14 +300,14 @@ function executeDrop(from,to,dests){
   // if dropped on any enemy piece: set as priority target; if in range also attack now
   // (not one hidden in undergrowth: the drop just fails, as on any tile you can't move to)
   if(pieces[to]&&pieces[to].color!==myColor()&&!dests.attack.has(to)&&!isConcealedFrom(to,myColor())){
-    tgts[from]=to;
+    tgts[from]=to;tutCheckAction('lock',{from,to});
     addLog(p.type+' targets '+pieces[to].type+'@'+sqName(to));
     setStatus(p.type+' will fire at '+pieces[to].type+' when in range.');
     render();endTurn();return;
   }
   if(dests.attack.has(to)){
     tgts[from]=to;
-    tutCheckAction('attack');
+    tutCheckAction('attack',{from,to});
     addLog(p.type+' locked on '+pieces[to].type+'@'+sqName(to)+' (fires at turn end)');
     setStatus(p.type+' locked — attack fires at end of turn.');
     SFX.select();
@@ -315,7 +315,7 @@ function executeDrop(from,to,dests){
   }
   if(dests.move.has(to)){
     delete tgts[from];
-    addLog(p.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move');
+    addLog(p.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
     const _mv=pieces[from];
     if(_mv.type==='pawn')_mv.firstMove=false;
     movedThisTurn=from;
@@ -431,7 +431,7 @@ function fortifyAt(i){
   goldSpent[p.color]++;
   movedThisTurn=i;
   addLog('Pawn fortified at '+sqName(i)+' ('+goldText(spawnRemaining())+' Gold left)');
-  SFX.fortify();flashSq(i,'heal-flash');
+  SFX.fortify();flashSq(i,'heal-flash');tutCheckAction('fortify',{at:i});
   render();endTurn();
 }
 function doFortify(){
@@ -499,7 +499,7 @@ function castScry(from,to){
   scans.push({tiles:scryBox(to),turns:SCRY_TURNS,color:p.color});
   scryMode=false;scrySrc=-1;
   movedThisTurn=from;
-  addLog('Bishop scries '+sqName(to));
+  addLog('Bishop scries '+sqName(to));tutCheckAction('scry',{from,to});
   SFX.scry();
   render();endTurn();
 }
@@ -548,7 +548,7 @@ function castStrip(from,to){
   p.exposedAt=from;                // it struck from where it stands, out of any cover there
   stripMode=false;stripSrc=-1;
   movedThisTurn=from;
-  addLog('Bishop strips the helmet off the pawn@'+sqName(to));
+  addLog('Bishop strips the helmet off the pawn@'+sqName(to));tutCheckAction('strip',{from,to});
   SFX.attack();flashSq(to,'hit-flash');
   render();endTurn();
 }
@@ -579,7 +579,7 @@ function castMeteor(from,anchor){
   meteors.push({tiles:meteorBox(anchor),turns:METEOR_TURNS,color:p.color});
   meteorMode=false;meteorSrc=-1;
   movedThisTurn=from;
-  addLog('Mage summons a meteor over '+sqName(anchor)+'\u2013'+sqName(anchor+COLS+1));
+  addLog('Mage summons a meteor over '+sqName(anchor)+'\u2013'+sqName(anchor+COLS+1));tutCheckAction('meteor',{from,anchor});
   SFX.scry();
   render();endTurn();
 }
@@ -684,7 +684,7 @@ function placeOrder(from,to,turns){
   p.order={to,turns};
   orderLeft[p.color]-=orderCost(p.type);
   selectedPieces=new Set();kingSelected=false;
-  addLog(p.type+' ordered to '+sqName(to)+' in '+turns+' turn'+(turns>1?'s':''));
+  addLog(p.type+' ordered to '+sqName(to)+' in '+turns+' turn'+(turns>1?'s':''));tutCheckAction('order',{from,to,turns});
   SFX.order();
   // the order budget is the turn: with too little left to order anything more, the turn passes by itself
   if(orderLeft[p.color]<ORDER_MIN){
@@ -757,7 +757,7 @@ function pieceChoices(i){
 function syncPieceChooser(){
   const i=selectedPieces.size===1&&!kingSelected?[...selectedPieces][0]:-1,p=i>=0?pieces[i]:null;
   const up=!!p&&p.color===myColor()&&!dragging&&!over&&!thinking&&isMyTurn()
-    &&!scryMode&&!meteorMode&&!stripMode&&!targetMode&&!isTutorialActive();
+    &&!scryMode&&!meteorMode&&!stripMode&&!targetMode;
   const choices=up?pieceChoices(i):[];
   if(!choices.length){closePieceChooser();return;}
   // rebuilt only when the piece or what it offers changes, so a tap in progress survives a re-render
@@ -838,7 +838,7 @@ function doMergeAll(){
 function doSkip(){
   if(over||thinking||!isMyTurn())return;
   movedThisTurn=-1;
-  addLog('Turn skipped');
+  addLog('Turn skipped');tutCheckAction('skip');
   SFX.move();
   endTurn();
 }

@@ -96,7 +96,7 @@ function newGame(o){
     turn:'w',over:false,winner:null,
     turnCount:{w:0,b:0},spawns:{w:0,b:0},targets:{w:{},b:{}},
     orderLeft:{w:ORDER_BUDGET,b:ORDER_BUDGET},   // how much of this turn's orders is left ('order')
-    elixir:{w:0,b:0},       // drawn from the springs (finishTurn)
+    elixir:{w:(lv&&lv.elixir)||0,b:0},   // drawn from the springs (finishTurn); a level can start White with some (setupLevel in js/campaign.js)
     mineTurns:{w:0,b:0},    // turns ended with a pawn on the gold mine: a sixth of Gold each
     goldSpent:{w:0,b:0},    // Gold spent on anything but spawning ('fortify')
     moved:-1,   // square of the piece that moved or healed this turn (it doesn't auto-attack)

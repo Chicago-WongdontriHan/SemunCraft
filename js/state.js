@@ -133,7 +133,10 @@ function oppColor(){ return myColor()==='w'?'b':'w'; }
 // whiteTurnCount is that side's count, whichever colour it is playing), but the training ground plays
 // both from here, and there each colour keeps its own count.
 function turnsOf(color){ return trainingMode?(color==='w'?whiteTurnCount:blackTurnCount):whiteTurnCount; }
-function spawnQuota(){ if(campaignLevel&&campaignLevel.spawnLimit)return campaignLevel.spawnLimit; return GOLD_START+(turnsOf(myColor())+mineTurns[myColor()])/GOLD_TURNS; }
+// (a tutorial lesson starts its purse at `gold` instead of GOLD_START, and it grows the same way: js/tutorial.js)
+function spawnQuota(){ if(campaignLevel&&campaignLevel.spawnLimit)return campaignLevel.spawnLimit;
+  const start=campaignLevel&&campaignLevel.gold!=null?campaignLevel.gold:GOLD_START;
+  return start+(turnsOf(myColor())+mineTurns[myColor()])/GOLD_TURNS; }
 // Which side's ledger a spawn is written in. A game has one side at this seat, so it is always the
 // white one; the training ground plays both, and Black's pawns must come out of Black's own Gold —
 // otherwise one king's spawning would leave the other with nothing to spend.
@@ -143,11 +146,6 @@ function spawnUsed(){ return spawnLedger().length+goldSpent[myColor()]; }
 function goldText(n){ return n>=TRAIN_RICH?'\u221E':Number.isInteger(n)?String(n):n.toFixed(2); }
 const TRAIN_RICH=900;   // the training ground's bottomless purse: anything this deep is drawn as \u221E
 function spawnRemaining(){
-  // tutorial: exactly 1 pawn allowed on the board at a time
-  if(typeof isTutorialActive==='function'&&isTutorialActive()){
-    const hasPawn=pieces.some(p=>p&&p.color==='w'&&p.type==='pawn');
-    return hasPawn?0:1;
-  }
   return Math.max(0,spawnQuota()-spawnUsed());
 }
 function blackSpawnQuota(){ return GOLD_START+(blackTurnCount+mineTurns[oppColor()])/GOLD_TURNS; }

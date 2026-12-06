@@ -211,40 +211,6 @@ function startWhiteTurn(){
     const r=checkCampaignWin();
     if(r){over=true;setTimeout(()=>handleCampaignEnd(r),300);return;}
   }
-  if(isTutorialActive()){
-    const step=TUTORIAL_STEPS[tutStep];
-    if(step&&step._healPhase){
-      const ek=pieces.findIndex(p=>p&&p.color==='b'&&p.type==='knight');
-      if(ek<0){
-        step._healPhase=false;
-        tutWaitingForAction=false;
-        document.getElementById('tut-title').textContent='Enemy Defeated! \u2658';
-        document.getElementById('tut-desc').textContent='The enemy knight is destroyed! Press Next to merge two knights into a Paladin.';
-        document.getElementById('tut-hint').textContent='Press Next \u2192 to continue.';
-        const nb=document.getElementById('tut-next');
-        if(nb){
-          nb.textContent='\u2713 Next \u2192';
-          nb.style.background='#1a4010';nb.style.borderColor='#70c030';nb.style.color='#c8f040';
-          nb.onclick=()=>{
-            nb.style.background='';nb.style.borderColor='';nb.style.color='';
-            for(let i=0;i<ROWS*COLS;i++){if(pieces[i]&&pieces[i].color==='b')pieces[i]=null;}
-            for(let i=0;i<ROWS*COLS;i++){if(pieces[i]&&pieces[i].color==='w'&&pieces[i].type!=='king')pieces[i]=null;}
-            tileData=new Array(ROWS*COLS).fill('');
-            for(let r=0;r<4;r++)for(let c=0;c<3;c++){tileData[idx(r,c)]='tree';}
-            pieces[idx(4,4)]={type:'knight',color:'w',hp:4,maxHp:4};
-            pieces[idx(4,3)]={type:'knight',color:'w',hp:4,maxHp:4};
-            render();tutHighlightPiece(idx(4,3));
-            document.getElementById('tut-title').textContent='Merge: \u2658+\u2658 \u2192 Paladin';
-            document.getElementById('tut-desc').textContent='Merge two knights into a Paladin — its lance always finishes the kill and leaps onto the square it clears!';
-            document.getElementById('tut-hint').textContent='Drag one knight onto the other to merge!';
-            tutWaitingForAction=true; tutActionType='merge';
-            nb.textContent='Skip Step \u2192';nb.style.background='';nb.style.borderColor='';nb.style.color='';nb.onclick=tutNext;
-          };
-        }
-        render();syncUI();return;
-      }
-    }
-  }
   tickScans('w');tickFlares('w');runMeteors('w');
   turnUpkeep('w');
   if(over){   // an order that came due ended it
@@ -261,6 +227,7 @@ function startWhiteTurn(){
   if(campaignCheckpoint()){syncUI();render();return;}
   syncUI(); render();
   setStatus("White's turn");
+  if(isTutorialActive())tutWhiteTurn();   // the lesson's prompts wait for this (js/tutorial.js)
 }
 
 // start-of-turn upkeep, for whichever side is about to move; in PvP each client only touches its own

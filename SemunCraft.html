@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206b" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206c" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -71,13 +71,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206b) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206c) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261206b) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206b);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261206c) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206c);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -372,6 +372,9 @@ body.aivsai #aivsai-pick{display:flex;}
 #tut-card .tut-btns{display:flex;gap:8px;flex-wrap:wrap;}
 .tut-btn{padding:5px 14px;}
 #tut-step{position:absolute;top:12px;right:14px;font-size:11px;color:var(--parch-dim);font-family:var(--ui-font);}
+/* laid over the left panel (tutPositionCard in js/tutorial.js): narrower, so the lesson count gets a line of its own */
+#tut-card.tut-docked{padding:12px 14px;}
+#tut-card.tut-docked #tut-step{position:static;margin-bottom:4px;}
 
 /* ── PVP LOBBY OVERLAY ── */
 #pvp-lobby{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.65);align-items:center;justify-content:center;}
@@ -488,9 +491,9 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 /* the level list reads at the main menu's size: it takes the same --tw the title and its buttons use */
 #campaign-select{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #campaign-select.show{display:flex;}
-#campaign-select-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.022);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
-#campaign-select-box h2{font-size:calc(var(--tw)*.058);color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;font-family:var(--ui-font);}
-#campaign-level-list{display:flex;flex-direction:column;gap:calc(var(--tw)*.014);}
+#campaign-select-box,#tut-select-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.022);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
+#campaign-select-box h2,#tut-select-box h2{font-size:calc(var(--tw)*.058);color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;font-family:var(--ui-font);}
+#campaign-level-list,#tut-lesson-list{display:flex;flex-direction:column;gap:calc(var(--tw)*.014);}
 .campaign-level-btn{display:flex;align-items:center;gap:calc(var(--tw)*.025);padding:calc(var(--tw)*.022) calc(var(--tw)*.028);background:#162208;border:1px solid #3a5820;border-radius:6px;cursor:pointer;transition:all .15s;font-family:var(--ui-font);}
 .campaign-level-btn:hover{background:#1e3210;border-color:#6a9830;}
 .campaign-level-btn.locked{opacity:.35;cursor:default;pointer-events:none;}
@@ -499,7 +502,12 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .clb-name{font-size:calc(var(--tw)*.042);color:var(--parch);letter-spacing:.05em;}
 .clb-size{font-size:calc(var(--tw)*.031);color:var(--parch-dim);font-family:var(--ui-font);}
 .clb-stars{font-size:calc(var(--tw)*.048);color:var(--gold-lit);}
-#campaign-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
+#campaign-select .go-btn,#tut-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
+/* the tutorial's lesson list (js/tutorial.js): the campaign's level list, over the tutorial's card */
+#tut-select{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:650;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+#tut-select.show{display:flex;}
+#tut-select .tut-current{border-color:var(--gold-lit);}
+.tut-tick{margin-left:auto;font-size:calc(var(--tw)*.048);color:#9BEFA6;}
 
 /* ── PLAY VS AI SETUP ── */
 /* same box the campaign list uses: a map or an opponent is a button you tap, not a native dropdown */
@@ -816,7 +824,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <button class="intro-btn" onclick="showPvpLobby()">⚡ Multiplayer</button>
   </div>
   <div id="intro-more">
-    <button class="intro-link" id="intro-tutorial" onclick="startTutorial()">📖 Tutorial</button>
+    <button class="intro-link" id="intro-tutorial" onclick="tutShowList()">📖 Tutorial</button>
     <button class="intro-link" onclick="startTraining()">🛠 Training</button>
     <button class="intro-link" onclick="startAiVsAi()">🤖 AI vs AI</button>
   </div>
@@ -828,14 +836,15 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   <div id="tut-veil"></div>
   <div id="tut-highlight"></div>
   <div id="tut-card">
-    <div id="tut-step">Step 1 / 10</div>
-    <h3 id="tut-title">Welcome</h3>
-    <p id="tut-desc">Description here.</p>
+    <div id="tut-step">Lesson 1 / 6</div>
+    <h3 id="tut-title"></h3>
+    <p id="tut-desc"></p>
     <div id="tut-hint" class="tut-hint"></div>
     <div class="tut-btns">
-      <button class="tut-btn tut-primary" id="tut-next" onclick="tutNext()">Next →</button>
-      <button class="tut-btn" onclick="tutRedo()">↺ Redo</button>
-      <button class="tut-btn" onclick="tutSkip()">End Tutorial</button>
+      <button class="tut-btn" id="tut-next" onclick="tutPrimary()">Skip ›</button>
+      <button class="tut-btn" onclick="tutRedo()">↺ Restart</button>
+      <button class="tut-btn" onclick="tutShowList()">☰ Lessons</button>
+      <button class="tut-btn" onclick="tutLeave()">✕ Leave</button>
     </div>
   </div>
 </div>
@@ -907,6 +916,15 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <h2>🏰 Campaign</h2>
     <div id="campaign-level-list"></div>
     <button class="go-btn secondary" onclick="hideCampaignSelect()">↺ Back</button>
+  </div>
+</div>
+
+<!-- ── TUTORIAL LESSON LIST (js/tutorial.js) ── -->
+<div id="tut-select">
+  <div id="tut-select-box">
+    <h2>📖 Learn to Play</h2>
+    <div id="tut-lesson-list"></div>
+    <button class="go-btn secondary" onclick="tutHideList()">↺ Back</button>
   </div>
 </div>
 
@@ -1054,36 +1072,36 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261206b"></script>
-<script src="js/state.js?v=20261206b"></script>
-<script src="js/audio.js?v=20261206b"></script>
-<script src="js/music.js?v=20261206b"></script>
-<script src="pieces/pieces.js?v=20261206b"></script>
-<script src="pieces/forest.js?v=20261206b"></script>
-<script src="pieces/jungle.js?v=20261206b"></script>
-<script src="pieces/desert.js?v=20261206b"></script>
-<script src="pieces/ocean.js?v=20261206b"></script>
-<script src="pieces/units-art.js?v=20261206b"></script>
-<script src="js/movement.js?v=20261206b"></script>
-<script src="js/themes.js?v=20261206b"></script>
-<script src="js/maps.js?v=20261206b"></script>
-<script src="js/scenery.js?v=20261206b"></script>
-<script src="js/render.js?v=20261206b"></script>
-<script src="js/combat.js?v=20261206b"></script>
-<script src="js/animals.js?v=20261206b"></script>
-<script src="js/actions.js?v=20261206b"></script>
-<script src="js/ui.js?v=20261206b"></script>
-<script src="js/tutorial.js?v=20261206b"></script>
-<script src="js/campaign.js?v=20261206b"></script>
-<script src="js/training.js?v=20261206b"></script>
-<script src="js/pvp.js?v=20261206b"></script>
-<script src="js/ai.js?v=20261206b"></script>
-<script src="js/game.js?v=20261206b"></script>
-<script src="js/drag.js?v=20261206b"></script>
-<script src="js/resize.js?v=20261206b"></script>
+<script src="js/constants.js?v=20261206c"></script>
+<script src="js/state.js?v=20261206c"></script>
+<script src="js/audio.js?v=20261206c"></script>
+<script src="js/music.js?v=20261206c"></script>
+<script src="pieces/pieces.js?v=20261206c"></script>
+<script src="pieces/forest.js?v=20261206c"></script>
+<script src="pieces/jungle.js?v=20261206c"></script>
+<script src="pieces/desert.js?v=20261206c"></script>
+<script src="pieces/ocean.js?v=20261206c"></script>
+<script src="pieces/units-art.js?v=20261206c"></script>
+<script src="js/movement.js?v=20261206c"></script>
+<script src="js/themes.js?v=20261206c"></script>
+<script src="js/maps.js?v=20261206c"></script>
+<script src="js/scenery.js?v=20261206c"></script>
+<script src="js/render.js?v=20261206c"></script>
+<script src="js/combat.js?v=20261206c"></script>
+<script src="js/animals.js?v=20261206c"></script>
+<script src="js/actions.js?v=20261206c"></script>
+<script src="js/ui.js?v=20261206c"></script>
+<script src="js/tutorial.js?v=20261206c"></script>
+<script src="js/campaign.js?v=20261206c"></script>
+<script src="js/training.js?v=20261206c"></script>
+<script src="js/pvp.js?v=20261206c"></script>
+<script src="js/ai.js?v=20261206c"></script>
+<script src="js/game.js?v=20261206c"></script>
+<script src="js/drag.js?v=20261206c"></script>
+<script src="js/resize.js?v=20261206c"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261206b"></script>
-<script src="js/aivsai.js?v=20261206b"></script>
-<script src="js/update.js?v=20261206b"></script>
+<script src="js/netai.js?v=20261206c"></script>
+<script src="js/aivsai.js?v=20261206c"></script>
+<script src="js/update.js?v=20261206c"></script>
 </body>
 </html>

@@ -146,7 +146,7 @@ const CAMPAIGN_LEVELS=[
     black:[{type:'knight',r:3,c:3},{type:'bishop',r:2,c:5},{type:'pawn',r:5,c:3},{type:'pawn',r:4,c:6},{type:'rook',r:0,c:4}],
     story:{where:'Green light, and nothing moving.',
       before:[['pip','Sire. The leaves are wrong. They\'re in there and I can\'t count them.'],
-              ['wren','Stand beside a patch and it gives its secret up. Not before.']],
+              ['wren','Nothing sees into a patch, not even from beside it. Scry it, or wait until it fires.']],
       win:[['wren','The spring is a day north. Keep me alive and I will show you what it does.']],
       lose:[['mirror','I was three paces from you the whole time.']]},
   },
@@ -170,14 +170,14 @@ const CAMPAIGN_LEVELS=[
   {
     id:10, enemy:'turtle', name:'Island Siege', desc:'Break the sea wall with rooks before the garrison forms up.',
     cols:5, rows:9, theme:'ocean',
-    allowSpawn:false, par:18, turnLimit:29,
+    allowSpawn:false, par:18, turnLimit:29, elixir:1,   // the Siege Tower's 1 Elixir: the beach has no spring
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'underTurns',n:12},
     obstacles:[[3,1],[3,3],[5,1],[5,3]],
     white:[{type:'rook',r:8,c:1},{type:'rook',r:8,c:3}],
     black:[{type:'knight',r:0,c:2},{type:'knight',r:1,c:1},{type:'knight',r:1,c:3},{type:'pawn',r:2,c:0},{type:'pawn',r:2,c:2},{type:'pawn',r:2,c:4}],
     story:{where:'The landing, under the sea wall.',
       before:[['king','Two rooks and a beach. Merge them the moment you can.'],
-              ['pip','A siege tower can\'t move, sire.'],
+              ['pip','A siege tower only rolls a square a turn, sire.'],
               ],
       win:[['king','The wall is open. The citadel is inside, and so is he.']],
       lose:[['mirror','You came across my water with two rooks.']]},
@@ -316,6 +316,12 @@ function startCampaignLevel(levelIdx){
   if(!lv)return;
   campaignLevel=lv;
   campaignLevelId=levelIdx;
+  setupLevel(lv);
+}
+// Lays a level's board out and resets the game around it. The campaign's levels use it, and so do the
+// tutorial's lessons (js/tutorial.js), which are written in the same shape. `elixir` is what White starts
+// with (newGame in js/engine.js reads the same field).
+function setupLevel(lv){
   // set dynamic board size
   COLS=lv.cols;
   ROWS=lv.rows;
@@ -328,7 +334,7 @@ function startCampaignLevel(levelIdx){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
-  campaignLost=0;campaignKingHit=false;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  campaignLost=0;campaignKingHit=false;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
   // place obstacles
@@ -399,6 +405,8 @@ function checkCampaignWin(){
   if(!campaignLevel)return null;
   const lv=campaignLevel;
   const mine=p=>p&&p.color==='w';
+  // a tutorial lesson can judge its own check first (js/tutorial.js); no campaign level has one
+  if(lv.judge){const r=lv.judge();if(r)return r;}
   if(lv.protect&&!pieces.some(p=>mine(p)&&p.type===lv.protect)){campaignDefeat='You lost the one you had to keep';return 'lose';}
   const onGoal=t=>(lv.squares||[]).some(([r,c])=>{const p=pieces[idx(r,c)];return mine(p)&&(!t||p.type===t);});
   if(lv.winType==='reach'&&onGoal(lv.reachType))return 'win';
@@ -430,6 +438,9 @@ function checkCampaignWin(){
 }
 
 function handleCampaignEnd(result){
+  // a tutorial lesson is run as a level too, and its card says how it went (js/tutorial.js); it looks at
+  // `over` itself, to tell a result from a board since replaced
+  if(isTutorialActive()){tutLevelEnd(result);return;}
   over=true;
   const lv=campaignLevel,story=lv.story||{};
   if(result==='win'){

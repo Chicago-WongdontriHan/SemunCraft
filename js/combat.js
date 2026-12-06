@@ -426,6 +426,7 @@ function computeActions(color){
   const targeted=new Set();
   for(let i=0;i<ROWS*COLS;i++){
     const p=pieces[i];if(!p||p.color!==color)continue;
+    if(p.dummy)continue;   // a tutorial target (js/tutorial.js): it stands there and never fires
     if(p.type==='bishop'){
       const bRange=bishopRange(i);
       const tgt=targets[i];

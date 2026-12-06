@@ -182,7 +182,7 @@ stacked so they land together (`MAX_DELAY`, `ORDER_BUDGET`, `orderCost` in `js/s
 - The grey has a slight tint of each map's colour (`fogCover` in `js/scenery.js`), and the minimap shows fog in the same colours.
 - **The AI has normal sight, whatever Map Cheat says** (Map Cheat is for the person at the screen). In a regular single-player game (Easy, Medium, Hard) **Black's attacks reach only tiles Black can see**: within 2 squares of one of its pieces (3 of a Guardian), lit by its own scry, or along its Mage's fire. It still *reads* where your pieces stand — the networks are handed the whole board — but a Rook or a Siege shooting 3 or 4 squares out needs a spotter beside its target or a Bishop's scry, exactly as yours do. That is why Scry matters to the AI too. Implemented in `aiSightLimited` and `visibleTo` (`js/state.js`, used by `computeActions` in `js/combat.js` and `getDragDests` in `js/movement.js`) and, in the engine, by the `aiSight` option of `newGame`; `AI_SIGHT` in `js/state.js` turns it off. The campaign, the training ground and PvP keep their own rules (the campaign's enemies still see the whole map). The AI vs AI mode gives both networks normal sight.
 - **Scrying** (`scry` in engine.js, `castScry` in actions.js): a bishop may spend **both** its mana to light **any 3x3 on the board**, seen or not — scrying has no range — for its next **2 turns**. It costs the bishop's turn, like a heal, so its mana is a fork: heal 2 HP, or see nine tiles. The lit squares carry a blue ring and a countdown. To cast, tap the bishop and press **Scry** on the board (or in the panel): the whole board glows, and a tap on any square lights the 3x3 around it. A tap on the board’s edge lights the full 3x3 just inside it rather than a clipped one, and with a mouse the 3x3 is previewed before the click (`scryArea`, `scryCenterFor` in `js/actions.js`). It also sees into the jungle's undergrowth: an enemy hiding in the lit 3x3 shows up and can be hit while the light lasts. The opponent isn't told.
-- **Map Cheat** turns fog off. Regular games start with it off; the tutorial and most campaign levels start with it on.
+- **Map Cheat** turns fog off. Regular games start with it off; most campaign levels and the tutorial's lessons start with it on (the Fog lesson turns it off).
 - **Meteor** (`castMeteor` in `js/actions.js`, the `meteor` action in `js/engine.js`): a Mage may spend **both** its mana to drop a meteor on a **2×2**, aimed by its **middle**: the tap picks the corner where four squares meet nearest it (`meteorAnchorFromPoint` in `js/drag.js`), and the meteor lands on those four. The corner has to be **within 2 squares of the Mage**, so every square the meteor lands on is **within 3** of it: the 2×2 has to lie inside the 7×7 around the Mage, which is lit up on the board while aiming (`METEOR_REACH`, `meteorArea` / `meteorReach` in `js/state.js` and `js/engine.js`). The reach is the same distance out in every direction, and it doesn't depend on sight — fog or no fog, and however far the Mage's fire trajectories run. A tap anywhere else just puts the meteor away, the same as tapping outside a Scry's reach. With a mouse the 2×2 it would land on is also previewed under the pointer, the same way Scry's own 3x3 is (`showMeteorPreview` in `js/drag.js`). The engine's `meteor` action names the 2×2 by its top-left square. It strikes **2 of the caster's own turns later**, dealing **2 damage to every piece on the 2×2**, friend or foe alike. From the moment it's cast, the target tiles carry a pulsing fire ring and a turn countdown, drawn through fog **for both sides** — a meteor is a bright enough warning that hiding it would be pointless — so the opponent has those two turns to clear the square or accept the hit. After it strikes, the same ground **keeps smouldering for one more turn** — cosmetic only, no further damage — the same lingering mark a Mage's own fire trajectory leaves (`flareTiles` in `js/state.js`, `s.flares` in `js/engine.js`).
 
 ---
@@ -283,6 +283,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, *turtle* holds the ground it was given and only answers threats (Twin Forts, Island Siege), *raider* goes for your weakest piece (Green Silence), and *net* hands Black to a trained network — the Mirror King plays the way you do, by the level's own rules (`netAiSnapshot` passes the level along).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
+- A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): **Island Siege** gives the 1 its Siege Tower needs, since its beach has no spring.
 - **Three stars**, shown before the level and scored after it (`levelStars` in campaign.js): winning at all, winning inside `par` (well inside the deadline), and the level's own challenge — lose no piece, keep your King untouched, or beat a tighter turn count (`CHALLENGES`). The counters behind them (`campaignLost`, `campaignKingHit`) are in state.js.
 - **The briefing card** (`showBriefing`) is a level's front page: where you are, two lines of dialogue, the objective with its deadline, and the three stars. Choosing a level opens it instead of starting at once, so a finished level can be read again without replaying it. Defeat says what went wrong ("Out of turns", "Your King has fallen").
 
@@ -408,15 +409,22 @@ says so and play carries on.
 
 ## Tutorial
 
-An interactive 7-step tutorial:
+**Learn to Play** (rebuilt 2026-12-06, `js/tutorial.js`): six core lessons and four drills, each on a small board of its own. A lesson is written as data in the shape of a campaign level and laid out by the campaign's own loader (`setupLevel` in `js/campaign.js`), so it plays on the game's real rules. Most lessons have a few guided steps, each finished by something the player does, and end in a **check**: a small puzzle with a turn limit that only the lesson's rule solves. Failing a check restarts it with a hint. Black is scripted (`tutBlackTurn`): its pieces hold and fire, walk at the nearest piece of yours, or march on your King, one piece a turn. A **dummy** is a target that never fires.
 
-1. **King & Pawn** -- spawn a pawn from the King, move and attack with it, then merge Pawn + Pawn = Knight
-2. **Knight** -- L-shape movement and attacking, then merge Pawn + Knight = Bishop
-3. **Bishop** -- diagonal movement, attacking and healing with mana, then merge Knight + Knight = Rook
-4. **Rook** -- cardinal movement and piercing attacks, then merge Rook + Rook = Siege Tower
-5. **Siege Tower** -- let it fire at a distant queen, then un-siege it back into two rooks
-6. **Queen** -- merge Knight + Bishop = Queen, then move and attack with it
-7. **Tutorial complete** -- starts an Easy game
+| | Lesson | Board | It teaches | Check |
+|---|---|---|---|---|
+| 1 | One move, then everyone fires | 5x5 | auto-fire, 1 damage a shot; a piece that moved holds its shot; drag-to-aim and right-click aim | **The Duel**: let the hunting pawn step in first |
+| 2 | The King and Gold | 5x6 | spawning (1 Gold), a pawn's 2-square first move, Gold +1/6 a turn, winning by the King | **Three shots**: three pawns kill a 3-HP King in one volley, losing none |
+| 3 | Merging | 6x6, 5x5 | Knight (L, jumps), Bishop (L-merge costs no turn, heal, mana), Queen (heal-or-merge chooser; shoots over trees) | **Three shapes**: three targets, one move per piece |
+| 4 | Helmets and Rooks | 6x6 | Fortify (1 Gold, 3 HP, mending), helmet + plain pawn = Rook, the Rook's shot through pieces | **Behind the wall**: aim the Rook past a pawn line at a Bishop |
+| 5 | Fog | 7x7 | sight 2, unseen/veiled squares, spotting for a shooter, Scry | **Find them**: two hidden pawns |
+| 6 | Mines and Springs | 7x7 | mine income, spring +0.5 Elixir, cap 3 and refill, the Elixir prices | **Buy a Siege**: bank Elixir, merge Rooks into a Siege Tower, shell three targets |
+| D1 | Delayed orders | 6x6, 5x5 | Delay, a pawn's half-turn order, landing at the start of the turn, holding fire on the moving turn | **The Duel, reversed**: order in to beat a guard |
+| D2 | Stripping helmets | 6x6, 7x7 | Strip (1 mana, within 2) | **The helmet march**: strip three marching helmets before one reaches the King |
+| D3 | Siege and Guardian | 7x7 | Siege range and splash, its order-only roll, unsiege; Guardian | **Guardian**: one straight shot through three targets |
+| D4 | Paladin and Mage | 7x7 | the lance (fires only when aimed, always kills, leaps), the Mage's fire lines | **Meteor**: one meteor, and the pawn walked out from under it |
+
+The title screen's gold **📖 Learn to Play** (first visit) starts lesson 1; the small **📖 Tutorial** opens the lesson list, which marks the lessons passed (`semuncraft-tutorial-passed`). After lesson 6 the card offers **▶ Campaign** (the next level's briefing). The card has **↺ Restart**, **☰ Lessons** and **✕ Leave**; a button pressed while a turn is still being played out acts once the turn has finished. On a desktop the card lies over the left panel; on a phone held upright it sits at the bottom. A check's turn limit is kept off the level and read once White's volley is over (`tutJudge`), because the campaign's win check runs after every kill and on a last turn would stop the volley at the first one.
 
 ---
 
@@ -503,8 +511,9 @@ SemunCraft/
     ui.js               -- syncUI(), addLog(), setStatus(), showMoveHint() (Easy mode),
                            renderPcCards(), game over / rematch / menu, Map Cheat toggle,
                            zoom and pan buttons, renderMinimap()
-    tutorial.js         -- 7-step interactive tutorial: TUTORIAL_STEPS array, tutBoard(),
-                           tutCheckAction(), startTutorial(), tutAutoNext()
+    tutorial.js         -- Learn to Play: TUT_LESSONS (six lessons, four drills, as level
+                           data), tutLoadStage(), tutPoll(), tutCheckAction(), tutBlackTurn(),
+                           tutLevelEnd(), the lesson list (tutShowList)
     campaign.js         -- CAMPAIGN_LEVELS, level select, startCampaignLevel(),
                            checkCampaignWin(), handleCampaignEnd() (stars, saved progress)
     pvp.js              -- online multiplayer: myColor(), isMyTurn(), broadcastState(),

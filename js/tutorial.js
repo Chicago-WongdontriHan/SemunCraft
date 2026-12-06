@@ -369,10 +369,10 @@ function tutLoadStage(){
   tutRenderCard();
 }
 
-// a check's own verdict, then its turn limit. The limit is kept off the level (its turnLimit): the
-// campaign's win check runs after every kill in a volley, and on the last turn it would call the level lost
-// at the first kill and stop the volley there. So the limit is read once White's volley is over, as Black's
-// turn begins (runBlack in js/game.js sets `thinking` just before it asks).
+// a check's own verdict, then its turn limit. The limit is kept off the level (its turnLimit) and read once
+// White's volley is over, as Black's turn begins (runBlack in js/game.js sets `thinking` just before it
+// asks). It was written so while the campaign's win check still called a level lost at the first kill of
+// its last turn; since 2026-12-06 a kill asks checkCampaignWin(true), which leaves the deadline alone.
 function tutJudge(ck){
   if(ck.judge){const r=ck.judge();if(r)return r;}
   if(ck.turnLimit&&whiteTurnCount>=ck.turnLimit&&thinking){campaignDefeat='Out of turns';return 'lose';}

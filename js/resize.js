@@ -157,6 +157,7 @@ document.addEventListener('keydown',e=>{
 
 window.addEventListener('load',()=>{
   setBodyTheme(mapTheme);
+  renderIntroMenu();   // the title screen's gold button: the tutorial, or the campaign's next level (js/ui.js)
   fillUiIcons();
   resizeBoard();resizeBoard();
   renderPcCards();

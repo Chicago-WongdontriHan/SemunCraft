@@ -132,8 +132,8 @@ function trainingPalette(){
     });
     h+='</div><div class="tp-grid tp-tools">'
       +wide('\uD83D\uDCBE Save Map',false,'trainSaveMap()',
-        ROWS===9&&COLS===9?'Save this ground\u2019s obstacles under a name of your own \u2014 it then shows up in Single Player\u2019s map list'
-                          :'Single Player only ever plays 9\u00D79, so only a 9\u00D79 ground can be saved (resize with the steppers above first)');
+        ROWS===9&&COLS===9?'Save this ground\u2019s obstacles under a name of your own \u2014 it then shows up in Quick Match\u2019s map list'
+                          :'Quick Match only ever plays 9\u00D79, so only a 9\u00D79 ground can be saved (resize with the steppers above first)');
   }else{
     // the match itself: who plays which side, which AI it is, how fast, and what the two sides own
     h+='<div class="tp-grid tp-mode">'
@@ -142,7 +142,7 @@ function trainingPalette(){
       +'</div><div class="tp-grid tp-quad">';
     TRAIN_LEVELS.forEach(([lv,name])=>{
       h+=wide(name,trainLevel===lv,"trainSetLevel('"+lv+"')",
-        lv==='bot'?'The built-in AI: no network to fetch':'The '+name+' trained network, the one Single Player plays');
+        lv==='bot'?'The built-in AI: no network to fetch':'The '+name+' trained network, the one Quick Match plays');
     });
     h+=wide('Speed '+trainSpeed+'\u00D7',trainSpeed>1,'trainCycleSpeed()','How fast a side the AI has is played: 1, 2, 4 or 8 times');
     h+='</div>'
@@ -333,7 +333,7 @@ function trainSaveMap(){
   const blocked=[];
   for(let i=0;i<81;i++){const info=th&&th.tiles[tileData[i]];if(info&&info.block)blocked.push(i);}
   saveCustomMap(name,mapTheme,blocked);
-  addLog('Map "'+name+'" saved — it now shows up in Single Player’s map list');
+  addLog('Map "'+name+'" saved — it now shows up in Quick Match’s map list');
 }
 
 function trainPickUnit(k){

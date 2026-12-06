@@ -67,7 +67,15 @@ function onPeerData(raw){
 }
 
 // ── PVP LOBBY ────────────────────────────────────────────────────────────────
+// the ground a room you host is played on: the lobby's own Map row (it used to be the title screen's Map
+// Theme, which nothing else on the title screen used); a guest plays on the host's (onPeerData's msg.theme)
+let pvpTheme='forest';
+function pvpSelectTheme(theme){
+  pvpTheme=theme;
+  document.querySelectorAll('#pvp-theme-row .map-btn').forEach(b=>b.classList.toggle('sel-map',b.dataset.theme===theme));
+}
 function showPvpLobby(){
+  pvpSelectTheme(pvpTheme);
   document.getElementById('pvp-lobby').classList.add('show');
   if(!bc)initBC();
 }
@@ -106,6 +114,7 @@ function pvpLobbyHost(){
       conn.on('close',()=>{pvpActive=false;setPvpLobbyStatus('disconnected','#c05030');});
       setPvpLobbyStatus('Connected!','#90e040');
       document.getElementById('pvp-lobby').classList.remove('show');
+      mapTheme=pvpTheme;setBodyTheme(pvpTheme);   // initGame deals a fresh board on it (generateMap)
       startGame('pvp');
       // send the host's board (pieces, terrain, theme) to the guest once the channel is open
       if(conn.open)broadcastState(null);else conn.on('open',()=>broadcastState(null));

@@ -233,9 +233,45 @@ function pcPage(dir){
 }
 
 // ── INTRO ────────────────────────────────────────────────────────────────────
-// Single Player's own setup screen is showSpSetup()/hideSpSetup(), in js/game.js next to the state
-// it reads and writes (spMapId, spDifficulty) — the same place selectMap/RESOURCE_SQUARES live for
-// the plain title-screen theme row.
+// The title screen's menu, in order of importance: one gold button for what to do next, the three ways to
+// play under it (Campaign on a first visit, Quick Match, Multiplayer), and the tools in a small row (Tutorial
+// once it has been played, Training, AI vs AI). On a first visit the gold button is the tutorial; after that it
+// is the campaign's next level, straight to its briefing (whose own button goes on to the whole list).
+// Quick Match's setup screen is showSpSetup()/hideSpSetup(), in js/game.js next to the state it reads and
+// writes (spMapId, spDifficulty).
+
+// a first visit: no tutorial ended yet, no campaign level won, no Quick Match started — so someone who
+// already plays isn't sent back to the tutorial by this new menu
+function introNewPlayer(){
+  try{return !localStorage.getItem(TUTORIAL_DONE_STORE)&&!loadCampaignProgress().some(Boolean)
+    &&!localStorage.getItem(QUICK_MATCH_STORE);}
+  catch(e){return false;}
+}
+function renderIntroMenu(){
+  const primary=document.getElementById('intro-primary');if(!primary)return;
+  const fresh=introNewPlayer();
+  let main,sub;
+  if(fresh){main='📖 Learn to Play';sub='New here? Start with the tutorial';}
+  else{
+    const next=campaignNextLevel(),progress=loadCampaignProgress();
+    if(next<0){   // every level won: the list, with the stars still to get
+      const stars=progress.reduce((n,s)=>n+(s||0),0);
+      main='🏰 Campaign';sub='★ '+stars+' / '+3*CAMPAIGN_LEVELS.length;
+    }else{
+      main=progress.some(Boolean)?'▶ Continue Campaign':'▶ Start Campaign';
+      sub=(next+1)+' · '+CAMPAIGN_LEVELS[next].name;
+    }
+  }
+  primary.innerHTML='<span class="intro-main">'+main+'</span><span class="intro-sub">'+sub+'</span>';
+  // the tutorial and the campaign each have a place of their own while the gold button isn't theirs
+  document.getElementById('intro-campaign').style.display=fresh?'':'none';
+  document.getElementById('intro-tutorial').style.display=fresh?'none':'';
+}
+function introPrimary(){
+  if(introNewPlayer()){startTutorial();return;}
+  const next=campaignNextLevel();
+  if(next<0)showCampaignSelect();else showBriefing(next);
+}
 
 function showGameOver(result){
   const el=document.getElementById('game-over');
@@ -274,6 +310,7 @@ function doRematch(){
 
 function goIntro(){
   hideGameOver();
+  if(typeof isTutorialActive==='function'&&isTutorialActive())tutEnd();   // Menu in the tutorial ends it
   if(trainingMode)leaveTraining();
   if(typeof stopAiVsAi==='function')stopAiVsAi();
   // leaving to the menu ends a multiplayer match
@@ -282,6 +319,7 @@ function goIntro(){
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
   document.getElementById('intro').classList.remove('hidden');
+  renderIntroMenu();   // a level just won moves the gold Continue button on
   // (the difficulty row that used to be hidden here moved into the Single Player overlay, #sp-setup; the
   // leftover line threw on every Menu press from 2026-09-28 on, so none of the reset below ever ran)
   over=true; thinking=false;

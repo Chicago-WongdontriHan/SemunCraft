@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261005b" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261205a" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261005b) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261205a) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261005b) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261005b);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261205a) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261205a);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -88,13 +88,21 @@ body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;fl
 #btn-settings{position:fixed;top:6px;right:10px;z-index:110;padding:4px 12px;font-size:14px;white-space:nowrap;}
 /* once a game is on, Settings lives in the right panel; this one is the title screen's way in */
 body:has(#intro.hidden) #btn-settings{display:none;}
-.intro-label{font-family:'Lilita One',Georgia,serif;font-size:calc(var(--tw)*.042);color:#d7ecb0;letter-spacing:.04em;}
 #intro.hidden{display:none;}
-#intro-buttons{display:flex;flex-direction:column;align-items:center;gap:calc(var(--tw)*.018);}
+#intro-buttons{display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--tw)*.018);}
 .intro-btn{padding:.14em 1em .2em;font-size:calc(var(--tw)*.078);font-family:'Lilita One',Georgia,serif;letter-spacing:.02em;line-height:1.15;background:#0e1a08;border:2px solid #4a7820;color:#90c840;border-radius:.3em;cursor:pointer;transition:all .2s;min-width:calc(var(--tw)*.66);text-align:center;}
 .intro-btn:hover{background:#1a3010;color:#c8e860;border-color:#8ab840;box-shadow:0 0 16px rgba(140,200,60,.2);}
-.intro-btn.gold{color:#c8a840;border-color:#7a6020;}
-.intro-btn.gold:hover{background:#1a1808;color:#e8c860;border-color:#c8a840;}
+/* the one thing to do next is solid gold, the title's own colours, with a line under it saying where it goes */
+.intro-btn.intro-primary{background:linear-gradient(#FFE58A,#E8A62E);color:#2A1706;border-color:#FFF3B0;
+  padding:.16em 1em .24em;box-shadow:0 3px 0 #8a5a12,0 6px 18px rgba(0,0,0,.3);}
+.intro-btn.intro-primary:hover{background:linear-gradient(#FFF0B0,#F4B840);color:#2A1706;border-color:#fff;}
+.intro-main{display:block;}
+.intro-sub{display:block;font-size:.46em;letter-spacing:.05em;opacity:.8;margin-top:.1em;}
+/* the tools (and, once it has been played, the tutorial): small, under the ways to play */
+#intro-more{display:flex;gap:calc(var(--tw)*.018);justify-content:center;}   /* one row: the card widens to it */
+.intro-link{white-space:nowrap;padding:.2em .55em .26em;font-size:calc(var(--tw)*.042);font-family:'Lilita One',Georgia,serif;letter-spacing:.02em;
+  background:rgba(14,26,8,.75);border:2px solid #3a5820;color:#b8d890;border-radius:.35em;cursor:pointer;transition:all .2s;}
+.intro-link:hover{background:#162a10;color:#c8e860;border-color:#6a9830;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:none;}}
 .diff-btn{padding:.12em .8em .18em;font-size:calc(var(--tw)*.058);font-family:'Lilita One',Georgia,serif;letter-spacing:.02em;background:#0e1a08;border:2px solid #3a5820;color:#8ab840;border-radius:.3em;cursor:pointer;transition:all .2s;}
 .diff-btn:hover{background:#162a10;color:#c8e860;border-color:#6a9830;}
@@ -492,8 +500,8 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .clb-stars{font-size:calc(var(--tw)*.048);color:var(--gold-lit);}
 #campaign-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
 
-/* ── SINGLE PLAYER SETUP ── */
-/* same box the campaign list uses: a map or a difficulty is a row you tap, not a native dropdown */
+/* ── QUICK MATCH SETUP ── */
+/* same box the campaign list uses: a map or an opponent is a button you tap, not a native dropdown */
 #sp-setup{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #sp-setup.show{display:flex;}
 #sp-setup-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.016);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
@@ -510,7 +518,15 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .sp-map-sub{font-size:calc(var(--tw)*.026);color:var(--parch-dim);}
 .sp-map-del{margin-left:auto;flex-shrink:0;background:none;border:none;color:var(--parch-dim);font-size:calc(var(--tw)*.032);cursor:pointer;padding:0 .3em;}
 .sp-map-del:hover{color:#d86a4a;}
-#sp-diff-row{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--tw)*.015);}
+/* the opponents: two ladders side by side, Difficulty and Challengers, each weakest at the top; the picked
+   one's line sits under them, always on screen (a phone has no hover) */
+#sp-opponents{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--tw)*.02);}
+.sp-opp-col{display:flex;flex-direction:column;gap:calc(var(--tw)*.012);min-width:0;}
+.sp-opp-col .sp-map-group{text-align:center;}
+#sp-opponents .diff-btn{font-size:calc(var(--tw)*.05);padding:.12em .4em .18em;white-space:nowrap;}
+#sp-opp-desc{font-family:var(--ui-font);font-size:calc(var(--tw)*.032);line-height:1.4;color:var(--parch);text-align:center;
+  min-height:2.8em;padding:0 calc(var(--tw)*.01);}
+#sp-opp-desc b{color:var(--gold-lit);}
 #sp-setup-btns{display:flex;justify-content:center;gap:calc(var(--tw)*.02);margin-top:calc(var(--tw)*.008);}
 #sp-setup .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
 
@@ -646,10 +662,11 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   padding:2px;box-sizing:content-box;touch-action:none;box-shadow:inset 0 1px 3px rgba(0,0,0,.5);}
 .mm-cell{box-sizing:border-box;}
 
-/* ── MAP SELECTOR ── */
-#map-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+/* ── MAP THEME CHIPS (the Multiplayer lobby's Map row) ── */
+.map-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
 /* four maps: two by two on a phone rather than three and one */
-@media (max-width: 480px){#map-row{display:grid;grid-template-columns:repeat(2,1fr);}}
+@media (max-width: 480px){.map-row{display:grid;grid-template-columns:repeat(2,1fr);}}
+#pvp-lobby .map-btn{font-size:13px;}
 .map-btn{padding:.2em .7em .26em;font-size:calc(var(--tw,640px)*.045);font-family:'Lilita One',Georgia,serif;letter-spacing:.02em;background:#0e1a08;border:2px solid #3a5820;color:#8ab840;border-radius:.35em;cursor:pointer;transition:all .2s;}
 .map-btn:hover{background:#162a10;color:#c8e860;}
 .map-btn.sel-map{border-color:#c8a840;color:#c8a840;background:#1a1808;}
@@ -790,23 +807,21 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <text class="title-shadow" x="380" y="132">SemunCraft</text>
     <text class="title-main" x="380" y="122">SemunCraft</text>
   </svg>
+  <!-- the menu in order of importance (renderIntroMenu in js/ui.js): one gold button for what to do next
+       (the tutorial on a first visit, then the campaign's next level), the ways to play under it, and the
+       tools in a small row at the bottom. There is no map theme here: each mode picks its ground where its
+       map is (Quick Match's map list, the Multiplayer lobby, AI vs AI's panel, Training's Map tab). -->
   <div id="intro-card">
   <div id="intro-buttons">
-    <button class="intro-btn" onclick="showSpSetup()">Single Player</button>
-    <button class="intro-btn" onclick="showCampaignSelect()" style="border-color:#7a5830;color:#e0a840;">🏰 Campaign</button>
-    <button class="intro-btn gold" onclick="showPvpLobby()">⚡ Multiplayer</button>
-    <button class="intro-btn" onclick="startTutorial()" style="border-color:#5a7830;color:#a0c860;">📖 Tutorial</button>
-    <button class="intro-btn" onclick="startAiVsAi()" style="border-color:#3a6878;color:#80c8d8;">🤖 AI vs AI</button>
-    <button class="intro-btn" onclick="startTraining()" style="border-color:#6a5a8a;color:#b8a0e0;">🛠 Training</button>
+    <button class="intro-btn intro-primary" id="intro-primary" onclick="introPrimary()">🏰 Campaign</button>
+    <button class="intro-btn" id="intro-campaign" onclick="showCampaignSelect()">🏰 Campaign</button>
+    <button class="intro-btn" onclick="showSpSetup()">⚔ Quick Match</button>
+    <button class="intro-btn" onclick="showPvpLobby()">⚡ Multiplayer</button>
   </div>
-  <div style="display:flex;flex-direction:column;align-items:center;gap:calc(var(--tw)*.012);">
-    <div class="intro-label">Map Theme</div>
-    <div id="map-row">
-      <button class="map-btn sel-map" id="mbtn-forest" onclick="selectMap('forest')">🌲 Forest</button>
-      <button class="map-btn" id="mbtn-jungle" onclick="selectMap('jungle')">🌴 Jungle</button>
-      <button class="map-btn" id="mbtn-desert" onclick="selectMap('desert')">🏜️ Desert</button>
-      <button class="map-btn" id="mbtn-ocean" onclick="selectMap('ocean')">🌊 Ocean</button>
-    </div>
+  <div id="intro-more">
+    <button class="intro-link" id="intro-tutorial" onclick="startTutorial()">📖 Tutorial</button>
+    <button class="intro-link" onclick="startTraining()">🛠 Training</button>
+    <button class="intro-link" onclick="startAiVsAi()">🤖 AI vs AI</button>
   </div>
   </div>
 </div>
@@ -832,6 +847,14 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <div id="pvp-lobby">
   <div id="pvp-lobby-box">
     <h2>⚡ Online Multiplayer</h2>
+    <!-- the ground a room you host is played on (pvpSelectTheme in js/pvp.js); a guest gets the host's -->
+    <div class="pvp-lbl">Map for a room you host</div>
+    <div class="map-row" id="pvp-theme-row">
+      <button class="map-btn sel-map" data-theme="forest" onclick="pvpSelectTheme('forest')">🌲 Forest</button>
+      <button class="map-btn" data-theme="jungle" onclick="pvpSelectTheme('jungle')">🌴 Jungle</button>
+      <button class="map-btn" data-theme="desert" onclick="pvpSelectTheme('desert')">🏜️ Desert</button>
+      <button class="map-btn" data-theme="ocean" onclick="pvpSelectTheme('ocean')">🌊 Ocean</button>
+    </div>
     <div id="pvp-lobby-btns">
       <button class="pvp-lobby-btn gold" data-icon="host" onclick="pvpLobbyHost()">Host Room</button>
       <button class="pvp-lobby-btn" data-icon="refresh" onclick="pvpLobbyRefresh()">Find Rooms</button>
@@ -857,23 +880,20 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   </div>
 </div>
 
-<!-- ── SINGLE PLAYER SETUP OVERLAY ── -->
+<!-- ── QUICK MATCH SETUP OVERLAY ── -->
+<!-- the opponent first (two ladders, weakest at the top, and a line on the one picked), then the map; both
+     are filled in and remembered by js/game.js (SP_OPPONENTS, renderSpOpponents, renderSpMapList) -->
 <div id="sp-setup">
   <div id="sp-setup-box">
-    <h2>⚔ Single Player</h2>
+    <h2>⚔ Quick Match</h2>
+    <div class="panel-label">Opponent</div>
+    <div id="sp-opponents">
+      <div class="sp-opp-col" id="sp-opp-ladder"><div class="sp-map-group">Difficulty</div></div>
+      <div class="sp-opp-col" id="sp-opp-styles"><div class="sp-map-group">Challengers</div></div>
+    </div>
+    <div id="sp-opp-desc"></div>
     <div class="panel-label">Map</div>
     <div id="sp-map-list"></div>
-    <div class="panel-label">Difficulty</div>
-    <div id="sp-diff-row">
-      <button class="diff-btn sel-map" id="spd-easy" onclick="selectSpDifficulty('easy')">🌿 Easy</button>
-      <button class="diff-btn" id="spd-medium" onclick="selectSpDifficulty('medium')">⚔ Medium</button>
-      <button class="diff-btn" id="spd-hard" onclick="selectSpDifficulty('hard')">🔥 Hard</button>
-      <button class="diff-btn" id="spd-trained" onclick="selectSpDifficulty('trained')">🧠 Trained</button>
-      <button class="diff-btn" id="spd-rush" onclick="selectSpDifficulty('rush')">⚡ Rush</button>
-      <button class="diff-btn" id="spd-strip" onclick="selectSpDifficulty('strip')">✂ Strip</button>
-      <button class="diff-btn" id="spd-guardians" onclick="selectSpDifficulty('guardians')">🛡️ Guardians</button>
-      <button class="diff-btn" id="spd-master" onclick="selectSpDifficulty('master')">👑 Master</button>
-    </div>
     <div id="sp-setup-btns">
       <button class="go-btn secondary" onclick="hideSpSetup()">↺ Back</button>
       <button class="go-btn primary" onclick="confirmStartSp()">▶ Start Game</button>
@@ -900,7 +920,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <div id="briefing-goal"></div>
     <div id="briefing-stars"></div>
     <div id="briefing-btns">
-      <button class="go-btn secondary" onclick="hideBriefing()">↺ Back</button>
+      <button class="go-btn secondary" onclick="hideBriefing()">↺ All Levels</button>
       <button class="go-btn primary" onclick="briefingBegin()">▶ Begin</button>
     </div>
   </div>
@@ -1045,36 +1065,36 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="js/constants.js?v=20261005b"></script>
-<script src="js/state.js?v=20261005b"></script>
-<script src="js/audio.js?v=20261005b"></script>
-<script src="js/music.js?v=20261005b"></script>
-<script src="pieces/pieces.js?v=20261005b"></script>
-<script src="pieces/forest.js?v=20261005b"></script>
-<script src="pieces/jungle.js?v=20261005b"></script>
-<script src="pieces/desert.js?v=20261005b"></script>
-<script src="pieces/ocean.js?v=20261005b"></script>
-<script src="pieces/units-art.js?v=20261005b"></script>
-<script src="js/movement.js?v=20261005b"></script>
-<script src="js/themes.js?v=20261005b"></script>
-<script src="js/maps.js?v=20261005b"></script>
-<script src="js/scenery.js?v=20261005b"></script>
-<script src="js/render.js?v=20261005b"></script>
-<script src="js/combat.js?v=20261005b"></script>
-<script src="js/animals.js?v=20261005b"></script>
-<script src="js/actions.js?v=20261005b"></script>
-<script src="js/ui.js?v=20261005b"></script>
-<script src="js/tutorial.js?v=20261005b"></script>
-<script src="js/campaign.js?v=20261005b"></script>
-<script src="js/training.js?v=20261005b"></script>
-<script src="js/pvp.js?v=20261005b"></script>
-<script src="js/ai.js?v=20261005b"></script>
-<script src="js/game.js?v=20261005b"></script>
-<script src="js/drag.js?v=20261005b"></script>
-<script src="js/resize.js?v=20261005b"></script>
+<script src="js/constants.js?v=20261205a"></script>
+<script src="js/state.js?v=20261205a"></script>
+<script src="js/audio.js?v=20261205a"></script>
+<script src="js/music.js?v=20261205a"></script>
+<script src="pieces/pieces.js?v=20261205a"></script>
+<script src="pieces/forest.js?v=20261205a"></script>
+<script src="pieces/jungle.js?v=20261205a"></script>
+<script src="pieces/desert.js?v=20261205a"></script>
+<script src="pieces/ocean.js?v=20261205a"></script>
+<script src="pieces/units-art.js?v=20261205a"></script>
+<script src="js/movement.js?v=20261205a"></script>
+<script src="js/themes.js?v=20261205a"></script>
+<script src="js/maps.js?v=20261205a"></script>
+<script src="js/scenery.js?v=20261205a"></script>
+<script src="js/render.js?v=20261205a"></script>
+<script src="js/combat.js?v=20261205a"></script>
+<script src="js/animals.js?v=20261205a"></script>
+<script src="js/actions.js?v=20261205a"></script>
+<script src="js/ui.js?v=20261205a"></script>
+<script src="js/tutorial.js?v=20261205a"></script>
+<script src="js/campaign.js?v=20261205a"></script>
+<script src="js/training.js?v=20261205a"></script>
+<script src="js/pvp.js?v=20261205a"></script>
+<script src="js/ai.js?v=20261205a"></script>
+<script src="js/game.js?v=20261205a"></script>
+<script src="js/drag.js?v=20261205a"></script>
+<script src="js/resize.js?v=20261205a"></script>
 <!-- trained AI (Single Player difficulties, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261005b"></script>
-<script src="js/aivsai.js?v=20261005b"></script>
-<script src="js/update.js?v=20261005b"></script>
+<script src="js/netai.js?v=20261205a"></script>
+<script src="js/aivsai.js?v=20261205a"></script>
+<script src="js/update.js?v=20261205a"></script>
 </body>
 </html>

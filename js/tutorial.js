@@ -436,9 +436,14 @@ function tutNext(){
 function tutSkip(){
   tutEnd();
   document.getElementById('intro').classList.remove('hidden');
+  renderIntroMenu();   // the gold button moves on from Learn to Play
 }
 
+// once the tutorial has been ended any way (finished, skipped, or left for the menu) the title screen stops
+// putting it first (introNewPlayer in js/ui.js)
+const TUTORIAL_DONE_STORE='semuncraft-tutorial-done';
 function tutEnd(){
+  try{localStorage.setItem(TUTORIAL_DONE_STORE,'1');}catch(e){}
   document.getElementById('tutorial-overlay').classList.remove('show');
   tutWaitingForAction=false;
   stopTutEnemyWander();

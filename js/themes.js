@@ -62,30 +62,9 @@ function themeObstacle(theme){
   return Object.keys(tiles).find(t=>tiles[t].block)||'tree';
 }
 
-function selectMap(theme){
-  mapTheme=theme;
-  ['forest','jungle','desert','ocean'].forEach(t=>{
-    const b=document.getElementById('mbtn-'+t);
-    if(b)b.classList.toggle('sel-map',t===theme);
-  });
-  setBodyTheme(theme);
-  // the Single Player setup screen (js/game.js) has its own map list — keep it in step, back to a
-  // random map of the theme just picked here, rather than silently falling out of sync
-  if(typeof spMapId!=='undefined'){
-    spMapId='random-'+theme;
-    if(typeof renderSpMapList==='function')renderSpMapList();
-  }
-  // Regenerate obstacle preview on title screen
-  const boardEl=document.getElementById('board');
-  if(boardEl&&document.getElementById('intro')&&!document.getElementById('intro').classList.contains('hidden')){
-    generateMap(); // regenerate tileData for new theme
-    titleTileData=tileData.slice(); // save for single-player reuse
-    titleAnimals=animals.map(a=>({...a}));
-    stopAnimalLoop(); animals=[]; // no animals on title screen
-    render(); // re-render board with new theme tiles + obstacles
-    resizeBoard(); // re-apply sizing
-  }
-}
+// (the title screen's own Map Theme row, selectMap, is gone: each mode now picks its ground where its map is —
+// Quick Match's map list (selectSpMap, js/game.js), the Multiplayer lobby (pvpSelectTheme, js/pvp.js), AI vs
+// AI's panel (aiVsAiCycleTheme, js/aivsai.js), Training's Map tab — so no two controls can disagree)
 
 // the body carries the map theme; the training ground's own class has to survive a theme change
 function setBodyTheme(theme){document.body.className='theme-'+theme+(trainingMode?' training':'')+(gameMode==='aivsai'?' aivsai':'');}

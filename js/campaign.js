@@ -247,6 +247,12 @@ function loadCampaignProgress(){
 function saveCampaignProgress(progress){
   try{localStorage.setItem('semuncraft_campaign',JSON.stringify(progress));}catch(e){}
 }
+// the level the title screen's gold Continue button opens (renderIntroMenu in js/ui.js): the first one that is
+// unlocked and not yet won, or -1 once every level is
+function campaignNextLevel(){
+  const progress=loadCampaignProgress();
+  return CAMPAIGN_LEVELS.findIndex((lv,i)=>(i===0||progress[i-1])&&!progress[i]);
+}
 
 // ── LEVEL SELECT UI ──────────────────────────────────────────────────────────
 function showCampaignSelect(){

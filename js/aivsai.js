@@ -1,8 +1,9 @@
 // ── AI VS AI ─────────────────────────────────────────────────────────────────
-// Watch two of Single Player's difficulties play each other: White and Black each pick theirs, Trained (the
+// Watch two of Quick Match's opponents play each other: White and Black each pick theirs, Trained (the
 // current network), Master (the scripted AI), Rush (a march of helmeted pawns) or Strip (a network that builds
 // bishops and strips helmets) — the same one on both sides too — on the buttons right under
-// the resources (#aivsai-pick). Each pick is a NETAI_LEVELS entry (js/netai.js); AIVSAI_CHOICES lists the
+// the resources (#aivsai-pick), on the map theme the actions panel's theme button names (aiVsAiCycleTheme).
+// Each pick is a NETAI_LEVELS entry (js/netai.js); AIVSAI_CHOICES lists the
 // ones offered. Matches run in the headless engine (js/engine.js: the game's rules, checked against this game
 // by tests/parity.test.js) and are drawn on the normal board. Both sides play at temperature 1 ("as
 // trained"), not each difficulty's own tuned value. Code and weights load through js/netai.js the first time.
@@ -13,10 +14,17 @@ const AIVSAI_STORE='semuncraft-aivsai-picks';
 let aiVsAi=null;        // the match being watched
 let aiVsAiLoaded=false;
 let aiVsAiSpeed=1,aiVsAiMatches=0,aiVsAiScore={w:0,b:0,draw:0};
-// each colour's AI, remembered between visits (a convenience: a blocked storage just means the defaults)
+// each colour's AI and the ground they play on (the panel's own theme button, aiVsAiCycleTheme — the title
+// screen has no theme of its own any more), remembered between visits (a convenience: a blocked storage just
+// means the defaults)
 let aiVsAiLevels={w:'trained',b:'master'};
+let aiVsAiTheme='forest';
 try{const saved=JSON.parse(localStorage.getItem(AIVSAI_STORE)||'null');
-  if(saved&&AIVSAI_CHOICES.includes(saved.w)&&AIVSAI_CHOICES.includes(saved.b))aiVsAiLevels={w:saved.w,b:saved.b};}catch(e){}
+  if(saved&&AIVSAI_CHOICES.includes(saved.w)&&AIVSAI_CHOICES.includes(saved.b))aiVsAiLevels={w:saved.w,b:saved.b};
+  if(saved&&TRAIN_THEMES.some(t=>t[0]===saved.theme))aiVsAiTheme=saved.theme;}catch(e){}
+function aiVsAiSave(){
+  try{localStorage.setItem(AIVSAI_STORE,JSON.stringify({w:aiVsAiLevels.w,b:aiVsAiLevels.b,theme:aiVsAiTheme}));}catch(e){}
+}
 
 async function aiVsAiLoad(){
   await Promise.all(['w','b'].map(color=>{
@@ -31,7 +39,7 @@ async function aiVsAiLoad(){
 async function aiVsAiPick(color,level){
   if(!AIVSAI_CHOICES.includes(level)||aiVsAiLevels[color]===level)return;
   aiVsAiLevels[color]=level;
-  try{localStorage.setItem(AIVSAI_STORE,JSON.stringify(aiVsAiLevels));}catch(e){}
+  aiVsAiSave();
   aiVsAiPickSync();
   if(gameMode!=='aivsai')return;
   if(aiVsAi)clearTimeout(aiVsAi.timer);
@@ -82,14 +90,14 @@ function aiVsAiNewMatch(){
   if(aiVsAi)clearTimeout(aiVsAi.timer);
   hideGameOver();
   aiVsAiMatches++;
-  const s=SemunEngine.newGame({seed:Math.floor(Math.random()*2147483647),mode:'classic',theme:mapTheme,maxTurns:300,aiSight:true});   // both are AIs: each attacks only what it sees
+  const s=SemunEngine.newGame({seed:Math.floor(Math.random()*2147483647),mode:'classic',theme:aiVsAiTheme,maxTurns:300,aiSight:true});   // both are AIs: each attacks only what it sees
   // each side keeps its AI for the whole match (a pick mid-match starts a new one, aiVsAiPick); a Master
   // side plays one strategy for the whole match (rl/scripted.js PROFILES), a fresh one each match
   const levels={w:aiVsAiLevels.w,b:aiVsAiLevels.b},profiles={};
   for(const color of ['w','b'])if(!NETAI_LEVELS[levels[color]].model)profiles[color]=SemunScripted.pickProfile(Math.random);
   aiVsAi={s,levels,timer:null,paused:false,lastFrom:-1,lastTo:-1,profiles};
   COLS=s.cols;ROWS=s.rows;
-  setBodyTheme(s.theme);
+  mapTheme=s.theme;setBodyTheme(s.theme);   // the pieces are drawn in the theme's own set (mapTheme)
   tileData=s.tiles.slice();
   mapCheat=true;exploredTiles=new Set();scans=[];meteors=[];flareTiles=[];elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   const cheat=document.getElementById('btn-mapcheat');if(cheat)cheat.innerHTML=uiLabel('map','Map Cheat: ON');
@@ -252,8 +260,24 @@ function aiVsAiControls(on){
   box.append(
     button('btn-aivsai-pause','⏸ Pause',aiVsAiTogglePause),
     button('btn-aivsai-speed','⏩ Speed '+aiVsAiSpeed+'×',aiVsAiCycleSpeed),
-    button('btn-aivsai-new','↻ New Match',aiVsAiNewMatch));
+    button('btn-aivsai-new','↻ New Match',aiVsAiNewMatch),
+    button('btn-aivsai-theme',aiVsAiThemeLabel(),aiVsAiCycleTheme));
+  box.lastChild.title='The ground they play on: tap for the next map theme (starts a new match)';
   document.getElementById('actions').appendChild(box);
+}
+
+// the theme button names the ground in play, the way the Speed button names its speed; a tap moves on to the
+// next one and deals a new match on it (the score carries on: the same two AIs are still playing)
+function aiVsAiThemeLabel(){
+  const t=TRAIN_THEMES.find(t=>t[0]===aiVsAiTheme)||TRAIN_THEMES[0];
+  return t[1]+' '+t[2];
+}
+function aiVsAiCycleTheme(){
+  const k=TRAIN_THEMES.findIndex(t=>t[0]===aiVsAiTheme);
+  aiVsAiTheme=TRAIN_THEMES[(k+1)%TRAIN_THEMES.length][0];
+  aiVsAiSave();
+  const b=document.getElementById('btn-aivsai-theme');if(b)b.textContent=aiVsAiThemeLabel();
+  if(gameMode==='aivsai')aiVsAiNewMatch();
 }
 
 function aiVsAiTogglePause(){

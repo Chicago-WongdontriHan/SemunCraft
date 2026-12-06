@@ -1,15 +1,61 @@
 // ── GAME ─────────────────────────────────────────────────────────────────────
-// Single Player's own pre-game choices, made in its own setup overlay before Start Game (js/maps.js has
-// the map library itself): which map (its own theme is baked in, see selectSpMap) and which difficulty.
-// The overlay itself matches the campaign select screen's own look (#campaign-select), not the plain
-// title-screen buttons — a map or a difficulty is a row you tap, never a native <select>.
+// Quick Match (the title screen's ⚔ button; "Single Player" in older notes): its own pre-game choices, made
+// in its own setup overlay before Start Game (js/maps.js has the map library itself): which opponent, then
+// which map (its own theme is baked in, see selectSpMap). The overlay itself matches the campaign select
+// screen's own look (#campaign-select), not the plain title-screen buttons — a map or an opponent is a
+// button you tap, never a native <select>.
+
+// The opponents, in two ladders with the weakest at the top of each: the difficulties, and the challengers —
+// networks that each play a style of their own. Each `id` is a NETAI_LEVELS entry (js/netai.js), and its line
+// is shown under the ladders while it is picked. The challengers' order and strengths come from their games
+// against Master and each other (js/netai.js's notes): Strip 1-7-16 against Master, Trained 23-0-1, Guardians
+// 10-0-2 and 9-5-2 against Trained, Rush 24-0 and 14-2 against Guardians.
+const SP_OPPONENTS=[
+  {id:'easy',     icon:'🌿',name:'Easy',     ladder:true,
+   desc:'An early snapshot of the first training run. Loose play — good for learning the pieces.'},
+  {id:'medium',   icon:'⚔', name:'Medium',   ladder:true,
+   desc:'A later snapshot of the same run. It builds and attacks, but still blunders.'},
+  {id:'hard',     icon:'🔥',name:'Hard',     ladder:true,
+   desc:'The same run after 8 more hours of training. With a Claude API key in the top bar, Claude plays instead.'},
+  {id:'master',   icon:'👑',name:'Master',   ladder:true,
+   desc:'The hand-written AI: nine battle plans, a different one each game, and it guards its King.'},
+  {id:'strip',    icon:'✂', name:'Strip',
+   desc:'Builds Bishops to strip your pawns’ helmets. Slow — it draws most games against Master.'},
+  {id:'trained',  icon:'🧠',name:'Trained',
+   desc:'Races for a Paladin and strikes your King with it — one hit kills. Beats Master 23 games in 24.'},
+  {id:'guardians',icon:'🛡️',name:'Guardians',
+   desc:'A Guardian army that holds the mines and springs. Beats Master and Trained.'},
+  {id:'rush',     icon:'⚡',name:'Rush',
+   desc:'A march of helmeted pawns, two orders a turn. The strongest AI: beats Master 24–0.'},
+];
+const SP_LEVELS=SP_OPPONENTS.map(o=>o.id);
+
+// the last match started is set up again next visit (introNewPlayer, js/ui.js, also reads it: someone who
+// has played one isn't new)
+const QUICK_MATCH_STORE='semuncraft-quick-match';
 let spMapId='random-forest', spDifficulty='easy';
+try{const saved=JSON.parse(localStorage.getItem(QUICK_MATCH_STORE)||'null');
+  if(saved&&typeof saved.map==='string')spMapId=saved.map;
+  if(saved&&SP_LEVELS.includes(saved.opponent))spDifficulty=saved.opponent;}catch(e){}
+
 function showSpSetup(){
   const overlay=document.getElementById('sp-setup');if(!overlay)return;
+  renderSpOpponents();
   selectSpDifficulty(spDifficulty);
+  if(findMapById(spMapId).id!==spMapId)spMapId='random-forest';   // a saved map since deleted
   selectSpMap(spMapId);   // fresh preview + titleTileData for whichever map is (still) selected, and
                           // (re)builds the map list itself — see selectSpMap
   overlay.classList.add('show');
+}
+function renderSpOpponents(){
+  const cols={true:document.getElementById('sp-opp-ladder'),false:document.getElementById('sp-opp-styles')};
+  if(!cols.true||!cols.false||cols.true.querySelector('.diff-btn'))return;   // built once
+  SP_OPPONENTS.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='diff-btn';b.id='spd-'+o.id;b.textContent=o.icon+' '+o.name;
+    b.onclick=()=>selectSpDifficulty(o.id);
+    cols[!!o.ladder].appendChild(b);
+  });
 }
 function hideSpSetup(){
   const overlay=document.getElementById('sp-setup');if(overlay)overlay.classList.remove('show');
@@ -61,15 +107,20 @@ function selectSpMap(mapId){
 }
 function selectSpDifficulty(d){
   spDifficulty=d;
-  ['easy','medium','hard','trained','rush','strip','guardians','master'].forEach(x=>{
+  SP_LEVELS.forEach(x=>{
     const b=document.getElementById('spd-'+x);if(b)b.classList.toggle('sel-map',x===d);
   });
+  const o=SP_OPPONENTS.find(o=>o.id===d),desc=document.getElementById('sp-opp-desc');
+  if(desc&&o)desc.innerHTML='<b>'+o.name+'</b> — '+o.desc;
 }
-function confirmStartSp(){hideSpSetup();startGame(spDifficulty);}
+function confirmStartSp(){
+  try{localStorage.setItem(QUICK_MATCH_STORE,JSON.stringify({map:spMapId,opponent:spDifficulty}));}catch(e){}
+  hideSpSetup();startGame(spDifficulty);
+}
 
 function startGame(mode){
   gameMode=mode;
-  difficulty=['easy','medium','hard','trained','rush','strip','guardians','master'].includes(mode)?mode:mode==='pvp'?'pvp':'easy';
+  difficulty=SP_LEVELS.includes(mode)?mode:mode==='pvp'?'pvp':'easy';
   // start loading this difficulty's trained network (js/netai.js)
   if(mode!=='pvp'&&typeof netAiPreload==='function')netAiPreload();
   // reset board size and campaign state for non-campaign modes

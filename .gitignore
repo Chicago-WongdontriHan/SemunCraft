@@ -1,2 +1,5 @@
 # Python bytecode from rl/
 __pycache__/
+
+# the match server: wrangler dev state
+server/.wrangler/

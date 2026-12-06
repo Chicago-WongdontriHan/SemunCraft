@@ -60,8 +60,6 @@ function startTraining(){
   campaignLevel=null;campaignLevelId=-1;
   COLS=9;ROWS=9;
   document.getElementById('intro').classList.add('hidden');
-  document.getElementById('pvp-section').style.display='none';
-  document.getElementById('pvp-label').style.display='none';
   document.body.classList.add('training');
   initGame();
   mapCheat=true;                         // a sandbox with fog over it would hide its own experiment

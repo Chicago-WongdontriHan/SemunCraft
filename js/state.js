@@ -323,8 +323,8 @@ let campaignKingHit=false; // your King took a hit
 let campaignDefeat='';     // why the level was lost, shown on the defeat card
 
 // ── PVP STATE ────────────────────────────────────────────────────────────────
-let peer=null,conn=null,pvpRole=null,pvpActive=false,myPeerId=null;
-let bc=null,bcRoomName=null,collectingRooms=false;
+// conn: the line to the other player (ONLINE_CONN in js/pvp.js); pvpRole: 'host' (White) or 'guest'
+let conn=null,pvpRole=null,pvpActive=false;
 
 // ── AI STATE ─────────────────────────────────────────────────────────────────
 const STRATEGIES=['pawn_troops','knight_attack','pawn_knight','bishop_pawn','rook_pawn'];

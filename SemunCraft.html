@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261205a" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206a" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -59,8 +59,7 @@ body.theme-ocean{--leather-a:#17263F;--leather-b:#0E1828;--inset:#070E1A;--btn-a
 .act-btn.active-mode{background:linear-gradient(#5BD66B,#2E8F3C);color:#0B2410;border-color:#9BEFA6;}
 .act-btn svg,.ui-btn svg,#btn-settings svg{width:1.15em;height:1.15em;display:block;flex-shrink:0;}
 /* anything that shows a value is sunken into the leather */
-#status,#turn-counter,#api-key,.piece-card,#minimap,#minimap-mobile,.pvp-id-box,.room-entry,
-#pvp-room-id,.pvp-room-entry,.ui-inset{
+#status,#turn-counter,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,.ui-inset{
   background:var(--inset);border:1px solid rgba(201,162,39,.38);border-radius:3px;color:var(--parch);
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5);}
 .tier-divider{height:2px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.6),transparent);}
@@ -72,13 +71,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261205a) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206a) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261205a) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261205a);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261206a) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206a);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -347,12 +346,6 @@ body.aivsai #aivsai-pick{display:flex;}
 /* Menu and Settings sit above them, where the move hint used to be */
 #panel-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;margin-bottom:4px;}
 .act-btn{padding:6px 8px;font-size:12px;width:100%;white-space:nowrap;overflow:hidden;}
-#pvp-section{display:flex;flex-direction:column;gap:4px;width:100%;}
-.pvp-id-box{font-size:9px;font-family:monospace;padding:3px 5px;text-align:center;word-break:break-all;min-height:18px;}
-#room-list{display:flex;flex-direction:column;gap:3px;max-height:90px;overflow-y:auto;}
-.room-entry{font-size:9px;font-family:monospace;padding:3px 5px;cursor:pointer;}
-.room-entry:hover{filter:brightness(1.3);}
-.room-entry.empty{opacity:.45;cursor:default;pointer-events:none;}
 
 #ghost{display:none;position:fixed;pointer-events:none;z-index:999;transform:translate(-50%,-52%) scale(1.2);filter:drop-shadow(0 4px 14px rgba(0,0,0,.85));}
 #bottom-bar{display:flex;align-items:center;gap:10px;flex-shrink:0;width:100%;padding:3px 10px;}
@@ -386,12 +379,20 @@ body.aivsai #aivsai-pick{display:flex;}
 #pvp-lobby-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:28px 32px;width:clamp(280px,40vw,460px);display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.9);}
 #pvp-lobby-box h2{font-size:16px;color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;}
 
-#pvp-room-id{font-size:11px;font-family:monospace;padding:4px 8px;text-align:center;}
-#pvp-rooms{display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto;}
-.pvp-room-entry{font-size:11px;font-family:monospace;padding:5px 8px;cursor:pointer;}
-.pvp-room-entry:hover{filter:brightness(1.3);}
-.pvp-room-entry.empty{opacity:.45;cursor:default;pointer-events:none;}
-#pvp-lobby-status{font-size:10px;font-family:var(--ui-font);text-align:center;}
+/* the choices (Find Match, Invite a Friend, a code, the map), then searching or an invite to send */
+#pvp-home,#pvp-wait{display:flex;flex-direction:column;gap:10px;}
+.pvp-lobby-btn.pvp-big{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 16px;font-size:17px;}
+.pvp-sub{font-size:11px;letter-spacing:.02em;opacity:.8;}
+#pvp-code-row,#pvp-share-row{display:flex;gap:8px;justify-content:center;align-items:stretch;}
+#pvp-share-row .pvp-lobby-btn{white-space:nowrap;padding:8px 14px;}
+@media (max-width:480px){#pvp-lobby-box{padding:20px 18px;}}
+#pvp-code-input{width:7.2em;font-size:18px;font-family:monospace;letter-spacing:.2em;text-transform:uppercase;text-align:center;padding:4px 6px;}
+#pvp-code-input::placeholder{color:var(--parch-dim);opacity:.5;}
+#pvp-wait-title{font-family:var(--ui-font);font-size:18px;color:var(--gold-lit);text-align:center;}
+#pvp-invite{display:flex;flex-direction:column;gap:8px;}
+#pvp-code{font-family:monospace;font-size:36px;font-weight:bold;letter-spacing:.25em;color:var(--gold-lit);text-align:center;}
+#pvp-link{font-size:11px;font-family:monospace;padding:5px 8px;text-align:center;word-break:break-all;user-select:all;-webkit-user-select:all;}
+#pvp-lobby-status{font-size:12px;font-family:var(--ui-font);text-align:center;color:var(--parch-dim);min-height:1.3em;line-height:1.35;}
 .pvp-lobby-btn{padding:8px 20px;font-size:12px;letter-spacing:.06em;}
 #pvp-lobby-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
 
@@ -728,8 +729,6 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   .pan-arrow{display:none !important;} /* the board is dragged to slide it */
   /* the two buttons join the strip itself, so they wrap with the rest */
   #panel-tools{display:contents;}
-  #pvp-section{display:none !important;}
-  #pvp-label{display:none !important;}
   /* zoom buttons inline */
   #btn-zoom-in,#btn-zoom-out{min-width:48px;}
   /* pan arrows smaller */
@@ -781,8 +780,6 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   #minimap{display:none !important;}
   .pan-arrow{display:none !important;}
   #panel-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:auto;margin:0;}
-  #pvp-section{display:none !important;}
-  #pvp-label{display:none !important;}
   /* pan arrows smaller */
   .pan-arrow{width:28px;height:28px;font-size:18px;line-height:26px;}
   #pan-n,#pan-s{width:80px;height:24px;line-height:22px;}
@@ -847,36 +844,39 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <div id="pvp-lobby">
   <div id="pvp-lobby-box">
     <h2>⚡ Online Multiplayer</h2>
-    <!-- the ground a room you host is played on (pvpSelectTheme in js/pvp.js); a guest gets the host's -->
-    <div class="pvp-lbl">Map for a room you host</div>
-    <div class="map-row" id="pvp-theme-row">
-      <button class="map-btn sel-map" data-theme="forest" onclick="pvpSelectTheme('forest')">🌲 Forest</button>
-      <button class="map-btn" data-theme="jungle" onclick="pvpSelectTheme('jungle')">🌴 Jungle</button>
-      <button class="map-btn" data-theme="desert" onclick="pvpSelectTheme('desert')">🏜️ Desert</button>
-      <button class="map-btn" data-theme="ocean" onclick="pvpSelectTheme('ocean')">🌊 Ocean</button>
-    </div>
-    <div id="pvp-lobby-btns">
-      <button class="pvp-lobby-btn gold" data-icon="host" onclick="pvpLobbyHost()">Host Room</button>
-      <button class="pvp-lobby-btn" data-icon="refresh" onclick="pvpLobbyRefresh()">Find Rooms</button>
-      <button class="pvp-lobby-btn" onclick="pvpLobbyClose()">✕ Back</button>
-    </div>
-    <div class="pvp-lbl">Your Room</div>
-    <div id="pvp-lobby-room-id">—</div>
-    <div id="pvp-full-id-row" style="display:none;flex-direction:column;gap:4px;">
-      <div class="pvp-lbl">Your full Peer ID (share with remote player)</div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <input id="pvp-full-id" readonly style="flex:1;font-size:10px;font-family:monospace;background:#0a1406;border:1px solid #2a4018;color:#c8e860;padding:4px 6px;border-radius:3px;user-select:all;">
-        <button class="pvp-lobby-btn" style="padding:4px 10px;font-size:11px;" onclick="pvpCopyId()">📋 Copy</button>
+    <!-- the ways in (js/pvp.js): Find Match pairs whoever is searching; Invite a Friend makes a game
+         code and a link to send; a friend's code joins their game. The match server is server/. -->
+    <div id="pvp-home">
+      <button class="pvp-lobby-btn gold pvp-big" onclick="pvpFindMatch()">⚔ Find Match<span class="pvp-sub">Play whoever else is searching</span></button>
+      <button class="pvp-lobby-btn pvp-big" onclick="pvpInvite()">🔗 Invite a Friend<span class="pvp-sub">Get a link to send them</span></button>
+      <div class="pvp-lbl">Have a code?</div>
+      <div id="pvp-code-row">
+        <input id="pvp-code-input" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" onkeydown="if(event.key==='Enter')pvpJoinTyped()">
+        <button class="pvp-lobby-btn" onclick="pvpJoinTyped()">Join</button>
+      </div>
+      <!-- the ground a game you host is played on (pvpSelectTheme); a guest gets the host's -->
+      <div class="pvp-lbl">Your map, when you play White</div>
+      <div class="map-row" id="pvp-theme-row">
+        <button class="map-btn sel-map" data-theme="forest" onclick="pvpSelectTheme('forest')">🌲 Forest</button>
+        <button class="map-btn" data-theme="jungle" onclick="pvpSelectTheme('jungle')">🌴 Jungle</button>
+        <button class="map-btn" data-theme="desert" onclick="pvpSelectTheme('desert')">🏜️ Desert</button>
+        <button class="map-btn" data-theme="ocean" onclick="pvpSelectTheme('ocean')">🌊 Ocean</button>
       </div>
     </div>
-    <div class="pvp-lbl">Join a Remote Player</div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <input id="pvp-join-id-input" placeholder="Paste host peer ID..." style="flex:1;font-size:10px;font-family:monospace;background:#0a1406;border:1px solid #2a4018;color:#c8e860;padding:4px 6px;border-radius:3px;">
-      <button class="pvp-lobby-btn" style="padding:4px 10px;font-size:11px;" onclick="pvpJoinById()">🔗 Join</button>
+    <div id="pvp-wait" style="display:none">
+      <div id="pvp-wait-title">Searching for an opponent…</div>
+      <div id="pvp-invite" style="display:none">
+        <div class="pvp-lbl">Game code</div>
+        <div id="pvp-code">·····</div>
+        <div id="pvp-link"></div>
+        <div id="pvp-share-row">
+          <button class="pvp-lobby-btn gold" onclick="pvpShareInvite()">📤 Send Link</button>
+          <button class="pvp-lobby-btn" onclick="pvpCopyInvite()">📋 Copy</button>
+        </div>
+      </div>
     </div>
-    <div class="pvp-lbl">Open Rooms (same device)</div>
-    <div id="pvp-lobby-rooms"><div class="pvp-room-entry empty">press Find Rooms to scan</div></div>
-    <div id="pvp-lobby-status" style="color:#4a6828">offline</div>
+    <div id="pvp-lobby-status"></div>
+    <div id="pvp-lobby-btns"><button class="pvp-lobby-btn" onclick="pvpLobbyBack()">✕ Back</button></div>
   </div>
 </div>
 
@@ -1019,16 +1019,6 @@ body.theme-ocean{--tile-frame:#1e3c74;}
       <button class="act-btn" id="btn-zoom-out" data-icon="zoomOut" onclick="zoomOut()" style="flex:1;"></button>
     </div>
     <button class="act-btn" id="btn-mapcheat" data-icon="map" onclick="toggleMapCheat()">Map Cheat: OFF</button>
-    <div class="tier-divider" style="width:100%"></div>
-    <div class="panel-label" id="pvp-label" style="display:none">Online PvP</div>
-    <div id="pvp-section" style="display:none">
-      <button class="act-btn" id="btn-host" data-icon="host" onclick="hostGame()">Host</button>
-      <div class="pvp-id-box" id="room-id-display" title="Your room ID">—</div>
-      <div class="panel-label" style="margin-top:2px">Open Rooms</div>
-      <div id="room-list"><div class="room-entry empty">no rooms yet</div></div>
-      <button class="act-btn" id="btn-refresh" data-icon="refresh" onclick="refreshRooms()">Refresh</button>
-      <div class="pvp-id-box" id="pvp-status" style="color:#6a7830">offline</div>
-    </div>
   </div>
 </div>
 
@@ -1064,37 +1054,36 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
-<script src="js/constants.js?v=20261205a"></script>
-<script src="js/state.js?v=20261205a"></script>
-<script src="js/audio.js?v=20261205a"></script>
-<script src="js/music.js?v=20261205a"></script>
-<script src="pieces/pieces.js?v=20261205a"></script>
-<script src="pieces/forest.js?v=20261205a"></script>
-<script src="pieces/jungle.js?v=20261205a"></script>
-<script src="pieces/desert.js?v=20261205a"></script>
-<script src="pieces/ocean.js?v=20261205a"></script>
-<script src="pieces/units-art.js?v=20261205a"></script>
-<script src="js/movement.js?v=20261205a"></script>
-<script src="js/themes.js?v=20261205a"></script>
-<script src="js/maps.js?v=20261205a"></script>
-<script src="js/scenery.js?v=20261205a"></script>
-<script src="js/render.js?v=20261205a"></script>
-<script src="js/combat.js?v=20261205a"></script>
-<script src="js/animals.js?v=20261205a"></script>
-<script src="js/actions.js?v=20261205a"></script>
-<script src="js/ui.js?v=20261205a"></script>
-<script src="js/tutorial.js?v=20261205a"></script>
-<script src="js/campaign.js?v=20261205a"></script>
-<script src="js/training.js?v=20261205a"></script>
-<script src="js/pvp.js?v=20261205a"></script>
-<script src="js/ai.js?v=20261205a"></script>
-<script src="js/game.js?v=20261205a"></script>
-<script src="js/drag.js?v=20261205a"></script>
-<script src="js/resize.js?v=20261205a"></script>
+<script src="js/constants.js?v=20261206a"></script>
+<script src="js/state.js?v=20261206a"></script>
+<script src="js/audio.js?v=20261206a"></script>
+<script src="js/music.js?v=20261206a"></script>
+<script src="pieces/pieces.js?v=20261206a"></script>
+<script src="pieces/forest.js?v=20261206a"></script>
+<script src="pieces/jungle.js?v=20261206a"></script>
+<script src="pieces/desert.js?v=20261206a"></script>
+<script src="pieces/ocean.js?v=20261206a"></script>
+<script src="pieces/units-art.js?v=20261206a"></script>
+<script src="js/movement.js?v=20261206a"></script>
+<script src="js/themes.js?v=20261206a"></script>
+<script src="js/maps.js?v=20261206a"></script>
+<script src="js/scenery.js?v=20261206a"></script>
+<script src="js/render.js?v=20261206a"></script>
+<script src="js/combat.js?v=20261206a"></script>
+<script src="js/animals.js?v=20261206a"></script>
+<script src="js/actions.js?v=20261206a"></script>
+<script src="js/ui.js?v=20261206a"></script>
+<script src="js/tutorial.js?v=20261206a"></script>
+<script src="js/campaign.js?v=20261206a"></script>
+<script src="js/training.js?v=20261206a"></script>
+<script src="js/pvp.js?v=20261206a"></script>
+<script src="js/ai.js?v=20261206a"></script>
+<script src="js/game.js?v=20261206a"></script>
+<script src="js/drag.js?v=20261206a"></script>
+<script src="js/resize.js?v=20261206a"></script>
 <!-- trained AI (Single Player difficulties, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261205a"></script>
-<script src="js/aivsai.js?v=20261205a"></script>
-<script src="js/update.js?v=20261205a"></script>
+<script src="js/netai.js?v=20261206a"></script>
+<script src="js/aivsai.js?v=20261206a"></script>
+<script src="js/update.js?v=20261206a"></script>
 </body>
 </html>

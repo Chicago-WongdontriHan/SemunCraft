@@ -119,10 +119,6 @@ function resizeBoard(){
     pick.querySelectorAll('.avp-team').forEach(el=>el.style.fontSize=isPortrait?'':Math.max(9,Math.floor(pf*.8))+'px');
     if([...pick.querySelectorAll('.avp-btn')].some(b=>b.scrollWidth>b.clientWidth+1))pick.classList.add('avp-noicon');
   }
-  rp.querySelectorAll('.pvp-id-box:not(#room-id-display)').forEach(el=>el.style.fontSize=Math.max(6,Math.floor(pf*.8))+'px');
-  rp.querySelectorAll('.room-entry').forEach(el=>el.style.fontSize=Math.max(7,Math.floor(pf*.9))+'px');
-  const rid=document.getElementById('room-id-display');if(rid)rid.style.fontSize=Math.max(7,Math.floor(pf*.9))+'px';
-  const inp=document.getElementById('pvp-input');if(inp)inp.style.fontSize=Math.max(7,Math.floor(pf*.88))+'px';
   // ── tutorial card scaling ──
   const tc2=document.getElementById('tut-card');
   if(tc2){
@@ -160,6 +156,7 @@ window.addEventListener('load',()=>{
   renderIntroMenu();   // the title screen's gold button: the tutorial, or the campaign's next level (js/ui.js)
   fillUiIcons();
   resizeBoard();resizeBoard();
+  pvpJoinFromLink();   // an invite link (?room=CODE) opens Multiplayer and joins that game (js/pvp.js)
   renderPcCards();
   bgmAutoStart();   // the music starts with the app, on the title screen (js/audio.js)
 });

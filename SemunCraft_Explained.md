@@ -2,7 +2,7 @@
 
 ## Overview
 
-SemunCraft is a **browser-based strategy game** (no build step; the only external dependency is PeerJS for multiplayer) that combines chess-like piece mechanics with real-time-strategy elements like spawning, merging units, and map hazards.
+SemunCraft is a **browser-based strategy game** (no build step and no libraries; online multiplayer goes through a small match server of its own, `server/`) that combines chess-like piece mechanics with real-time-strategy elements like spawning, merging units, and map hazards.
 
 The goal: **destroy the enemy King** while building up your army through a merge-chain system.
 
@@ -384,9 +384,10 @@ says so and play carries on.
 
 ## Multiplayer (PvP)
 
-- Uses **PeerJS** (WebRTC) for peer-to-peer connections, with public STUN/TURN servers so players on different networks can connect.
-- The host shares their peer ID and the other player pastes it to join. A **BroadcastChannel** lobby also lists rooms open in the same browser.
-- Host plays White and deals the board (pieces, terrain and theme); guest plays Black.
+- **Any two devices, any networks** (2026-12-06): the players meet through the game's own **match server** (`server/`, a Cloudflare Worker) over an ordinary secure WebSocket, which phone networks and firewalls let through. It replaced PeerJS, whose direct browser-to-browser links (WebRTC through free public relays) failed between some networks and could only find rooms open on the same device.
+- **The lobby** (`js/pvp.js`): **⚔ Find Match** pairs you with whoever else is searching (a timer counts while you wait; the one who waited plays White). **🔗 Invite a Friend** gets a 5-letter **game code** and a link to send (**📤 Send Link** opens the phone's share sheet; **📋 Copy** copies it); the friend opens the link, which joins at once, or types the code under **Have a code?**. The inviter's screen must stay open until the friend is in. Codes use letters and digits that can't be misread (no I, L, O, 0 or 1).
+- **The server** only seats the two players and passes their messages along: a **Matchmaker** Durable Object pairs the Find Match players and names a room; each game is a **Room** Durable Object, named by its code, that tells both players `start` once both are in and tells one when the other leaves. It keeps no game state, so there is no reconnecting: a player who leaves, closes the page or loses the line ends the match, and the other gets **You Win!** with "Your opponent left the game" (or **Disconnected**, if it was their own line) and a **⚡ New Match** button. The page pings every 25 seconds so mobile networks keep the line open. Only the game's pages may connect (the GitHub Pages site, a local preview, the file opened from disk). Deploy with `wrangler deploy` in `server/`; `tests/match-server.test.js` checks a local (`wrangler dev`) or the deployed server, and `?server=ws://127.0.0.1:8787` on the page's link points the game at a local one.
+- Host plays White and deals the board (pieces, terrain and theme, on the lobby's **Your map, when you play White** row); guest plays Black.
 - Each turn, the player acts, that player's pieces auto-attack (excluding the piece that moved or healed), and then the game state is sent to the opponent. Each side fires once per round.
 - Fog of war applies to both players.
 - **Play On** (on the game-over card of a plain game — not a campaign level, a PvP match or AI vs AI): the game is decided, but the board is still there. It hands the turn back to White and the pieces fight on without the king that fell; nothing else ends a plain game, so it runs until the other king goes too, and then you can play on again (`keepPlaying` in `js/game.js`). With no king of your own, Spawn is greyed out.
@@ -421,7 +422,7 @@ An interactive 7-step tutorial:
 
 ## UI Layout
 
-- **Main menu** (2026-12-05; `renderIntroMenu` in `js/ui.js`): in order of importance. One **gold button** for what to do next — **📖 Learn to Play** on a first visit, until the tutorial has been ended any way (`semuncraft-tutorial-done` in `localStorage`; someone with a won campaign level or a Quick Match already played counts as not new either), then **▶ Start / Continue Campaign** with the next level's number and name under it, opening that level's briefing straight away (`campaignNextLevel` in `js/campaign.js`; the briefing's **↺ All Levels** goes on to the whole list), and once every level is won **🏰 Campaign** with the stars so far. Under it the ways to play — **🏰 Campaign** (first visit only, while the gold button is the tutorial), **⚔ Quick Match**, **⚡ Multiplayer** — and the tools in a small row at the bottom: **📖 Tutorial** (once played), **🛠 Training**, **🤖 AI vs AI**. There is **no map theme on the title screen**: each mode picks its ground where its map is — Quick Match's map list, the Multiplayer lobby's own **Map for a room you host** row (`pvpSelectTheme` in `js/pvp.js`; a guest plays on the host's), AI vs AI's theme button, Training's Map tab; the campaign and the tutorial bring their own. The old menu (six equal buttons and a Map Theme row) is kept on the git branch `old-menu`.
+- **Main menu** (2026-12-05; `renderIntroMenu` in `js/ui.js`): in order of importance. One **gold button** for what to do next — **📖 Learn to Play** on a first visit, until the tutorial has been ended any way (`semuncraft-tutorial-done` in `localStorage`; someone with a won campaign level or a Quick Match already played counts as not new either), then **▶ Start / Continue Campaign** with the next level's number and name under it, opening that level's briefing straight away (`campaignNextLevel` in `js/campaign.js`; the briefing's **↺ All Levels** goes on to the whole list), and once every level is won **🏰 Campaign** with the stars so far. Under it the ways to play — **🏰 Campaign** (first visit only, while the gold button is the tutorial), **⚔ Quick Match**, **⚡ Multiplayer** — and the tools in a small row at the bottom: **📖 Tutorial** (once played), **🛠 Training**, **🤖 AI vs AI**. There is **no map theme on the title screen**: each mode picks its ground where its map is — Quick Match's map list, the Multiplayer lobby's own **Your map, when you play White** row (`pvpSelectTheme` in `js/pvp.js`; a guest plays on the host's), AI vs AI's theme button, Training's Map tab; the campaign and the tutorial bring their own. The old menu (six equal buttons and a Map Theme row) is kept on the git branch `old-menu`.
 - **Quick Match** (`js/game.js`): the **opponent** first, in two ladders side by side, each weakest at the top — **Difficulty** (🌿 Easy, ⚔ Medium, 🔥 Hard, 👑 Master) and **Challengers**, networks that each play a style of their own (✂ Strip, 🧠 Trained, 🛡️ Guardians, ⚡ Rush, ordered by their games against Master and each other) — with a line on the one picked always on screen under them (`SP_OPPONENTS`; Hard's says a Claude API key in the top bar hands it to Claude). Then the **map**, then **▶ Start Game**. The match started last (opponent and map) is set up again next visit (`semuncraft-quick-match`); a saved map since deleted falls back to Random Forest.
 - **Campaign menu**: the level list is sized from the same `--tw` (title width) the main menu uses, so its names, numbers and stars scale with the screen and read at the menu’s size rather than at a fixed 10–13px.
 - **Title screen**: the SemunCraft title over a war scene drawn from the game's own pieces, including the combined-unit designs (Guardian, Paladin, Mage) and cannons: *Battle Lines* on wide screens (two armies on a rolling checkerboard field, each king on its castle roof) and *The Clash* on tall ones (the armies meeting with spears, cannonballs and smoke). The scenes are `img/title-wide.svg` and `img/title-tall.svg`, drawn by `node img/make-title-wallpapers.js`. The menu sits on a translucent card and scales with the screen.
@@ -506,9 +507,9 @@ SemunCraft/
                            tutCheckAction(), startTutorial(), tutAutoNext()
     campaign.js         -- CAMPAIGN_LEVELS, level select, startCampaignLevel(),
                            checkCampaignWin(), handleCampaignEnd() (stars, saved progress)
-    pvp.js              -- PeerJS multiplayer: myColor(), isMyTurn(), broadcastState(),
-                           onPeerData(), lobby (host / find rooms / join by ID),
-                           BroadcastChannel discovery
+    pvp.js              -- online multiplayer: myColor(), isMyTurn(), broadcastState(),
+                           onPeerData(), the line to the match server (onlineOpen,
+                           ONLINE_CONN), lobby (Find Match / Invite a Friend / join by code)
     ai.js               -- Black AI: aiAct() (who plays Black's turn), pickStrategy(), the
                            built-in AI (Hard build orders strategy_*, easy_rook_rush,
                            hardTacticalAI(), reactiveAI(), campaignAI(), fallbackAI()) and
@@ -531,6 +532,13 @@ SemunCraft/
     aivsai.js           -- AI vs AI mode: watch the two most-trained networks play (see
                            AI vs AI below)
     update.js           -- offers a reload when a newer version is live (the phone app)
+  server/               -- the match server for online multiplayer (a Cloudflare Worker; see
+                           Multiplayer above)
+    wrangler.toml       -- the Worker and its two Durable Objects
+    match-server.js     -- the Worker: routes /match and /room/<code> to them
+    utils/matchmaker.js -- Matchmaker: pairs the players pressing Find Match
+    utils/room.js       -- Room: one per game, seats host and guest, passes messages
+    utils/protocol.js   -- room codes, allowed pages, the server's own messages
   models/               -- trained networks for the browser, written by rl/export_web.py
     easy.js, medium.js  -- early checkpoints, played by the Easy and Medium difficulties
     ai-1.js, ai-2.js    -- the two most-trained networks (Hard plays ai-1)
@@ -563,6 +571,8 @@ SemunCraft/
     encoding.test.js    -- action indices, the rotated view for Black, observation
                            planes and the worker protocol
     nn.test.js          -- js/nn.js against PyTorch, run by rl/export_web.py
+    match-server.test.js -- both players of each way in, over real WebSockets, against a
+                           local or the deployed match server
 ```
 
 ### Headless Engine
@@ -731,7 +741,7 @@ The scripts are loaded in a specific order in `SemunCraft.html` because later fi
 
 ## Other Technical Details
 
-- No build step, no frameworks. Works offline via `file://`, except multiplayer (PeerJS servers) and the optional Claude opponent.
+- No build step, no frameworks. Works offline via `file://`, except multiplayer (the match server) and the optional Claude opponent.
 - **Web hosting (GitHub Pages)**: every path is relative, so the game runs under the `/SemunCraft/` subfolder; all external resources use HTTPS; `index.html` forwards the site root to `SemunCraft.html`.
 - **Releases**: the local `<script>` tags in `SemunCraft.html` end in `?v=<version>`. Bump it on every release -- GitHub Pages lets browsers cache files for 10 minutes, and the version keeps a returning visitor from mixing old cached scripts with new ones.
 - **Browser support**: current Chrome, Edge, Firefox and Safari. The layout needs at least Chrome/Edge 87, Firefox 66 or Safari 14.1 (iOS 14.5). Hiding the game controls behind the mobile title screen needs Chrome 105, Firefox 121 or Safari 15.4 and is simply skipped on older versions. On iPhones, the ring/silent switch mutes the game's Web Audio sound.

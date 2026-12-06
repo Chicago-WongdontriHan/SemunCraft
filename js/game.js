@@ -127,11 +127,7 @@ function startGame(mode){
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
   document.getElementById('intro').classList.add('hidden');
-  const pvpVisible=mode==='pvp';
-  document.getElementById('pvp-section').style.display='none';
-  document.getElementById('pvp-label').style.display='none';
   initGame();
-  if(mode==='pvp') initBC();
 }
 
 function initGame(){

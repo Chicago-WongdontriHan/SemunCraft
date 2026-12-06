@@ -1,47 +1,19 @@
-// ── PVP ──────────────────────────────────────────────────────────────────────
-// WebRTC ICE configuration: STUN for NAT discovery + multiple free TURN relays
-// for cross-country connections that can't do direct peer-to-peer.
-// Open Relay Project (openrelay.metered.ca) is widely cited but often rate-limited;
-// we include several alternative free TURN providers as fallback.
-const PEER_ICE_CONFIG={
-  iceServers:[
-    // STUN — fast path for non-symmetric NAT
-    {urls:'stun:stun.l.google.com:19302'},
-    {urls:'stun:stun1.l.google.com:19302'},
-    {urls:'stun:stun2.l.google.com:19302'},
-    {urls:'stun:stun.cloudflare.com:3478'},
-    // TURN — Open Relay Project (free but unreliable)
-    {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
-    {urls:'turn:openrelay.metered.ca:80?transport=tcp',username:'openrelayproject',credential:'openrelayproject'},
-    // TURN — Relay.Metered.ca (another free tier)
-    {urls:'turn:a.relay.metered.ca:80',username:'e8dd65b92c62d3e36cafb807',credential:'uWdWNmkhvyqTEswO'},
-    {urls:'turn:a.relay.metered.ca:80?transport=tcp',username:'e8dd65b92c62d3e36cafb807',credential:'uWdWNmkhvyqTEswO'},
-    {urls:'turn:a.relay.metered.ca:443',username:'e8dd65b92c62d3e36cafb807',credential:'uWdWNmkhvyqTEswO'},
-    {urls:'turns:a.relay.metered.ca:443?transport=tcp',username:'e8dd65b92c62d3e36cafb807',credential:'uWdWNmkhvyqTEswO'}
-  ],
-  iceCandidatePoolSize:4,
-  iceTransportPolicy:'all'
-};
-
-function newPeerWithTurn(id){
-  // debug:1 in PeerJS logs connection attempts to the console so we can see what's failing
-  const opts={config:PEER_ICE_CONFIG,debug:2};
-  return id?new Peer(id,opts):new Peer(undefined,opts);
-}
+// ── ONLINE MULTIPLAYER ───────────────────────────────────────────────────────
+// Two players on any devices and networks meet through the match server (server/, a Cloudflare
+// Worker reached over a WebSocket): Find Match pairs whoever is searching; Invite a Friend makes a
+// 5-letter game code and a link to send, and the code box (or opening the link) joins that game.
+// The server only seats the two and passes their messages along. The host plays White and deals
+// the board on its lobby map; after each turn the mover sends the whole state (broadcastState), and
+// the other side adopts it (onPeerData), as when the two browsers were linked directly (PeerJS,
+// replaced 2026-12-06 because direct links failed between some networks).
+// MATCH_SERVER is the deployed Worker; ?server=ws://127.0.0.1:8787 on the page's link uses a local
+// one (`wrangler dev` in server/).
+const MATCH_SERVER='wss://semuncraft-match.codefinishalarm.workers.dev';
 
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; return pvpRole==='host'?'w':'b'; }
 function isMyTurn(){ return turn===myColor(); }
 function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:logLines,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs})); }
 
-function initBC(){ try{bc=new BroadcastChannel('kingdom-pvp-lobby');}catch(e){bc=null;return;} bc.onmessage=e=>{ const msg=e.data; if(msg.type==='list?'&&myPeerId&&!pvpActive) bc.postMessage({type:'room',id:myPeerId,name:bcRoomName||'Room '+myPeerId.slice(0,6)}); if(msg.type==='room'&&collectingRooms&&!document.querySelector('.room-entry[data-id="'+msg.id+'"]')) addRoomEntry(msg.id,msg.name);
-      if(msg.type==='room'&&collectingRooms) addPvpLobbyRoom(msg.id,msg.name); }; }
-function setPvpStatus(t,col){ const el=document.getElementById('pvp-status'); el.textContent=t; el.style.color=col||'#6a7830'; }
-function addRoomEntry(id,name){ const list=document.getElementById('room-list'); list.querySelectorAll('.room-entry.empty').forEach(el=>el.remove()); const d=document.createElement('div'); d.className='room-entry'; d.dataset.id=id; d.textContent=name+' ('+id.slice(0,8)+')'; d.style.fontSize=Math.max(7,Math.floor(lastPf*.90))+'px'; d.onclick=()=>joinRoom(id); list.appendChild(d); }
-function hostGame(){ if(peer)peer.destroy(); pvpActive=false; myPeerId=null; if(!bc)initBC(); bcRoomName='Room '+Math.random().toString(36).slice(2,6).toUpperCase(); peer=newPeerWithTurn(); peer.on('open',id=>{ myPeerId=id; document.getElementById('room-id-display').textContent=bcRoomName+' ('+id.slice(0,8)+')'; setPvpStatus('waiting...','#a8c050'); if(bc)bc.postMessage({type:'room',id,name:bcRoomName}); const ann=setInterval(()=>{ if(!myPeerId||pvpActive){clearInterval(ann);return;} if(bc)bc.postMessage({type:'room',id,name:bcRoomName}); },2000); peer.on('connection',c=>{ clearInterval(ann); conn=c; pvpRole='host'; pvpActive=true; conn.on('data',onPeerData); conn.on('close',()=>{pvpActive=false;setPvpStatus('disconnected','#c05030');}); setPvpStatus('connected','#90e040'); initGame(); }); }); peer.on('error',e=>setPvpStatus('error','#c05030')); }
-function refreshRooms(){ if(!bc)initBC(); if(!bc){setPvpStatus('not supported','#c05030');return;} collectingRooms=true; setPvpStatus('scanning...','#a8c050'); const list=document.getElementById('room-list'); list.innerHTML='<div class="room-entry empty">scanning...</div>'; bc.postMessage({type:'list?'}); setTimeout(()=>{ collectingRooms=false; if(!list.querySelectorAll('.room-entry:not(.empty)').length) list.innerHTML='<div class="room-entry empty">no rooms found</div>'; setPvpStatus('done','#8ab840'); },1500); }
-function joinRoom(roomId){ if(peer)peer.destroy(); peer=newPeerWithTurn(); peer.on('open',()=>{ conn=peer.connect(roomId); pvpRole='guest'; setPvpStatus('connecting...','#a8c050'); conn.on('open',()=>{ pvpActive=true; conn.on('data',onPeerData); conn.on('close',()=>{pvpActive=false;setPvpStatus('disconnected','#c05030');}); setPvpStatus('connected','#90e040'); initGame(); }); conn.on('error',()=>setPvpStatus('join failed','#c05030')); }); peer.on('error',()=>setPvpStatus('peer error','#c05030')); }
 function onPeerData(raw){
   const msg=JSON.parse(raw);
   // guest pressed Rematch: the host deals a fresh board
@@ -66,163 +38,200 @@ function onPeerData(raw){
   setStatus(isMyTurn()?'Your turn':'Opponent turn...');
 }
 
-// ── PVP LOBBY ────────────────────────────────────────────────────────────────
-// the ground a room you host is played on: the lobby's own Map row (it used to be the title screen's Map
-// Theme, which nothing else on the title screen used); a guest plays on the host's (onPeerData's msg.theme)
-let pvpTheme='forest';
+// ── CONNECTION ───────────────────────────────────────────────────────────────
+// one WebSocket at a time: to the Matchmaker while searching, then to the game's Room. Messages
+// {type:'srv'} are the server's own (waiting, matched, joined, start, left, full, notfound, taken),
+// passed to the step's handler with a last 'closed' when the line drops; the rest are the game's.
+let onlineWs=null,onlinePing=null,onlineTimers=[];
+function onlineServer(){ return (new URLSearchParams(location.search).get('server')||MATCH_SERVER).replace(/\/$/,''); }
+function onlineOpen(path,onEvent){
+  onlineClose();
+  let ws;
+  try{ ws=new WebSocket(onlineServer()+path); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
+  onlineWs=ws;
+  let opened=false;
+  ws.onopen=()=>{ opened=true; onlinePing=setInterval(()=>{ if(ws.readyState===1)ws.send('ping'); },25000); };
+  ws.onmessage=e=>{
+    if(ws!==onlineWs||e.data==='pong')return;
+    let msg; try{ msg=JSON.parse(e.data); }catch(err){ return; }
+    if(msg.type==='srv')onEvent(msg);else onPeerData(e.data);
+  };
+  ws.onclose=()=>{ if(ws!==onlineWs)return; clearInterval(onlinePing); onlineWs=null; onEvent({type:'srv',event:'closed',opened}); };
+}
+function onlineClose(){
+  const ws=onlineWs; onlineWs=null; clearInterval(onlinePing);
+  onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
+  if(ws)try{ ws.close(1000); }catch(e){}
+}
+// what the game sends and closes through (broadcastState, doRematch, goIntro): the open line
+const ONLINE_CONN={
+  get open(){ return !!onlineWs&&onlineWs.readyState===1; },
+  send(s){ if(this.open)onlineWs.send(s); },
+  close(){ onlineClose(); },
+};
+
+// ── LOBBY ────────────────────────────────────────────────────────────────────
+// the ground a game you host is played on: the lobby's own Map row; a guest plays on the host's
+// (onPeerData's msg.theme)
+let pvpTheme='forest',pvpInviteCode='';
 function pvpSelectTheme(theme){
   pvpTheme=theme;
   document.querySelectorAll('#pvp-theme-row .map-btn').forEach(b=>b.classList.toggle('sel-map',b.dataset.theme===theme));
 }
 function showPvpLobby(){
   pvpSelectTheme(pvpTheme);
+  pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');
-  if(!bc)initBC();
 }
 function pvpLobbyClose(){
+  onlineClose();
   document.getElementById('pvp-lobby').classList.remove('show');
+}
+// ✕ Back: from a search or an invite to the lobby's choices; from the choices out
+function pvpLobbyBack(){
+  if(document.getElementById('pvp-wait').style.display!=='none'){ onlineClose(); pvpShowHome(); }
+  else pvpLobbyClose();
+}
+function pvpShowHome(msg,col){
+  document.getElementById('pvp-home').style.display='';
+  document.getElementById('pvp-wait').style.display='none';
+  setPvpLobbyStatus(msg||'',col);
+}
+function pvpShowWait(title,invite){
+  document.getElementById('pvp-home').style.display='none';
+  document.getElementById('pvp-wait').style.display='';
+  document.getElementById('pvp-wait-title').textContent=title;
+  document.getElementById('pvp-invite').style.display=invite?'':'none';
+  setPvpLobbyStatus('Connecting…');
 }
 function setPvpLobbyStatus(msg,col){
   const el=document.getElementById('pvp-lobby-status');
-  if(el){el.textContent=msg;el.style.color=col||'#4a6828';}
-  const el2=document.getElementById('pvp-status');
-  if(el2){el2.textContent=msg;el2.style.color=col||'#4a6828';}
+  if(el){ el.textContent=msg; el.style.color=col||''; }
 }
-function pvpLobbyHost(){
-  if(peer)peer.destroy();pvpActive=false;myPeerId=null;
-  if(!bc)initBC();
-  bcRoomName='Room '+Math.random().toString(36).slice(2,6).toUpperCase();
-  peer=newPeerWithTurn();
-  peer.on('open',id=>{
-    myPeerId=id;
-    const rid=document.getElementById('pvp-lobby-room-id');
-    if(rid)rid.textContent=bcRoomName+' ('+id.slice(0,8)+')';
-    // reveal the full peer ID so the host can share it with a remote player
-    const fullRow=document.getElementById('pvp-full-id-row');
-    const fullInp=document.getElementById('pvp-full-id');
-    if(fullRow)fullRow.style.display='flex';
-    if(fullInp)fullInp.value=id;
-    setPvpLobbyStatus('Waiting for opponent...','#a8c050');
-    if(bc)bc.postMessage({type:'room',id,name:bcRoomName});
-    const ann=setInterval(()=>{
-      if(!myPeerId||pvpActive){clearInterval(ann);return;}
-      if(bc)bc.postMessage({type:'room',id,name:bcRoomName});
-    },2000);
-    peer.on('connection',c=>{
-      clearInterval(ann);conn=c;pvpRole='host';pvpActive=true;
-      conn.on('data',onPeerData);
-      conn.on('close',()=>{pvpActive=false;setPvpLobbyStatus('disconnected','#c05030');});
-      setPvpLobbyStatus('Connected!','#90e040');
-      document.getElementById('pvp-lobby').classList.remove('show');
-      mapTheme=pvpTheme;setBodyTheme(pvpTheme);   // initGame deals a fresh board on it (generateMap)
-      startGame('pvp');
-      // send the host's board (pieces, terrain, theme) to the guest once the channel is open
-      if(conn.open)broadcastState(null);else conn.on('open',()=>broadcastState(null));
-    });
-  });
-  peer.on('error',()=>setPvpLobbyStatus('error','#c05030'));
-}
-function pvpLobbyRefresh(){
-  if(!bc)initBC();if(!bc){setPvpLobbyStatus('not supported','#c05030');return;}
-  collectingRooms=true;setPvpLobbyStatus('scanning...','#a8c050');
-  const list=document.getElementById('pvp-lobby-rooms');
-  list.innerHTML='<div class="pvp-room-entry empty">scanning...</div>';
-  bc.postMessage({type:'list?'});
-  setTimeout(()=>{
-    collectingRooms=false;
-    if(!list.querySelectorAll('.pvp-room-entry:not(.empty)').length)
-      list.innerHTML='<div class="pvp-room-entry empty">no rooms found</div>';
-    setPvpLobbyStatus('done','#8ab840');
-  },1500);
-}
-function addPvpLobbyRoom(id,name){
-  const list=document.getElementById('pvp-lobby-rooms');
-  if(!list)return;
-  list.querySelectorAll('.pvp-room-entry.empty').forEach(el=>el.remove());
-  if(list.querySelector('[data-id="'+id+'"]'))return;
-  const d=document.createElement('div');d.className='pvp-room-entry';d.dataset.id=id;
-  d.textContent=name+' ('+id.slice(0,8)+')';
-  d.onclick=()=>pvpLobbyJoin(id);
-  list.appendChild(d);
-}
-function pvpLobbyJoin(roomId){
-  if(peer)peer.destroy();peer=newPeerWithTurn();
-  // fail-fast timeout: if the WebRTC data channel doesn't open within 30s, show a clear error
-  let joined=false;
-  let signalOpened=false, peerConnectCalled=false;
-  const joinTimeout=setTimeout(()=>{
-    if(joined||pvpActive)return;
-    // report what stage we got stuck at
-    let detail;
-    if(!signalOpened)detail='couldn\'t reach PeerJS signaling server';
-    else if(!peerConnectCalled)detail='host ID invalid or expired';
-    else detail='WebRTC data channel blocked by firewall (TURN relay failed)';
-    setPvpLobbyStatus('Connection failed: '+detail,'#c05030');
-    console.error('[PvP] Join failed:',detail,'signalOpened=',signalOpened,'peerConnectCalled=',peerConnectCalled);
-    if(peer){try{peer.destroy();}catch(e){}peer=null;}
-  },30000);
-  peer.on('open',()=>{
-    signalOpened=true;
-    console.log('[PvP] Signaling opened, connecting to',roomId);
-    conn=peer.connect(roomId,{reliable:true});pvpRole='guest';
-    peerConnectCalled=true;
-    setPvpLobbyStatus('connecting... (up to 30s)','#a8c050');
-    // log ICE candidate events for debugging
-    try{
-      if(conn&&conn.peerConnection){
-        conn.peerConnection.addEventListener('iceconnectionstatechange',()=>{
-          console.log('[PvP] ICE state:',conn.peerConnection.iceConnectionState);
-          setPvpLobbyStatus('ICE: '+conn.peerConnection.iceConnectionState,'#a8c050');
-        });
-      }
-    }catch(e){}
-    conn.on('open',()=>{
-      joined=true;clearTimeout(joinTimeout);
-      console.log('[PvP] Data channel opened');
-      pvpActive=true;conn.on('data',onPeerData);
-      conn.on('close',()=>{pvpActive=false;setPvpLobbyStatus('disconnected','#c05030');});
-      setPvpLobbyStatus('Connected!','#90e040');
-      document.getElementById('pvp-lobby').classList.remove('show');
-      startGame('pvp');
-    });
-    conn.on('error',(err)=>{
-      console.error('[PvP] conn error:',err);
-      clearTimeout(joinTimeout);
-      setPvpLobbyStatus('join error: '+(err&&err.type||err&&err.message||'unknown'),'#c05030');
-    });
-  });
-  peer.on('error',(err)=>{
-    console.error('[PvP] peer error:',err);
-    clearTimeout(joinTimeout);
-    setPvpLobbyStatus('peer error: '+(err&&err.type||err&&err.message||'unknown'),'#c05030');
-  });
+const PVP_ERROR='#e07050';
+function pvpNoServer(opened){
+  pvpShowHome(opened?'The connection to the match server dropped. Try again.':'Couldn\'t reach the match server. Check your internet connection.',PVP_ERROR);
 }
 
-// copy the host's peer ID to the clipboard so it can be shared
-function pvpCopyId(){
-  const inp=document.getElementById('pvp-full-id');
-  if(!inp||!inp.value)return;
-  const val=inp.value;
-  inp.select();
-  try{
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(val).then(
-        ()=>setPvpLobbyStatus('ID copied to clipboard','#90e040'),
-        ()=>{document.execCommand&&document.execCommand('copy');setPvpLobbyStatus('ID copied','#90e040');}
-      );
-    }else{
-      document.execCommand&&document.execCommand('copy');
-      setPvpLobbyStatus('ID copied','#90e040');
-    }
-  }catch(e){setPvpLobbyStatus('copy failed — select & copy manually','#c05030');}
+// Find Match: wait until someone else searches, then meet them in the room the server names
+function pvpFindMatch(){
+  pvpShowWait('Searching for an opponent…',false);
+  const t0=Date.now();
+  onlineOpen('/match',ev=>{
+    if(ev.event==='waiting'){
+      const tick=()=>{ const s=Math.floor((Date.now()-t0)/1000); setPvpLobbyStatus('Waiting for another player to press Find Match · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')); };
+      tick(); onlineTimers.push(setInterval(tick,1000));
+    }else if(ev.event==='matched')pvpEnterRoom(ev.code,ev.role);
+    else if(ev.event==='closed')pvpNoServer(ev.opened);
+  });
+}
+function pvpEnterRoom(code,role){
+  pvpShowWait('Opponent found!',false);
+  onlineOpen('/room/'+code+'?role='+role+'&wait=1',ev=>{
+    if(ev.event==='start')pvpBegin(ev.role);
+    else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
+    else pvpInGame(ev);
+  });
+  setPvpLobbyStatus('Connecting to the game…');
+  // the other player never came (closed the page as they were paired): look for someone else
+  onlineTimers.push(setTimeout(()=>{ if(!pvpActive)pvpFindMatch(); },15000));
 }
 
-// join a remote host by pasted peer ID
-function pvpJoinById(){
-  const inp=document.getElementById('pvp-join-id-input');
-  if(!inp)return;
-  const id=(inp.value||'').trim();
-  if(!id){setPvpLobbyStatus('paste a peer ID first','#c05030');return;}
-  setPvpLobbyStatus('joining '+id.slice(0,8)+'...','#a8c050');
-  pvpLobbyJoin(id);
+// Invite a Friend: the server makes a game code; the friend opens the link or types the code
+function pvpInvite(){
+  pvpShowWait('Invite a friend',true);
+  document.getElementById('pvp-code').textContent='·····';
+  document.getElementById('pvp-link').textContent='';
+  onlineOpen('/room/new',ev=>{
+    if(ev.event==='joined'){
+      pvpInviteCode=ev.code;
+      document.getElementById('pvp-code').textContent=ev.code;
+      document.getElementById('pvp-link').textContent=pvpInviteLink(ev.code);
+      setPvpLobbyStatus('Waiting for your friend to join… Keep this screen open.');
+    }else if(ev.event==='taken')pvpInvite();   // a code already in use: draw another
+    else if(ev.event==='start')pvpBegin(ev.role);
+    else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
+    else pvpInGame(ev);
+  });
+}
+function pvpInviteLink(code){
+  const u=new URL(location.href),server=u.searchParams.get('server');
+  u.search='';u.hash='';
+  if(server)u.searchParams.set('server',server);
+  u.searchParams.set('room',code);
+  return u.toString();
+}
+// the phone's share sheet where there is one (Messages, WhatsApp…), else the clipboard
+function pvpShareInvite(){
+  if(!pvpInviteCode)return;
+  const url=pvpInviteLink(pvpInviteCode);
+  if(navigator.share){
+    navigator.share({title:'SemunCraft',text:'Play SemunCraft with me! Game code '+pvpInviteCode,url}).catch(()=>{});
+    return;
+  }
+  pvpCopyInvite();
+}
+function pvpCopyInvite(){
+  if(!pvpInviteCode)return;
+  const url=pvpInviteLink(pvpInviteCode);
+  const done=()=>setPvpLobbyStatus('Link copied. Paste it to your friend; this screen waits for them.','#90e040');
+  const manual=()=>setPvpLobbyStatus('Copy the link above by hand.',PVP_ERROR);
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,manual);
+  else manual();
+}
+
+// a friend's code, typed or from a link
+function pvpJoinTyped(){
+  pvpJoinCode(document.getElementById('pvp-code-input').value);
+}
+function pvpJoinCode(raw){
+  const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!/^[A-HJKMNP-Z2-9]{5}$/.test(code)){ setPvpLobbyStatus('A game code is 5 letters and numbers, like K7QX2.',PVP_ERROR); return; }
+  pvpShowWait('Joining game '+code+'…',false);
+  onlineOpen('/room/'+code+'?role=guest',ev=>{
+    if(ev.event==='start')pvpBegin(ev.role);
+    else if(ev.event==='notfound'){ onlineClose(); pvpShowHome('No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.',PVP_ERROR); }
+    else if(ev.event==='full'){ onlineClose(); pvpShowHome('Game '+code+' already has two players.',PVP_ERROR); }
+    else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
+    else pvpInGame(ev);
+  });
+}
+// opening an invite link (?room=CODE) goes straight to joining that game; run once the page is up
+function pvpJoinFromLink(){
+  const params=new URLSearchParams(location.search),code=params.get('room');
+  if(!code)return;
+  params.delete('room');   // a reload later shouldn't try the old game again
+  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:'')+location.hash);
+  showPvpLobby();
+  document.getElementById('pvp-code-input').value=code.toUpperCase();
+  pvpJoinCode(code);
+}
+
+// ── THE MATCH ────────────────────────────────────────────────────────────────
+// both players are in: the host deals the board on its map and sends it; the guest waits for it
+function pvpBegin(role){
+  onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
+  pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
+  document.getElementById('pvp-lobby').classList.remove('show');
+  if(role==='host'){ mapTheme=pvpTheme; setBodyTheme(pvpTheme); }   // initGame deals a fresh board on it
+  startGame('pvp');
+  if(role==='host')broadcastState(null);
+  setStatus(role==='host'?'You play White · your turn':'You play Black · waiting for White');
+}
+// the other player went, or the line did: the match is over
+function pvpInGame(ev){
+  if(!pvpActive)return;
+  if(ev.event==='left')pvpMatchEnded('Your opponent left the game.',true);
+  else if(ev.event==='closed')pvpMatchEnded('The connection to the match server was lost.',false);
+}
+function pvpMatchEnded(why,theyLeft){
+  const wasOver=over;
+  pvpActive=false; onlineClose();
+  over=true; setStatus(why); render(); syncUI();
+  if(!wasOver)showGameOver(theyLeft?'win':'draw');
+  document.getElementById('game-over').classList.add('show');
+  if(!wasOver&&!theyLeft)document.getElementById('go-title').textContent='Disconnected';
+  document.getElementById('go-sub').textContent=why;
+  document.getElementById('go-buttons').innerHTML='<button class="go-btn primary" onclick="goIntro();showPvpLobby()">⚡ New Match</button>'
+    +'<button class="go-btn secondary" onclick="goIntro()">↺ Main Menu</button>';
 }

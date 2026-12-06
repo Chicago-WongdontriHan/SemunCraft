@@ -38,6 +38,14 @@ function queenRange(i){
   return range2(i).filter(j=>!lJumps.has(j));
 }
 
+// every square the piece on i can fire at: computeActions (js/combat.js) picks its target from these, and
+// right-click aiming (js/render.js) and the tutorial's scarecrow boards (js/tutorial.js) mark them
+function fireRange(i){
+  const t=pieces[i]&&pieces[i].type;
+  return t==='queen'?queenRange(i):t==='mage'?mageRange(i):t==='siege'?siegeRange(i):t==='rook'?rookRange(i)
+    :t==='guardian'?guardianRange(i):(t==='knight'||t==='paladin')?kJumps(i):t==='bishop'?bishopRange(i):adj8(i);
+}
+
 function isTileBlocked(i){
   const t=tileData[i];if(!t)return false;
   if(t==='sandstone-spawner')return true;

@@ -452,7 +452,7 @@ function computeActions(color){
         }
       }
     }else{
-      const range=p.type==='queen'?queenRange(i):p.type==='mage'?mageRange(i):p.type==='siege'?siegeRange(i):p.type==='rook'?rookRange(i):p.type==='guardian'?guardianRange(i):(p.type==='knight'||p.type==='paladin')?kJumps(i):p.type==='bishop'?bishopRange(i):adj8(i);
+      const range=fireRange(i);
       let enemies=range.filter(j=>isFoe(pieces[j],color));
       // fog of war: not for the Mage, whose own fire lights its trajectory as it burns down it
       if(p.type!=='mage'&&color===myColor()&&!mapCheat)enemies=enemies.filter(j=>isTileVisible(j));

@@ -23,10 +23,15 @@ const tNextTo=(i,type)=>adj8(i).some(j=>pieces[j]&&pieces[j].color==='w'&&(!type
 // the check's own verdicts, alongside the campaign's (destroy_all, destroy_king, the turn limit)
 const tNoLoss=msg=>()=>{if(campaignLost>0){campaignDefeat=msg;return 'lose';}return null;};
 const DUMMY={dummy:true};
+// a scarecrow board (board.scarecrows): the training ground's Scarecrow on every free square, belonging to
+// neither side. It never falls and shows each hit it takes, so a few shots show where a piece can reach.
+const tTaken=i=>{const p=pieces[i];return p&&p.type==='scarecrow'?(p.taken||0):0;};
+// the Mage's lines (sangTrajectories in js/movement.js) burned end to end
+const tLinesBurned=()=>{const s=tW('mage')[0];return s==null?0:sangTrajectories(s).filter(l=>l.every(j=>tTaken(j)>0)).length;};
 
 // ── THE LESSONS ──────────────────────────────────────────────────────────────
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (a purse that grows 1/6 a turn;
-// null = no Gold), elixir. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
+// null = no Gold), elixir, scarecrows. A stage's `reach` names your piece whose range is marked. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
 // move), dummy, ai. A prompt: text, focus (the square to ring), done(c) where c.ev(type) lists the events
 // since the prompt began, c.turns counts the turns since then and c.ready says your turn has settled.
 const TUT_LESSONS=[
@@ -234,11 +239,20 @@ const TUT_LESSONS=[
        focus:()=>tW('siege')[0]??-1,done:c=>!tW('siege').length&&c.ready},
      ],
      outro:'The Rook family\'s other Elixir piece is the <b>Guardian</b>.'},
+    {title:'The Guardian\'s reach',board:{cols:7,rows:7,scarecrows:true},reach:'guardian',
+     white:[{type:'guardian',r:3,c:3}],
+     prompts:[
+      {text:'<b>Rook + Knight</b> make a <b>Guardian</b>, for 1 Elixir. Here is one among scarecrows: a scarecrow never falls, and shows every hit it takes. The <b>marked squares</b> are all it can hit: 3 squares straight each way, like a Rook, and the 8 jumps of a Knight. Press <b>Next turn</b>.',
+       focus:()=>tW('guardian')[0]??-1,done:c=>c.turns>=1&&c.ready},
+      {text:'Its straight shot went on through <b>every scarecrow on the line</b>, 3 squares out. A Knight\'s-jump shot hits only the one: drag the Guardian onto the ringed scarecrow, a Knight\'s move away.',
+       focus:()=>tAt(1,4),done:c=>kJumps(tW('guardian')[0]??tAt(3,3)).some(j=>tTaken(j)>0)&&c.ready},
+     ],
+     outro:'Line enemies up and one straight shot hits them all. It also sees 3 squares, not 2.'},
     {title:'Check: Guardian',board:{cols:7,rows:7,elixir:1},
      white:[{type:'rook',r:5,c:2},{type:'knight',r:6,c:1}],
      black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:4,c:2,...DUMMY}],
      check:{turnLimit:2,winType:'destroy_all',
-      text:'<b>Rook + Knight</b> make a <b>Guardian</b> (1 Elixir). It moves like a Rook, hits every square a Rook or a Knight could, and its straight shot hits <b>every enemy on the line</b>. It also sees 3 squares, not 2. Destroy the three targets within <b>2 turns</b>: the Rook alone kills one a turn.',
+      text:'Make a <b>Guardian</b> (Rook + Knight, 1 Elixir) and destroy the three targets within <b>2 turns</b>: the Rook alone kills one a turn.',
       hint:'Drag the Knight onto the Rook, so the Guardian stands in line with the targets, then press Next turn.'}},
    ]},
   // ── DRILL 4 ──
@@ -264,6 +278,15 @@ const TUT_LESSONS=[
        focus:()=>tW('bishop')[0]??-1,done:c=>tW('mage').length>=1&&c.ready},
       {text:'A Mage shoots along 8 fire lines, one square straight and then two on the diagonal, and a hit burns <b>the whole line</b>. It also sees along its lines, through fog. Press <b>Next turn</b>.',
        focus:()=>tW('mage')[0]??-1,done:c=>!tB().length&&c.ready},
+     ],
+     outro:'Next, a board of scarecrows shows exactly where its lines reach.'},
+    {title:'The Mage\'s reach',board:{cols:7,rows:7,scarecrows:true},reach:'mage',
+     white:[{type:'mage',r:3,c:3}],
+     prompts:[
+      {text:'The <b>marked squares</b> are the Mage\'s 8 fire lines: one square straight, then two on the diagonal. Nothing else is in reach: not the square diagonally beside it, not two squares straight ahead. Press <b>Next turn</b>.',
+       focus:()=>tW('mage')[0]??-1,done:c=>c.turns>=1&&c.ready},
+      {text:'It hit one scarecrow and burned <b>all three</b> squares of its line. Aim down another: drag the Mage onto the ringed scarecrow at the end of a line.',
+       focus:()=>tAt(6,5),done:c=>tLinesBurned()>=2&&c.ready},
      ],
      outro:'A Mage has mana as a Bishop does, up to 2, refilling 1 every 3 turns. It spends it on the <b>Meteor</b>.'},
     {title:'Check: Meteor',board:{cols:7,rows:7},
@@ -337,6 +360,8 @@ function tutLoadStage(){
     if(pd.dummy)p.dummy=true;
     if(pd.ai)p.tutAi=pd.ai;
   }));
+  if(b.scarecrows)for(let i=0;i<ROWS*COLS;i++)
+    if(!pieces[i]&&!isTileBlocked(i))pieces[i]={type:'scarecrow',color:NEUTRAL,hp:STATS.scarecrow.hp,maxHp:STATS.scarecrow.maxHp};
   tutState='play';tutPrompt=0;tutEvents=[];tutPromptFrom=0;tutPromptTurn=whiteTurnCount;
   tutTurnSeen=whiteTurnCount;tutLastAct=0;
   resetView();syncUI();render();resizeBoard();render();
@@ -533,6 +558,13 @@ function tutStepToward(i,goal){
 }
 
 // ── THE RING AND THE CARD ────────────────────────────────────────────────────
+// a scarecrow board marks every square its piece can hit (render in js/render.js asks, square by square)
+function tutReachAt(i){
+  const st=tutLesson&&isTutorialActive()?tutStageDef():null;
+  if(!st||!st.reach)return false;
+  const s=tW(st.reach)[0];
+  return s!=null&&fireRange(s).includes(i);
+}
 function tutHighlightPiece(i){
   const hl=document.getElementById('tut-highlight');if(!hl)return;
   const el=i>=0?sqElAt(i):null;

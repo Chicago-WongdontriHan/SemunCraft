@@ -150,6 +150,8 @@ function render(){
       if(lit)sq.classList.add('scry-lit');
       // a campaign level's goal squares: the gate to reach, the floor to hold
       if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>gr===r&&gc===c))sq.classList.add('goal-tile');
+      // a tutorial scarecrow board: every square its piece can hit (tutReachAt in js/tutorial.js)
+      if(typeof tutReachAt==='function'&&tutReachAt(i))sq.classList.add('tut-reach');
       // action guide: what the tapped or dragged piece can do on this square (drawn over the piece below)
       let guide=null;
       if(dragging&&dragDests){
@@ -160,7 +162,7 @@ function render(){
         if(p.type==='bishop'){
           if(pieces[i]&&pieces[i].color===mc&&i!==targetSrc)sq.classList.add('drop-heal');
         }else{
-          const atk=p.type==='queen'?new Set(queenRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc)):p.type==='mage'?new Set(mageRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc)):p.type==='rook'?new Set(rookRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc)):new Set(adj8(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc));
+          const atk=new Set(fireRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc));
           if(atk.has(i))sq.classList.add('drop-atk');
         }
       }else{

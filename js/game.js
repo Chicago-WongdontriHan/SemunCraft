@@ -299,7 +299,7 @@ function runOrders(own){
       if(t.hp<=0){
         showDeath(to,t.color,t.type);SFX.fall(t.type);
         pieces[to]=null;
-        if(campaignLevel){const cr=checkCampaignWin();if(cr)over=true;}
+        if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
         else if(t.type==='king'){over=true;}
       }
       // an ordered shell bursts over the 3x3 too (siegeSplash in js/combat.js)
@@ -355,7 +355,7 @@ function runMeteors(own){
         showDeath(j,t.color,t.type);SFX.fall(t.type);
         pieces[j]=null;
         addLog(t.type+'@'+sqName(j)+' ✕ (the meteor struck '+sqName(m.tiles[0])+')');
-        if(campaignLevel){const cr=checkCampaignWin();if(cr){over=true;winner=cr==='win'?'w':'b';}}
+        if(campaignLevel){const cr=checkCampaignWin(true);if(cr){over=true;winner=cr==='win'?'w':'b';}}
         else if(t.type==='king'){over=true;winner=t.color==='w'?'b':'w';}
       }else addLog((t.type==='scarecrow'?scarecrowHit(j,t,METEOR_DAMAGE,stood):t.type+'@'+sqName(j)+' '+t.hp+'HP')+' (the meteor struck '+sqName(m.tiles[0])+')');
     }

@@ -592,7 +592,7 @@ function siegeSplash(attacker,target,color){
       showDeath(j,q.color,q.type);SFX.fall(q.type);
       pieces[j]=null;
       notes.push(q.type+'@'+sqName(j)+' \u2715 (splash)');
-      if(campaignLevel){const cr=checkCampaignWin();if(cr)over=true;}
+      if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
       else if(q.type==='king')over=true;
     }else notes.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (splash)');
   }
@@ -632,7 +632,7 @@ function applyActions(actions,color){
         // the Paladin leaps onto the square it just cleared
         if(ap&&ap.type==='paladin'){pieces[attacker]=null;pieces[target]=ap;}
         msgs.push(t.type+'@'+sqName(target)+' ✕');
-        if(campaignLevel){const cr=checkCampaignWin();if(cr)over=true;}
+        if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
         else if(t.type==='king'){over=true;}
       }else msgs.push(t.type==='scarecrow'?scarecrowHit(target,t,dmg,stood):t.type+'@'+sqName(target)+' '+t.hp+'HP');
       // the Mage's fire burns down the whole line it was aimed into, not only the one tile struck —
@@ -652,7 +652,7 @@ function applyActions(actions,color){
             showDeath(j,q.color,q.type);SFX.fall(q.type);
             pieces[j]=null;
             msgs.push(q.type+'@'+sqName(j)+' ✕ (caught in the fire)');
-            if(campaignLevel){const cr=checkCampaignWin();if(cr)over=true;}
+            if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
             else if(q.type==='king'){over=true;}
           }else msgs.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (caught in the fire)');
         }
@@ -673,7 +673,7 @@ function applyActions(actions,color){
             showDeath(j,q.color,q.type);SFX.fall(q.type);
             pieces[j]=null;
             msgs.push(q.type+'@'+sqName(j)+' ✕ (in its path)');
-            if(campaignLevel){const cr=checkCampaignWin();if(cr)over=true;}
+            if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
             else if(q.type==='king'){over=true;}
           }else msgs.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (in its path)');
         }

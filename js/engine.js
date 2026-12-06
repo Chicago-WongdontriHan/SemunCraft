@@ -500,7 +500,7 @@ function runMeteors(s,color,events){
       if(events)events.push({type:'attack',from:-1,to:j,damage:METEOR_DAMAGE,hp:t.hp,killed,meteor:true});
       if(killed){
         B[j]=null;
-        if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+        if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
         else if(t.type==='king'){s.over=true;s.winner=t.color==='w'?'b':'w';}
       }
     }
@@ -851,7 +851,7 @@ function siegeSplash(s,attacker,target,color,events){
     if(events)events.push({type:'attack',from:attacker,to:j,damage:1,hp:q.hp,killed:qkilled,splash:true});
     if(qkilled){
       B[j]=null;
-      if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+      if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
       else if(q.type==='king'){s.over=true;s.winner=q.color==='w'?'b':'w';}   // its own side's king too
     }
   }
@@ -883,7 +883,7 @@ function applyAttacks(s,acts,color,events){
     if(killed){
       B[target]=null;
       if(ap&&ap.type==='paladin'){B[attacker]=null;B[target]=ap;}   // it leaps onto the square it cleared
-      if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+      if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
       else if(t.type==='king'){s.over=true;s.winner=color;}
     }
     // the Mage's fire burns down the whole line it was aimed into — every other enemy on that same
@@ -904,7 +904,7 @@ function applyAttacks(s,acts,color,events){
         if(events)events.push({type:'attack',from:attacker,to:j,damage:1,hp:q.hp,killed:qkilled,line:true});
         if(qkilled){
           B[j]=null;
-          if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+          if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
           else if(q.type==='king'){s.over=true;s.winner=color;}
         }
       }
@@ -924,7 +924,7 @@ function applyAttacks(s,acts,color,events){
         if(events)events.push({type:'attack',from:attacker,to:j,damage:1,hp:q.hp,killed:qkilled,path:true});
         if(qkilled){
           B[j]=null;
-          if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+          if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
           else if(q.type==='king'){s.over=true;s.winner=color;}
         }
       }
@@ -936,7 +936,10 @@ function applyAttacks(s,acts,color,events){
 
 // checkCampaignWin in campaign.js, from White's side: 'win', 'lose' or null. The objectives are
 // destroy_all, destroy_king, reach, survive and hold, plus protect (a piece you must not lose).
-function campaignResult(s){
+// midTurn: asked by a kill, mid-fight (applyAttacks, siegeSplash, runOrders, runMeteors). An objective
+// met or lost still ends the level at once, but the deadline waits until the fighting is done, so the
+// last turn's volley fires in full; finishTurn judges it after the volley and the upkeep that follows.
+function campaignResult(s,midTurn){
   const lv=s.level,B=s.board;
   const mine=p=>p&&p.color==='w';
   if(lv.protect&&!B.some(p=>mine(p)&&p.type===lv.protect))return'lose';
@@ -954,7 +957,7 @@ function campaignResult(s){
   if(lv.winType==='destroy_all'&&!B.some(p=>p&&p.color==='b'))return'win';
   if(!B.some(p=>p&&p.color==='w'))return'lose';
   // the level's turn limit is a deadline, not just a par time (checkCampaignWin in campaign.js)
-  if(lv.turnLimit&&s.turnCount.w>=lv.turnLimit)return'lose';
+  if(!midTurn&&lv.turnLimit&&s.turnCount.w>=lv.turnLimit)return'lose';
   return null;
 }
 
@@ -1168,7 +1171,7 @@ function runOrders(s,own,events){
       if(events)events.push({type:'attack',from:i,to,damage:dmg,hp:t.hp,killed});
       if(killed){
         B[to]=null;
-        if(s.level){const r=campaignResult(s);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+        if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
         else if(t.type==='king'){s.over=true;s.winner=p.color;}
       }
       if(p.type==='siege'&&!s.over)siegeSplash(s,i,to,p.color,events);   // an ordered shell bursts too

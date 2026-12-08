@@ -9,9 +9,10 @@
 // A handful of named layouts, one obstacle list each (board indices, 9x9 only — Single Player's only
 // board size). Frozen from the same generator every random map still uses (js/themes.js), not hand-drawn,
 // so each is already guaranteed a clear rook path and a clear bishop path between the two king zones.
+// Open Plains is the exception: no obstacles at all (the user, 2026-12-08; it had four, 34/38/42/46).
 const CURATED_MAPS=[
   {id:'curated-open-plains',name:'Open Plains',theme:'forest',
-    blocked:[34,38,42,46]},
+    blocked:[]},
   {id:'curated-twin-ridges',name:'Twin Ridges',theme:'jungle',
     blocked:[31,32,34,39,41,46,48,49]},
   {id:'curated-ironwall',name:'Ironwall',theme:'desert',

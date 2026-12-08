@@ -8,8 +8,9 @@
 //   role=host&new=1   Invite a Friend made this code: the room must be empty ('taken' if not)
 //   role=guest        typed a code or opened an invite link: the host must be there ('notfound')
 //   role=...&wait=1   Find Match paired them: either may arrive first
+//   &name=...         the player's name, told to the other one in 'start' (as 'opponent')
 import { DurableObject } from 'cloudflare:workers';
-import { MAX_MESSAGE, acceptSocket, answerPings, closeQuietly, openSockets, sendEvent } from './protocol.js';
+import { MAX_MESSAGE, acceptSocket, answerPings, cleanName, closeQuietly, openSockets, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
 
@@ -37,9 +38,14 @@ export class Room extends DurableObject {
       return response;
     }
 
+    server.serializeAttachment({ name: cleanName(url.searchParams.get('name')) });
     sendEvent(server, 'joined', { code, role });
     if (others.length === 1) {
-      for (const ws of [...others, server]) sendEvent(ws, 'start', { code, role: this.ctx.getTags(ws)[0] });
+      const seated = [...others, server];
+      for (const ws of seated) {
+        const other = seated.find(o => o !== ws);
+        sendEvent(ws, 'start', { code, role: this.ctx.getTags(ws)[0], opponent: (other.deserializeAttachment() || {}).name || 'Player' });
+      }
     }
     return response;
   }

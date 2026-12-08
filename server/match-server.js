@@ -5,12 +5,16 @@
 //   /match           Find Match: wait in the Matchmaker until someone else is searching
 //   /room/new        Invite a Friend: a fresh room code, with this player as its host
 //   /room/<CODE>     join a room: ?role=guest from a code or link; Find Match's pair add &wait=1
+//   /rooms           Open Rooms: the public rooms, kept up to date (RoomList)
+//   /rooms/host      a host's room on that list, for as long as this line stays open
+// Any of the /room paths may carry &name=, the player's name their opponent sees.
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
 import { Matchmaker } from './utils/matchmaker.js';
 import { Room } from './utils/room.js';
+import { RoomList } from './utils/room-list.js';
 import { isRoomCode, newRoomCode, originAllowed } from './utils/protocol.js';
 
-export { Matchmaker, Room };
+export { Matchmaker, Room, RoomList };
 
 export default {
   async fetch(request, env) {
@@ -22,6 +26,9 @@ export default {
 
     if (url.pathname === '/match') {
       return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(request);
+    }
+    if (url.pathname === '/rooms' || url.pathname === '/rooms/host') {
+      return env.LIST.get(env.LIST.idFromName('rooms')).fetch(request);
     }
 
     const room = url.pathname.match(/^\/room\/([^/]+)$/);

@@ -250,7 +250,7 @@ Four selectable themes that change visuals, obstacles, ambient wildlife, and bac
 
 ### Named maps (2026-09-28)
 
-Play vs AI's pre-game screen (opened by the title screen's **⚔ Play vs AI** button — called Single Player before 2026-12-05 and Quick Match until 2026-12-06 — before **Start Game**) picks the **opponent** and then a **map** from one list, grouped Random / Curated / My Maps (`js/maps.js`):
+Play vs AI's pre-game screen (opened by the title screen's **⚔ Play vs AI** button — called Single Player before 2026-12-05 and Quick Match until 2026-12-06 — before **Start Game**) picks the **opponent** and then a **map** from a grid of small square tiles, grouped Random / Curated / My Maps (`js/maps.js`). Since 2026-12-06 each tile is the map in miniature, its theme's light and dark squares with the obstacles dark (`drawMapThumb` in `js/game.js`) and its name along the bottom; a Random tile shows the theme's empty ground with a **?** and is labelled by its theme alone. Before that, the maps were full-width bars:
 
 - **Random** — one entry per theme (Forest/Jungle/Desert/Ocean), each a fresh `generateMap()` roll every game, exactly as maps always worked before this existed.
 - **Curated** — five named, fixed layouts shipped with the game (Open Plains, Twin Ridges, Ironwall, The Narrows, Crossfire), each one obstacle list frozen from the same generator (so each already has a guaranteed rook path and bishop path between the two King zones) and a theme baked in — picking a map also picks its skin, there's no separate theme choice for a named map.
@@ -387,7 +387,9 @@ says so and play carries on.
 
 - **Any two devices, any networks** (2026-12-06): the players meet through the game's own **match server** (`server/`, a Cloudflare Worker) over an ordinary secure WebSocket, which phone networks and firewalls let through. It replaced PeerJS, whose direct browser-to-browser links (WebRTC through free public relays) failed between some networks and could only find rooms open on the same device.
 - **The lobby** (`js/pvp.js`): **⚔ Find Match** pairs you with whoever else is searching (a timer counts while you wait; the one who waited plays White). **🔗 Invite a Friend** gets a 5-letter **game code** and a link to send (**📤 Send Link** opens the phone's share sheet; **📋 Copy** copies it); the friend opens the link, which joins at once, or types the code under **Have a code?**. The inviter's screen must stay open until the friend is in. Codes use letters and digits that can't be misread (no I, L, O, 0 or 1).
-- **The server** only seats the two players and passes their messages along: a **Matchmaker** Durable Object pairs the Find Match players and names a room; each game is a **Room** Durable Object, named by its code, that tells both players `start` once both are in and tells one when the other leaves. It keeps no game state, so there is no reconnecting: a player who leaves, closes the page or loses the line ends the match, and the other gets **You Win!** with "Your opponent left the game" (or **Disconnected**, if it was their own line) and a **⚡ New Match** button. The page pings every 25 seconds so mobile networks keep the line open. Only the game's pages may connect (the GitHub Pages site, a local preview, the file opened from disk). Deploy with `wrangler deploy` in `server/`; `tests/match-server.test.js` checks a local (`wrangler dev`) or the deployed server, and `?server=ws://127.0.0.1:8787` on the page's link points the game at a local one.
+- **🏛 Open Rooms** (2026-12-06): the public rooms, so players can choose who to play. Each row is a host waiting under their name, with their map and how long they have waited, longest waiting first; the list updates by itself while the screen is open. **Play ›** on a row joins that room (if someone else got there first, or the host left, the list says so and stays open). **＋ Host a Room** lists your own, under your name and on your map, until someone picks it; its screen also shows the room's code, so a friend can join it as an invite. A room comes off the list the moment its game starts, its host presses ✕ Back, or its host's page or line goes.
+- **Your name** (top of the lobby, kept on this device; a random "Player 123" until changed): what Open Rooms shows for you and what your opponent sees, whichever way you met. During a match the status line names the opponent ("You play White vs Alice", "Alice's turn…", "Alice left the game"). Names keep letters, numbers, spaces and `. _ ' -`, at most 16 characters; the server tidies them the same way.
+- **The server** only seats the two players and passes their messages along: a **Matchmaker** Durable Object pairs the Find Match players and names a room; each game is a **Room** Durable Object, named by its code, that tells both players `start` (with the other's name) once both are in and tells one when the other leaves; one **RoomList** Durable Object holds Open Rooms. A host's room is listed by a second line the host's page keeps open to it (`/rooms/host`), not written down anywhere, so a listing can't outlive its host. It keeps no game state, so there is no reconnecting: a player who leaves, closes the page or loses the line ends the match, and the other gets **You Win!** with "Your opponent left the game" (or **Disconnected**, if it was their own line) and a **⚡ New Match** button. The page pings every 25 seconds so mobile networks keep the line open. Only the game's pages may connect (the GitHub Pages site, a local preview, the file opened from disk). Deploy with `wrangler deploy` in `server/`; `tests/match-server.test.js` checks a local (`wrangler dev`) or the deployed server, and `?server=ws://127.0.0.1:8787` on the page's link points the game at a local one.
 - Host plays White and deals the board (pieces, terrain and theme, on the lobby's **Your map, when you play White** row); guest plays Black.
 - Each turn, the player acts, that player's pieces auto-attack (excluding the piece that moved or healed), and then the game state is sent to the opponent. Each side fires once per round.
 - Fog of war applies to both players.
@@ -520,7 +522,8 @@ SemunCraft/
                            checkCampaignWin(), handleCampaignEnd() (stars, saved progress)
     pvp.js              -- online multiplayer: myColor(), isMyTurn(), broadcastState(),
                            onPeerData(), the line to the match server (onlineOpen,
-                           ONLINE_CONN), lobby (Find Match / Invite a Friend / join by code)
+                           ONLINE_CONN), lobby (Your name / Find Match / Open Rooms and
+                           Host a Room / Invite a Friend / join by code)
     ai.js               -- Black AI: aiAct() (who plays Black's turn), pickStrategy(), the
                            built-in AI (Hard build orders strategy_*, easy_rook_rush,
                            hardTacticalAI(), reactiveAI(), campaignAI(), fallbackAI()) and
@@ -545,11 +548,13 @@ SemunCraft/
     update.js           -- offers a reload when a newer version is live (the phone app)
   server/               -- the match server for online multiplayer (a Cloudflare Worker; see
                            Multiplayer above)
-    wrangler.toml       -- the Worker and its two Durable Objects
-    match-server.js     -- the Worker: routes /match and /room/<code> to them
+    wrangler.toml       -- the Worker and its three Durable Objects
+    match-server.js     -- the Worker: routes /match, /room/<code> and /rooms to them
     utils/matchmaker.js -- Matchmaker: pairs the players pressing Find Match
     utils/room.js       -- Room: one per game, seats host and guest, passes messages
-    utils/protocol.js   -- room codes, allowed pages, the server's own messages
+    utils/room-list.js  -- RoomList: Open Rooms, the public rooms and who hosts them
+    utils/protocol.js   -- room codes, players' names, allowed pages, the server's own
+                           messages
   models/               -- trained networks for the browser, written by rl/export_web.py
     easy.js, medium.js  -- early checkpoints, played by the Easy and Medium difficulties
     ai-1.js, ai-2.js    -- the two most-trained networks (Hard plays ai-1)

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261206f" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -59,7 +59,7 @@ body.theme-ocean{--leather-a:#17263F;--leather-b:#0E1828;--inset:#070E1A;--btn-a
 .act-btn.active-mode{background:linear-gradient(#5BD66B,#2E8F3C);color:#0B2410;border-color:#9BEFA6;}
 .act-btn svg,.ui-btn svg,#btn-settings svg{width:1.15em;height:1.15em;display:block;flex-shrink:0;}
 /* anything that shows a value is sunken into the leather */
-#status,#turn-counter,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,.ui-inset{
+#status,#turn-counter,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,#pvp-name-input,.ui-inset{
   background:var(--inset);border:1px solid rgba(201,162,39,.38);border-radius:3px;color:var(--parch);
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5);}
 .tier-divider{height:2px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.6),transparent);}
@@ -71,13 +71,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206e) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261206f) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261206e) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206e);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261206f) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261206f);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -379,11 +379,22 @@ body.aivsai #aivsai-pick{display:flex;}
 /* ── PVP LOBBY OVERLAY ── */
 #pvp-lobby{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.65);align-items:center;justify-content:center;}
 #pvp-lobby.show{display:flex;}
-#pvp-lobby-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:28px 32px;width:clamp(280px,40vw,460px);display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.9);}
+#pvp-lobby-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:28px 32px;width:clamp(280px,40vw,460px);display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.9);max-height:94vh;max-height:94dvh;overflow-y:auto;}
 #pvp-lobby-box h2{font-size:16px;color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;}
 
 /* the choices (Find Match, Invite a Friend, a code, the map), then searching or an invite to send */
-#pvp-home,#pvp-wait{display:flex;flex-direction:column;gap:10px;}
+#pvp-home,#pvp-rooms,#pvp-wait{display:flex;flex-direction:column;gap:10px;}
+#pvp-name-row{display:flex;align-items:center;justify-content:center;gap:10px;}
+#pvp-name-row .pvp-lbl{margin:0;white-space:nowrap;}
+#pvp-name-input{width:10em;min-width:0;font-size:15px;padding:4px 8px;text-align:center;}
+/* Open Rooms: one row a room, its host's name over its map and wait, Play at the right */
+#pvp-rooms-title{font-family:var(--ui-font);font-size:18px;color:var(--gold-lit);text-align:center;}
+#pvp-room-list{display:flex;flex-direction:column;gap:6px;max-height:min(40vh,300px);overflow-y:auto;}
+.pvp-lobby-btn.pvp-room{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;text-align:left;padding:7px 12px;letter-spacing:.02em;}
+.pvp-room-name{grid-column:1;font-size:15px;color:var(--gold-lit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pvp-room-meta{grid-column:1;font-size:11px;opacity:.8;}
+.pvp-room-go{grid-column:2;grid-row:1/span 2;font-size:13px;}
+.pvp-room-empty{font-size:12px;font-family:var(--ui-font);text-align:center;color:var(--parch-dim);padding:14px 6px;line-height:1.4;}
 .pvp-lobby-btn.pvp-big{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 16px;font-size:17px;}
 .pvp-sub{font-size:11px;letter-spacing:.02em;opacity:.8;}
 #pvp-code-row,#pvp-share-row{display:flex;gap:8px;justify-content:center;align-items:stretch;}
@@ -515,17 +526,18 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 #sp-setup.show{display:flex;}
 #sp-setup-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.016);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
 #sp-setup-box h2{font-size:calc(var(--tw)*.058);color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:2px;font-family:var(--ui-font);}
-#sp-map-list{display:flex;flex-direction:column;gap:calc(var(--tw)*.01);max-height:34vh;overflow-y:auto;padding-right:2px;}
-.sp-map-group{font-size:calc(var(--tw)*.03);color:var(--parch-dim);letter-spacing:.1em;text-transform:uppercase;font-family:var(--ui-font);margin:calc(var(--tw)*.012) 0 0;}
+/* the maps as square tiles in a grid (renderSpMapList): the map in miniature, its name along the bottom */
+#sp-map-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--tw)*.135),1fr));grid-auto-rows:max-content;gap:calc(var(--tw)*.016);align-content:start;max-height:34vh;overflow-y:auto;padding:2px 2px 2px 0;}
+.sp-map-group{grid-column:1/-1;font-size:calc(var(--tw)*.03);color:var(--parch-dim);letter-spacing:.1em;text-transform:uppercase;font-family:var(--ui-font);margin:calc(var(--tw)*.012) 0 0;}
 .sp-map-group:first-child{margin-top:0;}
-.sp-map-btn{display:flex;align-items:center;gap:calc(var(--tw)*.02);width:100%;padding:calc(var(--tw)*.016) calc(var(--tw)*.024);background:#162208;border:1px solid #3a5820;border-radius:6px;cursor:pointer;transition:all .15s;font-family:var(--ui-font);text-align:left;}
-.sp-map-btn:hover{background:#1e3210;border-color:#6a9830;}
-.sp-map-btn.sel{border-color:var(--gold);background:#1a1808;}
-.sp-map-icon{font-size:calc(var(--tw)*.05);flex-shrink:0;}
-.sp-map-info{display:flex;flex-direction:column;gap:1px;min-width:0;}
-.sp-map-name{font-size:calc(var(--tw)*.038);color:var(--parch);letter-spacing:.03em;}
-.sp-map-sub{font-size:calc(var(--tw)*.026);color:var(--parch-dim);}
-.sp-map-del{margin-left:auto;flex-shrink:0;background:none;border:none;color:var(--parch-dim);font-size:calc(var(--tw)*.032);cursor:pointer;padding:0 .3em;}
+.sp-map-btn{position:relative;border:2px solid #3a5820;border-radius:6px;overflow:hidden;cursor:pointer;transition:border-color .15s,filter .15s;font-family:var(--ui-font);background:#162208;}
+.sp-map-btn:hover{border-color:#6a9830;filter:brightness(1.12);}
+.sp-map-btn.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 10px rgba(240,200,80,.45);}
+.sp-map-thumb{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;}
+.sp-map-random{position:absolute;inset:0 0 28% 0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--tw)*.06);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);pointer-events:none;}
+.sp-map-name{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--tw)*.03) 3px calc(var(--tw)*.008);background:linear-gradient(transparent,rgba(0,0,0,.82) 45%);color:var(--parch);font-size:calc(var(--tw)*.025);line-height:1.1;letter-spacing:.02em;text-align:center;text-shadow:0 1px 2px #000;pointer-events:none;}
+.sp-map-btn.sel .sp-map-name{color:var(--gold-lit);}
+.sp-map-del{position:absolute;top:2px;right:2px;width:1.5em;height:1.5em;line-height:1.4em;padding:0;border:none;border-radius:50%;background:rgba(0,0,0,.6);color:var(--parch);font-size:calc(var(--tw)*.026);cursor:pointer;}
 .sp-map-del:hover{color:#d86a4a;}
 /* the opponents: two ladders side by side, Difficulty and Challengers, each weakest at the top; the picked
    one's line sits under them, always on screen (a phone has no hover) */
@@ -856,10 +868,17 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <div id="pvp-lobby">
   <div id="pvp-lobby-box">
     <h2>⚡ Online Multiplayer</h2>
-    <!-- the ways in (js/pvp.js): Find Match pairs whoever is searching; Invite a Friend makes a game
-         code and a link to send; a friend's code joins their game. The match server is server/. -->
+    <!-- the ways in (js/pvp.js): Find Match pairs whoever is searching; Open Rooms lists the players
+         hosting a public room to pick from; Invite a Friend makes a game code and a link to send; a
+         friend's code joins their game. Your name is what the other player sees. The match server is
+         server/. -->
     <div id="pvp-home">
+      <div id="pvp-name-row">
+        <label class="pvp-lbl" for="pvp-name-input">Your name</label>
+        <input id="pvp-name-input" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" onchange="pvpSaveName()" onkeydown="if(event.key==='Enter')this.blur()">
+      </div>
       <button class="pvp-lobby-btn gold pvp-big" onclick="pvpFindMatch()">⚔ Find Match<span class="pvp-sub">Play whoever else is searching</span></button>
+      <button class="pvp-lobby-btn pvp-big" onclick="pvpOpenRooms()">🏛 Open Rooms<span class="pvp-sub">Pick who to play, or host a room</span></button>
       <button class="pvp-lobby-btn pvp-big" onclick="pvpInvite()">🔗 Invite a Friend<span class="pvp-sub">Get a link to send them</span></button>
       <div class="pvp-lbl">Have a code?</div>
       <div id="pvp-code-row">
@@ -874,6 +893,12 @@ body.theme-ocean{--tile-frame:#1e3c74;}
         <button class="map-btn" data-theme="desert" onclick="pvpSelectTheme('desert')">🏜️ Desert</button>
         <button class="map-btn" data-theme="ocean" onclick="pvpSelectTheme('ocean')">🌊 Ocean</button>
       </div>
+    </div>
+    <!-- Open Rooms (pvpOpenRooms): the public rooms, kept up to date; ＋ Host a Room lists yours -->
+    <div id="pvp-rooms" style="display:none">
+      <div id="pvp-rooms-title">Open Rooms</div>
+      <div id="pvp-room-list"></div>
+      <button class="pvp-lobby-btn gold pvp-big" onclick="pvpHostRoom()">＋ Host a Room<span class="pvp-sub" id="pvp-host-sub"></span></button>
     </div>
     <div id="pvp-wait" style="display:none">
       <div id="pvp-wait-title">Searching for an opponent…</div>
@@ -1075,36 +1100,36 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261206e"></script>
-<script src="js/state.js?v=20261206e"></script>
-<script src="js/audio.js?v=20261206e"></script>
-<script src="js/music.js?v=20261206e"></script>
-<script src="pieces/pieces.js?v=20261206e"></script>
-<script src="pieces/forest.js?v=20261206e"></script>
-<script src="pieces/jungle.js?v=20261206e"></script>
-<script src="pieces/desert.js?v=20261206e"></script>
-<script src="pieces/ocean.js?v=20261206e"></script>
-<script src="pieces/units-art.js?v=20261206e"></script>
-<script src="js/movement.js?v=20261206e"></script>
-<script src="js/themes.js?v=20261206e"></script>
-<script src="js/maps.js?v=20261206e"></script>
-<script src="js/scenery.js?v=20261206e"></script>
-<script src="js/render.js?v=20261206e"></script>
-<script src="js/combat.js?v=20261206e"></script>
-<script src="js/animals.js?v=20261206e"></script>
-<script src="js/actions.js?v=20261206e"></script>
-<script src="js/ui.js?v=20261206e"></script>
-<script src="js/tutorial.js?v=20261206e"></script>
-<script src="js/campaign.js?v=20261206e"></script>
-<script src="js/training.js?v=20261206e"></script>
-<script src="js/pvp.js?v=20261206e"></script>
-<script src="js/ai.js?v=20261206e"></script>
-<script src="js/game.js?v=20261206e"></script>
-<script src="js/drag.js?v=20261206e"></script>
-<script src="js/resize.js?v=20261206e"></script>
+<script src="js/constants.js?v=20261206f"></script>
+<script src="js/state.js?v=20261206f"></script>
+<script src="js/audio.js?v=20261206f"></script>
+<script src="js/music.js?v=20261206f"></script>
+<script src="pieces/pieces.js?v=20261206f"></script>
+<script src="pieces/forest.js?v=20261206f"></script>
+<script src="pieces/jungle.js?v=20261206f"></script>
+<script src="pieces/desert.js?v=20261206f"></script>
+<script src="pieces/ocean.js?v=20261206f"></script>
+<script src="pieces/units-art.js?v=20261206f"></script>
+<script src="js/movement.js?v=20261206f"></script>
+<script src="js/themes.js?v=20261206f"></script>
+<script src="js/maps.js?v=20261206f"></script>
+<script src="js/scenery.js?v=20261206f"></script>
+<script src="js/render.js?v=20261206f"></script>
+<script src="js/combat.js?v=20261206f"></script>
+<script src="js/animals.js?v=20261206f"></script>
+<script src="js/actions.js?v=20261206f"></script>
+<script src="js/ui.js?v=20261206f"></script>
+<script src="js/tutorial.js?v=20261206f"></script>
+<script src="js/campaign.js?v=20261206f"></script>
+<script src="js/training.js?v=20261206f"></script>
+<script src="js/pvp.js?v=20261206f"></script>
+<script src="js/ai.js?v=20261206f"></script>
+<script src="js/game.js?v=20261206f"></script>
+<script src="js/drag.js?v=20261206f"></script>
+<script src="js/resize.js?v=20261206f"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261206e"></script>
-<script src="js/aivsai.js?v=20261206e"></script>
-<script src="js/update.js?v=20261206e"></script>
+<script src="js/netai.js?v=20261206f"></script>
+<script src="js/aivsai.js?v=20261206f"></script>
+<script src="js/update.js?v=20261206f"></script>
 </body>
 </html>

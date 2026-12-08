@@ -3,3 +3,6 @@ __pycache__/
 
 # the match server: wrangler dev state
 server/.wrangler/
+
+# wrangler state when run from the project root
+.wrangler/

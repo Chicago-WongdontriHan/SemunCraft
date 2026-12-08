@@ -1,0 +1,82 @@
+// ── OPEN ROOMS ───────────────────────────────────────────────────────────────
+// One Durable Object holding the public rooms: the lobby's Open Rooms screen. Two kinds of line
+// come in (match-server.js):
+//   /rooms                                   a player looking: sent the list at once, and again
+//                                            whenever a room opens or goes
+//   /rooms/host?code=&name=&theme=           a host showing their room: listed while this line is open
+// A room is listed by its host's own open line rather than written down anywhere, so a listing can
+// never outlive its host: a closed page, a dropped phone or a redeploy takes it off by itself. The
+// host's page closes the line the moment its game starts (js/pvp.js); if two players pick the same
+// room at once, the Room (room.js) seats the first and tells the other it is full.
+import { DurableObject } from 'cloudflare:workers';
+import { THEMES, acceptSocket, answerPings, cleanName, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
+
+// more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
+const MAX_LISTED = 100;
+
+export class RoomList extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    answerPings(ctx);
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/rooms') {
+      const { server, response } = acceptSocket(this.ctx, ['looking']);
+      sendEvent(server, 'rooms', { rooms: this.rooms() });
+      return response;
+    }
+
+    const code = (url.searchParams.get('code') || '').toUpperCase();
+    const listed = openSockets(this.ctx, 'listed');
+    const refusal = !isRoomCode(code) ? 'error'
+      : listed.some(ws => (ws.deserializeAttachment() || {}).code === code) ? 'taken'
+      : listed.length >= MAX_LISTED ? 'busy'
+      : null;
+    const { server, response } = acceptSocket(this.ctx, [refusal ? 'refused' : 'listed']);
+    if (refusal) {
+      sendEvent(server, refusal, { code });
+      closeQuietly(server, 1000, refusal);
+      return response;
+    }
+    const theme = url.searchParams.get('theme');
+    server.serializeAttachment({
+      code,
+      name: cleanName(url.searchParams.get('name')),
+      theme: THEMES.includes(theme) ? theme : THEMES[0],
+      since: Date.now(),
+    });
+    sendEvent(server, 'listed', { code });
+    this.tellLooking();
+    return response;
+  }
+
+  // the open rooms, longest waiting first; 'waited' is in seconds, counted on from there by the page
+  rooms() {
+    const now = Date.now();
+    return openSockets(this.ctx, 'listed')
+      .map(ws => ws.deserializeAttachment())
+      .filter(Boolean)
+      .sort((a, b) => a.since - b.since)
+      .map(r => ({ code: r.code, name: r.name, theme: r.theme, waited: Math.max(0, Math.round((now - r.since) / 1000)) }));
+  }
+
+  tellLooking() {
+    const rooms = this.rooms();
+    for (const ws of openSockets(this.ctx, 'looking')) sendEvent(ws, 'rooms', { rooms });
+  }
+
+  // nothing to say on either line, apart from the pings answered above
+  async webSocketMessage() {}
+
+  async webSocketClose(ws, code, reason) {
+    closeQuietly(ws, code, reason);
+    if (this.ctx.getTags(ws).includes('listed')) this.tellLooking();
+  }
+
+  async webSocketError(ws) {
+    closeQuietly(ws, 1011, 'error');
+    if (this.ctx.getTags(ws).includes('listed')) this.tellLooking();
+  }
+}

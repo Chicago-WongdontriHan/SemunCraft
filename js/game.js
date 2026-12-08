@@ -60,18 +60,29 @@ function renderSpOpponents(){
 function hideSpSetup(){
   const overlay=document.getElementById('sp-setup');if(overlay)overlay.classList.remove('show');
 }
+// the maps as small square tiles in a grid, a group each (Random, Curated, My Maps): each tile is the
+// map itself in miniature, its theme's squares with the obstacles dark, and its name along the bottom.
+// A Random map's layout is new every game, so its tile shows the theme's empty ground and a "?", and
+// is named by its theme alone (the group's heading says Random); hovering shows the whole name.
 function renderSpMapList(){
   const list=document.getElementById('sp-map-list');if(!list)return;
   const{random,curated,custom}=allMapGroups();
-  const row=m=>{
+  const tile=m=>{
+    const themeName=THEMES[m.theme]?THEMES[m.theme].name:m.theme,fresh=m.blocked===null;
+    const name=fresh?'Random '+themeName:m.name;
     const b=document.createElement('div');
     b.className='sp-map-btn'+(m.id===spMapId?' sel':'');
-    const icon=(THEMES[m.theme]&&THEMES[m.theme].tiles&&Object.values(THEMES[m.theme].tiles)[0]?.icon)||'🗺';
-    const sub=m.blocked===null?'Regenerates fresh every game · '+(THEMES[m.theme]?THEMES[m.theme].name:m.theme)
-                               :(THEMES[m.theme]?THEMES[m.theme].name:m.theme)+' · fixed layout';
-    b.innerHTML='<span class="sp-map-icon">'+icon+'</span>'
-      +'<div class="sp-map-info"><div class="sp-map-name">'+m.name+'</div><div class="sp-map-sub">'+sub+'</div></div>';
+    b.title=name+' · '+themeName+(fresh?' · a fresh layout every game':' · fixed layout');
+    b.setAttribute('role','button');b.tabIndex=0;
+    const thumb=document.createElement('canvas');
+    thumb.className='sp-map-thumb';thumb.width=thumb.height=9;
+    drawMapThumb(thumb,m);
+    b.appendChild(thumb);
+    if(fresh){const q=document.createElement('span');q.className='sp-map-random';q.textContent='?';b.appendChild(q);}
+    const label=document.createElement('span');label.className='sp-map-name';label.textContent=fresh?themeName:m.name;
+    b.appendChild(label);
     b.onclick=()=>selectSpMap(m.id);
+    b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectSpMap(m.id);}};
     if(m.id.startsWith('custom-')){
       const del=document.createElement('button');
       del.className='sp-map-del';del.textContent='✕';del.title='Delete this map';
@@ -84,10 +95,20 @@ function renderSpMapList(){
     if(!maps.length)return;
     const g=document.createElement('div');g.className='sp-map-group';g.textContent=label;
     list.appendChild(g);
-    maps.forEach(m=>list.appendChild(row(m)));
+    maps.forEach(m=>list.appendChild(tile(m)));
   };
   list.innerHTML='';
   group('Random',random);group('Curated',curated);group('My Maps',custom);
+}
+// a map in miniature, one canvas pixel a square (9x9, drawn large and sharp by the CSS): the theme's
+// light and dark squares, and its obstacles in the theme's border colour
+function drawMapThumb(canvas,m){
+  const th=THEMES[m.theme]||THEMES.forest,ctx=canvas.getContext('2d'),blocked=new Set(m.blocked||[]);
+  for(let i=0;i<canvas.width*canvas.height;i++){
+    const r=Math.floor(i/canvas.width),c=i%canvas.width;
+    ctx.fillStyle=blocked.has(i)?th.border:(r+c)%2?th.dk:th.lt;
+    ctx.fillRect(c,r,1,1);
+  }
 }
 function deleteSpMap(id){
   deleteCustomMap(id);
@@ -411,7 +432,7 @@ function endTurn(){
       if(trainingMode&&over){over=false;trainKingFell();}
       if(over){orderEndsGame(meteorWinner||turn);return;}
       broadcastState(null);syncUI();render();
-      setStatus(trainingMode?(turn==='w'?"White's turn":"Black's turn"):isMyTurn()?'Your turn':'Opponent turn...');
+      setStatus(trainingMode?(turn==='w'?"White's turn":"Black's turn"):isMyTurn()?'Your turn':pvpWaitText());
       if(trainingMode&&typeof trainAfterPass==='function')trainAfterPass();   // the AI may have this side
     };
     if(actions.length){

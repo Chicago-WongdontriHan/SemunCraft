@@ -1,7 +1,9 @@
 // ── ONLINE MULTIPLAYER ───────────────────────────────────────────────────────
 // Two players on any devices and networks meet through the match server (server/, a Cloudflare
-// Worker reached over a WebSocket): Find Match pairs whoever is searching; Invite a Friend makes a
-// 5-letter game code and a link to send, and the code box (or opening the link) joins that game.
+// Worker reached over a WebSocket): Find Match pairs whoever is searching; Open Rooms lists the
+// players hosting a public room, under their names, to pick from (or host one of your own); Invite
+// a Friend makes a 5-letter game code and a link to send, and the code box (or opening the link)
+// joins that game. Each player's name (Your name, kept on this device) is told to the other.
 // The server only seats the two and passes their messages along. The host plays White and deals
 // the board on its lobby map; after each turn the mover sends the whole state (broadcastState), and
 // the other side adopts it (onPeerData), as when the two browsers were linked directly (PeerJS,
@@ -35,8 +37,11 @@ function onPeerData(raw){
   hideGameOver(); // a new board (rematch) closes the result screen
   if(isMyTurn())turnUpkeep();
   render(); syncUI();
-  setStatus(isMyTurn()?'Your turn':'Opponent turn...');
+  setStatus(isMyTurn()?'Your turn':pvpWaitText());
 }
+// the status line while the other player moves: their name, once the server has told it
+let pvpOpponent='';
+function pvpWaitText(){ return pvpOpponent?pvpOpponent+'’s turn…':'Opponent turn...'; }
 
 // ── CONNECTION ───────────────────────────────────────────────────────────────
 // one WebSocket at a time: to the Matchmaker while searching, then to the game's Room. Messages
@@ -59,6 +64,7 @@ function onlineOpen(path,onEvent){
   ws.onclose=()=>{ if(ws!==onlineWs)return; clearInterval(onlinePing); onlineWs=null; onEvent({type:'srv',event:'closed',opened}); };
 }
 function onlineClose(){
+  pvpUnlist();   // a room on Open Rooms goes with its line
   const ws=onlineWs; onlineWs=null; clearInterval(onlinePing);
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
   if(ws)try{ ws.close(1000); }catch(e){}
@@ -87,19 +93,25 @@ function pvpLobbyClose(){
   onlineClose();
   document.getElementById('pvp-lobby').classList.remove('show');
 }
-// ✕ Back: from a search or an invite to the lobby's choices; from the choices out
+// the lobby's three screens: its choices (home), Open Rooms, and waiting (a search, an invite, a room
+// of your own, a join); ✕ Back goes from waiting to where it began, from Open Rooms home, from home out
+const PVP_VIEWS=['pvp-home','pvp-rooms','pvp-wait'];
+let pvpBackTo='home';
+function pvpShowView(id){ for(const v of PVP_VIEWS)document.getElementById(v).style.display=v===id?'':'none'; }
+function pvpViewShown(id){ return document.getElementById(id).style.display!=='none'; }
 function pvpLobbyBack(){
-  if(document.getElementById('pvp-wait').style.display!=='none'){ onlineClose(); pvpShowHome(); }
+  if(pvpViewShown('pvp-wait')){ onlineClose(); if(pvpBackTo==='rooms')pvpOpenRooms();else pvpShowHome(); }
+  else if(pvpViewShown('pvp-rooms')){ onlineClose(); pvpShowHome(); }
   else pvpLobbyClose();
 }
 function pvpShowHome(msg,col){
-  document.getElementById('pvp-home').style.display='';
-  document.getElementById('pvp-wait').style.display='none';
+  pvpShowView('pvp-home');
+  document.getElementById('pvp-name-input').value=pvpName();
   setPvpLobbyStatus(msg||'',col);
 }
-function pvpShowWait(title,invite){
-  document.getElementById('pvp-home').style.display='none';
-  document.getElementById('pvp-wait').style.display='';
+function pvpShowWait(title,invite,backTo){
+  pvpBackTo=backTo||'home';
+  pvpShowView('pvp-wait');
   document.getElementById('pvp-wait-title').textContent=title;
   document.getElementById('pvp-invite').style.display=invite?'':'none';
   setPvpLobbyStatus('Connecting…');
@@ -109,12 +121,122 @@ function setPvpLobbyStatus(msg,col){
   if(el){ el.textContent=msg; el.style.color=col||''; }
 }
 const PVP_ERROR='#e07050';
-function pvpNoServer(opened){
-  pvpShowHome(opened?'The connection to the match server dropped. Try again.':'Couldn\'t reach the match server. Check your internet connection.',PVP_ERROR);
+function pvpNoServerText(opened){
+  return opened?'The connection to the match server dropped. Try again.':'Couldn\'t reach the match server. Check your internet connection.';
+}
+function pvpNoServer(opened){ pvpShowHome(pvpNoServerText(opened),PVP_ERROR); }
+
+// Your name: what an opponent and Open Rooms show for you. Kept on this device, a "Player 123" until
+// changed, and tidied as the server tidies it (cleanName in server/utils/protocol.js: letters,
+// numbers, spaces and . _ ' -, at most 16).
+const PVP_NAME_STORE='semuncraft-player-name';
+function pvpCleanName(s){
+  return String(s||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16).trim();
+}
+function pvpName(){
+  let name=''; try{ name=pvpCleanName(localStorage.getItem(PVP_NAME_STORE)); }catch(e){}
+  if(!name){ name='Player '+(100+Math.floor(Math.random()*900)); try{ localStorage.setItem(PVP_NAME_STORE,name); }catch(e){} }
+  return name;
+}
+// the box's name, kept (an empty or all-symbol box keeps the old one); every way in calls it first
+function pvpSaveName(){
+  const el=document.getElementById('pvp-name-input');
+  const name=pvpCleanName(el.value);
+  if(name)try{ localStorage.setItem(PVP_NAME_STORE,name); }catch(e){}
+  el.value=pvpName();
+}
+function pvpNameQuery(){ pvpSaveName(); return 'name='+encodeURIComponent(pvpName()); }
+
+// ── OPEN ROOMS ───────────────────────────────────────────────────────────────
+// the public rooms, kept up to date by the server while this screen is open: each a host waiting
+// under their name on their map, longest waiting first. Tapping one joins it as a code would;
+// ＋ Host a Room lists your own (pvpHostRoom).
+let pvpRooms=null,pvpRoomsAt=0;
+function pvpOpenRooms(msg,col){
+  pvpSaveName();
+  pvpShowView('pvp-rooms');
+  document.getElementById('pvp-host-sub').textContent='Shown as '+pvpName()+', on '+pvpThemeLabel(pvpTheme);
+  pvpRooms=null; pvpRenderRooms();
+  setPvpLobbyStatus(msg||'',col);
+  onlineOpen('/rooms',ev=>{
+    if(ev.event==='rooms'){ pvpRooms=ev.rooms||[]; pvpRoomsAt=Date.now(); pvpRenderRooms(); }
+    else if(ev.event==='closed'){ pvpRooms=[]; pvpRenderRooms(); setPvpLobbyStatus(pvpNoServerText(ev.opened),PVP_ERROR); }
+  });
+  onlineTimers.push(setInterval(pvpRenderRooms,15000));   // the waiting times count on
+}
+function pvpThemeLabel(theme){
+  const b=document.querySelector('#pvp-theme-row .map-btn[data-theme="'+theme+'"]');
+  return b?b.textContent:theme;
+}
+function pvpRenderRooms(){
+  const box=document.getElementById('pvp-room-list');
+  box.textContent='';
+  if(!pvpRooms||!pvpRooms.length){
+    const empty=document.createElement('div');
+    empty.className='pvp-room-empty';
+    empty.textContent=!pvpRooms?'Looking for open rooms…':'No open rooms right now. Host one: it shows here for anyone to pick.';
+    box.append(empty);
+    return;
+  }
+  const since=Math.round((Date.now()-pvpRoomsAt)/1000);
+  for(const r of pvpRooms){
+    const row=document.createElement('button');
+    row.className='pvp-lobby-btn pvp-room';
+    const waited=r.waited+since;
+    for(const [cls,text] of [['pvp-room-name',r.name],['pvp-room-meta',pvpThemeLabel(r.theme)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
+      const span=document.createElement('span'); span.className=cls; span.textContent=text; row.append(span);
+    }
+    row.onclick=()=>pvpJoinCode(r.code,'rooms',r.name);
+    box.append(row);
+  }
+}
+
+// ＋ Host a Room: a room of your own, on Open Rooms under your name and map until someone picks it.
+// The room is an invite's (/room/new); a second line to the list (/rooms/host) shows it there, and
+// closing that line takes it off: when the game starts, on ✕ Back, or when the page goes.
+let pvpListing=null;
+function pvpHostRoom(){
+  const nameQuery=pvpNameQuery(),name=pvpName();
+  pvpShowWait('Your room is open',false,'rooms');
+  onlineOpen('/room/new?'+nameQuery,ev=>{
+    if(ev.event==='joined'){
+      pvpList(ev.code,nameQuery);
+      setPvpLobbyStatus('Listed as '+name+' on '+pvpThemeLabel(pvpTheme)+' (code '+ev.code+'). Waiting for someone to pick it… Keep this screen open.');
+    }else if(ev.event==='taken')pvpHostRoom();   // a code already in use: draw another
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    else if(ev.event==='closed'&&!pvpActive)pvpOpenRooms(pvpNoServerText(ev.opened),PVP_ERROR);
+    else pvpInGame(ev);
+  });
+}
+function pvpList(code,nameQuery){
+  pvpUnlist();
+  let ws;
+  try{ ws=new WebSocket(onlineServer()+'/rooms/host?code='+code+'&theme='+pvpTheme+'&'+nameQuery); }catch(e){ return; }
+  pvpListing=ws;
+  let again=true;
+  const ping=setInterval(()=>{ if(ws.readyState===1)ws.send('ping'); },25000);
+  onlineTimers.push(ping);
+  ws.onmessage=e=>{
+    let msg; try{ msg=JSON.parse(e.data); }catch(err){ return; }
+    if(msg.event==='busy'){ again=false; setPvpLobbyStatus('Open Rooms is full right now. Your room is still open: a friend can join it with code '+code+'.',PVP_ERROR); }
+  };
+  ws.onclose=()=>{
+    clearInterval(ping);
+    if(ws!==pvpListing)return;
+    pvpListing=null;
+    // dropped while still waiting (a network blip, a server update): show the room again shortly
+    const waiting=()=>!pvpActive&&!pvpListing&&onlineWs&&onlineWs.readyState===1;
+    if(again&&waiting())onlineTimers.push(setTimeout(()=>{ if(waiting())pvpList(code,nameQuery); },3000));
+  };
+}
+function pvpUnlist(){
+  const ws=pvpListing; pvpListing=null;
+  if(ws)try{ ws.close(1000); }catch(e){}
 }
 
 // Find Match: wait until someone else searches, then meet them in the room the server names
 function pvpFindMatch(){
+  pvpSaveName();
   pvpShowWait('Searching for an opponent…',false);
   const t0=Date.now();
   onlineOpen('/match',ev=>{
@@ -127,8 +249,8 @@ function pvpFindMatch(){
 }
 function pvpEnterRoom(code,role){
   pvpShowWait('Opponent found!',false);
-  onlineOpen('/room/'+code+'?role='+role+'&wait=1',ev=>{
-    if(ev.event==='start')pvpBegin(ev.role);
+  onlineOpen('/room/'+code+'?role='+role+'&wait=1&'+pvpNameQuery(),ev=>{
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -142,14 +264,14 @@ function pvpInvite(){
   pvpShowWait('Invite a friend',true);
   document.getElementById('pvp-code').textContent='·····';
   document.getElementById('pvp-link').textContent='';
-  onlineOpen('/room/new',ev=>{
+  onlineOpen('/room/new?'+pvpNameQuery(),ev=>{
     if(ev.event==='joined'){
       pvpInviteCode=ev.code;
       document.getElementById('pvp-code').textContent=ev.code;
       document.getElementById('pvp-link').textContent=pvpInviteLink(ev.code);
       setPvpLobbyStatus('Waiting for your friend to join… Keep this screen open.');
     }else if(ev.event==='taken')pvpInvite();   // a code already in use: draw another
-    else if(ev.event==='start')pvpBegin(ev.role);
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -180,19 +302,23 @@ function pvpCopyInvite(){
   else manual();
 }
 
-// a friend's code, typed or from a link
+// a friend's code, typed or from a link, or a room picked on Open Rooms (from 'rooms', with its host's
+// name): a refusal goes back to where it came from
 function pvpJoinTyped(){
   pvpJoinCode(document.getElementById('pvp-code-input').value);
 }
-function pvpJoinCode(raw){
+function pvpJoinCode(raw,from,hostName){
   const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!/^[A-HJKMNP-Z2-9]{5}$/.test(code)){ setPvpLobbyStatus('A game code is 5 letters and numbers, like K7QX2.',PVP_ERROR); return; }
-  pvpShowWait('Joining game '+code+'…',false);
-  onlineOpen('/room/'+code+'?role=guest',ev=>{
-    if(ev.event==='start')pvpBegin(ev.role);
-    else if(ev.event==='notfound'){ onlineClose(); pvpShowHome('No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.',PVP_ERROR); }
-    else if(ev.event==='full'){ onlineClose(); pvpShowHome('Game '+code+' already has two players.',PVP_ERROR); }
-    else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
+  const picked=from==='rooms';
+  const back=msg=>{ onlineClose(); if(picked)pvpOpenRooms(msg,PVP_ERROR);else pvpShowHome(msg,PVP_ERROR); };
+  const nameQuery=pvpNameQuery();
+  pvpShowWait(picked?'Joining '+hostName+'’s room…':'Joining game '+code+'…',false,from);
+  onlineOpen('/room/'+code+'?role=guest&'+nameQuery,ev=>{
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    else if(ev.event==='notfound')back(picked?'That room has just closed. Pick another.':'No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.');
+    else if(ev.event==='full')back(picked?'Someone else just took that room. Pick another.':'Game '+code+' already has two players.');
+    else if(ev.event==='closed'&&!pvpActive){ if(picked)back(pvpNoServerText(ev.opened));else pvpNoServer(ev.opened); }
     else pvpInGame(ev);
   });
 }
@@ -208,20 +334,24 @@ function pvpJoinFromLink(){
 }
 
 // ── THE MATCH ────────────────────────────────────────────────────────────────
-// both players are in: the host deals the board on its map and sends it; the guest waits for it
-function pvpBegin(role){
+// both players are in: the host deals the board on its map and sends it; the guest waits for it. A
+// room on Open Rooms comes off the list now; the opponent's name is the server's (from 'start')
+function pvpBegin(role,opponent){
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
+  pvpUnlist();
+  pvpOpponent=opponent||'';
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
   document.getElementById('pvp-lobby').classList.remove('show');
   if(role==='host'){ mapTheme=pvpTheme; setBodyTheme(pvpTheme); }   // initGame deals a fresh board on it
   startGame('pvp');
   if(role==='host')broadcastState(null);
-  setStatus(role==='host'?'You play White · your turn':'You play Black · waiting for White');
+  const vs=pvpOpponent?' vs '+pvpOpponent:'';
+  setStatus(role==='host'?'You play White'+vs+' · your turn':'You play Black'+vs+' · waiting for White');
 }
 // the other player went, or the line did: the match is over
 function pvpInGame(ev){
   if(!pvpActive)return;
-  if(ev.event==='left')pvpMatchEnded('Your opponent left the game.',true);
+  if(ev.event==='left')pvpMatchEnded((pvpOpponent||'Your opponent')+' left the game.',true);
   else if(ev.event==='closed')pvpMatchEnded('The connection to the match server was lost.',false);
 }
 function pvpMatchEnded(why,theyLeft){

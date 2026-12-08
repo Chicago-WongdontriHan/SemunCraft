@@ -25,6 +25,18 @@ export function originAllowed(origin) {
   return origin === null || ALLOWED_ORIGINS.includes(origin) || LOCAL_ORIGIN.test(origin);
 }
 
+// a player's name as others see it (Open Rooms, the opponent's line in a match): letters, numbers,
+// spaces and a little punctuation, at most 16 characters; anything else is dropped
+export const NAME_MAX = 16;
+export function cleanName(s) {
+  const name = String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '')
+    .replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
+  return name || 'Player';
+}
+
+// the grounds a host can pick in the lobby (js/pvp.js's pvpSelectTheme)
+export const THEMES = ['forest', 'jungle', 'desert', 'ocean'];
+
 // the largest game message passed on (a whole board is a few tens of kilobytes)
 export const MAX_MESSAGE = 512 * 1024;
 

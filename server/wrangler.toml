@@ -1,5 +1,6 @@
-# SemunCraft's match server: a Cloudflare Worker (match-server.js) with two kinds of Durable Object,
-# one Matchmaker that pairs the players pressing Find Match, and one Room per game.
+# SemunCraft's match server: a Cloudflare Worker (match-server.js) with three kinds of Durable Object:
+# one Matchmaker that pairs the players pressing Find Match, one Room per game, and one RoomList of
+# the public rooms (Open Rooms).
 # Deploy from this folder with `wrangler deploy`; run it locally with `wrangler dev`.
 name = "semuncraft-match"
 main = "match-server.js"
@@ -13,7 +14,16 @@ class_name = "Room"
 name = "LOBBY"
 class_name = "Matchmaker"
 
-# SQLite-backed Durable Objects are the kind the free plan offers; neither class stores anything
+[[durable_objects.bindings]]
+name = "LIST"
+class_name = "RoomList"
+
+# SQLite-backed Durable Objects are the kind the free plan offers; none of the classes stores anything
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Matchmaker"]
+
+# 2026-12-06: Open Rooms
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["RoomList"]

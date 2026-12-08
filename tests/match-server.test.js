@@ -1,6 +1,7 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
-// the keep-alive ping, and the check that only the game's pages may connect.
+// Open Rooms and players' names, the keep-alive ping, and the check that only the game's pages may
+// connect.
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
 'use strict';
 const http=require('http'),https=require('https');
@@ -41,6 +42,7 @@ async function inviteAndJoin(){
   const guest=connect('/room/'+joined.code.toLowerCase()+'?role=guest');   // a typed code may be lower case
   const [hs,gs]=await Promise.all([host.event('start'),guest.event('start')]);
   check(hs.role==='host'&&gs.role==='guest'&&gs.code===joined.code,'both are told start with their side');
+  check(hs.opponent==='Player'&&gs.opponent==='Player','a player who gave no name is called Player');
   host.ws.send(JSON.stringify({type:'state',turn:'b'}));
   check((await guest.next(m=>m.type==='state')).turn==='b','the host\'s move reaches the guest');
   guest.ws.send(JSON.stringify({type:'rematch'}));
@@ -95,6 +97,47 @@ async function findMatch(){
   c.ws.close();
 }
 
+// Open Rooms: a host's room shows on everyone's list while their line is open, under their name
+async function openRooms(){
+  const looker=connect('/rooms');
+  check(Array.isArray((await looker.event('rooms')).rooms),'Open Rooms sends the list at once');
+  const typed='  Ana<b>  Bell \u{1F642} the Long-Named ';   // a name to tidy: tags, an emoji, too long
+  const host=connect('/room/new?name='+encodeURIComponent(typed));
+  const {code}=await host.event('joined');
+  const listing=connect('/rooms/host?code='+code+'&theme=desert&name='+encodeURIComponent(typed));
+  await listing.event('listed');
+  const shown=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code))).rooms.find(r=>r.code===code);
+  check(shown.name==='Anab Bell the Lo'&&shown.theme==='desert'&&shown.waited>=0,'a listed room shows its host\'s tidied name and map: '+JSON.stringify(shown));
+  // the same room listed twice, and a code that isn't one, are turned away
+  const twice=connect('/rooms/host?code='+code);
+  check((await twice.event('taken')).code===code,'a room already listed can\'t be listed again');
+  const bogus=connect('/rooms/host?code=HELLO1');
+  check(!!(await bogus.event('error')),'a listing with no proper code is refused');
+  // an unknown map falls back to the first, and a second room shows too
+  const host2=connect('/room/new');
+  const code2=(await host2.event('joined')).code;
+  const listing2=connect('/rooms/host?code='+code2+'&theme=moon');
+  await listing2.event('listed');
+  const both=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code2))).rooms;
+  const second=both.find(r=>r.code===code2);
+  check(second.theme==='forest'&&second.name==='Player','an unknown map is Forest, no name is Player');
+  check(both.findIndex(r=>r.code===code)<both.findIndex(r=>r.code===code2),'the room waiting longest is listed first');
+  // a player picks the room: both learn the other's name; the host takes the room off the list
+  const guest=connect('/room/'+code+'?role=guest&name=Bo');
+  const [hs,gs]=await Promise.all([host.event('start'),guest.event('start')]);
+  check(hs.opponent==='Bo'&&gs.opponent==='Anab Bell the Lo','each player is told the other\'s name');
+  listing.ws.close();
+  const after=await looker.next(m=>m.event==='rooms'&&!m.rooms.some(r=>r.code===code));
+  check(after.rooms.some(r=>r.code===code2),'a room that started leaves the list; the others stay');
+  // a host who goes takes their room off the list with them
+  listing2.ws.close();host2.ws.close();
+  await looker.next(m=>m.event==='rooms'&&!m.rooms.some(r=>r.code===code2));
+  check(true,'a host who leaves takes their room off the list');
+  looker.ws.send('ping');
+  check((await looker.next(m=>m.pong)).pong,'the list line answers pings too');
+  for(const p of [looker,host,guest])p.ws.close();
+}
+
 // only the game's pages may connect: the browser's Origin header says which page asks
 function upgradeStatus(origin){
   const u=new URL(SERVER.replace(/^ws/,'http')+'/match');
@@ -114,7 +157,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

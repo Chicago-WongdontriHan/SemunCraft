@@ -9,8 +9,11 @@
 //   role=guest        typed a code or opened an invite link: the host must be there ('notfound')
 //   role=...&wait=1   Find Match paired them: either may arrive first
 //   &name=...         the player's name, told to the other one in 'start' (as 'opponent')
+//   &pw=...           a host's (with new=1): the room's password, from Open Rooms' ＋ Host a Room;
+//                     a guest's: the password they typed. A guest to a room with one is turned
+//                     away with 'password' until it matches ({wrong:true} once they gave one).
 import { DurableObject } from 'cloudflare:workers';
-import { MAX_MESSAGE, acceptSocket, answerPings, cleanName, closeQuietly, openSockets, sendEvent } from './protocol.js';
+import { MAX_MESSAGE, acceptSocket, answerPings, cleanName, cleanPassword, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
 
@@ -24,21 +27,32 @@ export class Room extends DurableObject {
     const url = new URL(request.url);
     const code = url.searchParams.get('code') || '';
     const role = url.searchParams.get('role');
+    const fresh = !!url.searchParams.get('new');
+    const password = cleanPassword(url.searchParams.get('pw'));
+    // hashed first, so that from reading the seats to taking one nothing waits and no one slips in
+    const hash = password ? await passwordHash(code, password) : null;
     const others = openSockets(this.ctx).filter(ws => ROLES.some(r => this.ctx.getTags(ws).includes(r)));
+    // the host's seat holds the room's lock (the hash of its password), if it has one
+    const host = others.find(ws => this.ctx.getTags(ws).includes('host'));
+    const lock = host && (host.deserializeAttachment() || {}).lock;
     const refusal = !ROLES.includes(role) ? 'error'
-      : url.searchParams.get('new') && others.length ? 'taken'
+      : fresh && others.length ? 'taken'
       : others.length >= 2 || others.some(ws => this.ctx.getTags(ws).includes(role)) ? 'full'
       : role === 'guest' && !url.searchParams.get('wait') && !others.length ? 'notfound'
+      : role === 'guest' && lock && hash !== lock ? 'password'
       : null;
     // a refused line gets no seat, so its closing tells nobody that a player left
     const { server, response } = acceptSocket(this.ctx, [refusal ? 'refused' : role]);
     if (refusal) {
-      sendEvent(server, refusal, { code });
+      sendEvent(server, refusal, refusal === 'password' ? { code, wrong: !!password } : { code });
       closeQuietly(server, 1000, refusal);
       return response;
     }
 
-    server.serializeAttachment({ name: cleanName(url.searchParams.get('name')) });
+    server.serializeAttachment({
+      name: cleanName(url.searchParams.get('name')),
+      lock: role === 'host' && fresh ? hash : null,
+    });
     sendEvent(server, 'joined', { code, role });
     if (others.length === 1) {
       const seated = [...others, server];

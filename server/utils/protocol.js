@@ -34,6 +34,26 @@ export function cleanName(s) {
   return name || 'Player';
 }
 
+// a hosted room's title on Open Rooms: what a name may hold plus a little more punctuation, at most
+// 24 characters; with none, the host's name ("Ana’s room")
+export const TITLE_MAX = 24;
+export function cleanTitle(s, hostName) {
+  const title = String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'!?,&#:()+-]/gu, '')
+    .replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX).trim();
+  return title || cleanName(hostName) + '’s room';
+}
+
+// a hosted room's password: anything typed, without spaces at either end, at most 16 characters;
+// none ('') leaves the room open. The Room keeps only a hash of it with the room's code.
+export const PASSWORD_MAX = 16;
+export function cleanPassword(s) {
+  return String(s || '').trim().slice(0, PASSWORD_MAX);
+}
+export async function passwordHash(code, password) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code + '\n' + password));
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // the grounds a host can pick in the lobby (js/pvp.js's pvpSelectTheme)
 export const THEMES = ['forest', 'jungle', 'desert', 'ocean'];
 

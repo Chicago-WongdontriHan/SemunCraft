@@ -3,13 +3,16 @@
 // come in (match-server.js):
 //   /rooms                                   a player looking: sent the list at once, and again
 //                                            whenever a room opens or goes
-//   /rooms/host?code=&name=&theme=           a host showing their room: listed while this line is open
+//   /rooms/host?code=&name=&theme=&title=&locked=1
+//                                            a host showing their room: listed while this line is
+//                                            open, under its title, with a lock if it has a password
+//                                            (the password itself goes only to the Room, room.js)
 // A room is listed by its host's own open line rather than written down anywhere, so a listing can
 // never outlive its host: a closed page, a dropped phone or a redeploy takes it off by itself. The
 // host's page closes the line the moment its game starts (js/pvp.js); if two players pick the same
 // room at once, the Room (room.js) seats the first and tells the other it is full.
 import { DurableObject } from 'cloudflare:workers';
-import { THEMES, acceptSocket, answerPings, cleanName, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
+import { THEMES, acceptSocket, answerPings, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
 
 // more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
 const MAX_LISTED = 100;
@@ -44,6 +47,8 @@ export class RoomList extends DurableObject {
     server.serializeAttachment({
       code,
       name: cleanName(url.searchParams.get('name')),
+      title: cleanTitle(url.searchParams.get('title'), url.searchParams.get('name')),
+      locked: url.searchParams.get('locked') === '1',
       theme: THEMES.includes(theme) ? theme : THEMES[0],
       since: Date.now(),
     });
@@ -59,7 +64,10 @@ export class RoomList extends DurableObject {
       .map(ws => ws.deserializeAttachment())
       .filter(Boolean)
       .sort((a, b) => a.since - b.since)
-      .map(r => ({ code: r.code, name: r.name, theme: r.theme, waited: Math.max(0, Math.round((now - r.since) / 1000)) }));
+      .map(r => ({
+        code: r.code, name: r.name, title: r.title, locked: !!r.locked, theme: r.theme,
+        waited: Math.max(0, Math.round((now - r.since) / 1000)),
+      }));
   }
 
   tellLooking() {

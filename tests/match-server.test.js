@@ -1,7 +1,7 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
-// Open Rooms and players' names, the keep-alive ping, and the check that only the game's pages may
-// connect.
+// Open Rooms and players' names, room titles and passwords, the keep-alive ping, and the check that
+// only the game's pages may connect.
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
 'use strict';
 const http=require('http'),https=require('https');
@@ -121,6 +121,8 @@ async function openRooms(){
   const both=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code2))).rooms;
   const second=both.find(r=>r.code===code2);
   check(second.theme==='forest'&&second.name==='Player','an unknown map is Forest, no name is Player');
+  check(shown.title==='Anab Bell the Lo’s room'&&second.title==='Player’s room'&&!shown.locked&&!second.locked,
+    'a room with no title is named after its host, and with no password it is open: '+JSON.stringify([shown.title,second.title]));
   check(both.findIndex(r=>r.code===code)<both.findIndex(r=>r.code===code2),'the room waiting longest is listed first');
   // a player picks the room: both learn the other's name; the host takes the room off the list
   const guest=connect('/room/'+code+'?role=guest&name=Bo');
@@ -136,6 +138,36 @@ async function openRooms(){
   looker.ws.send('ping');
   check((await looker.next(m=>m.pong)).pong,'the list line answers pings too');
   for(const p of [looker,host,guest])p.ws.close();
+}
+
+// a hosted room's title and password: the list shows the title and a lock, never the password; a
+// guest is let in only with the host's password, and being turned away tells the host nothing
+async function lockedRooms(){
+  const looker=connect('/rooms');
+  await looker.event('rooms');
+  const host=connect('/room/new?name=Cy&pw='+encodeURIComponent('  open sesame '));
+  const {code}=await host.event('joined');
+  const title='  Knights <only>! & a very long title ';
+  const listing=connect('/rooms/host?code='+code+'&name=Cy&locked=1&title='+encodeURIComponent(title));
+  await listing.event('listed');
+  const shown=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code))).rooms.find(r=>r.code===code);
+  check(shown.title==='Knights only! & a very l'&&shown.locked===true,'a room shows its tidied title and a lock: '+JSON.stringify(shown));
+  check(!JSON.stringify(shown).includes('sesame'),'the list never carries the password');
+  const none=connect('/room/'+code+'?role=guest&name=Di');
+  check((await none.event('password')).wrong===false,'a guest with no password is asked for one');
+  const wrong=connect('/room/'+code+'?role=guest&name=Di&pw=open');
+  check((await wrong.event('password')).wrong===true,'a wrong password is turned away as wrong');
+  await quiet(300);
+  check(!host.inbox.some(m=>m.event==='left'||m.event==='start'),'guests turned away at the door tell the host nothing');
+  const right=connect('/room/'+code+'?role=guest&name=Di&pw='+encodeURIComponent('open sesame'));
+  const [hs,gs]=await Promise.all([host.event('start'),right.event('start')]);
+  check(hs.opponent==='Di'&&gs.opponent==='Cy','the right password (spaces at the ends aside) lets the guest in');
+  // a room hosted with no password lets in a guest who gives one anyway
+  const open=connect('/room/new?name=Ed');
+  const code2=(await open.event('joined')).code;
+  const anyone=connect('/room/'+code2+'?role=guest&pw=whatever');
+  check((await anyone.event('start')).opponent==='Ed','an open room takes anyone, password or not');
+  for(const p of [looker,host,listing,right,open,anyone])p.ws.close();
 }
 
 // only the game's pages may connect: the browser's Origin header says which page asks
@@ -157,7 +189,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

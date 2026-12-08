@@ -6,8 +6,9 @@
 //   /room/new        Invite a Friend: a fresh room code, with this player as its host
 //   /room/<CODE>     join a room: ?role=guest from a code or link; Find Match's pair add &wait=1
 //   /rooms           Open Rooms: the public rooms, kept up to date (RoomList)
-//   /rooms/host      a host's room on that list, for as long as this line stays open
-// Any of the /room paths may carry &name=, the player's name their opponent sees.
+//   /rooms/host      a host's room on that list (title, map, a lock), for as long as this line stays open
+// Any of the /room paths may carry &name=, the player's name their opponent sees, and &pw=, a hosted
+// room's password (the host's sets it, a guest's must match it; room.js).
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
 import { Matchmaker } from './utils/matchmaker.js';
 import { Room } from './utils/room.js';

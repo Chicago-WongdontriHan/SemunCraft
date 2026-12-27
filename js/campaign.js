@@ -250,6 +250,7 @@ function loadCampaignProgress(){
 }
 function saveCampaignProgress(progress){
   try{localStorage.setItem('semuncraft_campaign',JSON.stringify(progress));}catch(e){}
+  if(typeof progressEarned==='function')progressEarned();   // onto the account, when signed in (js/utils/progress.js)
 }
 // the level the title screen's gold Continue button opens (renderIntroMenu in js/ui.js): the first one that is
 // unlocked and not yet won, or -1 once every level is

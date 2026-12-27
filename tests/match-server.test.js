@@ -1,7 +1,7 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
 // Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names, checked
-// tokens, guests marked as guests), friends and their invites, the keep-alive ping, and the check that only the game's pages may
+// tokens, guests marked as guests), progress kept on the account, friends and their invites, the keep-alive ping, and the check that only the game's pages may
 // connect.
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
 // Sign-in is tested in full only against `wrangler dev`, which (server/.dev.vars) trusts the test key
@@ -238,9 +238,21 @@ async function accounts(){
   check(gs.opponent===nameA&&gs.opponentAccount===true,'the guest is told the host\'s account name, marked as an account');
   check(hs.opponent===nameA&&hs.opponentAccount===false,'a guest typing that name, and acct=1, is still told to the host as a guest');
   for(const p of [looker,host,listing,guest])p.ws.close();
+  // campaign and tutorial progress: the best of every device, whatever order it comes in, one account's own
+  const sync=(token,p)=>account('POST','/me/progress',token,p).then(r=>r.body);
+  const same=(got,want,what)=>check(JSON.stringify(got)===JSON.stringify(want),what+': '+JSON.stringify(got));
+  same(await sync(a,{stars:[3,1],lessons:['fire'],left:true}),{stars:[3,1],lessons:['fire'],left:true},'a device\'s progress is kept');
+  same(await sync(a,{stars:[1,2,1],lessons:['king','fire'],left:false}),{stars:[3,2,1],lessons:['fire','king'],left:true},'a second device\'s is put together with it');
+  same(await sync(a,{}),{stars:[3,2,1],lessons:['fire','king'],left:true},'a new device gets the whole, and takes nothing away');
+  same(await sync(b,{}),{stars:[],lessons:[],left:false},'another account has its own');
+  same(await sync(b,{stars:[9,-1,'3',2,null],lessons:[7,'<b>','rook'],left:'yes'}),{stars:[0,0,0,2,0],lessons:['rook'],left:false},'what isn\'t progress is left out');
+  same(await sync(b,'x'.repeat(20000)),{error:'toolong'},'too much is refused');
+  check((await account('POST','/me/progress',null,{stars:[3]})).status===401,'progress without a sign-in is refused');
   // a deleted account's name is free again
   check((await account('POST','/me/delete',a)).body.deleted===true,'an account can be deleted');
   check((await account('GET','/me',a)).body.name===null,'a deleted account has no name');
+  same(await sync(a,{}),{stars:[],lessons:[],left:false},'nor any progress');
+  await account('POST','/me/delete',a);
   check((await account('POST','/me/name',b,{name:nameA})).body.name===nameA,'a deleted account\'s name is free again');
   await account('POST','/me/delete',b);
 }

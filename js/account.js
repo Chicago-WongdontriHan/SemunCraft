@@ -1,6 +1,6 @@
 // ── ACCOUNTS: GOOGLE SIGN-IN (FIREBASE) ─────────────────────────────────────
-// Optional, for online play: a player who signs in with Google keeps one name, theirs alone, on
-// every device; anyone else plays as a guest under the name they typed (pvpDeviceName in pvp.js),
+// Optional: a player who signs in with Google keeps one name, theirs alone, a friends list and their
+// campaign and tutorial progress (js/utils/progress.js) on every device; anyone else plays as a guest under the name they typed (pvpDeviceName in pvp.js),
 // and opponents see "(guest)" beside it. Firebase Authentication does the Google sign-in (a pop-up
 // window) and keeps the player signed in on this browser; the match server (server/) checks the
 // token Firebase gives (server/utils/auth.js) and holds the account's name (Players).
@@ -88,7 +88,7 @@ function acctMenus(){
   if(acctWelcoming&&free&&(acctState==='guest'||acctState==='naming')){ acctOpenBox(); return; }
   if(inNow&&acctAsking){ acctAsking=false; closeMenu('acct-box'); }
   el('acct-title').textContent=inNow?'Your account':acctState==='naming'?'Choose your name':'Sign in';
-  el('acct-why').textContent=signed?'':'Keep your player name on every device, and a friends list to play with.';
+  el('acct-why').textContent=signed?'':'Keep your player name and your campaign and tutorial progress on every device, and a friends list to play with.';
   el('acct-guest').textContent=inNow?'Done':signed?'Later':'Play as a guest';
   const off=acctState==='off',busy=acctExpected&&acctState==='loading';
   el('intro-acct').style.display=el('set-acct').style.display=off?'none':'';
@@ -110,6 +110,7 @@ async function acctChanged(user){
   if(user!==acctUser)return;
   if(res&&res.ok){
     acctName=res.body.name; acctState=acctName?'in':'naming';
+    progressSync();
     // a first name to keep or change: the one typed as a guest, or else the Google account's first name
     const guestName=pvpDeviceName(),google=pvpCleanName(String(user.displayName||'').split(' ')[0]);
     document.getElementById('pvp-claim-input').value=/^Player \d+$/.test(guestName)&&google.length>=2?google:guestName;
@@ -192,15 +193,17 @@ async function acctSaveName(){
 // the player to confirm in its window first (a recent sign-in, which Firebase needs to delete one).
 function acctDelete(){
   if(!acctFb||!acctUser)return;
-  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, your friends list is deleted, and you are signed out. You can sign in again later as a new player.'))return;
+  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, your friends list and saved progress are deleted, and you are signed out. The progress in this browser stays. You can sign in again later as a new player.'))return;
   const {mod}=acctFb,user=acctUser;
   acctRender('Confirm with Google to delete…');
   mod.reauthenticateWithPopup(user,new mod.GoogleAuthProvider()).then(async()=>{
+    progressHeld=true;
     const res=await acctRequest('POST','/me/delete');
-    if(!res||!res.ok){ acctRender('Couldn’t reach the match server, so nothing was deleted. Try again.',true); return; }
+    if(!res||!res.ok){ progressHeld=false; acctRender('Couldn’t reach the match server, so nothing was deleted. Try again.',true); return; }
+    progressRelease(user.uid);
     await mod.deleteUser(user);
     acctRender('Your account is deleted.');
-  }).catch(e=>acctRender(acctErrorText(e)||'Nothing was deleted.',true));
+  }).catch(e=>acctRender(acctErrorText(e)||'Nothing was deleted.',true)).finally(()=>{ progressHeld=false; });
 }
 
 // the account row as sign-in stands; note: a line under it (an error in red when err)
@@ -219,7 +222,7 @@ function acctRender(note,err){
   show('pvp-signout',signedIn||(acctState==='unavailable'&&!!acctUser));
   show('pvp-delete',signedIn);
   const text=acctState==='loading'?'Checking sign-in…'
-    :acctState==='guest'?'Playing as a guest. Sign in to keep your name on every device.'
+    :acctState==='guest'?'Playing as a guest. Sign in to keep your name and progress on every device.'
     :acctState==='naming'&&!acctRenaming?'Signed in with Google. Choose the name others will see; it’s yours alone.'
     :acctState==='in'?'✓ Signed in as '+acctName
     :acctState==='unavailable'?''

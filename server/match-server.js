@@ -16,7 +16,9 @@
 // The account's own requests are plain HTTP with 'Authorization: Bearer <token>':
 //   GET  /me          {name}: the account's name, null until one is chosen
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
-//   POST /me/delete   forget the account's name and friends ({deleted: true})
+//   POST /me/progress {stars, lessons, left}: a device's campaign and tutorial progress in, the account's
+//                     whole progress out (utils/progress.js)
+//   POST /me/delete   forget the account's name, friends and progress ({deleted: true})
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
@@ -93,7 +95,7 @@ async function account(request, env, url, origin) {
   const reply = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors },
   });
-  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/delete': 'POST' };
+  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
   const method = routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
@@ -110,7 +112,10 @@ async function account(request, env, url, origin) {
   if (url.pathname === '/me') return reply({ name: await store.lookup(claims.sub) });
   if (url.pathname === '/me/delete') return reply(await store.remove(claims.sub));
   let body = {};
-  try { body = await request.json(); } catch (e) { /* no body: an empty name, refused as invalid */ }
+  const sent = await request.text();
+  if (sent.length > 10000) return reply({ error: 'toolong' }, 413);
+  try { body = JSON.parse(sent) || {}; } catch (e) { /* no body: an empty name, refused as invalid */ }
+  if (url.pathname === '/me/progress') return reply(await store.progress(claims.sub, body));
   // a name refused is an answer, not a failure: {error} with 200, so the page's console stays clean
   return reply(await store.claim(claims.sub, String(body.name || '')));
 }

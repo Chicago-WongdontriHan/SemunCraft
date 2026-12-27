@@ -361,7 +361,9 @@ let tutLastAct=0;       // when the player last did something (a merge ends its 
 let tutTimer=null;
 
 function tutPassed(){try{return JSON.parse(localStorage.getItem(TUTORIAL_PASSED_STORE)||'{}')||{};}catch(e){return {};}}
-function tutMarkPassed(id){const p=tutPassed();p[id]=true;try{localStorage.setItem(TUTORIAL_PASSED_STORE,JSON.stringify(p));}catch(e){}}
+function tutMarkPassed(id){const p=tutPassed();p[id]=true;try{localStorage.setItem(TUTORIAL_PASSED_STORE,JSON.stringify(p));}catch(e){}
+  if(typeof progressEarned==='function')progressEarned();   // onto the account, when signed in (js/utils/progress.js)
+}
 function tutStageDef(){return tutLesson?tutLesson.stages[tutStage]:null;}
 // your turn has settled: nothing is moving, the enemy has played, and your last action has finished
 function tutReady(){return !over&&!thinking&&whiteTurnCount===tutTurnSeen&&Date.now()-tutLastAct>900;}
@@ -688,6 +690,7 @@ function tutHideList(){const el=document.getElementById('tut-select');if(el)el.c
 function tutLeave(){tutWhenIdle(goIntro);}
 function tutEnd(){
   try{localStorage.setItem(TUTORIAL_DONE_STORE,'1');}catch(e){}
+  if(typeof progressEarned==='function')progressEarned();
   document.getElementById('tutorial-overlay').classList.remove('show');
   tutHideList();
   tutHighlightPiece(-1);

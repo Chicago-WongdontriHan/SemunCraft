@@ -1,12 +1,12 @@
-// ── PLAYERS: SIGNED-IN PLAYERS' NAMES AND FRIENDS ────────────────────────────
+// ── PLAYERS: SIGNED-IN PLAYERS' NAMES, FRIENDS AND PROGRESS ──────────────────
 // One Durable Object holding a small table, one row per signed-in player: their account ID (the
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
 // unique, so no two accounts share a name) and when the row was made and last renamed; and beside it
-// the friends table (friends.js). Nothing else: no email, no games, no ratings. Guests have no row. A
-// player who deletes their account (js/account.js) deletes their row and friendships, and their name
-// is free again.
+// the friends table (friends.js) and the campaign and tutorial progress (progress.js). Nothing else: no
+// email, no games, no ratings. Guests have no row. A player who deletes their account (js/account.js)
+// deletes their row, friendships and progress, and their name is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
-// connection, claim and remove from the /me endpoints.
+// connection, claim, progress and remove from the /me endpoints.
 //
 // The friends' line, /me/live (js/utils/friends.js): a signed-in player's page keeps one open while
 // the game is, which is what "online" means; who is online is never written down. The page sends
@@ -19,6 +19,7 @@
 // 'result' ({action, name, state | error}), 'invite' and 'uninvited' ({name, code}), 'declined' ({name}).
 import { DurableObject } from 'cloudflare:workers';
 import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
+import { createProgressTable, forgetProgress, mergeProgress } from './progress.js';
 import { acceptSocket, accountName, answerPings, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
 
 // more pages of one player than anyone has open
@@ -33,6 +34,7 @@ export class Players extends DurableObject {
       uid TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, renamed INTEGER)`);
     createFriendsTable(this.sql);
+    createProgressTable(this.sql);
     answerPings(ctx);
   }
 
@@ -59,6 +61,9 @@ export class Players extends DurableObject {
     return { name };
   }
 
+  // a device's campaign and tutorial progress in, the account's whole progress out; no name is needed
+  progress(uid, sent) { return mergeProgress(this.sql, uid, sent); }
+
   // forget the player (account deletion)
   remove(uid) {
     const listed = friendLists(this.sql, uid);
@@ -66,6 +71,7 @@ export class Players extends DurableObject {
       ...[...listed.incoming, ...listed.outgoing].map(name => playerNamed(this.sql, name).uid)];
     for (const ws of this.lines(uid)) this.lineGone(ws, 1000, 'deleted');
     forgetPlayer(this.sql, uid);
+    forgetProgress(this.sql, uid);
     this.sql.exec('DELETE FROM players WHERE uid = ?', uid);
     for (const other of others) this.tell(other);
     return { deleted: true };

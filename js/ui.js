@@ -84,7 +84,7 @@ function anyMergeReady(){
 const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','delay-box','btn-skip'];
 function syncPieceButtons(){
   const locked=over||thinking||!isMyTurn();
-  const half=ordersOnly(turn);   // half the turn spent on an order: Delay (another pawn) and Next turn only
+  const half=ordersOnly(turn);   // half the turn spent on an order: Delay (another pawn) and Skip turn only
   // the King in spawn mode holds no selection of its own, but it is still the piece in hand
   const selIdx=pieceInHand();
   const sel=selIdx>=0?pieces[selIdx]:null;
@@ -141,7 +141,7 @@ function syncPieceButtons(){
   if(skipBtn){
     skipBtn.disabled=locked;
     // in the sandbox both sides are yours, so the button says whose turn it is passing on
-    skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":'Next turn');
+    skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":'Skip turn');
   }
 }
 function syncUI(){

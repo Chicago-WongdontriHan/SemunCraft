@@ -42,13 +42,13 @@ const TUT_LESSONS=[
      white:[{type:'pawn',r:3,c:1},{type:'pawn',r:4,c:3}],
      black:[{type:'pawn',r:2,c:1,...DUMMY},{type:'pawn',r:2,c:3,...DUMMY}],
      prompts:[
-      {text:'Your pieces <b>fire on their own</b>. At the end of your turn, every piece with an enemy in reach shoots it, for 1 damage. Your pawn on <b>b2</b> already stands next to a target: press <b>Next turn</b>.',
+      {text:'Your pieces <b>fire on their own</b>. At the end of your turn, every piece with an enemy in reach shoots it, for 1 damage. Your pawn on <b>b2</b> already stands next to a target: press <b>Skip turn</b>.',
        focus:()=>tAt(3,1),done:c=>!pieces[tAt(2,1)]&&c.ready},
       {text:'Now walk the other pawn up next to the second target. Watch closely: the piece that <b>moves</b> does not fire that turn.',
        focus:()=>tW('pawn').find(i=>!tNextTo(tAt(2,3))&&i!==tAt(3,1)&&cheb(i,tAt(2,3))>1)??tAt(4,3),
        done:c=>(!pieces[tAt(2,3)])||(c.ev('move').length>0&&tNextTo(tAt(2,3),'pawn')&&c.ready),
        onDone:()=>{const i=adj8(tAt(2,3)).find(j=>pieces[j]&&pieces[j].color==='w');if(i!==undefined&&pieces[tAt(2,3)])showFloatingMessage('Moved: no shot',i);}},
-      {text:'It held its shot because it moved. Press <b>Next turn</b>: this time it stands still, so it fires.',
+      {text:'It held its shot because it moved. Press <b>Skip turn</b>: this time it stands still, so it fires.',
        focus:()=>tAt(2,3),done:c=>!pieces[tAt(2,3)]&&c.ready},
      ],
      outro:'That is the whole loop: <b>one action a turn</b>, then every piece that didn\'t move fires. Dragging a piece onto an enemy <b>aims</b> it there (that is the turn\'s action, and it still fires); with a mouse, right-click a piece and then an enemy to aim it for free.'},
@@ -57,7 +57,7 @@ const TUT_LESSONS=[
      black:[{type:'pawn',r:0,c:2,ai:'hunt'}],
      check:{turnLimit:6,judge:tNoLoss('Your pawn stepped in and was shot first.'),
       text:'An enemy pawn is coming for yours. Destroy it <b>without losing your pawn</b>.',
-      hint:'Whoever steps next to the other can\'t fire that turn, and is shot first. Press Next turn and let it come to you.'}},
+      hint:'Whoever steps next to the other can\'t fire that turn, and is shot first. Press Skip turn and let it come to you.'}},
    ]},
   // ── CORE 2 ──
   {id:'king',core:true,title:'The King and Gold',sub:'Spawning pawns, Gold, and how a game is won',
@@ -107,7 +107,7 @@ const TUT_LESSONS=[
      prompts:[
       {text:'<b>Knight + Bishop</b> make the <b>Queen</b>. Drag the Bishop onto the Knight: it asks whether to heal or merge. Pick <b>Merge</b>.',
        focus:()=>tW('bishop')[0],done:c=>tW('queen').length>=1&&c.ready},
-      {text:'The Queen moves and shoots up to 2 squares in any of the 8 directions, and her shots fly <b>over</b> trees. A merged piece holds its fire the turn it is made: press <b>Next turn</b>.',
+      {text:'The Queen moves and shoots up to 2 squares in any of the 8 directions, and her shots fly <b>over</b> trees. A merged piece holds its fire the turn it is made: press <b>Skip turn</b>.',
        focus:()=>tW('queen')[0],done:c=>!tB().length&&c.ready},
      ],
      outro:'Knights and Queens shoot over obstacles; Bishops and Rooks are stopped by them.'},
@@ -189,9 +189,9 @@ const TUT_LESSONS=[
      prompts:[
       {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1},
-      {text:'A pawn\'s order costs <b>half</b> a turn, so a second pawn can be ordered too. After a pawn\'s order only another pawn\'s order, or Next turn, is left: no moves, spawns or merges. Order the other pawn 2 squares up, with Delay on 1.',
+      {text:'A pawn\'s order costs <b>half</b> a turn, so a second pawn can be ordered too. After a pawn\'s order only another pawn\'s order, or Skip turn, is left: no moves, spawns or merges. Order the other pawn 2 squares up, with Delay on 1.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},
-      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Next turn</b> until both pawns have landed and fired.',
+      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Skip turn</b> until both pawns have landed and fired.',
        focus:()=>-1,done:c=>!tB().length&&c.ready},
      ],
      outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy strikes it; onto a friend, it lapses.'},
@@ -211,7 +211,7 @@ const TUT_LESSONS=[
      prompts:[
       {text:'A helmet makes a pawn 3 HP. A <b>Bishop</b> can <b>Strip</b> it for 1 mana: tap the Bishop, pick <b>Strip</b>, then tap the glowing helmet. It works on any enemy helmet within 2 squares.',
        focus:()=>tW('bishop')[0],done:c=>c.ev('strip').length>0&&c.ready},
-      {text:'Stripped for good: a 1-HP pawn again, with a cracked helmet. It can never wear one again, or become a Rook. Press <b>Next turn</b> and the Bishop finishes it.',
+      {text:'Stripped for good: a 1-HP pawn again, with a cracked helmet. It can never wear one again, or become a Rook. Press <b>Skip turn</b> and the Bishop finishes it.',
        focus:()=>tB('pawn')[0]??-1,done:c=>!tB().length&&c.ready},
      ],
      outro:'A strip costs the Bishop its turn, as a heal does: it doesn\'t shoot that turn.'},
@@ -231,7 +231,7 @@ const TUT_LESSONS=[
      prompts:[
       {text:'<b>Rook + Rook</b> make a <b>Siege Tower</b> for 1 Elixir (you have it). Drag one Rook onto the other.',
        focus:()=>tW('rook')[0],done:c=>tW('siege').length>=1&&c.ready},
-      {text:'It shoots 2 to 4 squares straight, never the square beside it, lobbed over everything: <b>2 damage</b> where it lands and <b>1 on all 8 squares around</b>, yours included. A new piece holds its fire the turn it is made: press <b>Next turn</b>.',
+      {text:'It shoots 2 to 4 squares straight, never the square beside it, lobbed over everything: <b>2 damage</b> where it lands and <b>1 on all 8 squares around</b>, yours included. A new piece holds its fire the turn it is made: press <b>Skip turn</b>.',
        focus:()=>tW('siege')[0],done:c=>!tB().length&&c.ready},
       {text:'It moves one square at a time, and only by order, a turn ahead: drag it to a square beside it. It rolls there at the start of your next turn, and fires from there at the end of it; this turn, with the order given, it holds its fire.',
        focus:()=>tW('siege')[0],done:c=>c.ev('order').length>0&&c.ready},
@@ -242,7 +242,7 @@ const TUT_LESSONS=[
     {title:'The Guardian\'s reach',board:{cols:7,rows:7,scarecrows:true},reach:'guardian',
      white:[{type:'guardian',r:3,c:3}],
      prompts:[
-      {text:'<b>Rook + Knight</b> make a <b>Guardian</b>, for 1 Elixir. Here is one among scarecrows: a scarecrow never falls, and shows every hit it takes. The <b>marked squares</b> are all it can hit: 3 squares straight each way, like a Rook, and the 8 jumps of a Knight. Press <b>Next turn</b>.',
+      {text:'<b>Rook + Knight</b> make a <b>Guardian</b>, for 1 Elixir. Here is one among scarecrows: a scarecrow never falls, and shows every hit it takes. The <b>marked squares</b> are all it can hit: 3 squares straight each way, like a Rook, and the 8 jumps of a Knight. Press <b>Skip turn</b>.',
        focus:()=>tW('guardian')[0]??-1,done:c=>c.turns>=1&&c.ready},
       {text:'Its straight shot went on through <b>every scarecrow on the line</b>, 3 squares out. A Knight\'s-jump shot hits only the one: drag the Guardian onto the ringed scarecrow, a Knight\'s move away.',
        focus:()=>tAt(1,4),done:c=>kJumps(tW('guardian')[0]??tAt(3,3)).some(j=>tTaken(j)>0)&&c.ready},
@@ -253,7 +253,7 @@ const TUT_LESSONS=[
      black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:4,c:2,...DUMMY}],
      check:{turnLimit:2,winType:'destroy_all',
       text:'Make a <b>Guardian</b> (Rook + Knight, 1 Elixir) and destroy the three targets within <b>2 turns</b>: the Rook alone kills one a turn.',
-      hint:'Drag the Knight onto the Rook, so the Guardian stands in line with the targets, then press Next turn.'}},
+      hint:'Drag the Knight onto the Rook, so the Guardian stands in line with the targets, then press Skip turn.'}},
    ]},
   // ── ADVANCED 4 ──
   {id:'lance',title:'Paladin and Mage',sub:'The lance, fire lines and the Meteor',
@@ -264,7 +264,7 @@ const TUT_LESSONS=[
      prompts:[
       {text:'<b>Knight + Knight</b> make a <b>Paladin</b> for 3 Elixir (you have it). Drag the back Knight onto the front one.',
        focus:()=>tAt(6,3),done:c=>tW('paladin').length>=1&&c.ready},
-      {text:'Its lance <b>always kills</b> what it hits, then it leaps onto that square. But a Paladin <b>never fires on its own</b>. The Queen is in its reach: press <b>Next turn</b> and watch it hold.',
+      {text:'Its lance <b>always kills</b> what it hits, then it leaps onto that square. But a Paladin <b>never fires on its own</b>. The Queen is in its reach: press <b>Skip turn</b> and watch it hold.',
        focus:()=>tW('paladin')[0]??-1,done:c=>c.turns>=1&&c.ready},
       {text:'Now aim it: drag the Paladin onto the Queen (with a mouse, right-click it and then the Queen to aim for free).',
        focus:()=>tW('paladin')[0]??-1,done:c=>!tB('queen').length&&c.ready},
@@ -276,14 +276,14 @@ const TUT_LESSONS=[
      prompts:[
       {text:'<b>Bishop + Rook</b> make a <b>Mage</b> for 2 Elixir. Drag the Bishop onto the Rook and pick <b>Merge → Mage</b>.',
        focus:()=>tW('bishop')[0]??-1,done:c=>tW('mage').length>=1&&c.ready},
-      {text:'A Mage shoots along 8 fire lines, one square straight and then two on the diagonal, and a hit burns <b>the whole line</b>. It also sees along its lines, through fog. Press <b>Next turn</b>.',
+      {text:'A Mage shoots along 8 fire lines, one square straight and then two on the diagonal, and a hit burns <b>the whole line</b>. It also sees along its lines, through fog. Press <b>Skip turn</b>.',
        focus:()=>tW('mage')[0]??-1,done:c=>!tB().length&&c.ready},
      ],
      outro:'Next, a board of scarecrows shows exactly where its lines reach.'},
     {title:'The Mage\'s reach',board:{cols:7,rows:7,scarecrows:true},reach:'mage',
      white:[{type:'mage',r:3,c:3}],
      prompts:[
-      {text:'The <b>marked squares</b> are the Mage\'s 8 fire lines: one square straight, then two on the diagonal. Nothing else is in reach: not the square diagonally beside it, not two squares straight ahead. Press <b>Next turn</b>.',
+      {text:'The <b>marked squares</b> are the Mage\'s 8 fire lines: one square straight, then two on the diagonal. Nothing else is in reach: not the square diagonally beside it, not two squares straight ahead. Press <b>Skip turn</b>.',
        focus:()=>tW('mage')[0]??-1,done:c=>c.turns>=1&&c.ready},
       {text:'It hit one scarecrow and burned <b>all three</b> squares of its line. Aim down another: drag the Mage onto the ringed scarecrow at the end of a line.',
        focus:()=>tAt(6,5),done:c=>tLinesBurned()>=2&&c.ready},

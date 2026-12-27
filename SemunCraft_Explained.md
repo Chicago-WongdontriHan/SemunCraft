@@ -258,8 +258,8 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 | 1 | Pawn Against Pawn | 5x3 | Forest | Defeat 4 pawns with one: a pawn, then two, then one that moves by Delay |
 | 2 | The Helmet | 5x3 | Forest | Destroy the fortified pawn with two pawns |
 | 3 | Horse and Mitre | 5x3 | Forest | Destroy the knight and the bishop with three pawns |
-| 4 | Open War | 9x9 | Forest | Destroy every enemy piece (fog of war) |
-| 5 | Desert Crossing | 9x5 | Desert | Reach the gate on the far side |
+| 4 | The Rook Gate | 5x3 | Forest | Destroy two rooks with a knight and a fortified pawn |
+| 5 | Two Horses | 5x5 | Desert | Destroy the queen and the bishop with two knights |
 | 6 | The Mint | 9x9 | Desert | Hold the Mint floor for 10 turns — **spawning unlocks here** |
 | 7 | Clash in the Dunes | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess) |
 | 8 | Twin Forts | 11x7 | Desert | Destroy every enemy piece |

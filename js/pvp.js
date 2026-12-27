@@ -101,6 +101,7 @@ function pvpSelectTheme(theme){
 }
 function showPvpLobby(){
   acctLoad();   // Google sign-in's code, the first time (js/account.js)
+  frWanted=false;
   pvpSelectTheme(pvpTheme);
   pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');
@@ -143,7 +144,7 @@ function pvpShowWait(title,invite,backTo){
 }
 function setPvpLobbyStatus(msg,col){
   const el=document.getElementById('pvp-lobby-status');
-  if(el){ el.textContent=msg; el.style.color=col||''; }
+  if(el){ el.textContent=msg; el.style.color=col||''; if(msg&&col===PVP_ERROR)el.scrollIntoView({block:'nearest'}); }   // an error is never left out of sight
 }
 const PVP_ERROR='#e07050';
 function pvpNoServerText(opened){

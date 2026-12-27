@@ -10,6 +10,7 @@ let frBusySent=false;
 let frAsked=null;      // the invite you have out: {name, code}
 let frInvite=null;     // the invite on your screen: {name, code}
 let frLinkName='';     // a friend link's name, until the screen has shown it
+let frWanted=false;    // 👥 Friends was pressed before sign-in was finished: it opens as soon as it is
 
 function frOn(){ return acctState==='in'; }
 
@@ -19,7 +20,7 @@ function frSync(){
   if(frOn()){ if(!frWs)frConnect(); }
   else frClose();
   frRender();
-  if(frOn()&&frLinkName&&pvpLobbyShown()&&pvpViewShown('pvp-home'))frOpen();
+  if(frOn()&&(frLinkName||frWanted)&&pvpLobbyShown()&&pvpViewShown('pvp-home'))frOpen();
 }
 function pvpLobbyShown(){ return document.getElementById('pvp-lobby').classList.contains('show'); }
 function frConnect(){
@@ -84,12 +85,19 @@ function frSyncBusy(){
 // ── THE FRIENDS SCREEN ───────────────────────────────────────────────────────
 function frOpen(msg,col){
   if(!frOn()){
-    setPvpLobbyStatus(acctState==='loading'?'Checking sign-in… try again in a moment.'
+    // what is still missing, said and shown where it is done: the account row, at the top of the lobby
+    // (the status line under the buttons can be scrolled out of sight)
+    frWanted=true;
+    if(acctState==='unavailable'&&acctUser)acctChanged(acctUser);   // the server didn't answer before: ask again
+    else acctRender(acctState==='loading'?'Checking sign-in… your friends open in a moment.'
       :acctState==='unavailable'?'Friends aren’t available right now.'
-      :acctState==='naming'?'Choose your player name above first; friends add you by it.'
-      :'Sign in with Google above first, so your friends stay with you on every device.',PVP_ERROR);
+      :acctState==='naming'?'One more step: type your player name and press Save. Your friends open after that.'
+      :'Sign in with Google here first. Your friends open after that.',acctState!=='loading');
+    document.getElementById('pvp-acct').scrollIntoView({block:'center'});
+    if(acctState==='naming')document.getElementById('pvp-claim-input').focus({preventScroll:true});
     return;
   }
+  frWanted=false;
   pvpShowView('pvp-friends');
   setPvpLobbyStatus(msg||'',col);
   if(frLinkName){
@@ -150,7 +158,8 @@ function frRender(){
   button.style.display=acctState==='off'?'none':'';
   const list=frList||{friends:[],incoming:[],outgoing:[]};
   const online=list.friends.filter(f=>f.status!=='offline').length,asks=list.incoming.length;
-  document.getElementById('pvp-friends-sub').textContent=!frOn()?'Sign in to keep a list and invite them'
+  document.getElementById('pvp-friends-sub').textContent=acctState==='naming'?'Save your player name to use it'
+    :!frOn()?'Sign in to keep a list and invite them'
     :[asks?asks+(asks>1?' new requests':' new request'):'',online+' online'].filter(Boolean).join(' · ');
   button.classList.toggle('fr-news',asks>0);
   if(!pvpViewShown('pvp-friends'))return;

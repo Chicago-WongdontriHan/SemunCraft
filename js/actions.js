@@ -2,6 +2,8 @@
 function animatePieceMove(fromIdx,toIdx,pieceType,pieceColor,isBlack,cb,dur){
   if(fastPlay()){if(cb)cb();return;}      // at speed the piece simply appears where it went
   dur=dur||180;
+  // an enemy walking into, out of or through the fog isn't drawn sliding: it is simply there, or gone
+  if(pieceColor!==viewColor()&&!(squareSeen(fromIdx)&&squareSeen(toIdx))){setTimeout(cb,dur+16);return;}
   const board=document.getElementById('board');
   if(!board){cb();return;}
   const fc=sqCenter(fromIdx), tc=sqCenter(toIdx);
@@ -111,6 +113,7 @@ function mergeResultType(pa,pb){
 
 function executeDrop(from,to,dests){
   if(!dests){render();return;}
+  if(pieces[from]&&pieces[from].type!=='pawn')orderTurns=0;   // a delay set for a pawn is no other piece's
   // half the turn spent on a pawn's order: a pawn with no order out may be ordered too, nothing else moves
   if(pieces[from]&&ordersOnly(pieces[from].color)){
     const q=pieces[from];
@@ -123,7 +126,7 @@ function executeDrop(from,to,dests){
   // it is the standing Delay counter that says so, and clearing it merges and heals as usual.
   const siegeRoll=pieces[from]&&pieces[from].type==='siege';
   // (a siege dropped straight onto an enemy still locks it as a target, as any piece does)
-  if((orderTurns>0||(siegeRoll&&!dests.attack.has(to)))&&!NO_ORDER_TYPES.has(pieces[from].type)&&isMyTurn()&&orderTargets(from).has(to)){
+  if((orderTurns>0||(siegeRoll&&!dests.attack.has(to)))&&ORDER_TYPES.has(pieces[from].type)&&isMyTurn()&&orderTargets(from).has(to)){
     if(!canOrder(from)){setStatus('No orders left this turn');render();return;}
     placeOrder(from,to,Math.max(1,orderTurns));
     return;
@@ -175,6 +178,7 @@ function executeDrop(from,to,dests){
           movedThisTurn=-1;
           movedGroup=movers.map(m=>m.di);   // they all walked, so none of them fire (heldFire)
           let done=0;
+          lockTurn();
           render();
           movers.forEach(({si,di})=>{
             const mv=pieces[si];
@@ -207,6 +211,7 @@ function executeDrop(from,to,dests){
         pieces[from]=null;pieces[to]={type:nt,color:p.color,hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};
         addLog('Merged to '+nt+'@'+sqName(to)+(elixirCost(nt)?' for '+elixirCost(nt)+' Elixir':''));SFX.arrive(nt);tutCheckAction('merge');
         movedThisTurn=to;                 // the merge was the turn's move
+        lockTurn();
         render();
         setTimeout(()=>mergeFlash(to),50);
         // the turn (and an AI vs AI match's view with it) waits for the flash to finish playing
@@ -226,6 +231,7 @@ function executeDrop(from,to,dests){
       addLog('Bishop heals '+t.type+'@'+sqName(to)+' ('+p.mana+' mana left)');SFX.heal();
       delete tgts[from];
       movedThisTurn=from;
+      lockTurn();
       render();
       attackAnim(from,to,'heal',()=>{
         flashSq(to,'heal-flash');
@@ -248,9 +254,10 @@ function executeDrop(from,to,dests){
       pieces[from]=null;pieces[to]=newPiece;
       addLog('Merged to '+nt+'@'+sqName(to)+(elixirCost(nt)?' for '+elixirCost(nt)+' Elixir':''));SFX.arrive(nt);tutCheckAction('merge');
       movedThisTurn=to;                   // the merge was the turn's move: the new piece holds its fire
+      const knightLJump=p.type==='knight'&&kJumps(from).includes(to);
+      if(!knightLJump)lockTurn();         // (a knight's L-jump merge leaves the turn in hand)
       render();
       setTimeout(()=>mergeFlash(to),50);
-      const knightLJump=p.type==='knight'&&kJumps(from).includes(to);
       if(knightLJump)return;
       // the turn (and an AI vs AI match's view with it) waits for the flash to finish playing
       setTimeout(endTurn,MERGE_ANIM_MS);return;
@@ -319,6 +326,7 @@ function executeDrop(from,to,dests){
     const _mv=pieces[from];
     if(_mv.type==='pawn')_mv.firstMove=false;
     movedThisTurn=from;
+    lockTurn();
     render();
     animatePieceMove(from,to,pieceArt(_mv),_mv.color,false,()=>{
       pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; render(); endTurn();
@@ -360,7 +368,7 @@ function handleClick(i,additive,pt){
       const dests=getDragDests(srcI);
       // in a level without merging, tapping an ally the piece could merge with just selects that ally
       const refused=campaignLevel&&campaignLevel.noMerge&&dests.merge.has(i);
-      const orderable=orderTurns>0&&!NO_ORDER_TYPES.has(sp.type)&&orderTargets(srcI).has(i);
+      const orderable=orderTurns>0&&sp.type==='pawn'&&orderTargets(srcI).has(i);
       if(!refused&&(orderable||dests.move.has(i)||dests.attack.has(i)||dests.merge.has(i)||dests.heal.has(i))){
         selectedPieces=new Set();
         executeDrop(srcI,i,dests);
@@ -611,13 +619,6 @@ function showKingChooser(ki,mode){
     b.onclick=()=>{if(m!==mode&&!over&&!thinking&&isMyTurn())setKingMode(ki,m);};
     box.appendChild(b);
   });
-  // the King is ordered like anything else, so its own Delay counter sits here beside it
-  if(!NO_ORDER_TYPES.has('king')&&(canOrder(ki)||orderTurns>0)){
-    const d=document.createElement('button');
-    d.className='king-choice-btn';d.innerHTML=uiLabel('delay','Delay '+delayShown());
-    d.onclick=e=>{if(e)e.stopPropagation();bumpDelay();showKingChooser(ki,mode);};
-    box.appendChild(d);
-  }
   document.body.appendChild(box);kingChooser=box;
   placeKingChooser(ki);
 }
@@ -643,25 +644,23 @@ function syncKingChooser(){
 // Giving an order does not use up the turn: it spends part of the turn's order budget and the piece
 // still attacks at the end of it as usual, so orders can be stacked up to land together later.
 // ('order' in js/engine.js; they come due in runOrders, js/game.js)
-// The Delay button in the actions panel. While it stands above nought, every move made is written down
-// for that many turns ahead instead of being made now. It starts each turn at none (turnUpkeep) and
-// comes back round to none, so it needs nothing to clear it: a pawn — whose order costs half a turn and
-// who can therefore be sent further out — counts up to MAX_DELAY and then back to nought, and anything
-// else, which spends the whole turn on one order, is simply on or off. placeOrder holds the order itself
-// to the same limit (maxDelay in js/state.js), so a count wound up for a pawn can't send a knight further.
-function delayCeiling(){
-  const p=pieces[pieceInHand()];
-  return p?maxDelay(p.type):MAX_DELAY;
-}
-// what the counter reads for the piece in hand: a count wound up for a pawn reads 1 once a knight is picked
-function delayShown(){return Math.min(orderTurns,delayCeiling());}
+// The Delay button, for a pawn (fortified or not) and nothing else (canDelay in js/state.js): Delay 1, and the
+// pawn's next move is written down for the start of your next turn instead of being made now; Delay 0, and it
+// moves now. It starts each turn at 0 (turnUpkeep).
 function bumpDelay(){
   if(over||thinking||!isMyTurn())return;
-  orderTurns=orderTurns>=delayCeiling()?0:orderTurns+1;
+  if(!canDelay(pieceInHand()))return;
+  orderTurns=orderTurns>=MAX_DELAY?0:orderTurns+1;
   SFX.order();
   render();syncUI();
-  setStatus(orderTurns?'Delay '+orderTurns+' — the next move is an order for '+orderTurns+' turn'+(orderTurns>1?'s':'')+' from now'
-                      :'Delay cleared — moves happen now');
+  setStatus(orderTurns?'Delay 1 \u2014 this pawn moves at the start of your next turn':'Delay 0 \u2014 the pawn moves now');
+}
+// a delay belongs to the pawn it was set for: with another piece in hand, or none, it goes back to 0 — unless
+// half the turn is already spent on an order, when another pawn's order is all there is left to give
+function dropStaleDelay(){
+  if(!orderTurns||dragging||ordersOnly(myColor()))return;
+  const i=pieceInHand();
+  if(i<0||pieces[i].type!=='pawn')orderTurns=0;
 }
 // The squares an order can reserve: wherever the piece could move if the enemy were not in the way. An
 // order is for a square, not for a path, and by the time it comes due the enemy standing there may be
@@ -679,8 +678,8 @@ function orderTargets(i){
 }
 function placeOrder(from,to,turns){
   const p=pieces[from];
-  if(!p||NO_ORDER_TYPES.has(p.type)||orderLeft[p.color]<orderCost(p.type))return;
-  turns=Math.max(1,Math.min(turns,maxDelay(p.type)));   // a pawn up to MAX_DELAY turns ahead, anything else one
+  if(!p||!ORDER_TYPES.has(p.type)||orderLeft[p.color]<orderCost(p.type))return;
+  turns=Math.max(1,Math.min(turns,MAX_DELAY));
   p.order={to,turns};
   orderLeft[p.color]-=orderCost(p.type);
   selectedPieces=new Set();kingSelected=false;
@@ -730,7 +729,7 @@ function pieceChoices(i){
   if(!p)return out;
   // half the turn spent on an order: another pawn's order is all there is (ordersOnly)
   if(ordersOnly(p.color)){
-    if(p.type==='pawn'&&(canOrder(i)||orderTurns>0))out.push(['delay','Delay '+delayShown(),true,()=>bumpDelay()]);
+    if(canDelay(i))out.push(['delay','Delay '+orderTurns,true,()=>bumpDelay()]);
     return out;
   }
   if(p.type==='pawn'){
@@ -747,10 +746,9 @@ function pieceChoices(i){
     const ready=(p.mana||0)>=METEOR_MANA;
     out.push(['meteor',ready?'Meteor ('+METEOR_MANA+' mana)':'Meteor (needs '+METEOR_MANA+' mana)',ready,()=>{selectedPieces=new Set([i]);startMeteor();}]);
   }
-  // The Delay counter, beside the piece rather than across the board: every press adds a turn to the
-  // order the next move will become, and it comes back round to none. It stays up while the counter
-  // does, even with the turn's orders spent, so it can always be wound back to 0 (bumpDelay).
-  if(!NO_ORDER_TYPES.has(p.type)&&(canOrder(i)||orderTurns>0))out.push(['delay','Delay '+delayShown(),true,()=>bumpDelay()]);
+  // A pawn's Delay, beside the piece rather than across the board: on, the next move becomes an order for the
+  // next turn. It stays up while it is on, so it can always be turned off again (bumpDelay).
+  if(canDelay(i))out.push(['delay','Delay '+orderTurns,true,()=>bumpDelay()]);
   return out;
 }
 // called after every render, like syncKingChooser
@@ -810,29 +808,24 @@ function doMergeAll(){
   if(ordersOnly(myColor())){setStatus(HALF_TURN_MSG);return;}
   if(orderTurns>0){setStatus('A delayed order is a move or a strike \u2014 set the Delay back to 0 to merge');return;}
   if(campaignLevel&&campaignLevel.noMerge){setStatus('No merge this round');return;}
-  const mc=myColor();
-  const pairs=[['pawn','pawn'],['pawn','knight'],['knight','bishop'],['knight','knight'],['rook','rook'],['rook','knight'],['bishop','rook']];
-  for(const [a,b] of pairs){
-    for(let i=0;i<ROWS*COLS;i++){
-      const pi=pieces[i];if(!pi||pi.color!==mc||pi.type!==a)continue;
-      for(const j of adj8(i)){
-        const pj=pieces[j];if(!pj||pj.color!==mc)continue;
-        const match=(pi.type===a&&pj.type===b)||(a!==b&&pi.type===b&&pj.type===a);
-        if(!match)continue;
-        const r=mergeResultType(pi,pj);if(!r)continue;
-        elixir[mc]-=elixirCost(r);
-        pieces[i]=null;pieces[j]={type:r,color:mc,hp:STATS[r].hp,maxHp:STATS[r].maxHp};
-        if(r==='bishop')pieces[j].mana=1;
-        if(r==='mage')pieces[j].mana=1;
-        if(r==='siege')pieces[j].sieged=true;
-        addLog('Merged '+a+'+'+b+' -> '+r+'@'+sqName(j));SFX.arrive(r);
-        movedThisTurn=-1;
-        setTimeout(()=>mergeFlash(j),50);
-        endTurn();return;
-      }
-    }
+  // the piece in hand merges, and nothing else: straight away if it has one partner, by a tap if it has more
+  const sel=pieceInHand();
+  if(sel>=0){
+    const dests=getDragDests(sel),to=[...dests.merge];
+    if(!to.length)setStatus("That piece has nothing to merge with");
+    else if(to.length>1)setStatus('Tap the piece to merge with');
+    else{selectedPieces=new Set();kingSelected=false;executeDrop(sel,to[0],dests);}
+    return;
   }
-  setStatus('No adjacent pairs to merge');
+  // nothing in hand: the merge that is ready, if there is only one; otherwise it is yours to choose
+  const mc=myColor(),ready=[];
+  for(let i=0;i<ROWS*COLS;i++){
+    if(!pieces[i]||pieces[i].color!==mc)continue;
+    for(const j of getDragDests(i).merge)if(!ready.some(r=>r[0]===j&&r[1]===i))ready.push([i,j]);
+  }
+  if(!ready.length)setStatus('No pieces ready to merge');
+  else if(ready.length>1)setStatus('Tap a piece to merge first');
+  else executeDrop(ready[0][0],ready[0][1],getDragDests(ready[0][0]));
 }
 
 function doSkip(){

@@ -177,18 +177,20 @@ function netAiTurn(){
 function netAiMove(level,chain){
   const a=netAiChoose(netAiSnapshot(),level);
   const p=a.from===undefined?null:pieces[a.from];
+  const leftSeen=a.from!==undefined&&squareSeen(a.from);   // asked before the piece leaves it
   const{events,continues}=netAiApply(a);
   blackLastFrom=a.from===undefined?-1:a.from;
   blackLastTo=a.to===undefined?-1:a.to;
-  addLog('Black '+netAiDescribe(a,p,events));
+  const told=netAiDescribe(a,p,events,leftSeen);
+  addLog(told?'Black '+told:UNSEEN_LOG);
   render();
   if(a.type==='move'&&p)animatePieceMove(a.from,a.to,p.type,'b',true,()=>{},p.type==='knight'?260:180);
-  else if(a.type==='spawn'){spawnFlash(a.to);SFX.arrive('pawn');}
+  else if(a.type==='spawn'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive('pawn');}
   else if(a.type==='merge'||a.type==='unsiege'){
     mergeFlash(a.type==='merge'?a.to:a.from);
-    const m=events.find(e=>e.type==='merge');SFX.arrive(a.type==='unsiege'?'rook':m&&m.piece);
+    const m=events.find(e=>e.type==='merge');if(squareSeen(a.type==='merge'?a.to:a.from))SFX.arrive(a.type==='unsiege'?'rook':m&&m.piece);
   }
-  else if(a.type==='heal'){flashSq(a.to,'heal-flash');SFX.heal();}
+  else if(a.type==='heal'){flashSq(a.to,'heal-flash');if(squareSeen(a.to))SFX.heal();}
   else if(a.type==='strip'){flashSq(a.to,'hit-flash');SFX.attack();}
   // after a knight's L-jump merge Black moves again
   const board=pieces;
@@ -196,20 +198,24 @@ function netAiMove(level,chain){
   setTimeout(()=>{if(pieces===board)finishBlackTurn();},a.type==='move'?280:200);
 }
 
-function netAiDescribe(a,p,events){
+// Black's action in words, as far as this seat can see it (squareSeen in js/state.js), or '' when it can't:
+// the log must not tell what the fog hides. `leftSeen`: whether the piece's square was in sight before it
+// acted. Orders are never told, even to someone watching the piece: the board doesn't draw the enemy's either.
+function netAiDescribe(a,p,events,leftSeen){
+  const at=i=>squareSeen(i)?sqName(i):'out of sight';
+  const toSeen=a.to!==undefined&&squareSeen(a.to);
   switch(a.type){
-    // a move or merge into undergrowth doesn't say where the piece went (see inCover)
-    case'move':return p.type+' '+sqName(a.from)+'→'+(isConcealedFrom(a.to,'w')?'the undergrowth':sqName(a.to));
-    case'merge':{const m=events.find(e=>e.type==='merge');return 'merges → '+(m?m.piece:'')+(isConcealedFrom(a.to,'w')?' in the undergrowth':'@'+sqName(a.to));}
-    case'spawn':return 'spawns@'+sqName(a.to);
-    case'target':return p.type+' targets '+sqName(a.to);
-    case'heal':case'healLock':return 'bishop heals '+sqName(a.to);
-    case'strip':return 'bishop strips the helmet off the pawn@'+sqName(a.to);
-    case'unsiege':return 'unsieges@'+sqName(a.from);
-    case'fortify':return 'puts a helmet on the pawn@'+sqName(a.from);
-    case'order':return 'orders its '+p.type+' '+(isConcealedFrom(a.from,'w')?'':sqName(a.from))+'→'+sqName(a.to)+' in '+a.turns+' turn'+(a.turns>1?'s':'');
-    case'scry':return 'bishop scries around '+sqName(a.to);
-    case'meteor':return 'Mage calls a Meteor on '+sqName(a.to);
+    case'move':return leftSeen||toSeen?p.type+' '+(leftSeen?sqName(a.from):'out of sight')+'→'+at(a.to):'';
+    case'merge':{const m=events.find(e=>e.type==='merge');return toSeen?'merges → '+(m?m.piece:'')+'@'+sqName(a.to):'';}
+    case'spawn':return toSeen?'spawns@'+sqName(a.to):'';
+    case'target':return leftSeen?p.type+' targets '+sqName(a.to):'';
+    case'heal':case'healLock':return toSeen?'bishop heals '+sqName(a.to):'';
+    case'strip':return 'bishop strips the helmet off the pawn@'+sqName(a.to);   // your own pawn
+    case'unsiege':return leftSeen?'unsieges@'+sqName(a.from):'';
+    case'fortify':return leftSeen?'puts a helmet on the pawn@'+sqName(a.from):'';
+    case'order':return mapCheat?'orders its '+p.type+' '+sqName(a.from)+'→'+sqName(a.to):'';
+    case'scry':return leftSeen?'bishop scries around '+sqName(a.to):'';
+    case'meteor':return 'Mage calls a Meteor on '+sqName(a.to);   // its ring shows through the fog anyway
   }
-  return 'skips';
+  return mapCheat?'skips':'';
 }

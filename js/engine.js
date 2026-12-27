@@ -687,15 +687,13 @@ function creditSprings(s,color){
 const FORTIFIED_MEND=5;   // a fortified pawn mends 1 HP five turns after its last hit (state.js)
 // delayed orders (MAX_DELAY, ORDER_COST in js/state.js): giving one spends part of the turn's order
 // budget instead of the turn itself, and a pawn's takes half of it
-const MAX_DELAY=3, ORDER_BUDGET=1, ORDER_COST={pawn:.5};
+const MAX_DELAY=1, ORDER_BUDGET=1, ORDER_COST={pawn:.5};
 // a bishop takes the helmet off an enemy fortified pawn for this much of its mana ('strip'; STRIP_MANA in
 // js/constants.js)
 const STRIP_MANA=1;
-const NO_ORDER_TYPES=new Set(['paladin','guardian','mage','king']);   // canOrder in js/state.js
+const ORDER_TYPES=new Set(['pawn','siege']);   // who takes orders at all: a pawn, and the Siege, whose order is its only way to move (js/state.js)
 const ORDER_MIN=ORDER_COST.pawn;   // the cheapest order there is: below this the turn has nothing left to give
 function orderCost(type){return ORDER_COST[type]||1;}
-// a pawn's order may be set up to MAX_DELAY turns ahead, anything else's one (maxDelay in js/state.js)
-function maxDelay(type){return type==='pawn'?MAX_DELAY:1;}
 
 // ── RULES: LEGAL ACTIONS ─────────────────────────────────────────────────────
 // Actions ({type, from, to}) mirror what the player can do by drag, tap or click:
@@ -756,7 +754,7 @@ function legalActions(s,opts){
       for(let j=0;j<B.length;j++)if(B[j]&&B[j].color!==color&&!concealed(s,j,color)&&(!blindTo||visible(s,j,color)))out.push({type:'target',from:i,to:j});
     }else d.attack.forEach(j=>out.push({type:'target',from:i,to:j}));
   }
-  // An order reserves a square a few turns ahead. A pawn's takes half the turn, and what is left of the turn
+  // An order reserves a square for the start of the side's next turn. A pawn's takes half the turn, and what is left of the turn
   // is another pawn's order or nothing (below); anything else's takes the whole turn (applyAction). The square
   // may be one an enemy holds today: it may be gone by then, and if it is not the move becomes a strike
   // (runOrders).
@@ -766,13 +764,13 @@ function legalActions(s,opts){
     for(let k=0;k<B.length;k++)if(B[k])all.push([k,B[k]]);
     for(const i of mine){
       const q=B[i];
-      if(NO_ORDER_TYPES.has(q.type))continue;
+      if(!ORDER_TYPES.has(q.type))continue;
       if(s.orderLeft[color]<orderCost(q.type))continue;
       for(const[k]of all)if(k!==i)B[k]=null;          // the square is reserved, not fought over
       // a siege tower moves only this way, one square and a turn later, and cannot fire the turn it moves
       const dests=q.type==='siege'?g.adj8[i].filter(j=>!s.blocked[j]):[...getDests(s,i).move];
       for(const[k,p2]of all)B[k]=p2;                  // and everyone goes back where they were
-      dests.forEach(j=>{for(let k=1;k<=maxDelay(q.type);k++)out.push({type:'order',from:i,to:j,turns:k});});
+      dests.forEach(j=>{for(let k=1;k<=MAX_DELAY;k++)out.push({type:'order',from:i,to:j,turns:k});});
     }
   }
   const king=B.findIndex(p=>p&&p.color===color&&p.type==='king');

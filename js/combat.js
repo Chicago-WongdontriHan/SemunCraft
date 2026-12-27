@@ -495,6 +495,7 @@ function executeActions(actions,color,cb){
   poly.setAttribute('points','0 0,6 3,0 6');poly.setAttribute('fill',stroke);mk.appendChild(poly);defs.appendChild(mk);svg.appendChild(defs);
   actions.forEach(({attacker,target,action})=>{
     const a=sqCenter(attacker),t=sqCenter(target);
+    if(action==='heal'&&!squareSeen(target))return;   // an enemy healing in the fog
     if(action==='heal'){
       const circ=document.createElementNS('http://www.w3.org/2000/svg','circle');
       circ.setAttribute('cx',t.sx);circ.setAttribute('cy',t.sy);circ.setAttribute('r',sqPx*.3+'');
@@ -607,7 +608,7 @@ function applyActions(actions,color){
       const t=pieces[target];if(!t||t.color!==color)return;
       t.hp=Math.min(t.maxHp,t.hp+2);flashSq(target,'heal-flash');SFX.heal();
       const bp=pieces[attacker];if(bp&&bp.type==='bishop'){bp.mana=Math.max(0,(bp.mana||0)-1);bp.lastHealTurn=whiteTurnCount;}
-      msgs.push('healed '+t.type+'@'+sqName(target)+' '+t.hp+'HP');
+      if(squareSeen(target))msgs.push('healed '+t.type+'@'+sqName(target)+' '+t.hp+'HP');
     }else{
       const t=pieces[target];
       if(!t){return;}
@@ -682,6 +683,6 @@ function applyActions(actions,color){
       if(ap&&ap.type==='siege'&&!over)msgs.push(...siegeSplash(attacker,target,color));
     }
   });
-  if(msgs.length)addLog((color==='w'?'W':'B')+': '+msgs.join(', '));
+  if(msgs.length)addLog((color==='w'?'W':'B')+': '+msgs.join(', '),true);
   render();
 }

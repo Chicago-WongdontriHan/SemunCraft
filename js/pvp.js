@@ -15,7 +15,7 @@ const MATCH_SERVER='wss://semuncraft-match.semuncraft.workers.dev';
 
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; return pvpRole==='host'?'w':'b'; }
 function isMyTurn(){ return turn===myColor(); }
-function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:logLines,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs})); }
+function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs})); sharedLog=[]; }
 
 function onPeerData(raw){
   const msg=JSON.parse(raw);
@@ -28,7 +28,9 @@ function onPeerData(raw){
   if(msg.el)elixir=msg.el; if(msg.mt)mineTurns=msg.mt; if(msg.gs)goldSpent=msg.gs; if(msg.ol)orderLeft=msg.ol; if(msg.sp)springs=msg.sp;
   if(msg.tiles)tileData=msg.tiles.slice();
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}
-  if(msg.log){logLines=msg.log.slice(-4);document.getElementById('log').textContent=logLines.join(' · ');}
+  // only the fighting comes across (sharedLog): where the other player moved, spawned or merged stays theirs
+  if(wasOver&&!over)logLines=[];
+  if(msg.log)msg.log.forEach(line=>addLog(line));
   if(over){
     render(); syncUI();
     setStatus(msg.winner==='w'?'White wins! ♔':'Black wins! ♚');

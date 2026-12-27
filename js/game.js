@@ -166,7 +166,7 @@ function initGame(){
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
   whiteTargets={}; blackTargets={};
   spawnHistory=[]; blackSpawnHistory=[]; whiteTurnCount=0; blackTurnCount=0; movedThisTurn=-1; blackMovedThisTurn=-1;
-  scans=[];meteors=[];flareTiles=[];elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};
+  scans=[];meteors=[];flareTiles=[];sharedLog=[];turnPlaying=false;elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};
   orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};orderTurns=0;
   exploredTiles=new Set();
   // regular games start fogged (the tutorial and campaign set their own default)
@@ -226,7 +226,7 @@ function keepPlaying(){
 
 // ── TURN MANAGEMENT ───────────────────────────────────────────────────────────
 function startWhiteTurn(){
-  turn='w';
+  turn='w';thinking=false;
   // the level may already be decided: its turns ran out, or the objective was met while Black moved
   if(campaignLevel&&!over){
     const r=checkCampaignWin();
@@ -304,7 +304,8 @@ function runOrders(own){
     const p=pieces[i];
     if(!p||!p.order||(own&&p.color!==own))continue;
     if(--p.order.turns>0)continue;
-    const to=p.order.to;delete p.order;
+    const to=p.order.to,leftSeen=squareSeen(i);delete p.order;
+    const mine=p.color===viewColor();
     const t=pieces[to],d=getDragDests(i),tgts=p.color==='w'?whiteTargets:blackTargets;
     // rawAttack, unlike attack, still holds a square hidden in undergrowth: the order walks right up
     // to it regardless, discovering whoever it finds there
@@ -315,7 +316,7 @@ function runOrders(own){
       if(t.fortified)t.lastHitTurn=whiteTurnCount;
       p.exposedAt=i;t.exposedAt=to;
       flashSq(to,'hit-flash');SFX.attack();
-      addLog(p.type+' strikes '+t.type+'@'+sqName(to)+' as ordered');
+      addLog(p.type+' strikes '+t.type+'@'+sqName(to)+' as ordered',true);
       if(t.type==='scarecrow')addLog(scarecrowHit(to,t,dmg,stood));
       if(t.hp<=0){
         showDeath(to,t.color,t.type);SFX.fall(t.type);
@@ -324,7 +325,7 @@ function runOrders(own){
         else if(t.type==='king'){over=true;}
       }
       // an ordered shell bursts over the 3x3 too (siegeSplash in js/combat.js)
-      if(p.type==='siege'&&!over){const notes=siegeSplash(i,to,p.color);if(notes.length)addLog('Splash: '+notes.join(', '));}
+      if(p.type==='siege'&&!over){const notes=siegeSplash(i,to,p.color);if(notes.length)addLog('Splash: '+notes.join(', '),true);}
       p.rolled=true;   // the strike was its attack on the new square: no second shot from the old one (heldFire)
     }else if(!t&&(d.move.has(to)||(p.type==='siege'&&adj8(i).includes(to)&&!isTileBlocked(to)))){
       delete tgts[i];
@@ -334,12 +335,14 @@ function runOrders(own){
       // having held its fire on its old square the turn before, its moving turn (heldFire); only a Siege,
       // which spent the turn rolling, keeps its guns quiet one turn more, until turnUpkeep clears this
       if(p.type==='siege')p.rolled=true;
-      flashSq(to,'order-flash');SFX.move();
-      addLog(p.type+' moves to '+sqName(to)+' as ordered');
+      flashSq(to,'order-flash');
+      // an enemy's arrival is told only where you can see it
+      if(squareSeen(to)){SFX.move();addLog(p.type+' moves to '+sqName(to)+' as ordered');}
+      else if(leftSeen)addLog(p.type+' leaves '+sqName(i));
       // and it is seen going: the piece slides across while the board behind it already shows the move
       if(typeof animatePieceMove==='function')
         animatePieceMove(i,to,p.type,p.color,p.color==='b',()=>{},p.type==='knight'?260:180);
-    }else addLog(p.type+"'s order at "+sqName(to)+' lapses');
+    }else if(mine)addLog(p.type+"'s order at "+sqName(to)+' lapses');
   }
 }
 // who holds their fire this turn (holdsFire in js/engine.js): a piece on its moving turn — its order has one
@@ -375,10 +378,10 @@ function runMeteors(own){
       if(t.hp<=0){
         showDeath(j,t.color,t.type);SFX.fall(t.type);
         pieces[j]=null;
-        addLog(t.type+'@'+sqName(j)+' ✕ (the meteor struck '+sqName(m.tiles[0])+')');
+        addLog(t.type+'@'+sqName(j)+' ✕ (the meteor struck '+sqName(m.tiles[0])+')',true);
         if(campaignLevel){const cr=checkCampaignWin(true);if(cr){over=true;winner=cr==='win'?'w':'b';}}
         else if(t.type==='king'){over=true;winner=t.color==='w'?'b':'w';}
-      }else addLog((t.type==='scarecrow'?scarecrowHit(j,t,METEOR_DAMAGE,stood):t.type+'@'+sqName(j)+' '+t.hp+'HP')+' (the meteor struck '+sqName(m.tiles[0])+')');
+      }else addLog((t.type==='scarecrow'?scarecrowHit(j,t,METEOR_DAMAGE,stood):t.type+'@'+sqName(j)+' '+t.hp+'HP')+' (the meteor struck '+sqName(m.tiles[0])+')',true);
     }
   }
   return winner;
@@ -416,7 +419,7 @@ function endTurn(){
     const mover=turn;
     const actions=computeActions(mover).filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker));
     const passTurn=()=>{
-      thinking=false;
+      thinking=false;turnPlaying=false;
       // the training ground has nothing to win: a king falling is just one more thing to watch
       if(trainingMode&&over){over=false;trainKingFell();}
       if(over){
@@ -436,7 +439,7 @@ function endTurn(){
       if(trainingMode&&typeof trainAfterPass==='function')trainAfterPass();   // the AI may have this side
     };
     if(actions.length){
-      thinking=true;syncUI();setStatus('Attacking...');
+      lockTurn();setStatus('Attacking...');
       setTimeout(()=>executeActions(actions,mover,passTurn),100);
     }else{
       passTurn();
@@ -449,6 +452,7 @@ function endTurn(){
     // turn treatment as White: its own orders/mana/mend resolve here, then it acts, then IT fires
     // (finishBlackTurn), excluding whatever it just moved — never before it's decided anything.
     const runBlack=()=>{
+      turnPlaying=false;
       tickScans('b');tickFlares('b');
       const meteorWinner=runMeteors('b');
       turnUpkeep('b');
@@ -466,10 +470,11 @@ function endTurn(){
       setTimeout(aiAct,300);
     };
     if(wActions.length){
+      lockTurn();   // the volley is still this turn's: no second action while it plays out
       setStatus('Attacking...');
       setTimeout(()=>executeActions(wActions,'w',()=>{
         render();
-        if(over){if(campaignLevel){const cr=checkCampaignWin();setTimeout(()=>handleCampaignEnd(cr||'win'),600);}else{setStatus('White wins! ♔');SFX.win();syncUI();broadcastState('w');setTimeout(()=>showGameOver(myColor()==='w'?'win':'lose'),600);}return;}
+        if(over){thinking=false;turnPlaying=false;if(campaignLevel){const cr=checkCampaignWin();setTimeout(()=>handleCampaignEnd(cr||'win'),600);}else{setStatus('White wins! ♔');SFX.win();syncUI();broadcastState('w');setTimeout(()=>showGameOver(myColor()==='w'?'win':'lose'),600);}return;}
         runBlack();
       }),100);
     }else{
@@ -479,9 +484,9 @@ function endTurn(){
 }
 
 function finishBlackTurn(){
-  thinking=false;
   document.getElementById('thinking-dot').classList.remove('on');
-  if(over){orderEndsGame('b');return;}
+  // `thinking` stays on through Black's volley, so White can't act in the middle of it (startWhiteTurn clears it)
+  if(over){thinking=false;orderEndsGame('b');return;}
   // Black fires now, excluding whatever it just moved — its own turn ending exactly like White's does
   // (endTurn's wActions), instead of firing reactively before it had even chosen a move
   const justMovedB=blackMovedThisTurn;
@@ -491,7 +496,7 @@ function finishBlackTurn(){
   const proceed=()=>{
     blackTurnCount++;
     creditResources('b');
-    if(over){orderEndsGame('b');return;}
+    if(over){thinking=false;orderEndsGame('b');return;}
     startWhiteTurn();
   };
   if(bActions.length){

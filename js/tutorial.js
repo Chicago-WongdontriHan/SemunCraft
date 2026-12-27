@@ -187,14 +187,14 @@ const TUT_LESSONS=[
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
      black:[{type:'pawn',r:1,c:1,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
      prompts:[
-      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) until it reads <b>2</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it lands, and in how many turns.',
+      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1},
-      {text:'A pawn\'s order costs <b>half</b> a turn, so a second pawn can be ordered too. After a pawn\'s order only another pawn\'s order, or Next turn, is left: no moves, spawns or merges. Order the other pawn 2 squares up (Delay 1 is fine).',
+      {text:'A pawn\'s order costs <b>half</b> a turn, so a second pawn can be ordered too. After a pawn\'s order only another pawn\'s order, or Next turn, is left: no moves, spawns or merges. Order the other pawn 2 squares up, with Delay on 1.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},
-      {text:'An order goes off at the <b>start</b> of your turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Next turn</b> until both pawns have landed and fired.',
+      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Next turn</b> until both pawns have landed and fired.',
        focus:()=>-1,done:c=>!tB().length&&c.ready},
      ],
-     outro:'Any other piece\'s order is exactly 1 turn ahead and costs the whole turn. The King, Paladin, Guardian and Mage take no orders, and while Delay is set nothing merges or heals. An order onto an enemy strikes it; onto a friend, it lapses.'},
+     outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy strikes it; onto a friend, it lapses.'},
     {title:'Check: The Duel, reversed',board:{cols:5,rows:5},
      white:[{type:'pawn',r:4,c:2}],
      black:[{type:'pawn',r:1,c:2}],
@@ -372,7 +372,7 @@ function tutLoadStage(){
 // its last turn; since 2026-12-06 a kill asks checkCampaignWin(true), which leaves the deadline alone.
 function tutJudge(ck){
   if(ck.judge){const r=ck.judge();if(r)return r;}
-  if(ck.turnLimit&&whiteTurnCount>=ck.turnLimit&&thinking){campaignDefeat='Out of turns';return 'lose';}
+  if(ck.turnLimit&&whiteTurnCount>=ck.turnLimit&&thinking&&!turnPlaying){campaignDefeat='Out of turns';return 'lose';}
   return null;
 }
 

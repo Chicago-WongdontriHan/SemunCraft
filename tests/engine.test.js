@@ -334,17 +334,6 @@ section('a piece holds its fire on its old square on its moving turn only; an or
   E.step(one.s,order1,{trusted:true});
   if(one.s.turn==='w')skip(one.s);
   if(hp(one.s,one.near)!==4)fail('the pawn fired from the square it is leaving, on its moving turn');
-  // ordered two turns ahead: it fires as usual the turn it is ordered, and holds only the next, its moving turn
-  const{s,near}=setup();
-  const order=E.legalActions(s).find(a=>a.type==='order'&&a.from===pawn&&a.turns===2);
-  if(!order){fail('setup: the pawn has no two-turn order');return;}
-  E.step(s,order,{trusted:true});
-  if(s.turn==='w')skip(s);
-  if(hp(s,near)!==3)fail('a pawn ordered two turns ahead should fire as usual the turn it is ordered');
-  skip(s);                                        // Black's turn ends; White's begins, the order a turn from due
-  if(!(s.board[pawn]&&s.board[pawn].order&&s.board[pawn].order.turns===1))fail('setup: the order should be one turn from due');
-  skip(s);
-  if(hp(s,near)!==3)fail('the pawn fired from the square it is leaving, on its moving turn');
   // an order whose square an enemy has stepped onto strikes it instead; that strike is the turn's one shot
   const t=board();
   t.board[pawn]={type:'pawn',color:'w',hp:3,maxHp:3,fortified:true};

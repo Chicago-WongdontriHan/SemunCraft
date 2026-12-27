@@ -46,19 +46,16 @@ const ELIXIR_RATE=.5;
 function elixirCost(type){return ELIXIR_COST[type]||0;}
 function elixirTag(type){return elixirCost(type)?' ('+elixirCost(type)+' Elixir)':'';}   // for a button or a log line
 const FORTIFIED_MEND=5;   // and its armour mends 1 HP five turns after the last hit it took
-// Delayed orders: an order given now happens a few turns from now, and giving one does not use up the
+// Delayed orders: an order given now happens at the start of your next turn (MAX_DELAY turns ahead), and giving one does not use up the
 // turn — it spends part of an order budget instead, so several can be lined up to land together. A
 // pawn's order takes half the budget, so two of them go out in one turn — and with half of it spent, a
 // second pawn's order is all the turn has left (ordersOnly). ('order' in js/engine.js)
-const MAX_DELAY=3, ORDER_BUDGET=1;
+const MAX_DELAY=1, ORDER_BUDGET=1;
 const ORDER_COST={pawn:.5};          // every other piece spends a whole turn's worth of orders
 const ORDER_MIN=ORDER_COST.pawn;     // with less than this left the turn is spent and passes on its own
 function orderCost(type){return ORDER_COST[type]||1;}
-// how far ahead an order may be set: a pawn (fortified or not), whose order is half a turn, up to
-// MAX_DELAY; every other piece one turn, no more (maxDelay in js/engine.js, delayCeiling in js/actions.js)
-function maxDelay(type){return type==='pawn'?MAX_DELAY:1;}
 let orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
-let orderTurns=0;                    // how far ahead the next order is set: the Delay button counts it up, and every turn starts at none
+let orderTurns=0;                    // how far ahead a pawn's next order is set: the Delay button turns it on and off (0 or 1), and every turn starts at 0
 // Whose eyes the board is drawn through. Normally your own side, which is also the side to move; in the
 // training ground, where both sides are yours, it is the side the AI has *not* taken — so the fog stays
 // over your own front while the AI thinks, instead of lifting for it.
@@ -74,14 +71,16 @@ function pieceInHand(){
   if(i<0&&typeof kingSelected!=='undefined'&&kingSelected)i=pieces.findIndex(q=>q&&q.color===myColor()&&q.type==='king');
   return i>=0&&pieces[i]&&pieces[i].color===myColor()?i:-1;
 }
-// The Paladin's lance always finishes the kill and leaps to the square it clears, the Guardian's shot
-// hits everything in its path, and the Mage's fire and meteor are cast, not reserved — none of the
-// three fits a square set aside a turn ahead, so none of them ever takes a delayed order. Nor does the
-// King, who is moved by hand or not at all.
-const NO_ORDER_TYPES=new Set(['paladin','guardian','mage','king']);
+// Only a pawn, fortified or not, may be given a delay (the user, 2026-12-27; until then a pawn's could be 3 turns
+// and a Knight, Bishop, Rook or Queen could take one too). The Siege is here because its roll to the square
+// beside it, its only way to move, is an order underneath; it has no Delay button (canDelay). (engine.js too)
+const ORDER_TYPES=new Set(['pawn','siege']);
+// whether the Delay button belongs to this piece now: a pawn that can still be ordered, or whose delay is on
+// (so it can be turned off again)
+function canDelay(i){const p=pieces[i];return !!p&&p.type==='pawn'&&(canOrder(i)||orderTurns>0);}
 function canOrder(i){
   const p=pieces[i];
-  return !!p&&!NO_ORDER_TYPES.has(p.type)&&p.color===myColor()&&orderLeft[p.color]>=orderCost(p.type)&&orderTargets(i).size>0
+  return !!p&&ORDER_TYPES.has(p.type)&&p.color===myColor()&&orderLeft[p.color]>=orderCost(p.type)&&orderTargets(i).size>0
     &&(!ordersOnly(p.color)||!p.order);   // the second half goes to another pawn, not the one just ordered
 }
 // Half the turn spent on a pawn's order: what is left of it is another pawn's order (one with no order out yet)
@@ -279,6 +278,23 @@ function aiSightLimited(color){
 function isTileVisible(i){
   return tileVisibility(i)==='visible';
 }
+// whether something happening on tile i may be shown to this seat (a log line, a flash, a sound, a piece
+// sliding): its own piece's square always; any other only in plain sight, not in the fog nor in undergrowth
+function squareSeen(i){
+  const p=pieces[i],mc=viewColor();
+  return !!(p&&p.color===mc)||(isTileVisible(i)&&!inCover(i,mc));
+}
+// a line about something the enemy did at square i, told in full only if you can see that square
+const UNSEEN_LOG='Black acts out of sight';
+function addEnemyLog(i,msg){addLog(squareSeen(i)?msg:UNSEEN_LOG);}
+
+// Your turn's one action is given and still playing out (a piece sliding, a merge's flash, the volley): the
+// board takes no more input until the turn has passed. `thinking` is what every control already checks;
+// turnPlaying tells this from the enemy's own turn (syncTurnBanner in js/ui.js, tutJudge in js/tutorial.js).
+let turnPlaying=false;
+function lockTurn(){thinking=true;turnPlaying=true;syncUI();}
+// the log lines the other player may read too, online: the fighting, which both sides see (broadcastState)
+let sharedLog=[];
 
 // called each render: mark currently-visible tiles as explored
 function updateExploredTiles(){

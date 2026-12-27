@@ -125,7 +125,7 @@ function aiVsAiSync(){
   // this they showed every spring full all match, though the engine was draining them)
   springs={};for(const i in s.springs)springs[i]={stock:s.springs[i].stock,cooldown:s.springs[i].cooldown};
   blackLastFrom=g.lastFrom;blackLastTo=g.lastTo;
-  turn=s.turn;
+  turn=s.turn;syncTurnBanner();
   const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+(s.turnCount.w+s.turnCount.b);
   renderResources();
 }

@@ -24,7 +24,8 @@ function bSpawn(bKi,cands,count){
     pieces[sorted[k]]={type:'pawn',color:'b',hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,firstMove:true};
     blackSpawnHistory.push(blackTurnCount);
   }
-  addLog('Black spawns '+n+'x pawn ('+goldText(blackSpawnRemaining())+' Gold left)');SFX.arrive('pawn');
+  const shown=sorted.slice(0,n).filter(squareSeen);
+  addLog(shown.length?'Black spawns '+shown.length+'x pawn':UNSEEN_LOG);if(shown.length)SFX.arrive('pawn');
   render();
   for(let k=0;k<n;k++) spawnFlash(sorted[k]);
   finishBlackTurn();return true;
@@ -40,7 +41,7 @@ function bMergeQueen(limit){
     if(k===b)continue;
     if(adj8(k).includes(b)){
       const nq={type:'queen',color:'b',hp:STATS.queen.hp,maxHp:STATS.queen.maxHp};
-      pieces[k]=null;pieces[b]=nq;addLog('Black merges->queen');SFX.arrive('queen');render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
+      pieces[k]=null;pieces[b]=nq;addEnemyLog(b,'Black merges->queen');if(squareSeen(b))SFX.arrive('queen');render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
     }
   }
   return false;
@@ -57,7 +58,7 @@ function bMerge(ft,tt,rt,limit){
     if(mergeResultType(pieces[a],pieces[b])!==rt)continue;
     elixir.b-=elixirCost(rt);
     const nb3={type:rt,color:'b',hp:STATS[rt].hp,maxHp:STATS[rt].maxHp};if(rt==='bishop')nb3.mana=1;
-    pieces[a]=null;pieces[b]=nb3;addLog('Black merges->'+rt+elixirTag(rt));SFX.arrive(rt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
+    pieces[a]=null;pieces[b]=nb3;addEnemyLog(b,'Black merges->'+rt+elixirTag(rt));if(squareSeen(b))SFX.arrive(rt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
   }
   return false;
 }
@@ -634,8 +635,8 @@ function applyBlackMove(text){
   text=text.slice(Math.max(0,text.toUpperCase().search(/MERGE|MOVE_ALL|PRODUCE/)));
   const up=text.toUpperCase();const coords=text.match(/[a-lA-L](?:1[0-2]|[1-9])/g)||[];
   const bKi=pieces.findIndex(p=>p&&p.color==='b'&&p.type==='king');
-  if(up.startsWith('MERGE')&&coords.length>=2){const a=sqFrom(coords[0]),b=sqFrom(coords[1]),pa=pieces[a],pb=pieces[b];if(a>=0&&b>=0&&pa?.color==='b'&&pb?.color==='b'&&adj8(a).includes(b)){const nt={'pawn+pawn':'knight','knight+pawn':'bishop','knight+knight':'rook','bishop+knight':'queen','rook+rook':'siege'}[[pa.type,pb.type].sort().join('+')];if(nt){const nb2={type:nt,color:'b',hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};if(nt==='bishop')nb2.mana=1;if(nt==='siege')nb2.sieged=true;pieces[a]=null;pieces[b]=nb2;addLog('Black merges->'+nt);SFX.arrive(nt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return;}}}
+  if(up.startsWith('MERGE')&&coords.length>=2){const a=sqFrom(coords[0]),b=sqFrom(coords[1]),pa=pieces[a],pb=pieces[b];if(a>=0&&b>=0&&pa?.color==='b'&&pb?.color==='b'&&adj8(a).includes(b)){const nt={'pawn+pawn':'knight','knight+pawn':'bishop','knight+knight':'rook','bishop+knight':'queen','rook+rook':'siege'}[[pa.type,pb.type].sort().join('+')];if(nt){const nb2={type:nt,color:'b',hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};if(nt==='bishop')nb2.mana=1;if(nt==='siege')nb2.sieged=true;pieces[a]=null;pieces[b]=nb2;addEnemyLog(b,'Black merges->'+nt);if(squareSeen(b))SFX.arrive(nt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return;}}}
   if(up.startsWith('MOVE_ALL')){const dm=up.match(/\b(NE|NW|SE|SW|N|S|E|W)\b/);if(dm){bMoveAll(dm[1]);return;}}
-  if(up.startsWith('PRODUCE')&&coords.length>=1){const sq=sqFrom(coords[0]);if(sq>=0&&!pieces[sq]&&!isTileBlocked(sq)&&blackSpawnRemaining()>=1&&bKi>=0&&adj8(bKi).includes(sq)){pieces[sq]={type:'pawn',color:'b',hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,firstMove:true};blackSpawnHistory.push(blackTurnCount);addLog('Black spawns@'+sqName(sq));SFX.arrive('pawn');render();spawnFlash(sq);finishBlackTurn();return;}}
+  if(up.startsWith('PRODUCE')&&coords.length>=1){const sq=sqFrom(coords[0]);if(sq>=0&&!pieces[sq]&&!isTileBlocked(sq)&&blackSpawnRemaining()>=1&&bKi>=0&&adj8(bKi).includes(sq)){pieces[sq]={type:'pawn',color:'b',hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,firstMove:true};blackSpawnHistory.push(blackTurnCount);addEnemyLog(sq,'Black spawns@'+sqName(sq));if(squareSeen(sq))SFX.arrive('pawn');render();spawnFlash(sq);finishBlackTurn();return;}}
   aiFallback();
 }

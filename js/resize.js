@@ -137,8 +137,8 @@ function resizeBoard(){
     const h1el=tb.querySelector('h1');if(h1el)h1el.style.fontSize=Math.max(13,Math.floor(pf*1.4))+'px';
     const lbl=document.getElementById('api-wrap')?.querySelector('label');if(lbl)lbl.style.fontSize=tbf+'px';
     const akey=document.getElementById('api-key');if(akey){akey.style.fontSize=tbf+'px';akey.style.width=Math.max(80,Math.floor(pf*8))+'px';}
-    const stat=document.getElementById('status');if(stat)stat.style.fontSize=tbf+'px';
-    const tc=document.getElementById('turn-counter');if(tc)tc.style.fontSize=tbf+'px';
+    const stat=document.getElementById('status');if(stat)stat.style.fontSize=Math.max(10,Math.floor(pf*.85))+'px';
+    const ban=document.getElementById('turn-banner');if(ban)ban.style.fontSize=Math.max(22,Math.floor(pf*1.7))+'px';
     const bset=document.getElementById('btn-settings');if(bset)bset.style.fontSize=tbf+'px';
   }
 }
@@ -158,5 +158,7 @@ window.addEventListener('load',()=>{
   resizeBoard();resizeBoard();
   pvpJoinFromLink();   // an invite link (?room=CODE) opens Multiplayer and joins that game (js/pvp.js)
   renderPcCards();
+  // the game's font can arrive after this and make the top bar taller: lay the board out again under it
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{resizeBoard();resizeBoard();});
   bgmAutoStart();   // the music starts with the app, on the title screen (js/audio.js)
 });

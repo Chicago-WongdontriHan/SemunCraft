@@ -38,8 +38,32 @@ function fillUiIcons(){
   });
 }
 
-function setStatus(t){document.getElementById('status').textContent=t;}
-function addLog(msg){logLines.push(msg);if(logLines.length>4)logLines.shift();document.getElementById('log').textContent=logLines.join(' · ');}
+function setStatus(t){
+  syncTurnBanner();
+  // the banner says whose turn it is; the line beside it says what to do with it
+  if((t==="White's turn"||t==='Your turn')&&!over&&!trainingMode&&gameMode!=='aivsai')t='Tap one of your pieces';
+  document.getElementById('status').textContent=t;
+}
+// Whose turn it is, large in the middle of the top bar, with the turns played so far (#turn-counter) after it. "Your turn" or the enemy's wherever one side is
+// yours; White's or Black's where both are (training) or neither is (AI vs AI).
+function syncTurnBanner(){
+  const el=document.getElementById('turn-banner'),who=document.getElementById('turn-who');if(!el||!who)return;
+  let text,cls;
+  if(over){text='Game over';cls='ended';}
+  else if(trainingMode||gameMode==='aivsai'){
+    text=turn==='w'?"White's turn":"Black's turn";cls=turn==='w'?'white':'black';
+  }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
+  else{text=pvpActive?"Opponent's turn":"Enemy's turn";cls='enemy';}
+  if(who.textContent===text&&el.classList.contains(cls))return;
+  who.textContent=text;el.className=cls;
+  void el.offsetWidth;el.classList.add('pop');   // restarts the pop on every change of turn
+}
+// `shared`: the other player may read it too, in an online game (sharedLog in js/state.js)
+function addLog(msg,shared){
+  logLines.push(msg);if(logLines.length>4)logLines.shift();
+  if(shared&&pvpActive)sharedLog.push(msg);
+  document.getElementById('log').textContent=logLines.join(' · ');
+}
 
 // the buttons that depend on the selected piece. render() calls this as well, so they change the moment
 // a piece is tapped — before, they only caught up at the next turn, and a pawn tapped again on the
@@ -91,18 +115,16 @@ function syncPieceButtons(){
     const label=scry?'Scry (2)':'Meteor ('+METEOR_MANA+')';
     spBtn.innerHTML=uiLabel(meteor?'meteor':'scry',meteorMode?'Pick a corner':scryMode?'Pick a square':label);
   }
-  // The delay counter only comes up for a piece that could actually take an order (or already has one
-  // standing, so it can still be cleared back to 0) — the same condition the on-board chooser uses
-  // (pieceChoices in js/actions.js). Each press adds a turn to the delay the next move will carry.
+  // Delay is a pawn's alone (canDelay in js/state.js), the same condition the on-board chooser uses
   const delayBtn=document.getElementById('btn-delay');
   if(delayBtn){
-    delayBtn.style.display=(!!sel&&(canOrder(selIdx)||orderTurns>0))?'':'none';
+    delayBtn.style.display=(!!sel&&canDelay(selIdx))?'':'none';
     delayBtn.disabled=locked;
     delayBtn.classList.toggle('active-mode',orderTurns>0);
-    delayBtn.innerHTML=uiLabel('delay','Delay '+delayShown());
+    delayBtn.innerHTML=uiLabel('delay','Delay '+orderTurns);
     delayBtn.title=orderTurns
-      ?'The next move is written down for '+delayShown()+' turn'+(delayShown()>1?'s':'')+' from now. Orders left this turn: '+orderCostText2(orderLeft[myColor()])
-      :'Press to put turns between the order and the move; press past the last one for none again';
+      ?"This pawn's next move happens at the start of your next turn. Press to move now instead"
+      :"Press to have this pawn move at the start of your next turn instead of now";
   }
   // Merge, when a pair is ready
   const mergeBtn=show('btn-merge',!(campaignLevel&&campaignLevel.noMerge)&&(sel?getDragDests(selIdx).merge.size>0:anyMergeReady()));
@@ -119,13 +141,13 @@ function syncPieceButtons(){
     skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":'Next turn');
   }
 }
-function orderCostText2(v){return v===.5?'\u00BD':String(v);}
 function syncUI(){
   const locked=over||thinking||!isMyTurn();
   const tb0=document.getElementById('btn-target');if(tb0)tb0.disabled=locked;   // the rest belong to syncPieceButtons
   document.getElementById('btn-new').disabled=false;
   const tb=document.getElementById('btn-target');
   if(tb){tb.classList.toggle('active-mode',targetMode);}
+  syncTurnBanner();
   syncPieceButtons();                      // the whole piece panel, Spawn and Merge included
   renderResources();
   updateViewportControls();

@@ -60,8 +60,8 @@ The core progression mechanic. Drag one piece onto an adjacent ally to merge the
 - **The top tier costs Elixir**, paid at the moment of merging (`ELIXIR_COST` in `js/state.js` and `js/engine.js`): **Paladin 3, Mage 2, Guardian 1, Siege 1**. Without the Elixir the two pieces simply don't merge. With a Rook at 3 Gold, that puts a Paladin at 4 Gold + 3 Elixir, a Guardian at 5 + 1, a Mage at 6 + 2 and a Siege Tower at 6 + 1 — against a Queen's 5 Gold and no Elixir. The Mage is drawn as the Bishop rising out of a short tower, the design from the title screen (`pieces/combined/make.js`, shipped to the game in `pieces/units-art.js` by `node pieces/combined/make-game-units.js`).
 - A fortified pawn merges only with a pawn, into a **Rook** — 3 Gold, one helmet and one plain pawn (two fortified pawns make a Rook too, at 4). Two plain pawns still make a Knight, so the helmet is what decides between the two.
 - The **Paladin** (twin knights) and **Guardian** (a knight rising out of a short rook tower) are drawn the same way as the Mage — designs from `pieces/combined/make.js`, the title screen's own art, shipped to the game in `pieces/units-art.js`.
-- **Paladin, Guardian and Mage take no delayed orders** (`NO_ORDER_TYPES` in `js/state.js` and `js/engine.js`): each is a piece whose attack already resolves in one committed motion (a kill-and-leap, a line of damage, a spell), so there is nothing left for an order to book ahead of time.
-- The **Merge** button merges the first adjacent pair it finds (Rook + Rook, Rook + Knight and the Mage are drag-only).
+- **Paladin, Guardian and Mage take no delayed orders** (only pawns do; `ORDER_TYPES` in `js/state.js` and `js/engine.js`): each is a piece whose attack already resolves in one committed motion (a kill-and-leap, a line of damage, a spell), so there is nothing left for an order to book ahead of time.
+- The **Merge** button merges the piece in hand: at once if it has one partner, or by a tap on the one you want if it has more. With nothing in hand it makes the merge that is ready if there is only one, and otherwise asks you to tap a piece (`doMergeAll` in `js/actions.js`).
 
 ---
 
@@ -110,32 +110,26 @@ Five tiles on the board are worth holding (`RESOURCE_TILES`, `RESOURCE_SQUARES` 
 
 ## Delayed Orders
 
-An order is a move written down for later. The **Delay** button at the top of the actions panel counts
-the turns: press it and the next move you make is not made — it is booked for that many turns ahead, and
-the piece keeps its place, its action and its auto-attack for this turn. Several orders can therefore be
-stacked so they land together (`MAX_DELAY`, `ORDER_BUDGET`, `orderCost` in `js/state.js` and `js/engine.js`).
+An order is a move written down for later. Only a **pawn, fortified or not**, can be delayed, and by **1 turn
+at most** (the user, 2026-12-27; before that a pawn's order could be 3 turns ahead, and a Knight, Bishop, Rook
+or Queen could take one too). With **Delay 1**, the pawn's next move is not made now: it is booked for the
+start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state.js` and `js/engine.js`).
 
-- **The button** (`bumpDelay` in `js/actions.js`): each press adds a turn and the count comes back round
-  to none, so nothing is needed to clear it. A **pawn** (fortified or not) counts up to 3 and then back
-  to 0; anything else is simply **on or off**, because one order is all a whole-turn piece can give. The
-  order itself is held to the same limit (`maxDelay` in `js/state.js` and `js/engine.js`): a pawn's up to
-  **3 turns** ahead, every other piece's — a siege tower's roll included — **exactly 1**, so a count wound
-  up for a pawn reads 1 once a knight is picked and sends it no further. The **King** takes no orders at
-  all, like the Paladin, Guardian and Mage (`NO_ORDER_TYPES`). The count starts every
-  turn at **0** (`orderTurns`, reset in `turnUpkeep`), and while it stands the squares the piece can
-  reserve are ringed amber instead of green. An order is a move or a strike and nothing else, so while
-  the counter stands **no piece merges or heals**: the Merge button greys out, a piece dropped on one of
-  its own says so instead, and a bishop is not offered the choice. Setting the Delay back to 0 gives
-  both back.
+- **The button** (`bumpDelay` in `js/actions.js`, `canDelay` in `js/state.js`): shown only for a pawn, it goes
+  between 0 and 1. It starts every turn at 0, and goes back to 0 when another kind of piece, or none, is in
+  hand (`dropStaleDelay`). While it is on, the squares the pawn can reserve are ringed amber instead of green,
+  and the pawn can't merge.
+- **The Siege Tower** has no Delay button, but its one-square roll, its only way to move, is still an order
+  underneath: drag it to a square beside it and it gets there at the start of your next turn.
 - **What it costs**: an **order budget** of one a turn. A pawn's order costs **half**, so two pawns can be
-  sent in one turn; every other piece costs the whole of it. **With half the turn spent on a pawn's order,
+  sent in one turn; a siege tower's costs the whole of it. **With half the turn spent on a pawn's order,
   what is left of the turn is another pawn's order — a pawn with no order out yet — or nothing**: no spawn,
   move, helmet, merge, target lock, Scry, Meteor, Strip or unsiege on top of an order; each of those takes
   a whole turn of its own (the user, 2026-10-04; `ordersOnly` in `js/state.js`, the end of `legalActions`
   in the engine). Until then the other half could hold any one action, and the trained networks spent
   about 72% of their turns that way — an order plus a spawn, a move or a helmet — which was most of the
   pawn march's tempo. When the budget can no longer pay for another order **the turn passes by itself** —
-  one order from a knight, or two from pawns, and play moves on without pressing Skip (`placeOrder`; in the
+  one order from a siege tower, or two from pawns, and play moves on without pressing Skip (`placeOrder`; in the
   engine the `order` action simply stops keeping the turn); after one pawn's order, Next turn ends it.
 - **Where**: any square the piece could move to **if the board were empty** (`orderTargets`, which takes
   every other piece off and asks the ordinary movement code). An order reserves a square, not a path, and
@@ -144,8 +138,7 @@ stacked so they land together (`MAX_DELAY`, `ORDER_BUDGET`, `orderCost` in `js/s
 - **Its moving turn**: the last turn a piece stands on its old square — when its order has one turn
   left, and goes off at the head of its side's next turn — it **holds its fire**: it shoots from the
   square it lands on, not from the one it is leaving (2026-10-02; `heldFire` in `js/game.js`, `holdsFire`
-  in the engine). For an order one turn ahead that is the turn it is given; the earlier turns of a 2- or
-  3-turn order fire as usual. One piece, one shot a turn: before this, a pawn ordered a turn ahead fired
+  in the engine): the turn the order is given. One piece, one shot a turn: before this, a pawn ordered a turn ahead fired
   from its old square that turn and from its new one the next, so sending pawns by order beat walking
   them — a walked piece gives up its shot — and the trained network's whole plan was a march of helmeted
   pawns by order.
@@ -441,12 +434,13 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 - **Title screen**: the SemunCraft title over a war scene drawn from the game's own pieces, including the combined-unit designs (Guardian, Paladin, Mage) and cannons: *Battle Lines* on wide screens (two armies on a rolling checkerboard field, each king on its castle roof) and *The Clash* on tall ones (the armies meeting with spears, cannonballs and smoke). The scenes are `img/title-wide.svg` and `img/title-tall.svg`, drawn by `node img/make-title-wallpapers.js`. The menu sits on a translucent card and scales with the screen.
 - **Design** (the `--leather-*`, `--gold*`, `--parch*` and `--btn-*` tokens at the top of `SemunCraft.html`): everything outside the board is one system — leather panels in the map's own colour behind a gold frame, section headers on gold ribbons with a notched foot, bevelled plaque buttons (solid gold for the main one on a panel), and sunken boxes for anything that shows a value. A map theme only re-sets the tokens, so the panels, bars, buttons, popups, the settings card, the tutorial card and the overlays all follow it. Button icons are drawn in one line style in `UI_ICONS` (`js/ui.js`) and requested with `data-icon`, so no button falls back to an emoji.
 - **Font**: all UI text uses Lilita One (`fonts/LilitaOne.woff2`, SIL Open Font License in `fonts/OFL.txt`) through the `--ui-font` variable; room/peer IDs and the API key field stay monospace so similar characters stay distinct.
-- **Top bar**: Game title, optional Anthropic API key (Claude plays Black on Hard), status text, turn counter, and ⚙ Audio settings.
+- **Top bar**: Game title, optional Anthropic API key (Claude plays Black on Hard), the large **turn banner** in the middle (`syncTurnBanner` in `js/ui.js`: gold "Your turn", red "Enemy's turn" or "Opponent's turn" online, White's / Black's turn in Training and AI vs AI; with the turns played so far after it; on a phone it shares the first row with the logo), status text, and ⚙ Audio settings.
 - **Left panel**: The Gold and Elixir counters and paginated unit reference cards (in the training ground the cards give way to the unit palette) (the fortified pawn has a card of its own). The counters are measured after every render (`fitResources` in `js/ui.js`): the panel first takes any width the board isn't using, then the line shrinks a step at a time, and the names go before a number could ever be cut.
 - **Resources** (`renderResources` in `js/ui.js`): **Gold** is what the King spends to spawn pawns and what fortifying costs (8 to start, a sixth a turn, a sixth more while a pawn holds the mine, 1 each, so the count is often a fraction), and **Elixir** is what a pawn draws from a spring — a bishop’s mana is its own heal charge, not this. On desktop each resource has **a line of its own** — icon, name, count, and for Gold this turn’s income (+0.17, lit gold and higher for every mine held), and for Elixir the springs held — and AI vs AI shows White and Black in two columns. On a phone the two sit side by side in the strip above the board, which stays one line.
 - **Center**: The game board with HP pips, bishop mana pips, coordinate labels, and pan arrows when zoomed in (the board can also be dragged to slide it).
-- **Right panel**: **Menu | Settings** at the top (where the move hint used to be — Settings opens the audio card, so a game needs no ⚙ button of its own; the fixed one stays on the title screen), then the **Delay** counter — a block one and a half columns wide and two rows tall, pressed often when it's up — then the action buttons, then Map View (minimap, zoom, Map Cheat). **The rest of the panel holds only what the piece in hand can do** (`syncPieceButtons` in `js/ui.js`, called from every render): **Spawn** only while the King is up, **Fortify** only for a plain pawn, the piece’s own action (**Scry (2)** for a bishop, **Meteor** for a Mage) only when it has one, **Delay** only for a piece that could take an order (or already has one standing, so it can still be cleared back to 0 — `canOrder(selIdx)||orderTurns>0`, the same condition the on-board chooser uses), **Merge** while a merge is ready, and the turn button (**Next turn**, or **End White's turn** in the training ground) always. Nothing is shown greyed out for a piece it does not belong to. AI vs AI swaps the player’s buttons for Pause, Speed and New Match.
-- **Bottom bar**: Game log and an AI "thinking" indicator dot.
+- **Right panel**: **Menu | Settings** at the top (where the move hint used to be — Settings opens the audio card, so a game needs no ⚙ button of its own; the fixed one stays on the title screen), then the **Delay** counter — a block one and a half columns wide and two rows tall, pressed often when it's up — then the action buttons, then Map View (minimap, zoom, Map Cheat). **The rest of the panel holds only what the piece in hand can do** (`syncPieceButtons` in `js/ui.js`, called from every render): **Spawn** only while the King is up, **Fortify** only for a plain pawn, the piece’s own action (**Scry (2)** for a bishop, **Meteor** for a Mage) only when it has one, **Delay** only for a pawn (`canDelay`, the same condition the on-board chooser uses), **Merge** while a merge is ready, and the turn button (**Next turn**, or **End White's turn** in the training ground) always. Nothing is shown greyed out for a piece it does not belong to. AI vs AI swaps the player’s buttons for Pause, Speed and New Match.
+- **Bottom bar**: Game log and an AI "thinking" indicator dot. The log, the flashes, the sounds and the sliding pieces tell an enemy's action only where you can see it (`squareSeen` in `js/state.js`, `netAiDescribe` in `js/netai.js`); otherwise the log says "Black acts out of sight". Online, only the fighting's lines are sent to the other player (`sharedLog`).
+- **One action a turn**: from the moment an action is given until the turn passes, volleys included, the board and buttons take no input (`lockTurn` in `js/state.js`).
 - **Mobile**: In portrait, the resource counters become a strip above the board, kept to one line (two in AI vs AI would push the board down; AI vs AI's own White/Black AI picker is the one row it adds under the strip), and the status line is clipped to one line for the same reason and the buttons wrap into finger-sized rows below it (unit cards, minimap and hint are hidden). The status line wraps, and the board keeps its full size when zoomed in: the pan arrows are hidden (drag the board instead) and the small map in the button strip below shows where the view is. A double tap never zooms the page (the board has its own pinch zoom). On short landscape screens the side panels shrink and the layout is centered. Touch devices get touch wording (tap a siege tower twice instead of right-clicking).
 
 ### Controls
@@ -455,9 +449,9 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 - Click the King, then an adjacent tile, to spawn. The King opens an on-board **Spawn / Move** chooser.
 - Dropping (or tapping) a bishop onto one of your knights asks **Heal** or **Merge → Queen** (onto a rook, with the Elixir: **Merge → Mage (2 Elixir)**) on the same kind of on-board chooser (`showDropChoice` in `js/actions.js`); a tap anywhere else puts it away.
 - Tapping one of your pawns or bishops opens the same kind of chooser for it: **Fortify (1 Gold)** while it is a plain pawn, **Scry (2 mana)** for a bishop (`syncPieceChooser` in `js/actions.js`). It sits past the piece’s reach (a pawn’s 3x3, a bishop’s 5x5) on its own side of the board, so it never covers a square the piece can act on. The side panel’s buttons follow every tap too (`syncPieceButtons`, called from `render`).
-- **Delay**: press **Delay** until it shows the number of turns you want, then move a piece as usual.
-  The same counter sits on the board beside whatever piece is in hand (and on the King's own chooser), so
-  it need not be reached for across the panel — the move is written down instead of made, and your turn is still yours until the order budget runs out. Pressing past the last turn comes back to none (`bumpDelay`, `placeOrder` in `js/actions.js`).
+- **Delay**: with a pawn in hand, press **Delay** so it reads 1, then move the pawn as usual.
+  The same button sits on the board beside the pawn, so
+  it need not be reached for across the panel — the move is written down instead of made, and your turn is still yours until the order budget runs out. Pressing it again turns it off (`bumpDelay`, `placeOrder` in `js/actions.js`).
 - Select 2-3 pawns/knights (click them, or drag a box over them from an empty tile) and drag one to move them together.
 - Right-click a piece, then click a target, to lock a target. Right-click (or tap twice) a Siege Tower to un-siege.
 - **Esc** clears the current selection.

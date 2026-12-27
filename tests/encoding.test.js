@@ -225,9 +225,9 @@ function emptyBoard(opts){
       const pawn=put(r,4,'pawn',side,{firstMove:true});
       const map=enc.legalMap(s),by=a=>map.get(enc.actionIndex(s,a));
       const fwd=side==='w'?-1:1;
-      const order={type:'order',from:pawn,to:at(r+fwd,4),turns:3};
+      const order={type:'order',from:pawn,to:at(r+fwd,4),turns:1};
       const got=by(order);
-      if(!got||got.type!=='order'||got.turns!==3||got.to!==order.to)fail(side+': a pawn order 3 turns ahead decodes to '+JSON.stringify(got));
+      if(!got||got.type!=='order'||got.turns!==1||got.to!==order.to)fail(side+': a pawn order 1 turn ahead decodes to '+JSON.stringify(got));
       if(enc.actionIndex(s,order)%enc.slots<V2_SLOT.order)fail(side+': an order is not in the order slots');
       const helmet=by({type:'fortify',from:pawn,to:pawn});
       if(!helmet||helmet.type!=='fortify')fail(side+': a helmet decodes to '+JSON.stringify(helmet));

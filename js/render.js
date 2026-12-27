@@ -5,6 +5,7 @@ const STRIP_BADGE_SVG='<svg viewBox="0 0 24 24" width="100%" height="100%">'
   +'<path d="M2.8 15 H21.2" stroke="#241c10" stroke-width="2.2" stroke-linecap="round"/>'
   +'<path d="M12.6 4.9 L10.6 8.6 L13.4 10.6 L11.2 15" fill="none" stroke="#e0402e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 function render(){
+  dropStaleDelay();
   clampViewport();
   updateExploredTiles();
   const boardEl=document.getElementById('board'); boardEl.innerHTML='';
@@ -327,8 +328,12 @@ function guideEl(kind,src,i){
 function sqElAt(i){
   return document.getElementById('board').children[ROW(i)*COLS+COL(i)]||null;
 }
-function flashSq(i,cls){const el=sqElAt(i);if(!el)return;el.classList.add(cls);setTimeout(()=>el&&el.classList.remove(cls),500);}
+// (a heal or an arrival in the fog would give away what is there, so it doesn't flash: squareSeen in js/state.js)
+function flashSq(i,cls){
+  if((cls==='heal-flash'||cls==='order-flash')&&!squareSeen(i))return;
+  const el=sqElAt(i);if(!el)return;el.classList.add(cls);setTimeout(()=>el&&el.classList.remove(cls),500);}
 function spawnFlash(i){
+  if(!squareSeen(i))return;
   const el=sqElAt(i);if(!el)return;
   const p=el.querySelector('.piece');
   if(p){p.style.animation='none';void p.offsetWidth;p.style.animation='spawnPop .45s cubic-bezier(.2,1.6,.4,1)';setTimeout(()=>{if(p)p.style.animation='';},500);}
@@ -346,6 +351,7 @@ function spawnFlash(i){
 }
 
 function mergeFlash(i){
+  if(!squareSeen(i))return;
   const el=sqElAt(i);if(!el)return;
   // only the artwork hops (the pips stay put), and the hop stays inside the square
   const p=el.querySelector('.piece-art')||el.querySelector('.piece');

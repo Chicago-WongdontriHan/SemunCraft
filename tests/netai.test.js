@@ -55,6 +55,7 @@ function applyOriginal(a,s){
   if(a.type==='order')game.run('placeOrder('+a.from+','+a.to+','+a.turns+')');
   else if(a.type==='fortify')game.run('fortifyAt('+a.from+')');
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
+  else if(a.type==='strip')game.run('castStrip('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
   else if(a.type==='spawn')game.run('kingSelected=true;handleClick('+a.to+')');
   else if(a.type==='unsiege')game.run('unsiegePiece('+a.from+')');

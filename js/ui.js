@@ -17,6 +17,7 @@ const UI_ICONS={
     +'<path d="M5.4 4.4a9.4 9.4 0 0 0 0 13.2M18.6 4.4a9.4 9.4 0 0 1 0 13.2"/><path d="M12 13v7"/>',
   refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/>',
   scry:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
+  cancel:'<path d="M6 6l12 12M18 6L6 18"/>',
   delay:'<circle cx="12" cy="13" r="7.4"/><path d="M12 9.2v4l2.7 1.7"/><path d="M9.4 2.8h5.2"/>',
   heal:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   fortify:'<path d="M4.5 15 C4.5 8.6 7.8 4.8 12 4.8 C16.2 4.8 19.5 8.6 19.5 15 Z"/><path d="M2.8 15 H21.2"/><path d="M12 15 V19.5"/>',
@@ -115,6 +116,8 @@ function syncPieceButtons(){
     const label=scry?'Scry (2)':'Meteor ('+METEOR_MANA+')';
     spBtn.innerHTML=uiLabel(meteor?'meteor':'scry',meteorMode?'Pick a corner':scryMode?'Pick a square':label);
   }
+  // a skill waiting for its target can be put away (cancelSkill in js/actions.js)
+  show('btn-cancel',skillPending()&&!locked);
   // Delay is a pawn's alone (canDelay in js/state.js), the same condition the on-board chooser uses
   const delayBtn=document.getElementById('btn-delay');
   if(delayBtn){
@@ -360,7 +363,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='settings-modal')el.style.display='none';
@@ -374,6 +377,25 @@ MENUS.forEach(id=>{
   document.getElementById(id).firstElementChild.append(x);
 });
 
+// ── LEAVING A GAME ──────────────────────────────────────────────────────────
+// Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
+// played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
+function gameToLose(){return !over&&!trainingMode&&gameMode!=='aivsai'&&!isTutorialActive();}
+function leaveToMenu(){
+  if(!gameToLose()){goIntro();return;}
+  document.getElementById('leave-text').textContent=pvpActive?'This ends the match for your opponent too.'
+    :campaignLevel?'You will have to start this level again.':'This game will be lost.';
+  document.getElementById('leave-ask').classList.add('show');
+  document.getElementById('leave-stay').focus();
+}
+function leaveNow(){closeMenu('leave-ask');goIntro();}
+document.addEventListener('keydown',e=>{   // Esc keeps playing, and does nothing else on the board behind
+  const ask=document.getElementById('leave-ask');
+  if(!ask.classList.contains('show'))return;
+  if(e.key==='Escape')closeMenu('leave-ask');
+  if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Tab'){e.preventDefault();e.stopPropagation();}
+},true);
+
 // ── THE LOGO ────────────────────────────────────────────────────────────────
 // Clicking SemunCraft goes back to the main menu from anywhere: the top bar's logo in a game, the big one on
 // the title screen while a menu is open over it, and the small one (#logo-home) that stands in the corner
@@ -383,7 +405,7 @@ function logoHome(){
   MENUS.forEach(closeMenu);
   closeKingChooser();closePieceChooser();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
-  if(document.getElementById('intro').classList.contains('hidden'))goIntro();
+  if(document.getElementById('intro').classList.contains('hidden'))leaveToMenu();
 }
 // An open screen dims the whole window and lies over the logo, which still shows through: a click on its dim
 // part (not on its box) where the logo is counts as a click on the logo

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227e" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227f" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227e) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227f) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261227e) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227e);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261227f) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227f);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -366,7 +366,8 @@ body.aivsai #aivsai-pick{display:flex;}
 #actions #btn-skip{grid-column:1 / -1;}
 /* the delay counter sits above the rest: one and a half columns wide and two rows tall */
 #delay-box{grid-column:1 / -1;display:flex;width:100%;}
-#delay-box #btn-delay{flex:1 1 auto;min-height:62px;font-size:14px;}
+#delay-box #btn-delay,#delay-box #btn-cancel{flex:1 1 auto;min-height:62px;font-size:14px;}
+#btn-cancel{background:linear-gradient(#A93226,#7B1F16);color:#FFE9DC;border-color:#E2705F;}
 /* Menu and Settings sit above them, where the move hint used to be */
 #panel-tools{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;margin-bottom:4px;}
 .act-btn{padding:6px 8px;font-size:12px;width:100%;white-space:nowrap;overflow:hidden;}
@@ -561,6 +562,13 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .clb-stars{font-size:calc(var(--tw)*.048);color:var(--gold-lit);}
 #campaign-select .go-btn,#tut-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
 /* the tutorial's menu and lesson lists (js/tutorial.js): the campaign's level list, over the tutorial's card */
+#leave-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+#leave-ask.show{display:flex;}
+#leave-box{position:relative;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:26px 24px 22px;width:min(90vw,400px);text-align:center;font-family:var(--ui-font);}
+#leave-box h2{font-size:24px;color:var(--gold-lit);letter-spacing:.04em;margin:0 24px 10px;font-family:var(--ui-font);font-weight:400;}
+#leave-box p{font-size:15px;line-height:1.4;color:var(--parch-dim);margin-bottom:18px;}
+#leave-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+#leave-btns .go-btn{font-size:16px;padding:10px 18px;margin:0;}
 #tut-select{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:650;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #tut-select.show{display:flex;}
 #tut-select .tut-current{border-color:var(--gold-lit);}
@@ -797,7 +805,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   #right-panel .tier-divider{display:none;}
   #actions{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;width:auto;}
   #delay-box{width:auto;min-width:130px;flex:1 1 100%;}
-  #delay-box #btn-delay{min-height:44px;}
+  #delay-box #btn-delay,#delay-box #btn-cancel{min-height:44px;}
   /* finger-sized buttons */
   #actions .act-btn,#panel-tools .act-btn,#btn-zoom-in,#btn-zoom-out,#btn-mapcheat{width:auto;min-height:36px;padding:6px 12px;font-size:12px !important;white-space:nowrap;}
   #minimap{display:none !important;} /* the small map in the button strip takes its place */
@@ -839,7 +847,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 @media (max-width: 1024px) and (max-height: 700px) and (orientation: portrait){
   #right-panel{padding:2px 8px;gap:3px;}
   #actions{gap:3px;}
-  #delay-box #btn-delay{min-height:36px;}
+  #delay-box #btn-delay,#delay-box #btn-cancel{min-height:36px;}
 }
 
 /* ── MOBILE: LANDSCAPE (side panels narrow) ─────────────────────────────── */
@@ -1065,6 +1073,18 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 </div>
 
 <!-- ── TUTORIAL MENU: Basic or Advanced, then its lessons (js/tutorial.js) ── -->
+<!-- asked before Menu or the logo leaves a game being played (leaveToMenu in js/ui.js) -->
+<div id="leave-ask" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+  <div id="leave-box">
+    <h2 id="leave-title">Leave this game?</h2>
+    <p id="leave-text"></p>
+    <div id="leave-btns">
+      <button class="go-btn primary" id="leave-stay" onclick="closeMenu('leave-ask')">Keep playing</button>
+      <button class="go-btn secondary" id="leave-go" onclick="leaveNow()">Main menu</button>
+    </div>
+  </div>
+</div>
+
 <div id="tut-select">
   <div id="tut-select-box">
     <h2 id="tut-select-title">📖 Tutorial</h2>
@@ -1164,7 +1184,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <div id="minimap-mobile" onpointerdown="minimapTap(event,this)"></div>
     <!-- the hint used to sit here; Menu and Settings (the audio card) took its place -->
     <div id="panel-tools">
-      <button class="act-btn gold" id="btn-new" data-icon="menu" onclick="goIntro()">Menu</button>
+      <button class="act-btn gold" id="btn-new" data-icon="menu" onclick="leaveToMenu()">Menu</button>
       <button class="act-btn" id="btn-panel-settings" data-icon="audio" onclick="toggleSettings()">Settings</button>
     </div>
 
@@ -1172,6 +1192,8 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <div id="actions">
       <!-- the delay counter first: it belongs to the turn, not to the piece in hand -->
       <div id="delay-box">
+        <!-- in the same place while a skill waits for its target: put it away again (cancelSkill) -->
+        <button class="act-btn" id="btn-cancel" data-icon="cancel" style="display:none" onclick="cancelSkill()">Cancel</button>
         <button class="act-btn" id="btn-delay" data-icon="delay" onclick="bumpDelay()">Delay 0</button>
       </div>
       <button class="act-btn" id="btn-spawn" data-icon="spawn" onclick="doSpawn()">Spawn</button>
@@ -1223,37 +1245,37 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261227e"></script>
-<script src="js/state.js?v=20261227e"></script>
-<script src="js/audio.js?v=20261227e"></script>
-<script src="js/music.js?v=20261227e"></script>
-<script src="pieces/pieces.js?v=20261227e"></script>
-<script src="pieces/forest.js?v=20261227e"></script>
-<script src="pieces/jungle.js?v=20261227e"></script>
-<script src="pieces/desert.js?v=20261227e"></script>
-<script src="pieces/ocean.js?v=20261227e"></script>
-<script src="pieces/units-art.js?v=20261227e"></script>
-<script src="js/movement.js?v=20261227e"></script>
-<script src="js/themes.js?v=20261227e"></script>
-<script src="js/maps.js?v=20261227e"></script>
-<script src="js/scenery.js?v=20261227e"></script>
-<script src="js/render.js?v=20261227e"></script>
-<script src="js/combat.js?v=20261227e"></script>
-<script src="js/animals.js?v=20261227e"></script>
-<script src="js/actions.js?v=20261227e"></script>
-<script src="js/ui.js?v=20261227e"></script>
-<script src="js/tutorial.js?v=20261227e"></script>
-<script src="js/campaign.js?v=20261227e"></script>
-<script src="js/training.js?v=20261227e"></script>
-<script src="js/pvp.js?v=20261227e"></script>
-<script src="js/account.js?v=20261227e"></script>
-<script src="js/ai.js?v=20261227e"></script>
-<script src="js/game.js?v=20261227e"></script>
-<script src="js/drag.js?v=20261227e"></script>
-<script src="js/resize.js?v=20261227e"></script>
+<script src="js/constants.js?v=20261227f"></script>
+<script src="js/state.js?v=20261227f"></script>
+<script src="js/audio.js?v=20261227f"></script>
+<script src="js/music.js?v=20261227f"></script>
+<script src="pieces/pieces.js?v=20261227f"></script>
+<script src="pieces/forest.js?v=20261227f"></script>
+<script src="pieces/jungle.js?v=20261227f"></script>
+<script src="pieces/desert.js?v=20261227f"></script>
+<script src="pieces/ocean.js?v=20261227f"></script>
+<script src="pieces/units-art.js?v=20261227f"></script>
+<script src="js/movement.js?v=20261227f"></script>
+<script src="js/themes.js?v=20261227f"></script>
+<script src="js/maps.js?v=20261227f"></script>
+<script src="js/scenery.js?v=20261227f"></script>
+<script src="js/render.js?v=20261227f"></script>
+<script src="js/combat.js?v=20261227f"></script>
+<script src="js/animals.js?v=20261227f"></script>
+<script src="js/actions.js?v=20261227f"></script>
+<script src="js/ui.js?v=20261227f"></script>
+<script src="js/tutorial.js?v=20261227f"></script>
+<script src="js/campaign.js?v=20261227f"></script>
+<script src="js/training.js?v=20261227f"></script>
+<script src="js/pvp.js?v=20261227f"></script>
+<script src="js/account.js?v=20261227f"></script>
+<script src="js/ai.js?v=20261227f"></script>
+<script src="js/game.js?v=20261227f"></script>
+<script src="js/drag.js?v=20261227f"></script>
+<script src="js/resize.js?v=20261227f"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261227e"></script>
-<script src="js/aivsai.js?v=20261227e"></script>
-<script src="js/update.js?v=20261227e"></script>
+<script src="js/netai.js?v=20261227f"></script>
+<script src="js/aivsai.js?v=20261227f"></script>
+<script src="js/update.js?v=20261227f"></script>
 </body>
 </html>

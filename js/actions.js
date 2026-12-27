@@ -561,6 +561,18 @@ function castStrip(from,to){
   render();endTurn();
 }
 
+// ── CANCELLING A SKILL ───────────────────────────────────────────────────────
+// A Scry, Strip, Meteor or target lock that has been picked but not aimed yet. Cancel (the right panel's
+// button, or Esc) puts it away with nothing spent, the piece still in hand. A Scry needs it most: every
+// square of the board is a target, so no tap on the board can call it off.
+function skillPending(){return scryMode||stripMode||meteorMode||targetMode;}
+function cancelSkill(){
+  if(!skillPending())return;
+  scryMode=stripMode=meteorMode=targetMode=false;
+  scrySrc=stripSrc=meteorSrc=targetSrc=-1;
+  render();syncUI();setStatus(selectedPieces.size?'Tap a marker to act, or drag the piece':'Your turn');
+}
+
 // ── THE MAGE'S METEOR ────────────────────────────────────────────────────────
 // Cast for METEOR_MANA on a 2x2 aimed by its middle — the corner its four squares share — within 2
 // squares of the Mage, so the whole 2x2 is within 3 of it (meteorReach in js/state.js). It doesn't

@@ -148,6 +148,7 @@ document.addEventListener('keydown',e=>{
   if(over||thinking||!isMyTurn())return;
   const dm={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]};
   if(dm[e.key]){e.preventDefault();moveAll(...dm[e.key]);}
+  if(e.key==='Escape'&&skillPending()){cancelSkill();return;}   // the skill first; Esc again lets go of the piece
   if(e.key==='Escape'){targetMode=false;targetSrc=-1;kingSelected=false;selectedPieces=new Set();syncUI();render();setStatus('Your turn');}
 });
 

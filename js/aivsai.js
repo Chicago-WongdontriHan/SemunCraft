@@ -160,26 +160,46 @@ function aiVsAiStep(){
   if(s.over){aiVsAiFinish();return;}
   const color=s.turn;
   const before=s.board.map(p=>p&&Object.assign({},p));
+  const due=(s.meteors||[]).filter(m=>m.color!==color&&m.turns<=1).map(m=>m.tiles),was=due.length?SemunEngine.clone(s):null;
   const a=netAiChoose(s,g.levels[color],{temperature:1,profile:g.profiles[color]});   // "as trained", not that difficulty's tuned value
   const events=SemunEngine.step(s,a);
   g.lastFrom=a.from===undefined?-1:a.from;
   g.lastTo=a.to===undefined?-1:a.to;
   addLog(aiVsAiDescribe(color,a,events,before));
   const effects=aiVsAiSpeed<=2;
+  // the other side's meteors that came down as this turn passed (runMeteors leaves their ground smouldering)
+  const fell=effects?due.filter(b=>(s.flares||[]).some(f=>f.tiles.join()===b.join())):[];
+  const hit=fell.length?events.findIndex(e=>e.meteor):-1;
   const show=()=>{
     if(aiVsAi!==g)return; // a new match or the menu took over during the animation
-    aiVsAiSync();render();
-    if(effects){
-      for(const e of events){
+    if(!fell.length){land(events);return;}
+    // the board with the action and the volley played out, for the meteor to fall on; what it does comes after
+    const first=events.filter((e,k)=>!e.meteor&&(hit<0||k<hit)),later=events.filter(e=>!first.includes(e));
+    SemunEngine.act(was,a,{trusted:true});
+    for(const e of first)if(e.type==='attack'&&was.board[e.to]){if(e.killed)was.board[e.to]=null;else if(e.hp!=null)was.board[e.to].hp=e.hp;}
+    pieces=was.board;meteors=(was.meteors||[]).slice();render();
+    aiVsAiEffects(first);aiVsAiSound(a,first,before);
+    meteorFall(fell,()=>{if(aiVsAi===g)land(later,true);},METEOR_FALL_MS/aiVsAiSpeed);
+  };
+  const aiVsAiEffects=list=>{
+      for(const e of list){
         if(e.type==='attack'){
           flashSq(e.to,'hit-flash');
-          if(e.killed&&before[e.to])showDeath(e.to,before[e.to].color,before[e.to].type);
+          const p=e.meteor&&was.board[e.to]||before[e.to];
+          if(e.killed&&p)showDeath(e.to,p.color,p.type);
         }else if(e.type==='heal')flashSq(e.to,'heal-flash');
         else if(e.type==='strip')flashSq(e.to,'hit-flash');
         else if(e.type==='spawn'||e.type==='recruit')spawnFlash(e.to);
         else if(e.type==='merge'||e.type==='unsiege')mergeFlash(e.type==='merge'?e.to:e.from);
       }
-      aiVsAiSound(a,events,before);
+  };
+  const land=(list,struck)=>{
+    const stood=pieces;
+    aiVsAiSync();render();
+    if(effects){
+      aiVsAiEffects(list);
+      if(struck)list.forEach(e=>{if(e.killed&&stood[e.to])SFX.fall(stood[e.to].type);});
+      else aiVsAiSound(a,list,before);
     }
     aiVsAiSchedule(s.over?1200:AIVSAI_DELAY);
   };

@@ -77,6 +77,17 @@ function playNoise(dur,vol=1){
 const SFX={
   spawn:  ()=>{playTone(523,.08,'sine',.8);setTimeout(()=>playTone(659,.12,'sine',.6),80);},
   move:   ()=>playTone(330,.06,'triangle',.5),
+  // a meteor: a whistle sinking under a rumble that swells for as long as it falls (`d` s), then the blow, a deep
+  // boom with stones coming down after it (js/utils/meteor.js)
+  meteorFall:d=>{const t=getAudioCtx().currentTime+.01;
+    sfxTone({type:'sine',f:1500,to:240,glide:d,t,d,vol:.22,attack:.12});
+    sfxNoise({t,d,vol:.5,attack:d*.85,filters:[['lowpass',520]]});},
+  meteorHit:()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({type:'sine',f:130,to:28,glide:.5,t,d:.95,vol:1.3,attack:.004});
+    sfxTone({type:'triangle',f:210,to:50,glide:.16,t,d:.3,vol:.9,attack:.003});
+    sfxNoise({t,d:.22,vol:1,attack:.003,filters:[['lowpass',2600]]});
+    sfxNoise({t:t+.05,d:1.1,vol:.6,attack:.03,filters:[['lowpass',380]]});
+    [[.3,190],[.42,150],[.58,120]].forEach(([o,f])=>sfxTone({f,to:f*.5,t:t+o,d:.14,vol:.3}));},
   attack: ()=>{playNoise(.12,.9);playTone(180,.1,'sawtooth',.5);},
   hit:    ()=>{playNoise(.08,.8);playTone(150,.08,'square',.4);},
   kill:   ()=>{playNoise(.18,1);for(let i=0;i<3;i++)setTimeout(()=>playTone(120-i*20,.1,'sawtooth',.5),i*60);},

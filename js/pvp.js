@@ -17,17 +17,23 @@ const MATCH_SERVER='wss://semuncraft-match.semuncraft.workers.dev';
 
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; return pvpRole==='host'?'w':'b'; }
 function isMyTurn(){ return turn===myColor(); }
-function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research})); sharedLog=[]; }
+function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined})); sharedLog=[]; meteorFell=null; }
 
 function onPeerData(raw){
   const msg=JSON.parse(raw);
   // guest pressed Rematch: the host deals a fresh board
   if(msg.type==='rematch'){ if(pvpRole==='host'){hideGameOver();initGame();broadcastState(null);} return; }
   if(msg.type!=='state')return;
+  if(msg.ht)meteorsSeenFalling(msg.ht,()=>takeState(msg)); else takeState(msg);
+}
+// the other player's turn as it ended. A meteor either side has called goes with it (mm), since it is the player
+// whose turn ends that lands the other's; without it a meteor never came down online (until 2026-12-27)
+function takeState(msg){
   const wasOver=over;
   pieces=msg.pieces.map(p=>p?{...p}:null); turn=msg.turn; over=msg.over; whiteTargets=msg.wt||{}; blackTargets=msg.bt||{}; blackLastFrom=msg.blf||-1; blackLastTo=msg.blt||-1;
   // the host owns the map: adopt its terrain and theme
   if(msg.el)elixir=msg.el; if(msg.mt)mineTurns=msg.mt; if(msg.gs)goldSpent=msg.gs; if(msg.ol)orderLeft=msg.ol; if(msg.sp)springs=msg.sp;
+  if(msg.mm)meteors=msg.mm; if(msg.fl)flareTiles=msg.fl;
   if(msg.up)upgrades=msg.up; if(msg.rs)research=msg.rs;
   if(msg.tiles)tileData=msg.tiles.slice();
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}

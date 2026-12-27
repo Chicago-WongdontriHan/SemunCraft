@@ -232,6 +232,9 @@ function startWhiteTurn(){
     const r=checkCampaignWin();
     if(r){over=true;setTimeout(()=>handleCampaignEnd(r),300);return;}
   }
+  landMeteors('w',beginWhiteTurn);   // at once, unless a meteor of White's has to fall first
+}
+function beginWhiteTurn(){
   tickScans('w');tickFlares('w');runMeteors('w');
   turnUpkeep('w');
   if(over){   // an order that came due ended it
@@ -360,17 +363,16 @@ function heldFire(i){const p=pieces[i];return !!(p&&(p.rolled||(p.order&&p.order
 // A meteor comes due at the start of its caster's own turn, METEOR_TURNS after it was cast (tickMeteors
 // counts it down in js/state.js). It strikes every one of its four tiles for METEOR_DAMAGE, whoever is
 // standing there — its own side's pieces are not spared either. Mirrored by runMeteors in js/engine.js.
+// The rock is seen to fall first: landMeteors (js/utils/meteor.js) runs this as it hits the ground.
 // returns the winning colour when a strike takes the last of one side's kings, so the caller can end
 // the game the same way an order that finishes it does (orderEndsGame)
 function runMeteors(own){
   const due=tickMeteors(own);
   let winner;
   for(const m of due){
-    if(typeof meteorStrikeAnim==='function')meteorStrikeAnim(m.tiles);
     flareTiles.push({tiles:m.tiles,turns:1,color:m.color});   // smoulders for a turn, no more damage
     for(const j of m.tiles){
       const t=pieces[j];
-      flashSq(j,'hit-flash');
       if(!t)continue;
       t.hp-=METEOR_DAMAGE;
       const stood=standUp(t,METEOR_DAMAGE);
@@ -430,6 +432,9 @@ function endTurn(){
         return;
       }
       turn=mover==='w'?'b':'w';
+      landMeteors(turn,begin);   // at once, unless a meteor of that side's has to fall first
+    };
+    const begin=()=>{
       tickScans(turn);tickFlares(turn);
       const meteorWinner=runMeteors(turn);   // a meteor may take either king, not only the loser's
       if(trainingMode)turnUpkeep(turn);   // orders, mana and mending for the side taking over
@@ -454,6 +459,9 @@ function endTurn(){
     // (finishBlackTurn), excluding whatever it just moved — never before it's decided anything.
     const runBlack=()=>{
       turnPlaying=false;
+      landMeteors('b',beginBlack);
+    };
+    const beginBlack=()=>{
       tickScans('b');tickFlares('b');
       const meteorWinner=runMeteors('b');
       turnUpkeep('b');

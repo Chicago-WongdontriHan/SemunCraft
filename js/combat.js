@@ -88,46 +88,6 @@ function svgFireLine(ax,ay,pts,cb){
   };
   requestAnimationFrame(stepFn);
 }
-// The meteor landing: four burning stones fall out of the top of the frame, one over each of the
-// tiles it was cast on, and burst together where they land. Fire-and-forget, like an ordered piece's
-// own slide — the strike itself already happened by the time this is called (runMeteors in js/game.js).
-function meteorStrikeAnim(tiles){
-  const svg=document.getElementById('wep-overlay');
-  if(!svg||!tiles||!tiles.length)return;
-  const pts=tiles.map(j=>sqCenter(j));
-  const top=Math.min(...pts.map(p=>p.sy))-sqPx*3;
-  const rocks=pts.map(p=>{
-    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
-    const body=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    body.setAttribute('r',sqPx*.16+'');body.setAttribute('fill','#5A3018');body.setAttribute('stroke','#FF7A2E');body.setAttribute('stroke-width','2');
-    const tail=document.createElementNS('http://www.w3.org/2000/svg','line');
-    tail.setAttribute('stroke','#FFB04090');tail.setAttribute('stroke-width','5');tail.setAttribute('stroke-linecap','round');
-    g.appendChild(tail);g.appendChild(body);svg.appendChild(g);
-    return{g,tail,p};
-  });
-  const start=performance.now(),dur=380;
-  SFX.attack();
-  const step=ts=>{
-    const s=Math.min(1,(ts-start)/dur),ease=s*s;
-    rocks.forEach(({g,tail,p})=>{
-      const y=top+(p.sy-top)*ease;
-      g.setAttribute('transform','translate('+p.sx+','+y+')');
-      tail.setAttribute('x1',0);tail.setAttribute('y1',(top-y));tail.setAttribute('x2',0);tail.setAttribute('y2',-sqPx*.3);
-    });
-    if(s<1){requestAnimationFrame(step);return;}
-    rocks.forEach(({g})=>svg.removeChild(g));
-    // one shared fire burst over the whole 2x2, not one per tile
-    const cx=pts.reduce((a,p)=>a+p.sx,0)/pts.length,cy=pts.reduce((a,p)=>a+p.sy,0)/pts.length;
-    const burst=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    burst.setAttribute('cx',cx);burst.setAttribute('cy',cy);burst.setAttribute('r','6');
-    burst.setAttribute('fill','#FFB040');burst.setAttribute('opacity','.85');
-    svg.appendChild(burst);
-    let b=0;const bstep=()=>{b+=0.06;burst.setAttribute('r',(6+b*sqPx*1.3)+'');burst.setAttribute('opacity',''+(0.85*(1-b)));
-      if(b<1)requestAnimationFrame(bstep);else svg.removeChild(burst);};
-    requestAnimationFrame(bstep);
-  };
-  requestAnimationFrame(step);
-}
 function svgSpikedBall(ax,ay,tx,ty,sparks,cb){
   const svg=document.getElementById('wep-overlay');
   const NS='http://www.w3.org/2000/svg',el=(tag,attrs)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]+'');return e;};

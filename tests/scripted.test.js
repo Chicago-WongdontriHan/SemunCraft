@@ -260,10 +260,10 @@ section('when a Knight comes for its King, it defends: the Knight dies and the K
   let n=0;
   for(const name of ['balanced','rush','fortress'])for(const[what,kn,pawns]of cases){
     const s=knightHunt(kn,pawns);
-    for(let r=0;r<8&&!s.over;r++){S.playTurn(s,{profile:name});if(!s.over)huntStep(s);}
+    for(let r=0;r<10&&!s.over;r++){S.playTurn(s,{profile:name});if(!s.over)huntStep(s);}   // (8 rounds until pawns struck only diagonally)
     const K=s.board.find(p=>p&&p.type==='king'&&p.color==='w');
     if(!K||K.hp<5)fail(name+', '+what+': the King took '+(5-(K?K.hp:0))+' hit(s)');
-    if(s.board.some(p=>p&&p.type==='knight'&&p.color==='b'))fail(name+', '+what+': the Knight is still alive after 8 rounds');
+    if(s.board.some(p=>p&&p.type==='knight'&&p.color==='b'))fail(name+', '+what+': the Knight is still alive after 10 rounds');
     n++;
   }
   return n+' hunts, every one fended off';

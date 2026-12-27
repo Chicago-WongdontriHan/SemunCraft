@@ -444,6 +444,13 @@ function stripReach(s,i){
   }
   return out;
 }
+// a pawn strikes only the four squares diagonally beside it (pawnRange in js/movement.js)
+function pawnRange(s,i){const c=s.cols,r=Math.floor(i/c);return geo(s).adj8[i].filter(j=>Math.floor(j/c)!==r&&j%c!==i%c);}
+// the free square beside a pawn from which it could strike `goal`, or -1 (pawnStrikeStep in js/movement.js)
+function pawnStrikeStep(s,i,goal){
+  const j=geo(s).adj8[i].find(k=>!s.board[k]&&!s.blocked[k]&&pawnRange(s,k).includes(goal));
+  return j===undefined?-1:j;
+}
 function bishopRange(s,i){
   const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[],reach=s.board[i]?bishopReach(s,s.board[i].color):2;
   for(const[dr,dc]of DIAG)for(let k=1;k<=reach;k++){
@@ -569,7 +576,8 @@ function getDests(s,i){
   if(!p)return{move,merge,attack,heal};
   if(p.type==='pawn'){
     // a fortified pawn merges only with a pawn, into a Rook (movement.js)
-    g.adj8[i].forEach(j=>{const t=B[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(s,p,t))merge.add(j);}else attack.add(j);});
+    const strikes=pawnRange(s,i);
+    g.adj8[i].forEach(j=>{const t=B[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(s,p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
     // first move: two squares dead ahead (toward the enemy side), or two squares along its own rank
     // either way, both the passed-over square and the landing square clear
     if(p.firstMove){
@@ -876,7 +884,7 @@ function computeActions(s,color){
         }
       }
     }else{
-      const range=p.type==='queen'?g.qr[i]:p.type==='mage'?mageRange(s,i):p.type==='siege'?siegeLine(s,i):p.type==='rook'?lineRange(s,i,CARD,3):p.type==='guardian'?guardianRange(s,i):(p.type==='knight'||p.type==='paladin')?g.kj[i]:g.adj8[i];
+      const range=p.type==='queen'?g.qr[i]:p.type==='mage'?mageRange(s,i):p.type==='siege'?siegeLine(s,i):p.type==='rook'?lineRange(s,i,CARD,3):p.type==='guardian'?guardianRange(s,i):(p.type==='knight'||p.type==='paladin')?g.kj[i]:p.type==='pawn'?pawnRange(s,i):g.adj8[i];
       let foes=range.filter(j=>isFoe(B[j],color));
       // fog of war, except the Mage's own fire trajectory, which its own flame lights up
       if(fog&&p.type!=='mage')foes=foes.filter(j=>visible(s,j,color));
@@ -1323,7 +1331,7 @@ const stepFor=(s,type,from,to)=>stepToward(s,from,to,'b',type==='rook'?CARD:type
 // the range the AI checks before moving (a siege tower counts as adjacent here, as in ai.js)
 function aiRange(s,i,type){
   const g=geo(s);
-  return type==='queen'?g.qr[i]:type==='rook'?lineRange(s,i,CARD,3):type==='knight'?g.kj[i]:type==='bishop'?bishopRange(s,i):g.adj8[i];
+  return type==='queen'?g.qr[i]:type==='rook'?lineRange(s,i,CARD,3):type==='knight'?g.kj[i]:type==='bishop'?bishopRange(s,i):type==='pawn'?pawnRange(s,i):g.adj8[i];
 }
 
 function bPieces(s){
@@ -1399,8 +1407,10 @@ function bMoveAll(s,dirStr,events){
     const p=B[from];if(!p)continue;
     let dest=-1;
     if(p.type==='pawn'){
-      const nr=rowOf(s,from)+dr,nc=colOf(s,from)+dc;
-      if(g.inB(nr,nc)&&!B[nr*C+nc]&&!s.blocked[nr*C+nc])dest=nr*C+nc;
+      if(wK>=0&&pawnRange(s,from).includes(wK))continue;   // it strikes from here
+      const nr=rowOf(s,from)+dr,nc=colOf(s,from)+dc,strike=wK>=0?pawnStrikeStep(s,from,wK):-1;
+      if(strike>=0)dest=strike;
+      else if(g.inB(nr,nc)&&!B[nr*C+nc]&&!s.blocked[nr*C+nc])dest=nr*C+nc;
       else if(wK>=0)dest=stepToward(s,from,wK,'b');
       if(dest>=0&&(B[dest]||s.blocked[dest]))dest=-1;
     }else{
@@ -1468,8 +1478,10 @@ function movePieceToward(s,bi,wK){
   const dr=rowOf(s,wK)>r0?1:rowOf(s,wK)<r0?-1:0,dc=colOf(s,wK)>c0?1:colOf(s,wK)<c0?-1:0;
   let dest=-1;
   if(lp.type==='pawn'){
-    const nr=r0+dr,nc=c0+dc;
-    if(g.inB(nr,nc)&&!B[nr*C+nc]&&!s.blocked[nr*C+nc])dest=nr*C+nc;
+    if(pawnRange(s,bi).includes(wK))return null;   // it strikes from here
+    const nr=r0+dr,nc=c0+dc,strike=pawnStrikeStep(s,bi,wK);
+    if(strike>=0)dest=strike;
+    else if(g.inB(nr,nc)&&!B[nr*C+nc]&&!s.blocked[nr*C+nc])dest=nr*C+nc;
     else dest=stepToward(s,bi,wK,'b');
     if(dest>=0&&(B[dest]||s.blocked[dest]))dest=-1;
   }else if(lp.type==='knight'){
@@ -1546,7 +1558,7 @@ function reactiveAI(s,events){
           const good=g.kj[bi].filter(j=>!B[j]&&!s.blocked[j]).find(j=>g.kj[j].includes(attacker));
           if(good!==undefined){botMove(s,bi,good,events);return true;}
         }else if(bp.type==='pawn'){
-          const st=g.adj8[bi].find(j=>!B[j]&&!s.blocked[j]&&g.adj8[j].includes(attacker));
+          const st=g.adj8[bi].find(j=>!B[j]&&!s.blocked[j]&&pawnRange(s,j).includes(attacker));
           if(st!==undefined){bp.firstMove=false;botMove(s,bi,st,events);return true;}
         }else if(bp.type==='rook'||bp.type==='bishop'||bp.type==='queen'){
           // only the sliding pieces step in (ai.js lists them by name, so a Mage stays put)
@@ -1606,7 +1618,7 @@ function campaignAI(s,events){
   const isThreatened=bi=>{
     for(let j=0;j<B.length;j++){
       const wp=B[j];if(!wp||wp.color!=='w')continue;
-      if(wp.type==='pawn'&&g.adj8[j].includes(bi))return j;
+      if(wp.type==='pawn'&&pawnRange(s,j).includes(bi))return j;
       if(wp.type==='knight'&&g.kj[j].includes(bi))return j;
       if(wp.type==='bishop'&&bishopRange(s,j).includes(bi))return j;
       if(wp.type==='rook'&&lineRange(s,j,CARD,3).includes(bi))return j;
@@ -1705,8 +1717,8 @@ function reinforce(s,events){
   return n>0;
 }
 
-// A pawn that moves by Delay (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with a White
-// piece beside it, it stands and fires; otherwise it orders a step toward the nearest one, which it takes at the
+// A pawn that moves by Delay (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with the nearest
+// White piece in its reach, it stands and fires; otherwise it orders a step toward the nearest one, which it takes at the
 // head of Black's next turn, firing from there at the end of it. True if Black has such a pawn: that is its turn.
 function delayAI(s,events){
   const B=s.board;
@@ -1716,8 +1728,8 @@ function delayAI(s,events){
     any=true;
     let near=-1;
     for(let j=0;j<B.length;j++)if(B[j]&&B[j].color==='w'&&(near<0||cheb(s,i,j)<cheb(s,i,near)))near=j;
-    if(near<0||cheb(s,i,near)<=1)continue;
-    const to=stepToward(s,i,near,'b');
+    if(near<0||pawnRange(s,i).includes(near))continue;
+    const strike=pawnStrikeStep(s,i,near),to=strike>=0?strike:stepToward(s,i,near,'b');
     if(to<0||B[to])continue;
     p.order={to,turns:1};
     events.push({type:'order',from:i,to,turns:1});
@@ -1794,7 +1806,7 @@ const SemunEngine={
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries
-  getDests,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,campaignResult,sangTrajectories,sangLineFor,mageRange,
+  getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
   UPGRADES,UPGRADE_IDS,RECRUIT_COST,LANCE_DAMAGE,LONG_DIAGONAL,hasUpgrade,
   // helpers and data

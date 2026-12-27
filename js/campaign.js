@@ -13,7 +13,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:false, par:14, turnLimit:30,
     winType:'defeat', defeat:4, goal:'Defeat 4 pawns', challenge:{type:'underTurns',n:10},
     reinforce:[{type:'pawn',at:[[0,4],[2,4]]},
-      {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Delay! Delay your pawn to a square beside its glowing one, then strike when it lands.'}],
+      {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Delay! Pawns hit diagonally: Delay yours to a square diagonal to its glowing one, then strike when it lands.'}],
     obstacles:[],
     white:[{type:'pawn',r:1,c:0}],
     black:[{type:'pawn',r:1,c:4}],
@@ -483,8 +483,8 @@ function campaignDelayAI(){
     any=true;
     let near=-1;
     for(let j=0;j<pieces.length;j++)if(pieces[j]&&pieces[j].color==='w'&&(near<0||cheb(i,j)<cheb(i,near)))near=j;
-    if(near<0||cheb(i,near)<=1)continue;
-    const to=stepToward(i,near,'b');
+    if(near<0||pawnRange(i).includes(near))continue;
+    const strike=pawnStrikeStep(i,near),to=strike>=0?strike:stepToward(i,near,'b');
     if(to<0||pieces[to])continue;
     p.order={to,turns:1};
     addLog('Black orders its pawn to '+sqName(to));

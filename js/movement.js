@@ -38,12 +38,24 @@ function queenRange(i){
   return range2(i).filter(j=>!lJumps.has(j));
 }
 
+// a pawn, helmeted or not, strikes only the four squares diagonally beside it (2026-12-27), though it still
+// moves and merges in all 8 directions (pawnRange in js/engine.js)
+function pawnRange(i){
+  return adj8(i).filter(j=>ROW(j)!==ROW(i)&&COL(j)!==COL(i));
+}
+// the free square beside a pawn from which it could strike `goal`, or -1: how the built-in AIs bring a pawn
+// to bear, since a step straight at an enemy leaves it with nothing to hit (pawnStrikeStep in js/engine.js)
+function pawnStrikeStep(i,goal){
+  const j=adj8(i).find(k=>!pieces[k]&&!isTileBlocked(k)&&pawnRange(k).includes(goal));
+  return j===undefined?-1:j;
+}
+
 // every square the piece on i can fire at: computeActions (js/combat.js) picks its target from these, and
 // right-click aiming (js/render.js) and the tutorial's scarecrow boards (js/tutorial.js) mark them
 function fireRange(i){
   const t=pieces[i]&&pieces[i].type;
   return t==='queen'?queenRange(i):t==='mage'?mageRange(i):t==='siege'?siegeRange(i):t==='rook'?rookRange(i)
-    :t==='guardian'?guardianRange(i):(t==='knight'||t==='paladin')?kJumps(i):t==='bishop'?bishopRange(i):adj8(i);
+    :t==='guardian'?guardianRange(i):(t==='knight'||t==='paladin')?kJumps(i):t==='bishop'?bishopRange(i):t==='pawn'?pawnRange(i):adj8(i);
 }
 
 function isTileBlocked(i){
@@ -85,7 +97,8 @@ function getDragDests(i){
   const move=new Set(),merge=new Set(),attack=new Set(),heal=new Set();
   if(p.type==='pawn'){
     // a fortified pawn merges only with a pawn, into a Rook: its helmet was paid for (mergeResultType)
-    adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else attack.add(j);});
+    const strikes=pawnRange(i);
+    adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
     // first move: allow a 2-tile push, dead ahead (toward enemy king side) or sideways along its own rank
     if(p.firstMove){
       // "forward" = toward the opposite side of the board relative to pawn color

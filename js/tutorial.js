@@ -18,8 +18,8 @@ const TUTORIAL_PASSED_STORE='semuncraft-tutorial-passed';  // {lessonId: true} f
 function tutAll(color,type){const o=[];pieces.forEach((p,i)=>{if(p&&p.color===color&&(!type||p.type===type))o.push(i);});return o;}
 const tW=type=>tutAll('w',type), tB=type=>tutAll('b',type);
 const tAt=(r,c)=>idx(r,c);
-// a piece of yours is standing next to square i
-const tNextTo=(i,type)=>adj8(i).some(j=>pieces[j]&&pieces[j].color==='w'&&(!type||pieces[j].type===type));
+// a pawn of yours stands where it can hit square i: diagonally beside it (pawnRange in js/movement.js)
+const tPawnAims=i=>pawnRange(i).some(j=>pieces[j]&&pieces[j].color==='w'&&pieces[j].type==='pawn');
 // the check's own verdicts, alongside the campaign's (destroy_all, destroy_king, the turn limit)
 const tNoLoss=msg=>()=>{if(campaignLost>0){campaignDefeat=msg;return 'lose';}return null;};
 const DUMMY={dummy:true};
@@ -40,14 +40,14 @@ const TUT_LESSONS=[
    stages:[
     {title:'One move, then everyone fires',board:{cols:5,rows:5},
      white:[{type:'pawn',r:3,c:1},{type:'pawn',r:4,c:3}],
-     black:[{type:'pawn',r:2,c:1,...DUMMY},{type:'pawn',r:2,c:3,...DUMMY}],
+     black:[{type:'pawn',r:2,c:0,...DUMMY},{type:'pawn',r:2,c:3,...DUMMY}],
      prompts:[
-      {text:'Your pieces <b>fire on their own</b>. At the end of your turn, every piece with an enemy in reach shoots it, for 1 damage. Your pawn on <b>b2</b> already stands next to a target: press <b>Skip turn</b>.',
-       focus:()=>tAt(3,1),done:c=>!pieces[tAt(2,1)]&&c.ready},
-      {text:'Now walk the other pawn up next to the second target. Watch closely: the piece that <b>moves</b> does not fire that turn.',
-       focus:()=>tW('pawn').find(i=>!tNextTo(tAt(2,3))&&i!==tAt(3,1)&&cheb(i,tAt(2,3))>1)??tAt(4,3),
-       done:c=>(!pieces[tAt(2,3)])||(c.ev('move').length>0&&tNextTo(tAt(2,3),'pawn')&&c.ready),
-       onDone:()=>{const i=adj8(tAt(2,3)).find(j=>pieces[j]&&pieces[j].color==='w');if(i!==undefined&&pieces[tAt(2,3)])showFloatingMessage('Moved: no shot',i);}},
+      {text:'Your pieces <b>fire on their own</b>. At the end of your turn, every piece with an enemy in reach shoots it, for 1 damage. A <b>pawn</b> hits only the 4 squares <b>diagonally</b> beside it, and your pawn on <b>b2</b> already has a target there: press <b>Skip turn</b>.',
+       focus:()=>tAt(3,1),done:c=>!pieces[tAt(2,0)]&&c.ready},
+      {text:'Now walk the other pawn to a square <b>diagonally</b> below the second target: straight below it, it couldn\'t hit it. Watch closely: the piece that <b>moves</b> does not fire that turn.',
+       focus:()=>tW('pawn').find(i=>i!==tAt(3,1))??tAt(4,3),
+       done:c=>(!pieces[tAt(2,3)])||(c.ev('move').length>0&&tPawnAims(tAt(2,3))&&c.ready),
+       onDone:()=>{const i=pawnRange(tAt(2,3)).find(j=>pieces[j]&&pieces[j].color==='w');if(i!==undefined&&pieces[tAt(2,3)])showFloatingMessage('Moved: no shot',i);}},
       {text:'It held its shot because it moved. Press <b>Skip turn</b>: this time it stands still, so it fires.',
        focus:()=>tAt(2,3),done:c=>!pieces[tAt(2,3)]&&c.ready},
      ],
@@ -57,7 +57,7 @@ const TUT_LESSONS=[
      black:[{type:'pawn',r:0,c:2,ai:'hunt'}],
      check:{turnLimit:6,judge:tNoLoss('Your pawn stepped in and was shot first.'),
       text:'An enemy pawn is coming for yours. Destroy it <b>without losing your pawn</b>.',
-      hint:'Whoever steps next to the other can\'t fire that turn, and is shot first. Press Skip turn and let it come to you.'}},
+      hint:'Pawns hit diagonally, and whoever steps into that reach can\'t fire that turn, so it is shot first. Press Skip turn and let it come to you.'}},
    ]},
   // ── CORE 2 ──
   {id:'king',core:true,title:'The King and Gold',sub:'Spawning pawns, Gold, and how a game is won',
@@ -77,8 +77,8 @@ const TUT_LESSONS=[
      white:[{type:'king',r:6,c:1}],
      black:[{type:'king',r:0,c:1,hp:3,ai:'march'}],
      check:{turnLimit:8,judge:tNoLoss('A pawn fell: he had a shot left.'),
-      text:'The enemy King marches on yours with <b>3 HP</b>. Destroy him <b>without losing a piece</b>: three shots in the same turn will do it.',
-      hint:'Spawn all three pawns on the row in front of your King, so he walks into all three at once. Don\'t send them out to meet him.'}},
+      text:'The enemy King marches on yours with <b>3 HP</b>. Destroy him <b>without losing a piece</b>: three shots in the same turn will do it. Your <b>King</b> shoots too, at any of the 8 squares beside him.',
+      hint:'Spawn a pawn on each side of the row in front of your King, then move your King up between them. The enemy walks into all three: the pawns hit him diagonally, your King straight ahead.'}},
    ]},
   // ── CORE 3 ──
   {id:'merge',core:true,title:'Merging',sub:'Knight, Bishop and Queen; healing',
@@ -185,22 +185,22 @@ const TUT_LESSONS=[
    stages:[
     {title:'Delayed orders',board:{cols:6,rows:6},
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
-     black:[{type:'pawn',r:1,c:1,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
+     black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:1,c:5,...DUMMY}],
      prompts:[
-      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land.',
+      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land, diagonally beside the target.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1&&c.ready},
       {text:'Giving an order takes your <b>whole turn</b>, so you can order one pawn a turn. The first pawn has landed. Now order the other pawn 2 squares up, with Delay on 1.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},
       {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Skip turn</b> until the second pawn has landed and fired too.',
        focus:()=>-1,done:c=>!tB().length&&c.ready},
      ],
-     outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy strikes it; onto a friend, it lapses.'},
+     outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy diagonally beside the pawn strikes it; onto a friend, or an enemy straight ahead, it lapses.'},
     {title:'Check: The Duel, reversed',board:{cols:5,rows:5},
      white:[{type:'pawn',r:4,c:2}],
-     black:[{type:'pawn',r:1,c:2}],
+     black:[{type:'pawn',r:1,c:1}],
      check:{turnLimit:5,judge:tNoLoss('It walked in, couldn\'t fire, and the guard shot first.'),
       text:'This enemy pawn guards its square and won\'t come to you. Destroy it <b>without losing your pawn</b>, within <b>5 turns</b>.',
-      hint:'A pawn that walks up to it can\'t fire that turn. Order it in instead (Delay 1): it lands at the start of your turn and fires at the end of it, before the guard gets a shot.'}},
+      hint:'A pawn that walks into reach can\'t fire that turn. Order it 2 squares up instead (Delay 1), diagonally beside the guard: it lands at the start of your turn and fires at the end of it, before the guard gets a shot.'}},
    ]},
   // ── ADVANCED 2 ──
   {id:'strip',title:'Stripping helmets',sub:'The Bishop\'s answer to a helmet march',
@@ -520,7 +520,8 @@ function tutBlackTurn(){
     if(!p||p.color!=='b'||p.dummy||(p.tutAi!=='hunt'&&p.tutAi!=='march'))continue;
     if([...getDragDests(i).attack].some(j=>pieces[j]&&pieces[j].color==='w'))continue;
     const goal=tutGoalFor(i,p);if(goal<0)continue;
-    const step=tutStepToward(i,goal);if(step<0)continue;
+    const strike=p.type==='pawn'?pawnStrikeStep(i,goal):-1;   // a pawn has to stand diagonally beside what it hits
+    const step=strike>=0?strike:tutStepToward(i,goal);if(step<0)continue;
     movers.push({i,step,d:cheb(i,goal)});
   }
   if(!movers.length){setTimeout(finishBlackTurn,250);return;}

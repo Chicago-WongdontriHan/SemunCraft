@@ -296,7 +296,7 @@ section('level 1: a pawn, two pawns, then one that moves by Delay',stats=>{
       while(!s.over){
         if(s.turn==='b'){const ev=E.botTurn(s).filter(e=>e.type==='enter').map(e=>e.to);if(ev.length)came.push(ev);continue;}
         const d=s.board.findIndex(p=>p&&p.delay),w=s.board.findIndex(p=>p&&p.color==='w'),to=d>=0&&s.board[d].order?s.board[d].order.to:-1;
-        const order=answer&&to>=0&&E.cheb(s,d,w)>1&&E.legalActions(s).find(a=>a.type==='order'&&a.to!==to&&E.cheb(s,a.to,to)===1);
+        const order=answer&&to>=0&&E.cheb(s,d,w)>1&&E.legalActions(s).find(a=>a.type==='order'&&E.pawnRange(s,a.to).includes(to));
         E.step(s,order||{type:'skip'});
       }
       checks++;
@@ -311,7 +311,7 @@ section('level 1: a pawn, two pawns, then one that moves by Delay',stats=>{
 // level 11 (destroy_all, 5x9) one turn short of the limit, and White skips. want: the winner; left: Black
 // pieces still standing when it is over.
 const LAST_TURN=[
-  {name:'two pawns, one kill each',want:'w',left:0,pieces:[['pawn','w',4,0],['pawn','w',4,4],['pawn','b',3,0],['pawn','b',3,4]]},
+  {name:'two pawns, one kill each',want:'w',left:0,pieces:[['pawn','w',4,0],['pawn','w',4,4],['pawn','b',3,1],['pawn','b',3,3]]},
   {name:"a Guardian's shot down a file of three",want:'w',left:0,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0]]},
   {name:"a Siege's shell and its splash",want:'w',left:0,pieces:[['siege','w',4,0,{sieged:true}],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',2,1]]},
   {name:'a full volley that leaves one standing',want:'b',left:1,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',0,4]]},

@@ -354,7 +354,7 @@ let lastPf=12;
 
 // ── PIECE CARD DATA ──────────────────────────────────────────────────────────
 const PC_DATA=[
-  {gw:'♙',gb:'♟',name:'Pawn',   stats:'1HP · any dir · atk adj · mines'},
+  {gw:'♙',gb:'♟',name:'Pawn',   stats:'1HP · any dir · atk diag · mines'},
   {gw:'♙',gb:'♟',name:'Fortified',stats:'3HP · mends 1HP/5 turns · 1 Gold'},
   {gw:'♘',gb:'♞',name:'Knight', stats:'4HP · L-jump · atk L-dist'},
   {gw:'♘',gb:'♞',name:'Paladin',stats:'3HP · L-jump · lance always kills, then leaps in'},

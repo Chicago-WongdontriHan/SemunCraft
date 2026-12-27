@@ -23,7 +23,7 @@ The goal: **destroy the enemy King** while building up your army through a merge
 
 | Piece | Glyph | HP | Movement | Attack |
 |-------|-------|----|----------|--------|
-| **Pawn** | ♙/♟ | 1 | 1 step, any of 8 directions; 2 squares dead ahead, or 2 along its own rank either way, on its first move | Adjacent (8 dirs) |
+| **Pawn** | ♙/♟ | 1 | 1 step, any of 8 directions; 2 squares dead ahead, or 2 along its own rank either way, on its first move | The **4 squares diagonally beside it**, never straight ahead or sideways (2026-12-27; all 8 before). It still moves and merges in all 8 directions |
 | **Fortified Pawn** | ♙/♟ in a helmet | 3 | As a pawn | As a pawn |
 | **Knight** | ♘/♞ | 4 | L-shape jump (2+1), jumps over pieces | L-shape range |
 | **Paladin** | ♘/♞ (twin knights) | 3 | L-shape jump (2+1), jumps over pieces | L-shape range; **always destroys** the target, and the Paladin **leaps onto the cleared square** as part of the attack. **Never fires on its own** — it only strikes a target the player has locked themselves (drag or right-click), unlike every other piece, which auto-fires at whatever's in range. No merges, no delayed orders |
@@ -209,6 +209,7 @@ start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state
   - `pawn_knight` -- Up to 2 knights with pawn support.
   - `bishop_pawn` -- Build up to 2 bishops (and the knights to make them).
   - `rook_pawn` -- Climb the merge chain to a rook and a queen.
+- A pawn hits only diagonally, so every built-in AI walks one to a square diagonal to its target when it is a step from one, rather than straight at it (`pawnStrikeStep` in `js/movement.js` and `js/engine.js`).
 - When its strategy has nothing to merge or spawn, the built-in Hard AI moves with `hardTacticalAI`: one piece per turn, farthest from your King first so the army arrives together; pieces already in attack range hold position.
 - **Campaign** uses `campaignAI`: no spawning; it repositions threatened pieces (to counter-attack or retreat), otherwise advances toward your King (or your nearest piece if there's no King).
 - **Reactive behavior** (the built-in AI and Claude): When a black piece is hit and the AI cannot attack back from its current position, it either moves a piece that can counter-attack the attacker, or flees from the position under attack. The choice is random, but if the attacking piece's HP is no higher than the victim's, the AI prefers attacking.
@@ -270,7 +271,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 - **Objectives** (`checkCampaignWin` in campaign.js, mirrored by `campaignResult` in engine.js, both reading only the board and the turn count): `destroy_all`, `destroy_king`, `reach` (a piece — of `reachType`, if set — stands on one of the level's `squares`), `survive` (last `surviveTurns` turns out), `hold` (stand on a goal square once those turns are up), `defeat` (that many of the enemy have fallen, reinforcements included), plus `protect` (losing your last piece of that type loses the level). Goal squares glow gold on the board. A level can also place named ground with `tiles`, which is how the jungle levels grow their undergrowth.
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, *turtle* holds the ground it was given and only answers threats (Twin Forts, Island Siege), *raider* goes for your weakest piece (Green Silence), and *net* hands Black to a trained network — the Mirror King plays the way you do, by the level's own rules (`netAiSnapshot` passes the level along).
 - **Reinforcements** (`reinforce:[{type, at, delay, hint}]` on a level; `campaignReinforce` in campaign.js, `reinforce` in engine.js): once no enemy is left, Black's next turn brings in the next wave, one on each `at` square (or the nearest free square of that column); the last wave repeats until the level is decided. Coming in is the whole turn: they neither move nor fire until the next one. A wave's `hint` stands in the status line on your turns.
-- **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once it is beside one. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square beside its target.
+- **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
@@ -410,8 +411,8 @@ says so and play carries on.
 
 | | Lesson | Board | It teaches | Check |
 |---|---|---|---|---|
-| 1 | One move, then everyone fires | 5x5 | auto-fire, 1 damage a shot; a piece that moved holds its shot; drag-to-aim and right-click aim | **The Duel**: let the hunting pawn step in first |
-| 2 | The King and Gold | 5x6 | spawning (1 Gold), a pawn's 2-square first move, Gold +1/6 a turn, winning by the King | **Three shots**: three pawns kill a 3-HP King in one volley, losing none |
+| 1 | One move, then everyone fires | 5x5 | auto-fire, 1 damage a shot; a piece that moved holds its shot; drag-to-aim and right-click aim | **The Duel**: a pawn hits only diagonally; let the hunting pawn step into reach first |
+| 2 | The King and Gold | 5x6 | spawning (1 Gold), a pawn's 2-square first move, Gold +1/6 a turn, winning by the King | **Three shots**: two pawns and your own King between them kill a 3-HP King in one volley, losing none |
 | 3 | Merging | 6x6, 5x5 | Knight (L, jumps), Bishop (L-merge costs no turn, heal, mana), Queen (heal-or-merge chooser; shoots over trees) | **Three shapes**: three targets, one move per piece |
 | 4 | Helmets and Rooks | 6x6 | Fortify (1 Gold, 3 HP, mending), helmet + plain pawn = Rook, the Rook's shot through pieces | **Behind the wall**: aim the Rook past a pawn line at a Bishop |
 | 5 | Fog | 7x7 | sight 2, unseen/veiled squares, spotting for a shooter, Scry | **Find them**: two hidden pawns |

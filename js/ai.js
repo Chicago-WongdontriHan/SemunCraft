@@ -79,8 +79,10 @@ function bMoveAll(dirStr){
     const p=pieces[from];
     let dest=-1;
     if(p.type==='pawn'){
-      const nr=ROW(from)+dr,nc=COL(from)+dc;
-      if(inB(nr,nc)&&!pieces[idx(nr,nc)]&&!isTileBlocked(idx(nr,nc))){
+      if(wKi>=0&&pawnRange(from).includes(wKi))continue;   // it strikes from here
+      const nr=ROW(from)+dr,nc=COL(from)+dc,strike=wKi>=0?pawnStrikeStep(from,wKi):-1;
+      if(strike>=0)dest=strike;
+      else if(inB(nr,nc)&&!pieces[idx(nr,nc)]&&!isTileBlocked(idx(nr,nc))){
         dest=idx(nr,nc);
       }else if(wKi>=0){
         dest=stepToward(from,wKi,'b');
@@ -136,6 +138,12 @@ function strategy_easy_rook_rush(bKi,cands,bp){
   bAdvance(['rook','pawn','knight']);
 }
 
+// the squares a piece of this type standing on i would hit, as the AI checks before moving (aiRange in
+// js/engine.js; a siege tower counts as adjacent here)
+function aiRange(i,type){
+  return type==='queen'?queenRange(i):type==='rook'?rookRange(i):type==='knight'?kJumps(i):type==='bishop'?bishopRange(i)
+    :type==='pawn'?pawnRange(i):adj8(i);
+}
 // estimate how many turns a piece needs to reach the white king
 function turnsToReach(bi,wKi){
   const p=pieces[bi];if(!p)return 99;
@@ -157,8 +165,10 @@ function movePieceToward(bi,wKi){
   let dest=-1;
 
   if(lp.type==='pawn'){
-    const nr=ROW(bi)+dr,nc=COL(bi)+dc;
-    if(inB(nr,nc)&&!pieces[idx(nr,nc)]&&!isTileBlocked(idx(nr,nc))) dest=idx(nr,nc);
+    if(pawnRange(bi).includes(wKi))return null;   // it strikes from here
+    const nr=ROW(bi)+dr,nc=COL(bi)+dc,strike=pawnStrikeStep(bi,wKi);
+    if(strike>=0)dest=strike;
+    else if(inB(nr,nc)&&!pieces[idx(nr,nc)]&&!isTileBlocked(idx(nr,nc))) dest=idx(nr,nc);
     else dest=stepToward(bi,wKi,'b');
     if(dest>=0&&(pieces[dest]||isTileBlocked(dest)))dest=-1;
   }else if(lp.type==='knight'){
@@ -224,7 +234,7 @@ function hardTacticalAI(bKi,cands,bp){
     if(allClose)return true; // everyone close — all attack
     // move if this piece is among the farther ones (turns >= median)
     // OR if it's already in attack range (auto-attack handles damage, just position)
-    const inRange=(pieces[a.bi].type==='queen'?queenRange(a.bi):pieces[a.bi].type==='rook'?rookRange(a.bi):pieces[a.bi].type==='knight'?kJumps(a.bi):pieces[a.bi].type==='bishop'?bishopRange(a.bi):adj8(a.bi))
+    const inRange=aiRange(a.bi,pieces[a.bi].type)
       .some(j=>pieces[j]&&pieces[j].color==='w');
     if(inRange)return false; // already in range — hold position, auto-attack fires
     if(a.turns<=1)return false; // close enough — wait for others to catch up
@@ -265,7 +275,7 @@ function reactiveAI(){
     const attackerP=pieces[attacker];
     if(!victim||victim.color!=='b'||!attackerP||attackerP.color!=='w')continue;
     // check if victim can already attack the attacker from current position (auto-attack handles it)
-    const vRange=victim.type==='queen'?queenRange(target):victim.type==='siege'?siegeRange(target):victim.type==='rook'?rookRange(target):victim.type==='knight'?kJumps(target):victim.type==='bishop'?bishopRange(target):adj8(target);
+    const vRange=victim.type==='siege'?siegeRange(target):aiRange(target,victim.type);
     if(vRange.includes(attacker))continue; // auto-attack will handle it, no need to react
 
     // decide: counter-attack or flee? If attacker has lower HP, prefer attack
@@ -288,8 +298,8 @@ function reactiveAI(){
             setTimeout(()=>finishBlackTurn(),280);return true;
           }
         }else if(bp.type==='pawn'){
-          // pawn: step adjacent to attacker
-          const step=adj8(bi).find(j=>!pieces[j]&&!isTileBlocked(j)&&adj8(j).includes(attacker));
+          // pawn: step to a square diagonal to the attacker, which is where it strikes
+          const step=adj8(bi).find(j=>!pieces[j]&&!isTileBlocked(j)&&pawnRange(j).includes(attacker));
           if(step!==undefined){
             bp.firstMove=false;
             pieces[step]=bp;pieces[bi]=null;
@@ -405,7 +415,7 @@ function campaignAI(){
     for(let j=0;j<ROWS*COLS;j++){
       const wp=pieces[j];if(!wp||wp.color!=='w')continue;
       // check if white piece at j can reach bi in one move+attack
-      if(wp.type==='pawn'&&adj8(j).includes(bi))return j;
+      if(wp.type==='pawn'&&pawnRange(j).includes(bi))return j;
       if(wp.type==='knight'&&kJumps(j).includes(bi))return j;
       if(wp.type==='bishop'&&bishopRange(j).includes(bi))return j;
       if(wp.type==='rook'&&rookRange(j).includes(bi))return j;
@@ -421,14 +431,14 @@ function campaignAI(){
     const threatBy=isThreatened(bi);
     if(threatBy<0)continue;
     const p=pieces[bi];
-    const range=p.type==='queen'?queenRange(bi):p.type==='rook'?rookRange(bi):p.type==='knight'?kJumps(bi):p.type==='bishop'?bishopRange(bi):adj8(bi);
+    const range=aiRange(bi,p.type);
     const canAttackThreat=range.includes(threatBy);
     if(canAttackThreat)continue; // auto-attack will fire at the threat, hold position
 
     // try to move to a position where we CAN attack the threat
     const result=movePieceToward(bi,threatBy);
     if(result){
-      const newRange=p.type==='queen'?queenRange(result.t):p.type==='rook'?rookRange(result.t):p.type==='knight'?kJumps(result.t):p.type==='bishop'?bishopRange(result.t):adj8(result.t);
+      const newRange=aiRange(result.t,p.type);
       if(newRange.includes(threatBy)){
         addLog('Black counter-positions');blackLastFrom=result.f;blackLastTo=result.t;
         render();animatePieceMove(result.f,result.t,result.type,'b',true,()=>{},result.type==='knight'?260:180);
@@ -492,7 +502,7 @@ function campaignAI(){
   for(const bi of allB){
     if(!pieces[bi])continue;
     const p=pieces[bi];
-    const range=p.type==='queen'?queenRange(bi):p.type==='rook'?rookRange(bi):p.type==='knight'?kJumps(bi):p.type==='bishop'?bishopRange(bi):adj8(bi);
+    const range=aiRange(bi,p.type);
     const inRange=range.some(j=>pieces[j]&&pieces[j].color==='w');
     if(inRange)continue; // already attacking, hold position
     const savedPiece=pieces[bi];
@@ -601,7 +611,7 @@ async function askClaude(){
       output_config:{effort:'low'},
       betas:['server-side-fallback-2026-07-01'],
       fallbacks:'default',
-      system:'You play Black in a chess-like strategy game. Pieces auto-attack enemies in range at the end of each turn; destroy the White king. Follow your strategy. Latency-sensitive; begin your visible answer immediately. Reply with ONE action line only.',
+      system:'You play Black in a chess-like strategy game. Pieces auto-attack enemies in range at the end of each turn; a pawn hits only the 4 squares diagonally beside it; destroy the White king. Follow your strategy. Latency-sensitive; begin your visible answer immediately. Reply with ONE action line only.',
       messages:[{role:'user',content:buildStateDesc()}],
     });
     if(response.stop_reason==='refusal'){aiFallback();return;}

@@ -156,7 +156,7 @@ section('undergrowth hides a piece until it fights from it',()=>{
   if(!E.concealed(s,movedTo,'w'))fail('moving to a different patch of undergrowth should hide it again');
   // an order arriving on a hidden enemy's own square discovers it regardless, and reveals it
   s.board[wRook]=null;s.targets={w:{},b:{}};
-  const pawnAt=at(4,6);put(4,6,'pawn','w');
+  const pawnAt=at(5,6);put(5,6,'pawn','w');   // diagonal to it: the only way a pawn strikes
   s.board[pawnAt].order={to:movedTo,turns:1};
   s.orderLeft={w:1,b:1};
   const before=s.board[movedTo].hp;
@@ -281,17 +281,17 @@ section('a piece arriving by delayed order fires from its new square at the end 
     s.turn='w';return s;
   };
   const at=(r,c)=>r*9+c,skip=s=>E.step(s,{type:'skip'},{trusted:true});
-  // a White pawn ordered one square up, to stand beside a Black Knight it can't reach from where it starts
+  // a White pawn ordered a square nearer, to stand diagonally beside a Black Knight it can't reach from where it starts
   // (and that Knight can't reach it from either square: neither is an L-jump away)
   const s=board();
-  s.board[at(6,4)]={type:'pawn',color:'w',hp:1,maxHp:1};
+  s.board[at(6,6)]={type:'pawn',color:'w',hp:1,maxHp:1};
   s.board[at(4,4)]={type:'knight',color:'b',hp:4,maxHp:4};
-  E.step(s,{type:'order',from:at(6,4),to:at(5,4),turns:1},{trusted:true});
+  E.step(s,{type:'order',from:at(6,6),to:at(5,5),turns:1},{trusted:true});
   if(s.turn==='w')skip(s);                       // White's turn ends with the pawn still at home
   skip(s);                                        // Black's turn ends; White's turn begins, and the order lands
-  if(!(s.board[at(5,4)]&&s.board[at(5,4)].type==='pawn'))fail('the ordered pawn did not arrive at the head of its turn');
+  if(!(s.board[at(5,5)]&&s.board[at(5,5)].type==='pawn'))fail('the ordered pawn did not arrive at the head of its turn');
   if(s.board[at(4,4)].hp!==4)fail('the Knight was hit before the pawn had even had its turn');
-  if(s.board[at(5,4)].rolled)fail('a pawn arriving by order was marked as holding its fire');
+  if(s.board[at(5,5)].rolled)fail('a pawn arriving by order was marked as holding its fire');
   skip(s);                                        // the same turn ends: it fires from the square it arrived on
   if(!s.board[at(4,4)]||s.board[at(4,4)].hp!==3)fail('the pawn that arrived by order did not fire that same turn (Knight at '+(s.board[at(4,4)]?s.board[at(4,4)].hp:'none')+' HP)');
   // a Siege's order is a roll to the square beside it, and it spends that turn rolling
@@ -336,15 +336,32 @@ section('a piece holds its fire on its old square on its moving turn only; an or
   // an order whose square an enemy has stepped onto strikes it instead; that strike is the turn's one shot
   const t=board();
   t.board[pawn]={type:'pawn',color:'w',hp:3,maxHp:3,fortified:true};
-  E.step(t,{type:'order',from:pawn,to:at(5,4),turns:1},{trusted:true});
+  E.step(t,{type:'order',from:pawn,to:at(5,5),turns:1},{trusted:true});
   if(t.turn==='w')skip(t);
-  t.board[at(5,4)]=knight();                      // a Black Knight steps onto the reserved square
+  t.board[at(5,5)]=knight();                      // a Black Knight steps onto the reserved square
   skip(t);                                        // Black's turn ends; White's begins, and the order strikes
-  if(hp(t,at(5,4))!==3)fail('the order did not strike the Knight standing on its square');
+  if(hp(t,at(5,5))!==3)fail('the order did not strike the Knight standing on its square');
   skip(t);
-  if(hp(t,at(5,4))!==3)fail('the pawn whose order struck fired again from the square it never left');
+  if(hp(t,at(5,5))!==3)fail('the pawn whose order struck fired again from the square it never left');
   skip(t);skip(t);                                // its next turn, it fires as usual
-  if(hp(t,at(5,4))!==2)fail('the pawn should fire as usual the turn after its order struck');
+  if(hp(t,at(5,5))!==2)fail('the pawn should fire as usual the turn after its order struck');
+});
+
+section('a pawn, helmeted or not, attacks only the four squares diagonally beside it, and still moves in all 8',()=>{
+  for(const fortified of [false,true])for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){
+    if(!dr&&!dc)continue;
+    const s=E.newGame({seed:3,mode:'classic',theme:'forest'}),at=(r,c)=>r*9+c,i=at(4,4),j=at(4+dr,4+dc);
+    s.board.fill(null);s.blocked.fill(false);s.tiles.fill('');s.targets={w:{},b:{}};
+    s.board[at(8,0)]={type:'king',color:'w',hp:5,maxHp:5};s.board[at(0,8)]={type:'king',color:'b',hp:5,maxHp:5};
+    s.board[i]={type:'pawn',color:'w',hp:fortified?3:1,maxHp:fortified?3:1,...(fortified?{fortified}:{})};
+    if(!E.getDests(s,i).move.has(j))fail('a pawn should be able to step '+dr+','+dc);
+    s.board[j]={type:'knight',color:'b',hp:4,maxHp:4};
+    const hits=dr!==0&&dc!==0,where=dr+','+dc+(fortified?' (helmet)':'');
+    if(E.getDests(s,i).attack.has(j)!==hits)fail('aiming at '+where+' should be '+hits);
+    if(E.computeActions(s,'w').some(a=>a.attacker===i&&a.target===j)!==hits)fail('firing at '+where+' should be '+hits);
+    s.targets.w[i]=j;
+    if(E.computeActions(s,'w').some(a=>a.attacker===i&&a.target===j)!==hits)fail('a lock at '+where+' should fire: '+hits);
+  }
 });
 
 section('a bishop strips the helmet off an enemy fortified pawn within 2 squares, for good',()=>{

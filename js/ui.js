@@ -15,6 +15,7 @@ const UI_ICONS={
   audio:'<path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path d="M16 9.2a4 4 0 0 1 0 5.6"/><path d="M18.6 6.6a7.5 7.5 0 0 1 0 10.8"/>',
   host:'<path d="M12 12.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/><path d="M8.2 7.2a5.4 5.4 0 0 0 0 7.6M15.8 7.2a5.4 5.4 0 0 1 0 7.6"/>'
     +'<path d="M5.4 4.4a9.4 9.4 0 0 0 0 13.2M18.6 4.4a9.4 9.4 0 0 1 0 13.2"/><path d="M12 13v7"/>',
+  restart:'<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/>',
   refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/>',
   scry:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
   cancel:'<path d="M6 6l12 12M18 6L6 18"/>',
@@ -88,6 +89,7 @@ function anyMergeReady(){
 const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','delay-box','btn-skip'];
 function syncPieceButtons(){
   const locked=over||thinking||!isMyTurn();
+  syncRestart(locked);
   const half=ordersOnly(turn);   // part of the turn spent on an order (ordersOnly): Delay (another pawn) and Skip turn only
   // the King in spawn mode holds no selection of its own, but it is still the piece in hand
   const selIdx=pieceInHand();
@@ -386,14 +388,42 @@ MENUS.forEach(id=>{
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&gameMode!=='aivsai'&&!isTutorialActive();}
-function leaveToMenu(){
-  if(!gameToLose()){goIntro();return;}
-  document.getElementById('leave-text').textContent=pvpActive?'This ends the match for your opponent too.'
-    :campaignLevel?'You will have to start this level again.':'This game will be lost.';
+let leaveThen=goIntro;      // what the box's second button does once it is pressed
+function askToLeave(title,text,go,then){
+  document.getElementById('leave-title').textContent=title;
+  document.getElementById('leave-text').textContent=text;
+  document.getElementById('leave-go').textContent=go;
+  leaveThen=then;
   document.getElementById('leave-ask').classList.add('show');
   document.getElementById('leave-stay').focus();
 }
-function leaveNow(){closeMenu('leave-ask');goIntro();}
+function leaveToMenu(){
+  if(!gameToLose()){goIntro();return;}
+  askToLeave('Leave this game?',pvpActive?'This ends the match for your opponent too.'
+    :campaignLevel?'You will have to start this level again.':'This game will be lost.','Main menu',goIntro);
+}
+function leaveNow(){closeMenu('leave-ask');leaveThen();}
+
+// ── RESTART ─────────────────────────────────────────────────────────────────
+// A campaign level again from its first turn. Offered on your own turn only: while a volley or the enemy's turn
+// plays out, its timers are still to land on the board, and would land on the new one. Asks first once a turn
+// has been played. (The card at the end of a level has its own Retry.)
+function syncRestart(locked){
+  const b=document.getElementById('btn-restart');if(!b)return;
+  b.style.display=campaignLevel&&!isTutorialActive()?'':'none';
+  b.disabled=locked;
+}
+function restartLevel(){
+  if(!campaignLevel||isTutorialActive()||over||thinking||!isMyTurn())return;
+  if(!whiteTurnCount){restartNow();return;}
+  askToLeave('Restart this level?','You are on turn '+whiteTurnCount+'. The level starts again from the beginning.','Restart',restartNow);
+}
+function restartNow(){
+  closeKingChooser();closePieceChooser();
+  const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
+  scryMode=false;stripMode=false;meteorMode=false;orderTurns=0;
+  startCampaignLevel(campaignLevelId);
+}
 document.addEventListener('keydown',e=>{   // Esc keeps playing, and does nothing else on the board behind
   const ask=document.getElementById('leave-ask');
   if(!ask.classList.contains('show'))return;

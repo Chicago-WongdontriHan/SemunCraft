@@ -9,7 +9,14 @@
 // can invite them), so the game never waits on it; without it (offline, blocked) all play as guests.
 // FIREBASE_CONFIG is the web app's config from the Firebase console (Project settings → Your apps):
 // public identifiers, not secrets; null hides sign-in altogether.
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:'AIzaSyCbbvCOqQ4rb5RWolM4bLB9dMG6buuioCI',
+  authDomain:'semuncraft.firebaseapp.com',
+  projectId:'semuncraft',
+  storageBucket:'semuncraft.firebasestorage.app',
+  messagingSenderId:'704281934319',
+  appId:'1:704281934319:web:4f4e3e2bc5b83678e21e1a',
+};
 const FIREBASE_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
 
 // where sign-in stands: 'off' (no config), 'loading', 'unavailable' (Firebase or the server can't be

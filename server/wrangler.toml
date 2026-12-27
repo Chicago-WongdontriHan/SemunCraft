@@ -25,7 +25,7 @@ class_name = "Players"
 # the Firebase project whose Google sign-ins the server accepts (utils/auth.js); `wrangler dev` uses
 # .dev.vars instead, a test project the tests sign tokens for
 [vars]
-FIREBASE_PROJECT_ID = "FIREBASE-PROJECT-ID-NOT-SET"
+FIREBASE_PROJECT_ID = "semuncraft"
 
 # SQLite-backed Durable Objects are the kind the free plan offers; only Players stores anything
 [[migrations]]

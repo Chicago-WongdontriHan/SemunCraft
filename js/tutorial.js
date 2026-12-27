@@ -181,17 +181,17 @@ const TUT_LESSONS=[
    end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Advanced</b> lessons (in 📖 Tutorial) teach delayed orders, Strip and the top-tier pieces when you want them.'},
 
   // ── ADVANCED 1 ──
-  {id:'orders',title:'Delayed orders',sub:'Orders, the half-turn rule, holding fire',
+  {id:'orders',title:'Delayed orders',sub:'Orders, one a turn, holding fire',
    stages:[
     {title:'Delayed orders',board:{cols:6,rows:6},
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
      black:[{type:'pawn',r:1,c:1,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
      prompts:[
       {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land.',
-       focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1},
-      {text:'A pawn\'s order costs <b>half</b> a turn, so a second pawn can be ordered too. After a pawn\'s order only another pawn\'s order, or Skip turn, is left: no moves, spawns or merges. Order the other pawn 2 squares up, with Delay on 1.',
+       focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1&&c.ready},
+      {text:'Giving an order takes your <b>whole turn</b>, so you can order one pawn a turn. The first pawn has landed. Now order the other pawn 2 squares up, with Delay on 1.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},
-      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Skip turn</b> until both pawns have landed and fired.',
+      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Skip turn</b> until the second pawn has landed and fired too.',
        focus:()=>-1,done:c=>!tB().length&&c.ready},
      ],
      outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy strikes it; onto a friend, it lapses.'},

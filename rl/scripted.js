@@ -29,10 +29,8 @@
 // a Siege shooting three or four squares out needs a spotter beside the target or a Bishop's Scry, and it
 // casts a Scry when the 3x3 it lights, with an enemy in it, is worth the turn.
 //
-// It also gives delayed orders. A pawn's order costs half the turn's budget, and the other half can go only
-// on a second pawn's order (since 2026-10-04), so two pawns walk a square each where the turn could have
-// spawned, moved or merged instead; the Siege moves no other way. An order is judged by what it changes once
-// the turn is over and the opponent has passed, and the pair of them against the best ordinary action.
+// It also gives delayed orders, one to a turn (since 2026-12-27; two pawns' before): an order takes the turn, so it
+// is one more action among the rest, judged like them by what it changes once the opponent has passed.
 //
 // It plays the standard game for either side in either turn order. It doesn't chase a campaign level's
 // objective, and keeps its King at home. Loads as a classic <script> after js/engine.js (global
@@ -336,9 +334,8 @@ function noise(s,a){
 // are picked over:
 //   Scry   only a 3x3 with an enemy in it that it can't see now — reading where the enemy stands is not
 //          seeing it, and a side of normal sight (aiSight) can attack only what it sees
-//   orders only a pawn's, and the Siege's (its only way to move), for the next turn: a piece the engine
-//          would let move now is better moved now, but a pawn's order costs half the turn's budget
-//          and so two pawns walk in one turn
+//   orders only a pawn's, and the Siege's (its only way to move), for the next turn: any other is
+//          better moved now. A pawn sent by order lands ready to fire, where a walked one holds its fire
 function candidates(s,opts){
   const out=[],me=s.turn,you=me==='w'?'b':'w',B=s.board,orders=!(opts&&opts.orders===false);
   const only=resolveProfile(opts&&opts.profile).only;   // the top tier this game's strategy builds (PROFILES)
@@ -377,17 +374,6 @@ function candidates(s,opts){
   return out;
 }
 
-// the state a plan leaves once this turn is over and the opponent has passed: what an order that leaves the
-// turn to be used is worth is what it changes here, against passing without it
-function afterPass(s,me,first){
-  const c=E.clone(s);
-  if(first)E.step(c,first,{trusted:true});
-  if(!c.over&&c.turn===me)E.step(c,{type:'skip'},{trusted:true});
-  if(!c.over&&c.turn!==me)E.step(c,{type:'skip'},{trusted:true});
-  return c;
-}
-const ORDER_GAIN=.05;   // an order must be worth at least this much more than none
-
 // the state as a side of normal sight sees it: the same state if `me` already has aiSight, else a copy that does
 function withSight(s){
   const me=s.turn;
@@ -398,12 +384,12 @@ function withSight(s){
 }
 
 // Each candidate is played on one copy of the state, and that copy is carried on through its later looks
-// (the opponent's pass, and for an order the rest of the turn) instead of being played again from the start.
+// (the opponent's pass) instead of being played again from the start.
 function chooseAction(s,opts){
   s=withSight(s);
   const me=s.turn,cand=candidates(s,opts),P=resolveProfile(opts&&opts.profile);
   if(cand.length===1)return cand[0];
-  const scored=[],orders=[];
+  const scored=[];
   for(const a of cand){
     const c=E.clone(s);
     E.step(c,a,{trusted:true});
@@ -412,44 +398,23 @@ function chooseAction(s,opts){
     if(a.type==='strip'&&!c.over&&c.turn===me)E.step(c,{type:'skip'},{trusted:true});
     const v=evaluate(c,me,P);
     if(v>=1e6)return a;                       // wins on the spot
-    if(a.type==='order'&&!c.over&&c.turn===me){orders.push({a,c});continue;}   // judged below
     scored.push({a,c,v1:v+noise(s,a)});
   }
   scored.sort((x,y)=>y.v1-x.v1);
   const top=scored.slice(0,TOP),pass=scored.find(x=>x.a.type==='skip');
   if(pass&&!top.includes(pass))top.push(pass);
-  let best=null,bv=-Infinity,v0=null,bestRaw=-Infinity;
+  // an order changes nothing until it lands, so a pawn's is always given the deeper look
+  for(const x of scored)if(x.a.type==='order'&&!top.includes(x))top.push(x);
+  let best=null,bv=-Infinity;
   for(const t of top){
     if(!t.c.over&&t.c.turn!==me)E.step(t.c,{type:'skip'},{trusted:true});   // and the opponent passes
     const raw=evaluate(t.c,me,P),v=raw+.2*t.v1;
-    if(t.a.type==='skip')v0=raw;              // passing now, and the opponent passing: what an order is measured against
-    if(v>bv){bv=v;best=t.a;bestRaw=raw;}
-  }
-  // the order that gains most over passing goes first. Since 2026-10-04 an order's other half can only be
-  // another pawn's order, so on a fresh turn giving one means giving up the turn's move, spawn or merge: the
-  // two orders the turn can hold (the best two, from different pawns, their gains added) must together beat
-  // the best ordinary action. With the turn half spent already, an order only has to beat passing.
-  if(orders.length){
-    if(v0===null)v0=evaluate(afterPass(s,me,null),me,P);
-    const gains=[];
-    for(const{a,c}of orders){
-      if(!c.over&&c.turn===me)E.step(c,{type:'skip'},{trusted:true});
-      if(!c.over&&c.turn!==me)E.step(c,{type:'skip'},{trusted:true});
-      gains.push({a,g:evaluate(c,me,P)-v0+noise(s,a)});
-    }
-    gains.sort((x,y)=>y.g-x.g);
-    const bo=gains[0];
-    if(bo.g>ORDER_GAIN){
-      if(s.orderLeft[me]<E.ORDER_BUDGET)return bo.a;
-      const pal=s.board[bo.a.from].type==='pawn'&&gains.find(x=>x.a.from!==bo.a.from&&s.board[x.a.from].type==='pawn');
-      const pair=bo.g+(pal&&pal.g>0?pal.g:0);
-      if(pair>Math.max(0,bestRaw-v0)+ORDER_GAIN)return bo.a;
-    }
+    if(v>bv){bv=v;best=t.a;}
   }
   return best;
 }
 
-// plays actions until the turn passes: a merge by a Knight's L-jump, or a second order, leaves it the
+// plays actions until the turn passes: a merge by a Knight's L-jump, or a Swift Strip, leaves it the
 // same side's turn (the cap only guards against a state that never lets it end)
 function playTurn(s,opts){
   const me=s.turn,events=[];

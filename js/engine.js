@@ -697,9 +697,9 @@ function creditSprings(s,color){
   return paid;
 }
 const FORTIFIED_MEND=5;   // a fortified pawn mends 1 HP five turns after its last hit (state.js)
-// delayed orders (MAX_DELAY, ORDER_COST in js/state.js): giving one spends part of the turn's order
-// budget instead of the turn itself, and a pawn's takes half of it
-const MAX_DELAY=1, ORDER_BUDGET=1, ORDER_COST={pawn:.5};
+// delayed orders (MAX_DELAY, ORDER_COST in js/state.js): one a turn, for giving one takes the
+// whole of the turn's order budget (the user, 2026-12-27; a pawn's took half of it before)
+const MAX_DELAY=1, ORDER_BUDGET=1, ORDER_COST={pawn:1};
 // a bishop takes the helmet off an enemy fortified pawn for this much of its mana ('strip'; STRIP_MANA in
 // js/constants.js)
 const STRIP_MANA=1;
@@ -812,8 +812,8 @@ function legalActions(s,opts){
       for(let j=0;j<B.length;j++)if(B[j]&&B[j].color!==color&&!concealed(s,j,color)&&(!blindTo||visible(s,j,color)))out.push({type:'target',from:i,to:j});
     }else d.attack.forEach(j=>out.push({type:'target',from:i,to:j}));
   }
-  // An order reserves a square for the start of the side's next turn. A pawn's takes half the turn, and what is left of the turn
-  // is another pawn's order or nothing (below); anything else's takes the whole turn (applyAction). The square
+  // An order reserves a square for the start of the side's next turn. It takes the whole turn
+  // (applyAction). The square
   // may be one an enemy holds today: it may be gone by then, and if it is not the move becomes a strike
   // (runOrders).
   // The reach is worked out with the enemy taken off the board, as orderTargets does in js/actions.js.
@@ -846,8 +846,8 @@ function legalActions(s,opts){
       g.adj8[king].forEach(j=>{if(!B[j]&&!s.blocked[j])out.push({type:'recruit',from:king,to:j,piece});});
   }
   out.push({type:'skip'});
-  // Half the turn spent on a pawn's order: what is left of it is another pawn's order — a pawn with no order
-  // out yet — or nothing. No spawn, move, helmet, merge or anything else on top of an order: those take a
+  // Were part of a turn left after a pawn's order (ORDER_COST: today none is), it would be another pawn's order —
+  // a pawn with no order out yet — or nothing. No spawn, move, helmet, merge or anything else on top of an order: those take a
   // whole turn of their own (the user, 2026-10-04; ordersOnly in js/state.js)
   if(s.orderLeft[color]<ORDER_BUDGET)return out.filter(a=>a.type==='skip'||(a.type==='order'&&B[a.from].type==='pawn'&&!B[a.from].order));
   return out;
@@ -1084,7 +1084,7 @@ function applyAction(s,a,events){
       p.order={to:a.to,turns:a.turns};
       s.orderLeft[color]-=orderCost(p.type);
       events.push({type:'order',from:a.from,to:a.to,turns:a.turns});
-      // the budget is the turn: while half of it is left the turn goes on, for a second pawn's order only
+      // the budget is the turn, and an order takes all of it
       return s.orderLeft[color]>=ORDER_MIN;
     case'strip':{
       // the pawn is a plain pawn again, for good; the bishop spends its mana and its turn, as a heal does

@@ -92,10 +92,10 @@ function dropHand(){
 
 // ── the panel ────────────────────────────────────────────────────────────────
 const UPGRADE_TEXT={
-  lance:{name:'Lance',icon:'lance',text:'Your Knights deal 2 damage to a pawn in a helmet, instead of 1.'},
-  masonry:{name:'Masonry',icon:'masonry',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
-  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',text:'Stripping a helmet no longer ends your turn, and the Bishop still attacks. Once a turn for each Bishop.'},
-  longDiagonal:{name:'Long Diagonal',icon:'longDiagonal',text:'Your Bishops attack, heal and see 3 squares along their diagonals. They still move 2.'},
+  lance:{name:'Lance',icon:'lance',art:'knight',text:'Your Knights deal 2 damage to a pawn in a helmet, instead of 1.'},
+  masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
+  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',art:'fortified',text:'Stripping a helmet no longer ends your turn, and the Bishop still attacks. Once a turn for each Bishop.'},
+  longDiagonal:{name:'Long Diagonal',icon:'longDiagonal',art:'bishop',text:'Your Bishops attack, heal and see 3 squares along their diagonals. They still move 2.'},
 };
 function upgradePrice(id){const u=UPGRADES[id];return u.gold+' Gold'+(u.elixir?' + '+u.elixir+' Elixir':'');}
 function turnsText(n){return n+' turn'+(n===1?'':'s');}
@@ -104,61 +104,84 @@ function upgradeState(color,id){
   if(hasUpgrade(color,id))return 'ready';
   const r=research[color];return r&&r.id===id?turnsText(r.turns):'';
 }
-// called by syncUI and, through syncPieceButtons, by every render
+// Four square picture boxes in one line (the user, 2026-12-27): the piece each one is for, with the upgrade's own
+// sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
+// Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
   const box=document.getElementById('upgrades-box'),el=document.getElementById('upgrades');if(!box||!el)return;
   const on=upgradesAllowed(),ai=gameMode==='aivsai',mc=myColor();
   box.style.display=on?'':'none';
   if(!on){closeUpgradeCard();return;}
-  const html=Object.keys(UPGRADES).map(id=>{
-    let cls='',note;
-    if(ai){   // both sides', since neither is yours
-      const w=upgradeState('w',id),b=upgradeState('b',id);
-      note=[w&&'W '+w,b&&'B '+b].filter(Boolean).join(' · ')||'\u2014';
-      if(w==='ready'||b==='ready')cls=' up-ready';else if(w||b)cls=' up-running';
-    }else{
-      const s=upgradeState(mc,id);
-      note=s==='ready'?'\u2713 Ready':s||upgradePrice(id);
-      cls=s==='ready'?' up-ready':s?' up-running':researchBlock(id)?' up-wait':'';
-    }
-    return '<button class="act-btn up-btn'+cls+'" data-up="'+id+'" onclick="toggleUpgradeCard(\''+id+'\')">'
-      +uiLabel(UPGRADE_TEXT[id].icon,'')+'<span class="up-words"><span class="up-name">'+UPGRADE_TEXT[id].name.replace('Diagonal','Diag<span class="up-tail">onal</span>')+'</span><span class="up-note">'+note+'</span></span></button>';
-  }).join('');
-  if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;}   // left alone when nothing changed, so a tap in progress survives
+  wireUpgrades(el);
+  const boxes=Object.keys(UPGRADES).map(id=>{
+    const mark=c=>hasUpgrade(c,id)?'\u2713':research[c]&&research[c].id===id?String(research[c].turns):'';
+    const w=ai?mark('w'):mark(mc),b=ai?mark('b'):'';   // both sides' in an AI match, since neither is yours
+    const cls=w==='\u2713'||b==='\u2713'?' up-ready':w||b?' up-running':!ai&&researchBlock(id)?' up-wait':'';
+    return{id,w,b,cls};
+  });
+  // rebuilt only when something it shows changes, so a tap in progress survives a render
+  const key=mapTheme+ai+boxes.map(b=>b.w+'/'+b.b+b.cls).join('|');
+  if(el.dataset.key!==key){
+    el.dataset.key=key;
+    el.innerHTML=boxes.map(({id,w,b,cls})=>'<button class="act-btn up-btn'+cls+'" data-up="'+id+'" aria-label="'+UPGRADE_TEXT[id].name+'">'
+      +pieceSVG(UPGRADE_TEXT[id].art,'w',mapTheme,40,true)
+      +'<span class="up-sign">'+uiLabel(UPGRADE_TEXT[id].icon,'')+'</span>'
+      +(w?'<span class="up-mark">'+(ai?'W':'')+w+'</span>':'')+(b?'<span class="up-mark up-mark-b">B'+b+'</span>':'')+'</button>').join('');
+  }
   if(upgradeCard)fillUpgradeCard();
 }
-// Tapping an upgrade opens a card saying what it does, with the button that starts it: research takes a whole
+// The card says what an upgrade does. The mouse over a box, or a finger held on it, shows it for as long as it
+// stays there; a click or a quick tap pins it open with the button that starts the research, which takes a whole
 // turn, so one tap must not spend it.
-let upgradeCard=null,upgradeCardId=null;
+let upgradeCard=null,upgradeCardId=null,upgradePinned=false,upgradeHold=null,upgradeHeld=false;
+const UPGRADE_HOLD_MS=300;
 function closeUpgradeCard(){
   if(!upgradeCard)return;
-  upgradeCard.remove();upgradeCard=null;upgradeCardId=null;
+  upgradeCard.remove();upgradeCard=null;upgradeCardId=null;upgradePinned=false;
   document.removeEventListener('pointerdown',upgradeCardOutside,true);
 }
 function upgradeCardOutside(e){
   if(upgradeCard&&!upgradeCard.contains(e.target)&&!(e.target.closest&&e.target.closest('.up-btn')))closeUpgradeCard();
 }
-function toggleUpgradeCard(id){
-  if(upgradeCardId===id){closeUpgradeCard();return;}
+function openUpgradeCard(id,pinned){
   closeUpgradeCard();
-  upgradeCard=document.createElement('div');upgradeCard.id='upgrade-card';upgradeCardId=id;
+  upgradeCard=document.createElement('div');upgradeCard.id='upgrade-card';upgradeCardId=id;upgradePinned=pinned;
+  if(!pinned)upgradeCard.className='up-peek';   // it passes the mouse through, so it can't flicker under it
   document.body.appendChild(upgradeCard);
   fillUpgradeCard();
   document.addEventListener('pointerdown',upgradeCardOutside,true);
 }
+function toggleUpgradeCard(id){
+  if(upgradePinned&&upgradeCardId===id)closeUpgradeCard();else openUpgradeCard(id,true);
+}
+function wireUpgrades(el){
+  if(el.dataset.wired)return;
+  el.dataset.wired='1';
+  const at=e=>{const b=e.target.closest&&e.target.closest('.up-btn');return b?b.dataset.up:null;};
+  const letGo=()=>{clearTimeout(upgradeHold);if(!upgradePinned)closeUpgradeCard();};
+  el.addEventListener('pointerover',e=>{const id=at(e);
+    if(id&&e.pointerType==='mouse'&&!upgradePinned&&upgradeCardId!==id)openUpgradeCard(id,false);});
+  el.addEventListener('pointerleave',letGo);
+  el.addEventListener('pointerdown',e=>{const id=at(e);upgradeHeld=false;clearTimeout(upgradeHold);
+    if(id&&e.pointerType!=='mouse')upgradeHold=setTimeout(()=>{upgradeHeld=true;openUpgradeCard(id,false);},UPGRADE_HOLD_MS);});
+  el.addEventListener('pointerup',e=>{clearTimeout(upgradeHold);if(e.pointerType!=='mouse'&&upgradeHeld)letGo();});
+  el.addEventListener('pointercancel',letGo);
+  el.addEventListener('contextmenu',e=>e.preventDefault());   // a long press is ours, not the browser's menu
+  el.addEventListener('click',e=>{const id=at(e);if(upgradeHeld){upgradeHeld=false;return;}if(id)toggleUpgradeCard(id);});
+}
 function fillUpgradeCard(){
   const id=upgradeCardId,t=UPGRADE_TEXT[id],s=gameMode==='aivsai'?'':upgradeState(myColor(),id);
-  let foot='',why='';
+  let foot='',why='';   // the buttons only on a pinned card: a peeking one can't be reached
   if(s==='ready'){
     foot='<div class="up-line">\u2713 Ready for the rest of the game</div>';
-    if(id==='masonry')foot+='<div class="up-row">'+['knight','rook'].map(p=>{
+    if(id==='masonry'&&upgradePinned)foot+='<div class="up-row">'+['knight','rook'].map(p=>{
       const w=recruitBlock(p);why=why||w;
       return '<button class="king-choice-btn" '+(w?'disabled ':'')+'onclick="pickRecruit(\''+p+'\')">'+(p==='knight'?'\u265E Knight':'\u265C Rook')+' ('+RECRUIT_COST[p]+')</button>';}).join('')+'</div>';
   }else if(s)foot='<div class="up-line">Ready in '+s+'</div>';
   else{
     foot='<div class="up-line">'+upgradePrice(id)+' \u00B7 ready in '+turnsText(UPGRADES[id].turns)+' \u00B7 takes this turn</div>';
     why=researchBlock(id);
-    if(gameMode!=='aivsai')foot+='<div class="up-row"><button class="king-choice-btn on" '+(why?'disabled ':'')+'onclick="confirmResearch(\''+id+'\')">Research</button></div>';
+    if(gameMode!=='aivsai'&&upgradePinned)foot+='<div class="up-row"><button class="king-choice-btn on" '+(why?'disabled ':'')+'onclick="confirmResearch(\''+id+'\')">Research</button></div>';
   }
   const html='<b>'+t.name+'</b><p>'+t.text+'</p>'+foot+(why?'<div class="up-why">'+why+'</div>':'');
   if(upgradeCard.dataset.html!==html){upgradeCard.dataset.html=html;upgradeCard.innerHTML=html;}

@@ -8,7 +8,8 @@
 const NETAI_VERSION=((document.currentScript&&/[?&]v=([^&]+)/.exec(document.currentScript.src))||[])[1]||'';
 // the network behind each difficulty and its sampling temperature (1 plays as in training, 0 always the most
 // likely move); for Hard, 0.25 scored best of 0, 0.05, 0.25, 0.5 and 1 over 1,000 games each, and keeps some
-// variety. `model:null` (Master) has no weights and no temperature: it's rl/scripted.js, always its one best
+// variety. Every network here was trained when two pawns could be ordered in a turn; since 2026-12-27 an order
+// takes the whole turn, and the results below are from before that. `model:null` (Master) has no weights and no temperature: it's rl/scripted.js, always its one best
 // move. Trained is the run in training now, v3-halfturn at update 44,800 (2026-10-04): Rush retrained under
 // the half-turn order rule (after a pawn's order, only another pawn's order or the end of the turn), mostly by
 // self-play with Master in 15% of games, just after its fading bonuses for strips, Bishops and Elixir units

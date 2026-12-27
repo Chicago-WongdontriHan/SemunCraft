@@ -106,9 +106,8 @@ section('fromSnapshot rebuilds a state, and act() applies just the action',()=>{
       for(const k of ['board','tiles','blocked','turn','turnCount','spawns','targets','mode','fog','elixir','mineTurns','goldSpent'])
         if(JSON.stringify(r[k])!==JSON.stringify(s[k])){fail('fromSnapshot differs in '+k);return;}
       const acts=E.legalActions(s),a=acts[Math.floor(pick()*acts.length)];
-      // a knight's L-jump merge keeps the turn, and so does an order while half the budget is left
-      const keeps=(a.type==='order'&&s.orderLeft[s.turn]-(s.board[a.from].type==='pawn'?.5:1)>=.5)
-        ||(a.type==='merge'&&s.board[a.from].type==='knight'&&E.geo(s).kj[a.from].includes(a.to));
+      // a knight's L-jump merge keeps the turn; an order doesn't
+      const keeps=a.type==='merge'&&s.board[a.from].type==='knight'&&E.geo(s).kj[a.from].includes(a.to);
       const res=E.act(r,a),events=E.step(s,a);
       if(res.continues!==keeps)fail('continues should be '+keeps+' after '+JSON.stringify(a));
       if(JSON.stringify(res.events[0])!==JSON.stringify(events[0]))fail('act and step describe '+JSON.stringify(a)+' differently');
@@ -389,26 +388,23 @@ section('a bishop strips the helmet off an enemy fortified pawn within 2 squares
   if(JSON.stringify(strips(s))!==JSON.stringify(left))fail('with 1 mana the other helmets should be strippable: '+strips(s));
 });
 
-section("half a turn on a pawn's order leaves another pawn's order or the end of the turn, nothing else",()=>{
+section('an order takes the whole turn: one a turn, a pawn\'s as well as a Siege\'s',()=>{
   const s=E.newGame({seed:5,mode:'classic',theme:'forest'});
-  const spawn=E.legalActions(s).find(a=>a.type==='spawn');
   const first=E.legalActions(s).find(a=>a.type==='order'&&s.board[a.from].type==='pawn'&&a.turns===1);
-  if(!spawn||!first){fail('setup: no spawn or pawn order at the start');return;}
+  if(!first){fail('setup: no pawn order at the start');return;}
   E.step(s,first);
-  if(s.turn!=='w')fail("a pawn's order should leave half the turn");
-  const acts=E.legalActions(s),kinds=[...new Set(acts.map(a=>a.type))].sort();
-  if(JSON.stringify(kinds)!==JSON.stringify(['order','skip']))fail("after a pawn's order the turn offers "+kinds);
-  if(acts.some(a=>a.type==='order'&&(s.board[a.from].type!=='pawn'||a.from===first.from)))fail("the second order should be another pawn's");
-  if(E.isLegal(s,spawn))fail('a spawn on top of an order was legal');
-  E.step(s,acts.find(a=>a.type==='order'));
-  if(s.turn!=='b')fail('two pawn orders should end the turn');
-  // one order and then nothing: the turn passes
-  const t=E.newGame({seed:5,mode:'classic',theme:'forest'});
-  E.step(t,first);E.step(t,{type:'skip'});
-  if(t.turn!=='b')fail('skipping after an order should end the turn');
-  // a fresh turn after it offers everything again
-  E.step(t,{type:'skip'});
-  if(t.turn!=='w'||!E.legalActions(t).some(a=>a.type==='spawn'))fail('the next turn should offer spawning again');
+  if(s.turn!=='b')fail("a pawn's order should end the turn");
+  E.step(s,{type:'skip'});
+  if(s.turn!=='w'||!s.board[first.to]||s.board[first.to].color!=='w')fail('the order should have landed at the head of the next turn');
+  const kinds=new Set(E.legalActions(s).map(a=>a.type));
+  if(!kinds.has('spawn')||!kinds.has('order'))fail('the next turn should offer everything again: '+[...kinds]);
+  // random games: never two orders by one side in one turn
+  const pick=E.makeRandom(11);let orders=0,bad=0;
+  for(let g=0;g<40;g++){
+    const t=E.newGame({seed:100+g,mode:'pvp',maxTurns:200});
+    while(!t.over){const acts=E.legalActions(t),a=acts[Math.floor(pick()*acts.length)],me=t.turn;E.step(t,a);if(a.type==='order'){orders++;if(!t.over&&t.turn===me)bad++;}}
+  }
+  if(bad||!orders)fail(bad+' of '+orders+' orders left the turn going');
 });
 
 section('speed',()=>{

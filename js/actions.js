@@ -114,7 +114,7 @@ function mergeResultType(pa,pb){
 function executeDrop(from,to,dests){
   if(!dests){render();return;}
   if(pieces[from]&&pieces[from].type!=='pawn')orderTurns=0;   // a delay set for a pawn is no other piece's
-  // half the turn spent on a pawn's order: a pawn with no order out may be ordered too, nothing else moves
+  // part of the turn spent on a pawn's order (ordersOnly): a pawn with no order out may be ordered too, nothing else moves
   if(pieces[from]&&ordersOnly(pieces[from].color)){
     const q=pieces[from];
     if(q.type==='pawn'&&!q.order&&isMyTurn()&&orderTargets(from).has(to)){placeOrder(from,to,Math.max(1,orderTurns));return;}
@@ -666,8 +666,8 @@ function syncKingChooser(){
 }
 
 // ── DELAYED ORDERS ───────────────────────────────────────────────────────────
-// Giving an order does not use up the turn: it spends part of the turn's order budget and the piece
-// still attacks at the end of it as usual, so orders can be stacked up to land together later.
+// Giving an order takes the turn, so there is one a turn (ORDER_COST in js/state.js). The pawn holds its fire
+// until it has landed.
 // ('order' in js/engine.js; they come due in runOrders, js/game.js)
 // The Delay button, for a pawn (fortified or not) and nothing else (canDelay in js/state.js): Delay 1, and the
 // pawn's next move is written down for the start of your next turn instead of being made now; Delay 0, and it
@@ -681,7 +681,7 @@ function bumpDelay(){
   setStatus(orderTurns?'Delay 1 \u2014 this pawn moves at the start of your next turn':'Delay 0 \u2014 the pawn moves now');
 }
 // a delay belongs to the pawn it was set for: with another piece in hand, or none, it goes back to 0 — unless
-// half the turn is already spent on an order, when another pawn's order is all there is left to give
+// part of the turn is already spent on an order, when another pawn's order is all there is left to give
 function dropStaleDelay(){
   if(!orderTurns||dragging||ordersOnly(myColor()))return;
   const i=pieceInHand();
@@ -713,7 +713,7 @@ function placeOrder(from,to,turns){
   // the order budget is the turn: with too little left to order anything more, the turn passes by itself
   if(orderLeft[p.color]<ORDER_MIN){
     render();
-    setStatus('Orders given — the turn passes');
+    setStatus('Order given — the turn passes');
     endTurn();
     return;
   }
@@ -752,7 +752,7 @@ function closePieceChooser(){if(pieceChooser){pieceChooser.remove();pieceChooser
 function pieceChoices(i){
   const p=pieces[i],out=[];
   if(!p)return out;
-  // half the turn spent on an order: another pawn's order is all there is (ordersOnly)
+  // part of the turn spent on an order: another pawn's order is all there is (ordersOnly)
   if(ordersOnly(p.color)){
     if(canDelay(i))out.push(['delay','Delay '+orderTurns,true,()=>bumpDelay()]);
     return out;

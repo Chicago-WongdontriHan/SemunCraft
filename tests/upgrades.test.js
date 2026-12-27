@@ -66,10 +66,10 @@ section('research takes the turn, costs its price, runs one at a time and is rea
     skip();
   }
   if(readyAt!==5)fail('Masonry (5 turns) should be ready at the head of the 5th White turn after it began, not '+readyAt);
-  // a pawn's order leaves no room for research (the half-turn rule)
+  // a pawn's order takes the turn, so no research goes beside it
   const t=E.newGame({seed:5,mode:'classic',upgrades:true});
   E.step(t,E.legalActions(t).find(a=>a.type==='order'&&t.board[a.from].type==='pawn'));
-  if(E.legalActions(t).some(a=>a.type==='research'))fail("research was offered on top of a pawn's order");
+  if(t.turn!=='b'||t.research.w)fail("a pawn's order should leave no turn for research");
 });
 
 // an empty 9x9 board with the two Kings in far corners, White to move, normal sight off unless asked
@@ -155,7 +155,7 @@ section('Swift Strip: a strip leaves the turn going and the bishop still fires; 
     skip(s);
     if(!E.legalActions(s).some(a=>a.type==='strip'&&a.to===at(5,3)))fail('next turn the bishop should strip again');
   }
-  // not on top of a pawn's order (the half-turn rule)
+  // not on top of a pawn's order, which takes the turn
   const s=blank();s.upgrades.w.swiftStrip=true;
   s.board[at(6,4)]={type:'bishop',color:'w',hp:10,maxHp:10,mana:2};
   s.board[at(5,5)]=helmet();

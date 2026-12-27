@@ -74,7 +74,6 @@ function addLog(msg,shared){
 // the buttons that depend on the selected piece. render() calls this as well, so they change the moment
 // a piece is tapped — before, they only caught up at the next turn, and a pawn tapped again on the
 // spring showed no Extract button at all.
-function orderCostText(type){return orderCost(type)===.5?'\u00BD':String(orderCost(type));}
 // is there any pair of mine ready to merge? (the Merge button only shows when there is)
 function anyMergeReady(){
   const mc=myColor();
@@ -89,7 +88,7 @@ function anyMergeReady(){
 const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','delay-box','btn-skip'];
 function syncPieceButtons(){
   const locked=over||thinking||!isMyTurn();
-  const half=ordersOnly(turn);   // half the turn spent on an order: Delay (another pawn) and Skip turn only
+  const half=ordersOnly(turn);   // part of the turn spent on an order (ordersOnly): Delay (another pawn) and Skip turn only
   // the King in spawn mode holds no selection of its own, but it is still the piece in hand
   const selIdx=pieceInHand();
   const sel=selIdx>=0?pieces[selIdx]:null;

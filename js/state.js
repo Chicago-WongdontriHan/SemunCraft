@@ -49,12 +49,12 @@ const ELIXIR_RATE=.5;
 function elixirCost(type){return ELIXIR_COST[type]||0;}
 function elixirTag(type){return elixirCost(type)?' ('+elixirCost(type)+' Elixir)':'';}   // for a button or a log line
 const FORTIFIED_MEND=5;   // and its armour mends 1 HP five turns after the last hit it took
-// Delayed orders: an order given now happens at the start of your next turn (MAX_DELAY turns ahead), and giving one does not use up the
-// turn — it spends part of an order budget instead, so several can be lined up to land together. A
-// pawn's order takes half the budget, so two of them go out in one turn — and with half of it spent, a
-// second pawn's order is all the turn has left (ordersOnly). ('order' in js/engine.js)
+// Delayed orders: an order given now happens at the start of your next turn (MAX_DELAY turns ahead), and giving one
+// is the turn: one order a turn (the user, 2026-12-27; from 2026-10-04 until then a pawn's took half the budget, so
+// two pawns could be ordered in one turn). Were an order ever to cost less than ORDER_BUDGET again, what is left of
+// the turn would be another pawn's order and nothing else (ordersOnly). ('order' in js/engine.js)
 const MAX_DELAY=1, ORDER_BUDGET=1;
-const ORDER_COST={pawn:.5};          // every other piece spends a whole turn's worth of orders
+const ORDER_COST={pawn:1};           // the Siege's roll takes the whole turn too
 const ORDER_MIN=ORDER_COST.pawn;     // with less than this left the turn is spent and passes on its own
 function orderCost(type){return ORDER_COST[type]||1;}
 let orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
@@ -86,11 +86,11 @@ function canOrder(i){
   return !!p&&ORDER_TYPES.has(p.type)&&p.color===myColor()&&orderLeft[p.color]>=orderCost(p.type)&&orderTargets(i).size>0
     &&(!ordersOnly(p.color)||!p.order);   // the second half goes to another pawn, not the one just ordered
 }
-// Half the turn spent on a pawn's order: what is left of it is another pawn's order (one with no order out yet)
-// or nothing — no spawn, move, helmet, merge, lock, Scry, Meteor, Strip or unsiege on top of an order; each of
-// those takes a whole turn of its own (the user, 2026-10-04; legalActions in js/engine.js closes the same way)
+// Part of the turn spent on a pawn's order: what is left of it is another pawn's order or nothing. With an order
+// taking the whole turn (ORDER_COST) that never comes up: the turn has passed already (legalActions in js/engine.js
+// closes the same way)
 function ordersOnly(color){return orderLeft[color]<ORDER_BUDGET;}
-const HALF_TURN_MSG='Half this turn went on an order: order another pawn, or end the turn';
+const HALF_TURN_MSG='This turn went on an order';
 // the mines (or springs) a side holds: only a plain pawn works one, a fortified pawn can't (heldTiles in engine.js)
 function heldTiles(color,tile){ const out=[]; pieces.forEach((p,i)=>{if(p&&p.color===color&&p.type==='pawn'&&!p.fortified&&tileData[i]===tile)out.push(i);}); return out; }
 function minesHeld(color){ return heldTiles(color,'mine').length; }

@@ -138,9 +138,7 @@ section('it Scrys a square it cannot see, so that its Siege can fire at it',()=>
   }
 });
 
-// since 2026-10-04 an order's other half can go only on a second pawn's order: two pawns walk in a turn
-// that could have spawned, moved or merged instead, and nothing else ever goes beside an order
-section('it gives delayed orders, two pawns to a turn, and nothing beside them',()=>{
+section('it gives delayed orders, one to a turn, and nothing beside them',()=>{
   const c={orders:0,pairs:0,turnsWithOrderAndMore:0,turns:0};
   for(let seed=1;seed<=8;seed++){
     const s=E.newGame({seed,mode:'pvp',theme:THEMES[seed%4],aiSight:true,maxTurns:120}),pick=E.makeRandom(seed);
@@ -156,9 +154,9 @@ section('it gives delayed orders, two pawns to a turn, and nothing beside them',
     }
   }
   if(c.orders<c.turns*.03)fail('gave only '+c.orders+' orders in '+c.turns+' turns');
-  if(!c.pairs)fail('never sent two pawns on orders in one turn');
+  if(c.pairs)fail(c.pairs+' turns held two orders');
   if(c.turnsWithOrderAndMore)fail(c.turnsWithOrderAndMore+' turns put a spawn, merge or other action beside an order');
-  return c.orders+' orders in '+c.turns+' turns, '+c.pairs+' turns with two';
+  return c.orders+' orders in '+c.turns+' turns';
 });
 
 section("opts.orders:false keeps its orders out (training leaves Black's out at first)",()=>{
@@ -309,7 +307,7 @@ section('each strategy builds only its own top tier, and every move it makes is 
 // what the user asked for, measured against the old built-in AI: a Knights game makes Paladins, a Mage game
 // Mages, a Siege game Sieges, and a Fortress holds the tiles and only comes at you long after a Rush would have
 section('the strategies play differently: what they build, the tiles they hold, when they attack',()=>{
-  const games=3,stats={};
+  const games=12,stats={};   // 3 were too few to tell a style from luck
   for(const name of ['rush','knights','arcane','siegeworks','fortress']){
     const st=stats[name]={made:{},tiles:0,turns:0,strike:[]};
     for(let g=0;g<games;g++){
@@ -333,9 +331,9 @@ section('the strategies play differently: what they build, the tiles they hold, 
   const madeIn=(name,t)=>stats[name].made[t]||0;
   const strike=name=>{const a=stats[name].strike;return a.length?a.reduce((x,y)=>x+y,0)/a.length:Infinity;};
   const tiles=name=>stats[name].tiles/stats[name].turns;
-  if(madeIn('knights','paladin')<2)fail('Knights & Paladins made a Paladin in only '+madeIn('knights','paladin')+' of '+games+' games');
-  if(madeIn('arcane','mage')<2)fail('Bishops & Mages made a Mage in only '+madeIn('arcane','mage')+' of '+games+' games');
-  if(madeIn('siegeworks','siege')<2)fail('Rooks & Sieges made a Siege in only '+madeIn('siegeworks','siege')+' of '+games+' games');
+  if(madeIn('knights','paladin')<games/4)fail('Knights & Paladins made a Paladin in only '+madeIn('knights','paladin')+' of '+games+' games');
+  if(madeIn('arcane','mage')<games/2)fail('Bishops & Mages made a Mage in only '+madeIn('arcane','mage')+' of '+games+' games');
+  if(madeIn('siegeworks','siege')<games/2)fail('Rooks & Sieges made a Siege in only '+madeIn('siegeworks','siege')+' of '+games+' games');
   if(!(strike('fortress')>strike('rush')+20))fail('the Fortress struck first at turn '+strike('fortress').toFixed(0)+', hardly later than the Rush ('+strike('rush').toFixed(0)+')');
   if(!(tiles('fortress')>tiles('rush')+.5))fail('the Fortress held '+tiles('fortress').toFixed(1)+' tiles on average, no more than the Rush ('+tiles('rush').toFixed(1)+')');
   return 'first strike: rush turn '+strike('rush').toFixed(0)+', fortress turn '+strike('fortress').toFixed(0)

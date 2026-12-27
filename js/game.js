@@ -22,11 +22,11 @@ const SP_OPPONENTS=[
   {id:'strip',    icon:'✂', name:'Strip',
    desc:'Builds Bishops to strip your pawns’ helmets. Slow — it draws most games against Master.'},
   {id:'trained',  icon:'🧠',name:'Trained',
-   desc:'Races for a Paladin and strikes your King with it — one hit kills. Beats Master 23 games in 24.'},
+   desc:'Races for a Paladin and strikes your King with it — one hit kills. Beats Master in most games.'},
   {id:'guardians',icon:'🛡️',name:'Guardians',
    desc:'A Guardian army that holds the mines and springs. Beats Master and Trained.'},
   {id:'rush',     icon:'⚡',name:'Rush',
-   desc:'A march of helmeted pawns, two orders a turn. The strongest AI: beats Master 24–0.'},
+   desc:'A march of helmeted pawns, sent ahead by delayed orders. It rarely loses to Master.'},
 ];
 const SP_LEVELS=SP_OPPONENTS.map(o=>o.id);
 

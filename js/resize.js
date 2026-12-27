@@ -6,8 +6,11 @@ function applyBoardView(smooth){
   inner.style.transition=smooth?'left 180ms ease-out,top 180ms ease-out':'';
   inner.style.transform='';
   inner.style.left=boardPanX+'px';inner.style.top=boardPanY+'px';
-  if(smooth)setTimeout(()=>{inner.style.transition='';},200);
+  if(smooth)setTimeout(()=>{inner.style.transition='';keepChoosersOnBoard();},200);
+  keepChoosersOnBoard();
 }
+// a pawn's Delay sits on its square (syncDelayChip in js/actions.js), so it goes along when the board is slid or zoomed
+function keepChoosersOnBoard(){if(typeof syncPieceChooser==='function')syncPieceChooser();}
 // show a zoom or pan while the gesture is still running: the board is only moved and scaled, which
 // costs nothing; commitBoardView lays the squares out again at the new size when the gesture ends
 function previewBoardView(zoom,panX,panY){
@@ -16,6 +19,7 @@ function previewBoardView(zoom,panX,panY){
   inner.style.transition='';
   inner.style.transformOrigin='0 0';
   inner.style.transform='translate('+(panX-boardPanX)+'px,'+(panY-boardPanY)+'px) scale('+(zoom/boardZoom)+')';
+  keepChoosersOnBoard();
 }
 function commitBoardView(zoom,panX,panY){
   const zoomed=Math.abs(zoom-boardZoom)>1e-4;

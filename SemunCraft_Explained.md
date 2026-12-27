@@ -452,7 +452,7 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 - Dropping (or tapping) a bishop onto one of your knights asks **Heal** or **Merge → Queen** (onto a rook, with the Elixir: **Merge → Mage (2 Elixir)**) on the same kind of on-board chooser (`showDropChoice` in `js/actions.js`); a tap anywhere else puts it away.
 - Tapping one of your pawns or bishops opens the same kind of chooser for it: **Fortify (1 Gold)** while it is a plain pawn, **Scry (2 mana)** for a bishop (`syncPieceChooser` in `js/actions.js`). It sits past the piece’s reach (a pawn’s 3x3, a bishop’s 5x5) on its own side of the board, so it never covers a square the piece can act on. The side panel’s buttons follow every tap too (`syncPieceButtons`, called from `render`).
 - **Delay**: with a pawn in hand, press **Delay** so it reads 1, then move the pawn as usual.
-  The same button sits on the board beside the pawn, so
+  The same button sits on the pawn's own square, above its head (`syncDelayChip`; a clock and the number alone where squares are small), so
   it need not be reached for across the panel — the move is written down instead of made, and your turn is still yours until the order budget runs out. Pressing it again turns it off (`bumpDelay`, `placeOrder` in `js/actions.js`).
 - Select 2-3 pawns/knights (click them, or drag a box over them from an empty tile) and drag one to move them together.
 - Right-click a piece, then click a target, to lock a target. Right-click (or tap twice) a Siege Tower to un-siege.

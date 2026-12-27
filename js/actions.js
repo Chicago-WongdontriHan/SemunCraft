@@ -748,15 +748,13 @@ function showDropChoice(at,choices){
 // past the piece's reach (the pawn's 3x3, the bishop's 5x5) on its own side of the board, so it never
 // covers a square it can act on.
 let pieceChooser=null;
-function closePieceChooser(){if(pieceChooser){pieceChooser.remove();pieceChooser=null;}}
+function dropPieceChooser(){if(pieceChooser){pieceChooser.remove();pieceChooser=null;}}
+function closePieceChooser(){closeDelayChip();dropPieceChooser();}
 function pieceChoices(i){
   const p=pieces[i],out=[];
   if(!p)return out;
   // part of the turn spent on an order: another pawn's order is all there is (ordersOnly)
-  if(ordersOnly(p.color)){
-    if(canDelay(i))out.push(['delay','Delay '+orderTurns,true,()=>bumpDelay()]);
-    return out;
-  }
+  if(ordersOnly(p.color))return out;
   if(p.type==='pawn'){
     if(p.stripped)out.push(['strip','Helmet stripped',false,()=>{}]);   // says why there's no Fortify
     else if(!p.fortified&&goldAllowed())out.push(['fortify','Fortify (1 Gold)',spawnRemaining()>=1,()=>fortifyAt(i)]);
@@ -771,22 +769,44 @@ function pieceChoices(i){
     const ready=(p.mana||0)>=METEOR_MANA;
     out.push(['meteor',ready?'Meteor ('+METEOR_MANA+' mana)':'Meteor (needs '+METEOR_MANA+' mana)',ready,()=>{selectedPieces=new Set([i]);startMeteor();}]);
   }
-  // A pawn's Delay, beside the piece rather than across the board: on, the next move becomes an order for the
-  // next turn. It stays up while it is on, so it can always be turned off again (bumpDelay).
-  if(canDelay(i))out.push(['delay','Delay '+orderTurns,true,()=>bumpDelay()]);
   return out;
+}
+// A pawn's Delay sits on the pawn's own square, in the strip above its head, rather than in the chooser: on, the
+// pawn's next move becomes an order for the next turn. It stays up while it is on, so it can always be turned
+// off again (bumpDelay). On a small square it is the clock and the number alone.
+let delayChip=null;
+function closeDelayChip(){if(delayChip){delayChip.remove();delayChip=null;}}
+function syncDelayChip(i){
+  const sq=i>=0&&canDelay(i)?sqElAt(i):null;
+  if(!sq){closeDelayChip();return;}
+  const r=sq.getBoundingClientRect(),clip=document.getElementById('board-clip').getBoundingClientRect();
+  // zoomed in and panned away: nothing floats outside the board
+  if(r.top<clip.top-2||r.left<clip.left-2||r.right>clip.right+2||r.top+r.height*.3>clip.bottom){closeDelayChip();return;}
+  if(!delayChip){
+    delayChip=document.createElement('button');delayChip.id='delay-chip';
+    delayChip.onclick=e=>{e.stopPropagation();bumpDelay();};
+    document.body.appendChild(delayChip);
+  }
+  const text=(r.width>=64?'Delay ':'')+orderTurns;
+  if(delayChip.dataset.text!==text){delayChip.dataset.text=text;delayChip.innerHTML=uiLabel('delay',text);}
+  delayChip.classList.toggle('on',orderTurns>0);
+  delayChip.setAttribute('aria-label','Delay '+orderTurns);
+  const s=delayChip.style;
+  s.left=(r.left+r.width/2)+'px';s.top=(r.top+r.height*.05)+'px';
+  s.height=r.height*.28+'px';s.fontSize=Math.max(9,r.height*.16)+'px';
 }
 // called after every render, like syncKingChooser
 function syncPieceChooser(){
   const i=selectedPieces.size===1&&!kingSelected?[...selectedPieces][0]:-1,p=i>=0?pieces[i]:null;
   const up=!!p&&p.color===myColor()&&!dragging&&!over&&!thinking&&isMyTurn()
     &&!scryMode&&!meteorMode&&!stripMode&&!targetMode;
+  syncDelayChip(up?i:-1);
   const choices=up?pieceChoices(i):[];
-  if(!choices.length){closePieceChooser();return;}
+  if(!choices.length){dropPieceChooser();return;}
   // rebuilt only when the piece or what it offers changes, so a tap in progress survives a re-render
   const key=i+'|'+choices.map(c=>c[0]+c[1]+(c[2]?'+':'-')).join(',');
   if(!pieceChooser||pieceChooser.dataset.key!==key){
-    closePieceChooser();
+    dropPieceChooser();
     const box=document.createElement('div');box.id='piece-choice';box.dataset.key=key;
     choices.forEach(([icon,label,enabled,act])=>{
       const b=document.createElement('button');

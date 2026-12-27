@@ -187,7 +187,7 @@ const TUT_LESSONS=[
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
      black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:1,c:5,...DUMMY}],
      prompts:[
-      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (beside it, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land, diagonally beside the target.',
+      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (above its head, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land, diagonally beside the target.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1&&c.ready},
       {text:'Giving an order takes your <b>whole turn</b>, so you can order one pawn a turn. The first pawn has landed. Now order the other pawn 2 squares up, with Delay on 1.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},

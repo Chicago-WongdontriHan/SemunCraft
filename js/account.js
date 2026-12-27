@@ -4,8 +4,9 @@
 // and opponents see "(guest)" beside it. Firebase Authentication does the Google sign-in (a pop-up
 // window) and keeps the player signed in on this browser; the match server (server/) checks the
 // token Firebase gives (server/utils/auth.js) and holds the account's name (Players).
-// Firebase's code comes from Google's servers only when the Multiplayer lobby first opens, so the
-// rest of the game never waits on it, and without it (offline, blocked) everyone plays as a guest.
+// Firebase's code comes from Google's servers only when the Multiplayer lobby first opens, or just
+// after the page for a player who was signed in last time (acctResume: friends see them online and
+// can invite them), so the game never waits on it; without it (offline, blocked) all play as guests.
 // FIREBASE_CONFIG is the web app's config from the Firebase console (Project settings → Your apps):
 // public identifiers, not secrets; null hides sign-in altogether.
 const FIREBASE_CONFIG=null;
@@ -36,11 +37,20 @@ function acctLoad(){
   return acctLoading;
 }
 
-// signed in or out (here or in another tab): ask the match server for the account's name
+// run once the page is up: a player signed in last time is signed in again without opening the lobby
+const ACCT_STORE='semuncraft-signed-in';
+function acctResume(){
+  let was=null; try{ was=localStorage.getItem(ACCT_STORE); }catch(e){}
+  if(was)acctLoad();
+}
+
+// signed in or out (here or in another tab): ask the match server for the account's name, then open
+// or close the friends' line (frSync, js/utils/friends.js)
 async function acctChanged(user){
   acctUser=user; acctName=null; acctRenaming=false;
-  if(!user){ acctState='guest'; acctRender(''); acctReadyResolve(); return; }
-  acctState='loading'; acctRender('');
+  try{ if(user)localStorage.setItem(ACCT_STORE,'1');else localStorage.removeItem(ACCT_STORE); }catch(e){}
+  if(!user){ acctState='guest'; frSync(); acctRender(''); acctReadyResolve(); return; }
+  acctState='loading'; frSync(); acctRender('');
   const res=await acctRequest('GET','/me');
   if(user!==acctUser)return;
   if(res&&res.ok){
@@ -52,6 +62,7 @@ async function acctChanged(user){
   }
   else{ acctState='unavailable'; acctRender('Signed in, but the match server can’t be reached. You can play as a guest for now.'); }
   acctReadyResolve();
+  frSync();
 }
 
 // the account's own requests to the match server, with a fresh token: {ok, status, body}, or null
@@ -120,12 +131,13 @@ async function acctSaveName(){
   if(res.body.error){ acctRender('That name can’t be used: at least 2 letters or numbers, and not “Guest…” or “Player”.',true); return; }
   acctName=res.body.name; acctState='in'; acctRenaming=false;
   acctRender('You play as '+acctName+' on every device you sign in on.');
+  frSync();
 }
 // Delete account: the match server forgets the name, then Firebase forgets the account. Google asks
 // the player to confirm in its window first (a recent sign-in, which Firebase needs to delete one).
 function acctDelete(){
   if(!acctFb||!acctUser)return;
-  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, and you are signed out. You can sign in again later as a new player.'))return;
+  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, your friends list is deleted, and you are signed out. You can sign in again later as a new player.'))return;
   const {mod}=acctFb,user=acctUser;
   acctRender('Confirm with Google to delete…');
   mod.reauthenticateWithPopup(user,new mod.GoogleAuthProvider()).then(async()=>{

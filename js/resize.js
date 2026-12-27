@@ -158,6 +158,7 @@ window.addEventListener('load',()=>{
   fillUiIcons();
   resizeBoard();resizeBoard();
   pvpJoinFromLink();   // an invite link (?room=CODE) opens Multiplayer and joins that game (js/pvp.js)
+  acctResume(); frFromLink();   // signed in last time; a friend's link (?friend=NAME) (js/account.js, js/utils/friends.js)
   renderPcCards();
   // the game's font can arrive after this and make the top bar taller: lay the board out again under it
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{resizeBoard();resizeBoard();});

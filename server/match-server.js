@@ -16,7 +16,9 @@
 // The account's own requests are plain HTTP with 'Authorization: Bearer <token>':
 //   GET  /me          {name}: the account's name, null until one is chosen
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
-//   POST /me/delete   forget the account's name ({deleted: true})
+//   POST /me/delete   forget the account's name and friends ({deleted: true})
+// and one more WebSocket, for signed-in players with a name only:
+//   /me/live          friends: the list, who is online, requests and invites (Players)
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
 import { Matchmaker } from './utils/matchmaker.js';
 import { Players } from './utils/players.js';
@@ -40,9 +42,16 @@ export default {
 
     // what the room is told about who connects: set here, never taken from the page
     const forward = new URL(request.url);
+    forward.searchParams.delete('uid');
     forward.searchParams.delete('acct');
     forward.searchParams.delete('proto');
     if (offeredProtocols(request).includes(PROTOCOL)) forward.searchParams.set('proto', PROTOCOL);
+    if (url.pathname === '/me/live') {
+      const player = await verifyIdToken(protocolToken(request), env);
+      if (!player) return new Response('Sign in first', { status: 401 });
+      forward.searchParams.set('uid', player.sub);
+      return players(env).fetch(new Request(forward, request));
+    }
     // only a room and a room's listing show names; searching and looking at the list need no check
     const named = url.pathname.startsWith('/room/') || url.pathname === '/rooms/host';
     const token = named ? protocolToken(request) : '';

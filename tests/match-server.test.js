@@ -1,7 +1,7 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
 // Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names, checked
-// tokens, guests marked as guests), the keep-alive ping, and the check that only the game's pages may
+// tokens, guests marked as guests), friends and their invites, the keep-alive ping, and the check that only the game's pages may
 // connect.
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
 // Sign-in is tested in full only against `wrangler dev`, which (server/.dev.vars) trusts the test key
@@ -245,6 +245,92 @@ async function accounts(){
   await account('POST','/me/delete',b);
 }
 
+// friends: asking, accepting, declining, who is online, invites, and what a deleted or renamed account does
+async function friends(){
+  const refused=connect('/me/live',['semuncraft']);
+  check(await refused.opened().then(()=>false,()=>true),'the friends line needs a sign-in');
+  if(!LOCAL)return;
+  const run=Math.random().toString(36).slice(2,7);
+  const player=async letter=>{
+    const token=idToken('fr-'+letter+'-'+run),name=letter+' '+run;
+    const noName=letter==='A'?connect('/me/live',['semuncraft','auth.'+token]):null;
+    if(noName)check(await noName.opened().then(()=>false,()=>true),'nor can an account without a name use it');
+    await account('POST','/me/name',token,{name});
+    const live=()=>connect('/me/live?uid=fr-Z-'+run,['semuncraft','auth.'+token]);   // the page's uid must not count
+    const line=live();
+    const first=await line.event('friends');
+    check(!first.friends.length&&!first.incoming.length&&!first.outgoing.length,'a new player has no friends');
+    return {token,name,line,live,
+      send:m=>line.ws.send(JSON.stringify(m)),
+      ask:async m=>{line.ws.send(JSON.stringify(m));return line.event('result');},
+      list:fits=>line.next(m=>m.event==='friends'&&fits(m))};
+  };
+  const a=await player('A'),b=await player('B'),c=await player('C');
+  // asking
+  check((await a.ask({type:'add',name:'Nobody '+run})).error==='unknown','a name nobody has is unknown');
+  check((await a.ask({type:'add',name:a.name})).error==='self','nobody can add themselves');
+  check((await a.ask({type:'add',name:b.name.toLowerCase()})).state==='pending','a request goes out, whatever the case typed');
+  check((await a.list(m=>m.outgoing.length)).outgoing[0]===b.name,'the asker sees it as sent');
+  const asked=await b.list(m=>m.incoming.length);
+  check(asked.incoming[0]===a.name&&!asked.friends.length,'the other sees a request, not a friend');
+  check(!JSON.stringify(asked).includes('fr-A'),'account IDs are never sent');
+  check((await a.ask({type:'accept',name:b.name})).error==='gone','the asker can\'t accept for the other');
+  check((await a.ask({type:'invite',name:b.name,code:'ABCDE'})).error==='notfriends','no invites before it is accepted');
+  // accepting, and who is online
+  check((await b.ask({type:'accept',name:a.name})).state==='friends','accepting makes friends');
+  check((await a.list(m=>m.friends.length)).friends[0].status==='online','and each sees the other online');
+  check((await a.ask({type:'add',name:b.name})).error==='already','a friend can\'t be asked again');
+  b.send({type:'busy',busy:true});
+  await a.list(m=>m.friends.some(f=>f.status==='playing'));
+  check((await a.ask({type:'invite',name:b.name,code:'ABCDE'})).error==='playing','a friend in a match can\'t be invited');
+  b.send({type:'busy',busy:false});
+  await a.list(m=>m.friends.some(f=>f.status==='online'));
+  // inviting into a real room
+  const host=connect('/room/new',['semuncraft','auth.'+a.token]);
+  const {code}=await host.event('joined');
+  const b2=b.live();await b2.event('friends');   // a second page of the same player
+  check((await a.ask({type:'invite',name:b.name,code})).state==='invited','a friend online is invited');
+  const inv=await b.line.event('invite');
+  check(inv.name===a.name&&inv.code===code&&(await b2.event('invite')).code===code,'on every page they have open, with who and the code');
+  c.send({type:'answer',name:a.name,code,join:false});await quiet(200);
+  check(!a.line.inbox.some(m=>m.event==='declined'),'nobody else can answer it');
+  b.send({type:'answer',name:a.name,code,join:true});
+  check((await b2.event('uninvited')).code===code,'their other page drops it once they join');
+  const guest=connect('/room/'+code+'?role=guest',['semuncraft','auth.'+b.token]);
+  check((await host.event('start')).opponent===b.name&&(await guest.event('start')).opponent===a.name,'and the code seats them together');
+  host.ws.close();guest.ws.close();b2.ws.close();
+  await a.ask({type:'invite',name:b.name,code});await b.line.event('invite');
+  b.send({type:'answer',name:a.name,code,join:false});
+  check((await a.line.event('declined')).name===b.name,'Not now reaches the one who asked');
+  await a.ask({type:'invite',name:b.name,code});await b.line.event('invite');
+  a.send({type:'uninvite'});
+  check((await b.line.event('uninvited')).code===code,'an invite taken back disappears');
+  // declining: gone for both, no asking again at once, but the one who declined may ask
+  await c.ask({type:'add',name:a.name});await a.list(m=>m.incoming.length);
+  await a.ask({type:'remove',name:c.name});
+  check((await c.ask({type:'add',name:a.name})).error==='wait','someone just turned down can\'t ask again at once');
+  check((await a.ask({type:'add',name:c.name})).state==='pending','the one who declined can still ask');
+  check((await c.ask({type:'add',name:a.name})).state==='friends','two who asked each other are friends');
+  await a.list(m=>m.friends.length===2);
+  // rename, going offline, coming back, removing, deleting
+  await account('POST','/me/name',b.token,{name:'Bee '+run});
+  check(!!await a.list(m=>m.friends.some(f=>f.name==='Bee '+run)),'a renamed friend is still a friend, under the new name');
+  await a.ask({type:'invite',name:'Bee '+run,code});await b.line.event('invite');
+  b.line.ws.close();
+  await a.list(m=>m.friends.some(f=>f.name==='Bee '+run&&f.status==='offline'));
+  check((await a.ask({type:'invite',name:'Bee '+run,code})).error==='offline','a friend with the game closed is offline');
+  const back=b.live(),kept=await back.event('friends');
+  check(kept.friends.length===1&&kept.friends[0].name===a.name,'the list is still there next time');
+  await a.ask({type:'remove',name:'Bee '+run});
+  check(!!await back.next(m=>m.event==='friends'&&!m.friends.length),'removing a friend removes it for both');
+  await account('POST','/me/delete',c.token);
+  check(!!await a.list(m=>!m.friends.length),'a deleted account leaves its friends\' lists');
+  await Promise.race([c.line.closed,quiet(3000).then(()=>{throw new Error('a deleted account kept its line');})]);
+  a.line.ws.send('{bad');a.send({type:'nonsense'});a.line.ws.send('null');
+  check((await a.ask({type:'add',name:''})).error==='unknown','nonsense does no harm');
+  for(const p of [a,b])await account('POST','/me/delete',p.token);
+}
+
 // only the game's pages may connect: the browser's Origin header says which page asks
 function upgradeStatus(origin){
   const u=new URL(SERVER.replace(/^ws/,'http')+'/match');
@@ -264,7 +350,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

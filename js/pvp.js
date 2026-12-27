@@ -6,6 +6,7 @@
 // a Friend makes a 5-letter game code and a link to send, and the code box (or opening the link)
 // joins that game. Each player's name is told to the other: a guest's (Your name, kept on this
 // device), or a signed-in player's account name (Sign in with Google, js/account.js), marked ✓.
+// Signed-in players also keep Friends to invite (js/utils/friends.js).
 // The server only seats the two and passes their messages along. The host plays White and deals
 // the board on its lobby map; after each turn the mover sends the whole state (broadcastState), and
 // the other side adopts it (onPeerData), as when the two browsers were linked directly (PeerJS,
@@ -75,6 +76,8 @@ function onlineConnect(path,onEvent,protocols){
 }
 function onlineClose(){
   pvpUnlist();   // a room on Open Rooms goes with its line
+  frWithdraw();  // and an invite to a friend with its room
+  frSyncBusy();
   onlineGen++;
   const ws=onlineWs; onlineWs=null; clearInterval(onlinePing);
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
@@ -109,24 +112,25 @@ function pvpLobbyClose(){
 // and waiting (a search, an invite, a room of your own, a join). ✕ Back goes from waiting to where it
 // began (from your own room to its form, to change it), from the form to Open Rooms, from a password
 // to where the room was picked, from Open Rooms home, and from home out
-const PVP_VIEWS=['pvp-home','pvp-rooms','pvp-host','pvp-pass','pvp-wait'];
+const PVP_VIEWS=['pvp-home','pvp-friends','pvp-rooms','pvp-host','pvp-pass','pvp-wait'];
 let pvpBackTo='home';
 function pvpShowView(id){ for(const v of PVP_VIEWS)document.getElementById(v).style.display=v===id?'':'none'; }
 function pvpViewShown(id){ return document.getElementById(id).style.display!=='none'; }
 function pvpLobbyBack(){
   if(pvpViewShown('pvp-wait')){
     onlineClose();
-    if(pvpBackTo==='host')pvpShowHostForm(true);else if(pvpBackTo==='rooms')pvpOpenRooms();else pvpShowHome();
+    if(pvpBackTo==='host')pvpShowHostForm(true);else if(pvpBackTo==='rooms')pvpOpenRooms();else if(pvpBackTo==='friends')frOpen();else pvpShowHome();
   }
   else if(pvpViewShown('pvp-host')){ if(onlineWs){ pvpShowView('pvp-rooms'); setPvpLobbyStatus(''); }else pvpOpenRooms(); }   // the list may still be open behind it
   else if(pvpViewShown('pvp-pass')){ onlineClose(); if(pvpPass&&pvpPass.from==='rooms')pvpOpenRooms();else pvpShowHome(); }
   else if(pvpViewShown('pvp-rooms')){ onlineClose(); pvpShowHome(); }
+  else if(pvpViewShown('pvp-friends'))pvpShowHome();
   else pvpLobbyClose();
 }
 function pvpShowHome(msg,col){
   pvpShowView('pvp-home');
   document.getElementById('pvp-name-input').value=pvpDeviceName();
-  acctRender();
+  acctRender(); frRender();
   setPvpLobbyStatus(msg||'',col);
 }
 function pvpShowWait(title,invite,backTo){
@@ -333,9 +337,10 @@ function pvpEnterRoom(code,role){
   onlineTimers.push(setTimeout(()=>{ if(!pvpActive)pvpFindMatch(); },15000));
 }
 
-// Invite a Friend: the server makes a game code; the friend opens the link or types the code
-function pvpInvite(){
-  pvpShowWait('Invite a friend',true);
+// Invite a Friend: the server makes a game code; the friend opens the link or types the code. From the
+// Friends screen (friend: {name, online}), one who is online is asked on their screen instead (frRoomReady)
+function pvpInvite(friend){
+  pvpShowWait(friend?'Inviting '+friend.name:'Invite a friend',!friend||!friend.online,friend?'friends':'home');
   document.getElementById('pvp-code').textContent='·····';
   document.getElementById('pvp-link').textContent='';
   onlineOpen('/room/new?'+pvpNameQuery(),ev=>{
@@ -343,8 +348,9 @@ function pvpInvite(){
       pvpInviteCode=ev.code;
       document.getElementById('pvp-code').textContent=ev.code;
       document.getElementById('pvp-link').textContent=pvpInviteLink(ev.code);
-      setPvpLobbyStatus('Waiting for your friend to join… Keep this screen open.');
-    }else if(ev.event==='taken')pvpInvite();   // a code already in use: draw another
+      if(friend&&friend.online)frRoomReady(friend.name,ev.code);
+      else setPvpLobbyStatus((friend?friend.name+' isn’t online: send them the link. ':'')+'Waiting for your friend to join… Keep this screen open.');
+    }else if(ev.event==='taken')pvpInvite(friend);   // a code already in use: draw another
     else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
@@ -376,8 +382,8 @@ function pvpCopyInvite(){
   else manual();
 }
 
-// a friend's code, typed or from a link, or a room picked on Open Rooms (from 'rooms', with its host's
-// name and its title), with its password if it has one: a refusal goes back to where it came from,
+// a friend's code, typed or from a link, a friend's invite (from 'friends', with their name), or a room
+// picked on Open Rooms (from 'rooms', with its host's name and its title), with its password if it has one: a refusal goes back to where it came from,
 // and a room that wants a password (or another one) asks for it (pvpAskPassword)
 function pvpJoinTyped(){
   pvpJoinCode(document.getElementById('pvp-code-input').value);
@@ -386,13 +392,14 @@ function pvpJoinCode(raw,from,hostName,password,title){
   const code=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(!/^[A-HJKMNP-Z2-9]{5}$/.test(code)){ setPvpLobbyStatus('A game code is 5 letters and numbers, like K7QX2.',PVP_ERROR); return; }
   const picked=from==='rooms';
-  const back=msg=>{ onlineClose(); if(picked)pvpOpenRooms(msg,PVP_ERROR);else pvpShowHome(msg,PVP_ERROR); };
+  const invited=from==='friends';
+  const back=msg=>{ onlineClose(); if(picked)pvpOpenRooms(msg,PVP_ERROR);else if(invited)frOpen(msg,PVP_ERROR);else pvpShowHome(msg,PVP_ERROR); };
   const nameQuery=pvpNameQuery();
-  pvpShowWait(picked?'Joining '+(title?'“'+title+'”':hostName+'’s room')+'…':'Joining game '+code+'…',false,from);
+  pvpShowWait(picked?'Joining '+(title?'“'+title+'”':hostName+'’s room')+'…':invited?'Joining '+hostName+'…':'Joining game '+code+'…',false,from);
   onlineOpen('/room/'+code+'?role=guest&'+nameQuery+(password?'&pw='+encodeURIComponent(password):''),ev=>{
     if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='password')pvpAskPassword(code,from,hostName,title,ev.wrong);
-    else if(ev.event==='notfound')back(picked?'That room has just closed. Pick another.':'No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.');
+    else if(ev.event==='notfound')back(picked?'That room has just closed. Pick another.':invited?hostName+' has stopped waiting. Invite them back?':'No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.');
     else if(ev.event==='full')back(picked?'Someone else just took that room. Pick another.':'Game '+code+' already has two players.');
     else if(ev.event==='closed'&&!pvpActive){ if(picked)back(pvpNoServerText(ev.opened));else pvpNoServer(ev.opened); }
     else pvpInGame(ev);
@@ -436,6 +443,7 @@ function pvpBegin(role,opponent,opponentAccount){
   pvpUnlist();
   pvpOpponent=opponent||'';
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
+  frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');
   if(role==='host'){ mapTheme=pvpTheme; setBodyTheme(pvpTheme); }   // initGame deals a fresh board on it
   startGame('pvp');

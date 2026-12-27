@@ -1,13 +1,29 @@
-// ── PLAYERS: SIGNED-IN PLAYERS' NAMES ────────────────────────────────────────
+// ── PLAYERS: SIGNED-IN PLAYERS' NAMES AND FRIENDS ────────────────────────────
 // One Durable Object holding a small table, one row per signed-in player: their account ID (the
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
-// unique, so no two accounts share a name) and when the row was made and last renamed. Nothing else:
-// no email, no games, no ratings. Guests have no row. A player who deletes their account
-// (js/account.js) deletes their row, and their name is free again.
+// unique, so no two accounts share a name) and when the row was made and last renamed; and beside it
+// the friends table (friends.js). Nothing else: no email, no games, no ratings. Guests have no row. A
+// player who deletes their account (js/account.js) deletes their row and friendships, and their name
+// is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
 // connection, claim and remove from the /me endpoints.
+//
+// The friends' line, /me/live (js/utils/friends.js): a signed-in player's page keeps one open while
+// the game is, which is what "online" means; who is online is never written down. The page sends
+//   {type:'add'|'accept'|'remove', name}   ask, accept; end, take back or decline (friends.js)
+//   {type:'busy', busy}                    in an online match, so not to be invited
+//   {type:'invite', name, code}            ask a friend into the room this page has just opened
+//   {type:'uninvite'}                      the room is gone (also when the line closes)
+//   {type:'answer', name, code, join}      an invited player's Join or Not now
+// and is sent, as the server's events: 'friends' (the whole list, at first and at every change),
+// 'result' ({action, name, state | error}), 'invite' and 'uninvited' ({name, code}), 'declined' ({name}).
 import { DurableObject } from 'cloudflare:workers';
-import { accountName, nameKey } from './protocol.js';
+import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
+import { acceptSocket, accountName, answerPings, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
+
+// more pages of one player than anyone has open
+const MAX_LINES = 10;
+const lineTag = uid => 'uid:' + uid;
 
 export class Players extends DurableObject {
   constructor(ctx, env) {
@@ -16,6 +32,8 @@ export class Players extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       uid TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, renamed INTEGER)`);
+    createFriendsTable(this.sql);
+    answerPings(ctx);
   }
 
   // the player's name, or null if they have not chosen one yet
@@ -34,6 +52,7 @@ export class Players extends DurableObject {
     const now = Date.now();
     if (this.lookup(uid) !== null) {
       this.sql.exec('UPDATE players SET name = ?, name_key = ?, renamed = ? WHERE uid = ?', name, key, now, uid);
+      this.tellAll(uid);   // friends see the new name
     } else {
       this.sql.exec('INSERT INTO players (uid, name, name_key, created) VALUES (?, ?, ?, ?)', uid, name, key, now);
     }
@@ -42,7 +61,112 @@ export class Players extends DurableObject {
 
   // forget the player (account deletion)
   remove(uid) {
+    const listed = friendLists(this.sql, uid);
+    const others = [...listed.friends.map(f => f.uid),
+      ...[...listed.incoming, ...listed.outgoing].map(name => playerNamed(this.sql, name).uid)];
+    for (const ws of this.lines(uid)) this.lineGone(ws, 1000, 'deleted');
+    forgetPlayer(this.sql, uid);
     this.sql.exec('DELETE FROM players WHERE uid = ?', uid);
+    for (const other of others) this.tell(other);
     return { deleted: true };
+  }
+
+  // ── the friends' line ──
+  // ?uid= is set by match-server.js from the checked token, never by the page
+  async fetch(request) {
+    const url = new URL(request.url);
+    const uid = url.searchParams.get('uid');
+    if (!uid || this.lookup(uid) === null) return new Response('No player name', { status: 403 });
+    if (this.lines(uid).length >= MAX_LINES) return new Response('Too many pages', { status: 429 });
+    const { server, response } = acceptSocket(this.ctx, [lineTag(uid)], url.searchParams.get('proto'));
+    server.serializeAttachment({ uid, busy: false, invite: null });
+    this.tellAll(uid);
+    return response;
+  }
+
+  lines(uid) { return openSockets(this.ctx, lineTag(uid)); }
+
+  status(uid) {
+    const lines = this.lines(uid);
+    return !lines.length ? 'offline' : lines.some(ws => ws.deserializeAttachment().busy) ? 'playing' : 'online';
+  }
+
+  // a player's list, to each of their open pages
+  tell(uid) {
+    const lines = this.lines(uid);
+    if (!lines.length) return;
+    const { friends, incoming, outgoing } = friendLists(this.sql, uid);
+    const list = { friends: friends.map(f => ({ name: f.name, status: this.status(f.uid) })), incoming, outgoing };
+    for (const ws of lines) sendEvent(ws, 'friends', list);
+  }
+  // the player, and everyone whose list shows them online or not
+  tellAll(uid) {
+    this.tell(uid);
+    for (const friend of friendIds(this.sql, uid)) this.tell(friend);
+  }
+
+  async webSocketMessage(ws, message) {
+    if (typeof message !== 'string' || message.length > 1000) return;
+    let msg;
+    try { msg = JSON.parse(message); } catch (e) { return; }
+    if (!msg || typeof msg !== 'object') return;
+    const line = ws.deserializeAttachment(), { uid } = line;
+
+    if (msg.type === 'busy') {
+      if (line.busy === !!msg.busy) return;
+      ws.serializeAttachment({ ...line, busy: !!msg.busy });
+      this.tellAll(uid);
+      return;
+    }
+    if (msg.type === 'uninvite') { this.withdraw(ws); return; }
+    if (!['add', 'accept', 'remove', 'invite', 'answer'].includes(msg.type)) return;
+
+    const other = playerNamed(this.sql, String(msg.name || ''));
+    if (msg.type === 'answer') { if (other) this.answer(ws, uid, other.uid, msg); return; }
+    const result = !other ? { error: 'unknown' }
+      : msg.type === 'invite' ? this.invite(ws, uid, other.uid, msg.code)
+      : { add: askFriend, accept: acceptFriend, remove: removeFriend }[msg.type](this.sql, uid, other.uid);
+    sendEvent(ws, 'result', { action: msg.type, name: other ? other.name : String(msg.name || '').slice(0, 16), ...result });
+    if (msg.type !== 'invite' && other && !result.error) { this.tell(uid); this.tell(other.uid); }
+  }
+
+  // pass a room's code to a friend's open pages; the room itself is an ordinary one (room.js)
+  invite(ws, uid, friend, code) {
+    this.withdraw(ws);
+    if (!isRoomCode(code) || !areFriends(this.sql, uid, friend)) return { error: 'notfriends' };
+    const status = this.status(friend);
+    if (status !== 'online') return { error: status };
+    ws.serializeAttachment({ ...ws.deserializeAttachment(), invite: { to: friend, code } });
+    for (const other of this.lines(friend)) sendEvent(other, 'invite', { name: this.lookup(uid), code });
+    return { state: 'invited' };
+  }
+  withdraw(ws) {
+    const line = ws.deserializeAttachment();
+    if (!line.invite) return;
+    ws.serializeAttachment({ ...line, invite: null });
+    for (const other of this.lines(line.invite.to)) sendEvent(other, 'uninvited', { name: this.lookup(line.uid), code: line.invite.code });
+  }
+  // only the player invited can answer, and once; their other pages drop the question
+  answer(ws, uid, inviter, msg) {
+    for (const host of this.lines(inviter)) {
+      const line = host.deserializeAttachment();
+      if (!line.invite || line.invite.to !== uid || line.invite.code !== msg.code) continue;
+      host.serializeAttachment({ ...line, invite: null });
+      if (!msg.join) sendEvent(host, 'declined', { name: this.lookup(uid) });
+      for (const mine of this.lines(uid)) if (mine !== ws) sendEvent(mine, 'uninvited', { name: this.lookup(inviter), code: msg.code });
+    }
+  }
+
+  lineGone(ws, code, reason) {
+    this.withdraw(ws);
+    closeQuietly(ws, code, reason);
+  }
+  async webSocketClose(ws, code, reason) {
+    this.lineGone(ws, code, reason);
+    this.tellAll(ws.deserializeAttachment().uid);
+  }
+  async webSocketError(ws) {
+    this.lineGone(ws, 1011, 'error');
+    this.tellAll(ws.deserializeAttachment().uid);
   }
 }

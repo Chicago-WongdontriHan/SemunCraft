@@ -5,35 +5,37 @@ const CAMPAIGN_LEVELS=[
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
   // whatever is left standing, and merging is the only way to grow.
   {
-    id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and two more come.',
+    id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and more come.',
     cols:5, rows:3, theme:'forest',
     // the piece that moves holds its fire, so a pawn that walks up to another is struck first. Once the board is
-    // clear, two more come in at the top and bottom of the right edge, until `defeat` of them have fallen
+    // clear two more come in, at the top and bottom of the right edge, and after them one that moves by Delay: it
+    // lands and fires in the same turn, so waiting for that one loses. Answer it with an order of your own
     allowSpawn:false, par:14, turnLimit:30,
-    winType:'defeat', defeat:5, goal:'Defeat 5 pawns', challenge:{type:'underTurns',n:10},
-    reinforce:{type:'pawn',at:[[0,4],[2,4]]},
+    winType:'defeat', defeat:4, goal:'Defeat 4 pawns', challenge:{type:'underTurns',n:10},
+    reinforce:[{type:'pawn',at:[[0,4],[2,4]]},
+      {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Delay! Delay your pawn to a square beside its glowing one, then strike when it lands.'}],
     obstacles:[],
     white:[{type:'pawn',r:1,c:0}],
     black:[{type:'pawn',r:1,c:4}],
     story:{where:'The Deepwood, the morning after.',
-      before:[['king','The crown is empty, and they are on the path. When one falls, two more come.'],
-              ['pip','They have my face, sire. Whoever steps in close first gets hit. I can wait.']],
+      before:[['king','The crown is empty, and they are on the path. When one falls, more come.'],
+              ['pip','They have my face, sire. Whoever steps in close first gets hit. Mostly.']],
       win:[['pip','They kept stepping first, sire. So I kept striking first.']],
       lose:[['mirror','A king with no Gold is just a carving.']]},
   },
   {
-    id:1, name:'The Narrow Pass', desc:'Hold the corridor under Grey Ridge until the column is through.',
-    cols:3, rows:7, theme:'forest',
-    allowSpawn:false, par:10, turnLimit:14,
-    winType:'survive', surviveTurns:10, goal:'Hold the pass for 10 turns', challenge:{type:'noLoss'},
-    obstacles:[[3,0],[3,2]],
-    white:[{type:'pawn',r:6,c:0},{type:'pawn',r:6,c:2},{type:'knight',r:6,c:1}],
-    black:[{type:'rook',r:0,c:1},{type:'pawn',r:1,c:0},{type:'pawn',r:1,c:2}],
+    id:1, name:'The Helmet', desc:'Two of yours against one in a helmet: three hits to bring it down.',
+    cols:5, rows:5, theme:'forest',
+    allowSpawn:false, par:14, turnLimit:24,
+    winType:'destroy_all', goal:'Destroy the fortified pawn', challenge:{type:'noLoss'},
+    obstacles:[],
+    white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:2}],
+    black:[{type:'pawn',r:0,c:2,fortified:true}],
     story:{where:'The pass under Grey Ridge.',
-      before:[['pip','The path is one piece wide, sire. They keep coming down it.'],
-              ['king','Then they can only lose one at a time. Stand until the wagons are past.']],
-      win:[['king','The column is through. We go east, to the sand.']],
-      lose:[['mirror','You put children in a corridor. I would have too.']]},
+      before:[['king','That one found a helmet. It takes three hits to bring it down.'],
+              ['pip','There are two of us, sire. Shoulder to shoulder, and let it come.']],
+      win:[['pip','May I keep the helmet, sire?']],
+      lose:[['mirror','Two of yours, and one helmet was enough.']]},
   },
   {
     id:2, name:'The Maze', desc:'Get the Queen out of the thicket alive.',
@@ -337,7 +339,7 @@ function setupLevel(lv){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
-  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignWave=0;campaignHint='';campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
   // place obstacles
@@ -354,6 +356,7 @@ function setupLevel(lv){
     pieces[i]={type:pd.type,color:'w',hp:st.hp,maxHp:st.maxHp};
     if(pd.type==='bishop')pieces[i].mana=2;
     if(pd.type==='pawn')pieces[i].firstMove=true;
+    if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
   });
   // place black pieces
   (lv.black||[]).forEach(pd=>{
@@ -362,6 +365,7 @@ function setupLevel(lv){
     pieces[i]={type:pd.type,color:'b',hp:st.hp,maxHp:st.maxHp};
     if(pd.type==='bishop')pieces[i].mana=2;
     if(pd.type==='pawn')pieces[i].firstMove=true;
+    if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
   });
   // reset game variables
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
@@ -450,11 +454,11 @@ function checkCampaignWin(midTurn){
 // how many of the enemy have fallen: all that started or came in since, less those still standing
 function campaignBeaten(){return (campaignLevel.black||[]).length+campaignEntered-pieces.filter(p=>p&&p.color==='b').length;}
 // A level's reinforcements, at the head of Black's turn (reinforce in js/engine.js, which sets out the rule):
-// once no enemy is left, one comes in on each `reinforce.at` square, and that is Black's turn
+// once no enemy is left the next wave comes in, one on each of its `at` squares, and that is Black's turn
 function campaignReinforce(){
-  const rf=campaignLevel.reinforce;
-  if(!rf||pieces.some(p=>p&&p.color==='b'))return false;
-  const came=[];
+  const waves=campaignLevel.reinforce;
+  if(!waves||pieces.some(p=>p&&p.color==='b'))return false;
+  const rf=waves[Math.min(campaignWave,waves.length-1)],came=[];
   for(const[r,c]of rf.at){
     let to=-1;
     for(let k=0;k<ROWS;k++){const j=idx(k,c);if(!pieces[j]&&!isTileBlocked(j)&&(to<0||Math.abs(k-r)<Math.abs(ROW(to)-r)))to=j;}
@@ -462,12 +466,31 @@ function campaignReinforce(){
     const st=STATS[rf.type];
     pieces[to]={type:rf.type,color:'b',hp:st.hp,maxHp:st.maxHp,rolled:true};
     if(rf.type==='pawn')pieces[to].firstMove=true;
+    if(rf.delay)pieces[to].delay=true;
     campaignEntered++;came.push(to);
   }
   if(!came.length)return false;
+  campaignWave++;campaignHint=rf.hint||'';
   addLog(came.length+' more '+rf.type+(came.length>1?'s':'')+(campaignLevel.defeat?' · '+campaignBeaten()+' of '+campaignLevel.defeat+' beaten':''));
   SFX.arrive(rf.type);render();came.forEach(spawnFlash);
   return true;
+}
+// Black's turn when it has a pawn that moves by Delay (delayAI in js/engine.js, which sets out the rule)
+function campaignDelayAI(){
+  let any=false;
+  for(let i=0;i<pieces.length;i++){
+    const p=pieces[i];if(!p||p.color!=='b'||!p.delay)continue;
+    any=true;
+    let near=-1;
+    for(let j=0;j<pieces.length;j++)if(pieces[j]&&pieces[j].color==='w'&&(near<0||cheb(i,j)<cheb(i,near)))near=j;
+    if(near<0||cheb(i,near)<=1)continue;
+    const to=stepToward(i,near,'b');
+    if(to<0||pieces[to])continue;
+    p.order={to,turns:1};
+    addLog('Black orders its pawn to '+sqName(to));
+  }
+  if(any)render();
+  return any;
 }
 
 function handleCampaignEnd(result){

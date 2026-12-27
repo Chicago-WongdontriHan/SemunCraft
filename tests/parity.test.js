@@ -285,19 +285,24 @@ section('campaign levels vs the campaign AI',stats=>{
   for(let level=0;level<LEVELS.length;level++)for(let seed=1;seed<=SEEDS;seed++)
     playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
 });
-// Reinforcements (`reinforce`, level 1): each time the board is clear two more pawns come in, and they hold their
-// fire that turn. A White pawn that only waits strikes each as it steps in, so skipping plays through every wave.
-section('level 1: two more pawns come in each time the last have fallen',stats=>{
+// Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
+// turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay
+// (delayAI): that one lands and fires in one turn, unless White's own order brings it in beside the landing square.
+section('level 1: a pawn, two pawns, then one that moves by Delay',stats=>{
   for(let seed=1;seed<=SEEDS;seed++){
     playClassic({seed,level:0,prefer:'skip'},'reinforcements seed '+seed,stats);
-    const s=E.newGame({seed,level:LEVELS[0]}),came=[];
-    while(!s.over){
-      if(s.turn==='w')E.step(s,{type:'skip'});
-      else{const ev=E.botTurn(s).filter(e=>e.type==='enter').map(e=>e.to);if(ev.length)came.push(ev);}
+    for(const answer of [false,true]){
+      const s=E.newGame({seed,level:LEVELS[0]}),came=[];
+      while(!s.over){
+        if(s.turn==='b'){const ev=E.botTurn(s).filter(e=>e.type==='enter').map(e=>e.to);if(ev.length)came.push(ev);continue;}
+        const d=s.board.findIndex(p=>p&&p.delay),w=s.board.findIndex(p=>p&&p.color==='w'),to=d>=0&&s.board[d].order?s.board[d].order.to:-1;
+        const order=answer&&to>=0&&E.cheb(s,d,w)>1&&E.legalActions(s).find(a=>a.type==='order'&&a.to!==to&&E.cheb(s,a.to,to)===1);
+        E.step(s,order||{type:'skip'});
+      }
+      checks++;
+      const got={winner:s.winner,came},want={winner:answer?'w':'b',came:[[4,14],[9]]};
+      if(q(got)!==q(want)){failures++;console.log('  FAIL reinforcements seed '+seed+(answer?' answered':' waiting')+': '+q(got)+' (got) vs '+q(want)+' (wanted)');}
     }
-    checks++;
-    const got={winner:s.winner,came},want={winner:'w',came:[[4,14],[4,14]]};
-    if(q(got)!==q(want)){failures++;console.log('  FAIL reinforcements seed '+seed+': '+q(got)+' (got) vs '+q(want)+' (wanted)');}
   }
 });
 // A level's last turn: White's turn count reaches turnLimit as the turn ends, and the volley that follows

@@ -111,7 +111,7 @@ function newGame(o){
     acted:[],   // classic: Black pieces that auto-attacked this round
     level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),aiSight:sightSides(o.aiSight),
     maxTurns:o.maxTurns||0,strategy:null,animals:[],rng:o.seed|0,
-    entered:0,   // Black pieces a level's `reinforce` has sent in so far (reinforce)
+    entered:0,wave:0,   // Black pieces, and waves of them, a level's `reinforce` has sent in so far (reinforce)
     upgradesOn:o.upgrades?sightSides(o.upgrades):null,   // who may research (UPGRADES)
     upgrades:{w:{},b:{}},       // finished research, {lance:true, ...}
     research:{w:null,b:null},   // the one under way: {id, turns left}
@@ -128,6 +128,7 @@ function newGame(o){
       const p=makePiece(pd.type,color);
       if(pd.type==='bishop')p.mana=2;
       if(pd.type==='pawn')p.firstMove=true;
+      if(pd.fortified){p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;}
       s.board[pd.r*s.cols+pd.c]=p;
     }));
   }else{
@@ -1681,12 +1682,14 @@ function campaignAI(s,events){
 }
 
 // A level's reinforcements (campaignReinforce in js/campaign.js): once none of Black's pieces are left, Black's
-// turn brings in one of level.reinforce.type on each square of level.reinforce.at — or, where a piece stands on
-// it, on the nearest free square of the same column — again and again until the level is decided. Coming in is
-// that turn: they neither move nor fire until the next one (`rolled`, holdsFire). True if any came in.
+// turn brings in the next wave of level.reinforce, [{type, at, delay}]: one of `type` on each square of `at` — or,
+// where a piece stands on it, on the nearest free square of the same column. After the last wave it comes again,
+// until the level is decided. Coming in is that turn: they neither move nor fire until the next one (`rolled`,
+// holdsFire). A `delay` wave moves by orders (delayAI). True if any came in.
 function reinforce(s,events){
-  const rf=s.level&&s.level.reinforce,B=s.board;
-  if(!rf||B.some(p=>p&&p.color==='b'))return false;
+  const waves=s.level&&s.level.reinforce,B=s.board;
+  if(!waves||B.some(p=>p&&p.color==='b'))return false;
+  const rf=waves[Math.min(s.wave,waves.length-1)];
   let n=0;
   for(const[r,c]of rf.at){
     let to=-1;
@@ -1694,10 +1697,32 @@ function reinforce(s,events){
     if(to<0)continue;
     B[to]=makePiece(rf.type,'b');B[to].rolled=true;
     if(rf.type==='pawn')B[to].firstMove=true;
+    if(rf.delay)B[to].delay=true;
     s.entered++;n++;
     events.push({type:'enter',to,piece:rf.type});
   }
+  if(n)s.wave++;
   return n>0;
+}
+
+// A pawn that moves by Delay (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with a White
+// piece beside it, it stands and fires; otherwise it orders a step toward the nearest one, which it takes at the
+// head of Black's next turn, firing from there at the end of it. True if Black has such a pawn: that is its turn.
+function delayAI(s,events){
+  const B=s.board;
+  let any=false;
+  for(let i=0;i<B.length;i++){
+    const p=B[i];if(!p||p.color!=='b'||!p.delay)continue;
+    any=true;
+    let near=-1;
+    for(let j=0;j<B.length;j++)if(B[j]&&B[j].color==='w'&&(near<0||cheb(s,i,j)<cheb(s,i,near)))near=j;
+    if(near<0||cheb(s,i,near)<=1)continue;
+    const to=stepToward(s,i,near,'b');
+    if(to<0||B[to])continue;
+    p.order={to,turns:1};
+    events.push({type:'order',from:i,to,turns:1});
+  }
+  return any;
 }
 
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
@@ -1707,7 +1732,7 @@ function botTurn(s){
   if(s.over)throw new Error('the game is over');
   if(s.mode!=='classic'||s.turn!=='b')throw new Error('botTurn plays Black in classic mode');
   const events=[];
-  if(!reinforce(s,events)&&!reactiveAI(s,events)){
+  if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)
     if(s.level)campaignAI(s,events);
     else{
@@ -1737,7 +1762,7 @@ function fromSnapshot(o){
     meteors:(o.meteors||[]).map(m=>({tiles:m.tiles.slice(),turns:m.turns,color:m.color})),
     flares:(o.flareTiles||o.flares||[]).map(f=>({tiles:f.tiles.slice(),turns:f.turns,color:f.color})),
     hitBy:(o.hitBy||[]).map(h=>({target:h.target,attacker:h.attacker})),acted:(o.acted||[]).slice(),
-    level:o.level||null,fog:!!o.fog,aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0,
+    level:o.level||null,fog:!!o.fog,aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0,wave:o.wave||0,
     // the sides that may research, what each has, and what is under way (UPGRADES); off unless the snapshot says so
     upgradesOn:o.upgradesOn?sightSides(o.upgradesOn):null,
     upgrades:{w:Object.assign({},o.upgrades&&o.upgrades.w),b:Object.assign({},o.upgrades&&o.upgrades.b)},

@@ -247,7 +247,7 @@ function startWhiteTurn(){
   // after its upkeep, not a whole turn later
   if(campaignCheckpoint()){syncUI();render();return;}
   syncUI(); render();
-  setStatus("White's turn");
+  setStatus((campaignLevel&&campaignHint)||"White's turn");
   if(isTutorialActive())tutWhiteTurn();   // the lesson's prompts wait for this (js/tutorial.js)
 }
 

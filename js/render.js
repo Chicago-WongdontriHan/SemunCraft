@@ -30,7 +30,8 @@ function render(){
   const orderSel=typeof orderTurns!=='undefined'&&(orderTurns>0||(inHand>=0&&pieces[inHand].type==='siege'))?inHand:-1;
   const orderZone=orderSel>=0?orderTargets(orderSel):null;
   const orderMarks=new Map();
-  for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||q.color!==mc||!q.order)continue;
+  // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Delay: seeing them is the lesson)
+  for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay)||!q.order)continue;
     const was=orderMarks.get(q.order.to);      // two orders on one square: the one arriving first is the one drawn
     if(!was||q.order.turns<was.turns)orderMarks.set(q.order.to,{piece:q,turns:q.order.turns,from:k});}
   // scrying: every square out of sight the bishop can light, drawn over the fog (scryArea in actions.js)

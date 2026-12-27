@@ -268,7 +268,7 @@ function renderIntroMenu(){
   document.getElementById('intro-tutorial').style.display=fresh?'none':'';
 }
 function introPrimary(){
-  if(introNewPlayer()){startTutorial();return;}
+  if(introNewPlayer()){tutShowMenu();return;}
   const next=campaignNextLevel();
   if(next<0)showCampaignSelect();else showBriefing(next);
 }

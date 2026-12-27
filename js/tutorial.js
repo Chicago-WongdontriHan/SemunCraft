@@ -1,5 +1,5 @@
 // ── TUTORIAL ─────────────────────────────────────────────────────────────────
-// Learn to Play: six core lessons, then four drills, each on a small board of its own. A lesson is written
+// Learn to Play: six Basic lessons (`core`) and four Advanced ones, each on a small board of its own. A lesson is written
 // as data in the same shape as a campaign level (js/campaign.js) and played through the campaign's own
 // loader (setupLevel) and win check (checkCampaignWin, which asks a lesson's `judge` first), so it runs on
 // the game's real rules and nothing in the rules knows about the tutorial.
@@ -178,9 +178,9 @@ const TUT_LESSONS=[
       text:'The trees block your Rooks. Bank 1 Elixir from the spring, merge the Rooks into a <b>Siege Tower</b> (1 Elixir), and shell the three targets within <b>6 turns</b>, losing nothing. A Siege shoots 2 to 4 squares straight, over everything: 2 damage, and <b>1 on all 8 squares around</b>, yours too.',
       hint:'Walk the pawn onto the spring and wait a turn there. At 1 Elixir drag one Rook onto the other; the tower holds its fire the turn it is built, then shells. Keep the pawn away from the targets.'}},
    ],
-   end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Drills</b> (in ☰ Lessons) teach delayed orders, Strip and the top-tier pieces when you want them.'},
+   end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Advanced</b> lessons (in 📖 Tutorial) teach delayed orders, Strip and the top-tier pieces when you want them.'},
 
-  // ── DRILL 1 ──
+  // ── ADVANCED 1 ──
   {id:'orders',title:'Delayed orders',sub:'Orders, the half-turn rule, holding fire',
    stages:[
     {title:'Delayed orders',board:{cols:6,rows:6},
@@ -202,7 +202,7 @@ const TUT_LESSONS=[
       text:'This enemy pawn guards its square and won\'t come to you. Destroy it <b>without losing your pawn</b>, within <b>5 turns</b>.',
       hint:'A pawn that walks up to it can\'t fire that turn. Order it in instead (Delay 1): it lands at the start of your turn and fires at the end of it, before the guard gets a shot.'}},
    ]},
-  // ── DRILL 2 ──
+  // ── ADVANCED 2 ──
   {id:'strip',title:'Stripping helmets',sub:'The Bishop\'s answer to a helmet march',
    stages:[
     {title:'Strip',board:{cols:6,rows:6},
@@ -222,7 +222,7 @@ const TUT_LESSONS=[
       text:'Three helmeted pawns march on your King, the plan the strongest AI plays. Strip them and shoot them down <b>before one reaches him</b>.',
       hint:'Strip a helmet as it comes within 2 squares of the Bishop, then let your pieces shoot the bare pawn. Mana refills 1 every 3 turns.'}},
    ]},
-  // ── DRILL 3 ──
+  // ── ADVANCED 3 ──
   {id:'tower',title:'Siege and Guardian',sub:'The Rook family\'s Elixir pieces',
    stages:[
     {title:'The Siege Tower',board:{cols:7,rows:7,elixir:1},
@@ -255,7 +255,7 @@ const TUT_LESSONS=[
       text:'Make a <b>Guardian</b> (Rook + Knight, 1 Elixir) and destroy the three targets within <b>2 turns</b>: the Rook alone kills one a turn.',
       hint:'Drag the Knight onto the Rook, so the Guardian stands in line with the targets, then press Next turn.'}},
    ]},
-  // ── DRILL 4 ──
+  // ── ADVANCED 4 ──
   {id:'lance',title:'Paladin and Mage',sub:'The lance, fire lines and the Meteor',
    stages:[
     {title:'The Paladin',board:{cols:7,rows:7,elixir:3},
@@ -297,7 +297,7 @@ const TUT_LESSONS=[
       hint:'Tap the Mage, pick Meteor, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
 ];
-const TUT_CORE=TUT_LESSONS.filter(l=>l.core), TUT_DRILLS=TUT_LESSONS.filter(l=>!l.core);
+const TUT_CORE=TUT_LESSONS.filter(l=>l.core), TUT_ADVANCED=TUT_LESSONS.filter(l=>!l.core);
 
 // ── RUNNING A LESSON ─────────────────────────────────────────────────────────
 let tutLesson=null;     // the lesson being played
@@ -317,9 +317,6 @@ function tutMarkPassed(id){const p=tutPassed();p[id]=true;try{localStorage.setIt
 function tutStageDef(){return tutLesson?tutLesson.stages[tutStage]:null;}
 // your turn has settled: nothing is moving, the enemy has played, and your last action has finished
 function tutReady(){return !over&&!thinking&&whiteTurnCount===tutTurnSeen&&Date.now()-tutLastAct>900;}
-
-// the title screen's gold Learn to Play: the first core lesson
-function startTutorial(){tutStartLesson(TUT_LESSONS[0].id);}
 
 function tutStartLesson(id){
   const l=TUT_LESSONS.find(x=>x.id===id);if(!l)return;
@@ -382,9 +379,9 @@ function tutJudge(ck){
 // the card: what to do now, and the buttons for what comes next
 function tutRenderCard(){
   const st=tutStageDef();if(!st)return;
-  const core=!!tutLesson.core,list=core?TUT_CORE:TUT_DRILLS,n=list.indexOf(tutLesson)+1;
+  const core=!!tutLesson.core,list=core?TUT_CORE:TUT_ADVANCED,n=list.indexOf(tutLesson)+1;
   const parts=tutLesson.stages.length;
-  document.getElementById('tut-step').textContent=(core?'Lesson ':'Drill ')+n+' / '+list.length+(parts>1?' · '+(tutStage+1)+' of '+parts:'');
+  document.getElementById('tut-step').textContent=(core?'Basic ':'Advanced ')+n+' / '+list.length+(parts>1?' · '+(tutStage+1)+' of '+parts:'');
   document.getElementById('tut-title').textContent=st.title;
   const desc=document.getElementById('tut-desc'),hint=document.getElementById('tut-hint'),next=document.getElementById('tut-next');
   const lit=on=>next.classList.toggle('tut-primary',on);   // gold once there's somewhere to go
@@ -422,10 +419,10 @@ function tutTurnLine(){
   return ck.turnLimit?'Turn '+Math.min(whiteTurnCount+1,ck.turnLimit)+' of '+ck.turnLimit:'';
 }
 function tutNextLabel(){
-  const list=tutLesson.core?TUT_CORE:TUT_DRILLS,i=list.indexOf(tutLesson);
+  const list=tutLesson.core?TUT_CORE:TUT_ADVANCED,i=list.indexOf(tutLesson);
   if(tutStage<tutLesson.stages.length-1)return 'Next ›';
   if(tutLesson.core)return i<list.length-1?'Next lesson ›':'▶ Campaign';
-  return i<list.length-1?'Next drill ›':'☰ Lessons';
+  return i<list.length-1?'Next lesson ›':'☰ Lessons';
 }
 
 // the gold button: Next, Try again, Next lesson, or (while a stage is still being played) Skip
@@ -434,7 +431,7 @@ function tutPrimary(){tutWhenIdle(()=>{
   if(tutState==='lost'){tutLoadStage();return;}
   const last=tutStage===tutLesson.stages.length-1;
   if(!last){tutStage++;tutFails=0;tutLoadStage();return;}
-  const list=tutLesson.core?TUT_CORE:TUT_DRILLS,i=list.indexOf(tutLesson);
+  const list=tutLesson.core?TUT_CORE:TUT_ADVANCED,i=list.indexOf(tutLesson);
   if(i<list.length-1){tutStartLesson(list[i+1].id);return;}
   if(tutLesson.core){   // the core path is done: on to the campaign's next level
     goIntro();
@@ -595,25 +592,40 @@ function tutPositionCard(){
 }
 window.addEventListener('resize',()=>{if(isTutorialActive())tutPositionCard();});
 
-// ── THE LESSON LIST (the title screen's small 📖 Tutorial, and ☰ Lessons on the card) ──
-function tutShowList(){
+// ── THE TUTORIAL'S MENU ──
+// Two steps in one box: Basic or Advanced (tutShowMenu: the title screen's Learn to Play and 📖 Tutorial), then
+// that half's lessons (tutShowList; ☰ Lessons on the card opens the half being played). Back goes up a step.
+const TUT_GROUPS=[
+  {core:true,name:'Basic',icon:'♟',sub:'The rules, from the first shot to Elixir',lessons:TUT_CORE},
+  {core:false,name:'Advanced',icon:'♛',sub:'Delayed orders, Strip, Siege, Guardian, Paladin and Mage',lessons:TUT_ADVANCED},
+];
+function tutMenuRow(num,name,sub,tick,onclick){
+  const b=document.createElement('div');
+  b.className='campaign-level-btn';
+  b.innerHTML='<div class="clb-num">'+num+'</div><div class="clb-info"><div class="clb-name">'+name+'</div>'
+    +'<div class="clb-size">'+sub+'</div></div><div class="tut-tick">'+tick+'</div>';
+  b.onclick=onclick;
+  return b;
+}
+function tutOpenBox(title,rows,back){
   const box=document.getElementById('tut-lesson-list');if(!box)return;
-  const passed=tutPassed();
-  const row=(l,n)=>{
-    const b=document.createElement('div');
-    b.className='campaign-level-btn'+(tutLesson===l?' tut-current':'');
-    b.innerHTML='<div class="clb-num">'+n+'</div><div class="clb-info"><div class="clb-name">'+l.title+'</div>'
-      +'<div class="clb-size">'+l.sub+'</div></div><div class="tut-tick">'+(passed[l.id]?'✓':'')+'</div>';
-    b.onclick=()=>tutWhenIdle(()=>tutStartLesson(l.id));
-    return b;
-  };
-  const head=t=>{const h=document.createElement('div');h.className='sp-map-group';h.textContent=t;return h;};
-  box.innerHTML='';
-  box.appendChild(head('Learn to Play'));
-  TUT_CORE.forEach((l,i)=>box.appendChild(row(l,i+1)));
-  box.appendChild(head('Drills'));
-  TUT_DRILLS.forEach((l,i)=>box.appendChild(row(l,'D'+(i+1))));
+  document.getElementById('tut-select-title').textContent=title;
+  box.replaceChildren(...rows);
+  document.getElementById('tut-select-back').onclick=back;
   document.getElementById('tut-select').classList.add('show');
+}
+function tutShowMenu(){
+  const passed=tutPassed();
+  tutOpenBox('📖 Tutorial',TUT_GROUPS.map(g=>tutMenuRow(g.icon,g.name,g.sub,
+    g.lessons.filter(l=>passed[l.id]).length+' / '+g.lessons.length,()=>tutShowList(g.core))),tutHideList);
+}
+function tutShowList(core=!tutLesson||!!tutLesson.core){
+  const g=TUT_GROUPS.find(x=>x.core===core),passed=tutPassed();
+  tutOpenBox('📖 '+g.name,g.lessons.map((l,i)=>{
+    const b=tutMenuRow(i+1,l.title,l.sub,passed[l.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(l.id)));
+    if(tutLesson===l)b.classList.add('tut-current');
+    return b;
+  }),tutShowMenu);
 }
 function tutHideList(){const el=document.getElementById('tut-select');if(el)el.classList.remove('show');}
 

@@ -258,7 +258,7 @@ section('campaign levels vs the campaign AI',stats=>{
 // A level's last turn: White's turn count reaches turnLimit as the turn ends, and the volley that follows
 // fires in full before the deadline is judged (checkCampaignWin / campaignResult, midTurn) — it used to stop
 // at its first kill, losing a level the rest of the volley would have won. Each case plants its board on
-// level 1 (destroy_all, 5x5) one turn short of the limit, and White skips. want: the winner; left: Black
+// level 11 (destroy_all, 5x9) one turn short of the limit, and White skips. want: the winner; left: Black
 // pieces still standing when it is over.
 const LAST_TURN=[
   {name:'two pawns, one kill each',want:'w',left:0,pieces:[['pawn','w',4,0],['pawn','w',4,4],['pawn','b',3,0],['pawn','b',3,4]]},
@@ -267,7 +267,7 @@ const LAST_TURN=[
   {name:'a full volley that leaves one standing',want:'b',left:1,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',0,4]]},
 ];
 section('the last turn of a campaign level fires its whole volley',stats=>{
-  const level=0,last=LEVELS[level].turnLimit-1;
+  const level=10,last=LEVELS[level].turnLimit-1;
   for(const c of LAST_TURN){
     let s;
     const plant=st=>{

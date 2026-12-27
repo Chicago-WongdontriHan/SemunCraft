@@ -259,7 +259,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 
 | # | Level | Board | Map | Objective |
 |---|-------|-------|-----|-----------|
-| 1 | The Last Three | 5x5 | Forest | Destroy the raider |
+| 1 | Pawn Against Pawn | 5x5 | Forest | Destroy the enemy pawn (one pawn each) |
 | 2 | The Narrow Pass | 3x7 | Forest | Hold the pass for 10 turns |
 | 3 | The Maze | 9x9 | Forest | Walk the Queen to the far edge |
 | 4 | Open War | 9x9 | Forest | Destroy every enemy piece (fog of war) |

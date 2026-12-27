@@ -5,17 +5,19 @@ const CAMPAIGN_LEVELS=[
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
   // whatever is left standing, and merging is the only way to grow.
   {
-    id:0, name:'The Last Three', desc:'Three pawns against a raider in the wood.',
+    id:0, name:'Pawn Against Pawn', desc:'One pawn each. Whoever steps in close first gets hit first.',
     cols:5, rows:5, theme:'forest',
-    allowSpawn:false, par:12, turnLimit:19,
-    winType:'destroy_all', goal:'Destroy the raider', challenge:{type:'noLoss'},
+    // the piece that moves holds its fire, so the pawn that walks up to the other is struck first: waiting
+    // wins on turn 4, and going out to meet it wins by turn 3 (the third star)
+    allowSpawn:false, par:5, turnLimit:12,
+    winType:'destroy_all', goal:'Destroy the enemy pawn', challenge:{type:'underTurns',n:3},
     obstacles:[[2,2]],
-    white:[{type:'pawn',r:4,c:0},{type:'pawn',r:4,c:2},{type:'pawn',r:4,c:4}],
-    black:[{type:'rook',r:0,c:2}],
+    white:[{type:'pawn',r:4,c:2}],
+    black:[{type:'pawn',r:0,c:2}],
     story:{where:'The Deepwood, the morning after.',
-      before:[['king','The crown is empty. Three of you left, and the wood is full of them.'],
-              ['pip','Then we make more of us, sire. Somehow.']],
-      win:[['pip','It ran! Did you see it? It ran.']],
+      before:[['king','The crown is empty, and one of theirs is on the path. It has your face, Pip.'],
+              ['pip','Then I know what it will do, sire. Whoever steps in close first gets hit.']],
+      win:[['pip','It stepped first, sire. So I struck first.']],
       lose:[['mirror','A king with no Gold is just a carving.']]},
   },
   {

@@ -4,7 +4,8 @@
 // public rooms, each under its title with a lock if it has a password, to pick from (or host one of
 // your own); Invite
 // a Friend makes a 5-letter game code and a link to send, and the code box (or opening the link)
-// joins that game. Each player's name (Your name, kept on this device) is told to the other.
+// joins that game. Each player's name is told to the other: a guest's (Your name, kept on this
+// device), or a signed-in player's account name (Sign in with Google, js/account.js), marked ✓.
 // The server only seats the two and passes their messages along. The host plays White and deals
 // the board on its lobby map; after each turn the mover sends the whole state (broadcastState), and
 // the other side adopts it (onPeerData), as when the two browsers were linked directly (PeerJS,
@@ -50,12 +51,18 @@ function pvpWaitText(){ return pvpOpponent?pvpOpponent+'’s turn…':'Opponent 
 // one WebSocket at a time: to the Matchmaker while searching, then to the game's Room. Messages
 // {type:'srv'} are the server's own (waiting, matched, joined, start, left, full, notfound, taken, password),
 // passed to the step's handler with a last 'closed' when the line drops; the rest are the game's.
-let onlineWs=null,onlinePing=null,onlineTimers=[];
+// A line offers the game's protocol and, for a signed-in player, their token (acctProtocols), found
+// first; a line closed meanwhile (onlineGen moved on) is never opened.
+let onlineWs=null,onlinePing=null,onlineTimers=[],onlineGen=0;
 function onlineServer(){ return (new URLSearchParams(location.search).get('server')||MATCH_SERVER).replace(/\/$/,''); }
 function onlineOpen(path,onEvent){
   onlineClose();
+  const gen=onlineGen;
+  acctProtocols().then(protocols=>{ if(gen===onlineGen)onlineConnect(path,onEvent,protocols); });
+}
+function onlineConnect(path,onEvent,protocols){
   let ws;
-  try{ ws=new WebSocket(onlineServer()+path); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
+  try{ ws=new WebSocket(onlineServer()+path,protocols); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
   onlineWs=ws;
   let opened=false;
   ws.onopen=()=>{ opened=true; onlinePing=setInterval(()=>{ if(ws.readyState===1)ws.send('ping'); },25000); };
@@ -68,6 +75,7 @@ function onlineOpen(path,onEvent){
 }
 function onlineClose(){
   pvpUnlist();   // a room on Open Rooms goes with its line
+  onlineGen++;
   const ws=onlineWs; onlineWs=null; clearInterval(onlinePing);
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
   if(ws)try{ ws.close(1000); }catch(e){}
@@ -88,6 +96,7 @@ function pvpSelectTheme(theme){
   document.querySelectorAll('.pvp-theme-row .map-btn').forEach(b=>b.classList.toggle('sel-map',b.dataset.theme===theme));
 }
 function showPvpLobby(){
+  acctLoad();   // Google sign-in's code, the first time (js/account.js)
   pvpSelectTheme(pvpTheme);
   pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');
@@ -116,7 +125,8 @@ function pvpLobbyBack(){
 }
 function pvpShowHome(msg,col){
   pvpShowView('pvp-home');
-  document.getElementById('pvp-name-input').value=pvpName();
+  document.getElementById('pvp-name-input').value=pvpDeviceName();
+  acctRender();
   setPvpLobbyStatus(msg||'',col);
 }
 function pvpShowWait(title,invite,backTo){
@@ -136,14 +146,16 @@ function pvpNoServerText(opened){
 }
 function pvpNoServer(opened){ pvpShowHome(pvpNoServerText(opened),PVP_ERROR); }
 
-// Your name: what an opponent and Open Rooms show for you. Kept on this device, a "Player 123" until
-// changed, and tidied as the server tidies it (cleanName in server/utils/protocol.js: letters,
-// numbers, spaces and . _ ' -, at most 16).
+// Your name: what an opponent and Open Rooms show for you: a signed-in player's account name
+// (acctPlayName, js/account.js), else the guest's name kept on this device, a "Player 123" until
+// changed. Both are tidied as the server tidies them (cleanName in server/utils/protocol.js:
+// letters, numbers, spaces and . _ ' -, at most 16).
 const PVP_NAME_STORE='semuncraft-player-name';
 function pvpCleanName(s){
   return String(s||'').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16).trim();
 }
-function pvpName(){
+function pvpName(){ return acctPlayName()||pvpDeviceName(); }
+function pvpDeviceName(){
   let name=''; try{ name=pvpCleanName(localStorage.getItem(PVP_NAME_STORE)); }catch(e){}
   if(!name){ name='Player '+(100+Math.floor(Math.random()*900)); try{ localStorage.setItem(PVP_NAME_STORE,name); }catch(e){} }
   return name;
@@ -153,8 +165,11 @@ function pvpSaveName(){
   const el=document.getElementById('pvp-name-input');
   const name=pvpCleanName(el.value);
   if(name)try{ localStorage.setItem(PVP_NAME_STORE,name); }catch(e){}
-  el.value=pvpName();
+  el.value=pvpDeviceName();
 }
+// a name as others see it: ✓ for a signed-in account's, (guest) for a guest's (the server says which;
+// unknown, from an older server, says nothing)
+function pvpMarkedName(name,account){ return name+(account===true?' ✓':account===false?' (guest)':''); }
 function pvpNameQuery(){ pvpSaveName(); return 'name='+encodeURIComponent(pvpName()); }
 
 // ── OPEN ROOMS ───────────────────────────────────────────────────────────────
@@ -199,7 +214,7 @@ function pvpRenderRooms(){
     lock.textContent=r.locked?'🔒':'🔓'; lock.title=r.locked?'Needs a password':'Open to anyone';
     name.append(lock,title);
     row.append(name);
-    for(const [cls,text] of [['pvp-room-meta',r.name+' · '+pvpThemeLabel(r.theme)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
+    for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+pvpThemeLabel(r.theme)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
       const span=document.createElement('span'); span.className=cls; span.textContent=text; row.append(span);
     }
     row.onclick=()=>{ if(r.locked)pvpAskPassword(r.code,'rooms',r.name,title);else pvpJoinCode(r.code,'rooms',r.name,'',title); };
@@ -255,16 +270,22 @@ function pvpHostRoom(){
       setPvpLobbyStatus('Your room is on Open Rooms, hosted by '+name+' on '+pvpThemeLabel(pvpTheme)+' (code '+ev.code+'). '
         +(password?'Only players you tell the password “'+password+'” can join. ':'Anyone can join. ')+'Waiting for someone to pick it… Keep this screen open.');
     }else if(ev.event==='taken')pvpHostRoom();   // a code already in use: draw another
-    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='closed'&&!pvpActive){ pvpShowHostForm(true); setPvpLobbyStatus(pvpNoServerText(ev.opened),PVP_ERROR); }
     else pvpInGame(ev);
   });
 }
-// the room's line on Open Rooms: its code and theme, and the host's name, title and lock (query)
+// the room's line on Open Rooms: its code and theme, and the host's name, title and lock (query),
+// with the host's token when signed in (so the list shows their account's name), unless the room's
+// own line has closed or its game begun meanwhile
 function pvpList(code,query){
   pvpUnlist();
+  const gen=onlineGen;
+  acctProtocols().then(protocols=>{ if(gen===onlineGen&&!pvpActive&&!pvpListing)pvpListOpen(code,query,protocols); });
+}
+function pvpListOpen(code,query,protocols){
   let ws;
-  try{ ws=new WebSocket(onlineServer()+'/rooms/host?code='+code+'&theme='+pvpTheme+'&'+query); }catch(e){ return; }
+  try{ ws=new WebSocket(onlineServer()+'/rooms/host?code='+code+'&theme='+pvpTheme+'&'+query,protocols); }catch(e){ return; }
   pvpListing=ws;
   let again=true;
   const ping=setInterval(()=>{ if(ws.readyState===1)ws.send('ping'); },25000);
@@ -303,7 +324,7 @@ function pvpFindMatch(){
 function pvpEnterRoom(code,role){
   pvpShowWait('Opponent found!',false);
   onlineOpen('/room/'+code+'?role='+role+'&wait=1&'+pvpNameQuery(),ev=>{
-    if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -324,7 +345,7 @@ function pvpInvite(){
       document.getElementById('pvp-link').textContent=pvpInviteLink(ev.code);
       setPvpLobbyStatus('Waiting for your friend to join… Keep this screen open.');
     }else if(ev.event==='taken')pvpInvite();   // a code already in use: draw another
-    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -369,7 +390,7 @@ function pvpJoinCode(raw,from,hostName,password,title){
   const nameQuery=pvpNameQuery();
   pvpShowWait(picked?'Joining '+(title?'“'+title+'”':hostName+'’s room')+'…':'Joining game '+code+'…',false,from);
   onlineOpen('/room/'+code+'?role=guest&'+nameQuery+(password?'&pw='+encodeURIComponent(password):''),ev=>{
-    if(ev.event==='start')pvpBegin(ev.role,ev.opponent);
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
     else if(ev.event==='password')pvpAskPassword(code,from,hostName,title,ev.wrong);
     else if(ev.event==='notfound')back(picked?'That room has just closed. Pick another.':'No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.');
     else if(ev.event==='full')back(picked?'Someone else just took that room. Pick another.':'Game '+code+' already has two players.');
@@ -410,7 +431,7 @@ function pvpJoinFromLink(){
 // ── THE MATCH ────────────────────────────────────────────────────────────────
 // both players are in: the host deals the board on its map and sends it; the guest waits for it. A
 // room on Open Rooms comes off the list now; the opponent's name is the server's (from 'start')
-function pvpBegin(role,opponent){
+function pvpBegin(role,opponent,opponentAccount){
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
   pvpUnlist();
   pvpOpponent=opponent||'';
@@ -419,7 +440,7 @@ function pvpBegin(role,opponent){
   if(role==='host'){ mapTheme=pvpTheme; setBodyTheme(pvpTheme); }   // initGame deals a fresh board on it
   startGame('pvp');
   if(role==='host')broadcastState(null);
-  const vs=pvpOpponent?' vs '+pvpOpponent:'';
+  const vs=pvpOpponent?' vs '+pvpMarkedName(pvpOpponent,opponentAccount):'';
   setStatus(role==='host'?'You play White'+vs+' · your turn':'You play Black'+vs+' · waiting for White');
 }
 // the other player went, or the line did: the match is over

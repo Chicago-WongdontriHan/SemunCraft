@@ -1,18 +1,22 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
-// Open Rooms and players' names, room titles and passwords, the keep-alive ping, and the check that
-// only the game's pages may connect.
+// Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names, checked
+// tokens, guests marked as guests), the keep-alive ping, and the check that only the game's pages may
+// connect.
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
+// Sign-in is tested in full only against `wrangler dev`, which (server/.dev.vars) trusts the test key
+// in tests/fixtures/auth-test-key.json; a deployed server must refuse every token signed with it.
 'use strict';
-const http=require('http'),https=require('https');
+const http=require('http'),https=require('https'),crypto=require('crypto'),fs=require('fs'),path=require('path');
 
 const SERVER=(process.argv[2]||'ws://127.0.0.1:8787').replace(/\/$/,'');
 let failures=0,checks=0;
 function check(ok,what){checks++;if(!ok){failures++;console.log('FAIL',what);}}
 
-// a player: a WebSocket and the messages it has had, with a way to wait for the next one that fits
-function connect(path){
-  const ws=new WebSocket(SERVER+path),inbox=[],waiters=[];
+// a player: a WebSocket and the messages it has had, with a way to wait for the next one that fits;
+// protocols as the page offers them (['semuncraft'], and 'auth.<token>' when signed in)
+function connect(path,protocols){
+  const ws=protocols?new WebSocket(SERVER+path,protocols):new WebSocket(SERVER+path),inbox=[],waiters=[];
   ws.addEventListener('message',e=>{
     const msg=e.data==='pong'?{pong:true}:JSON.parse(e.data);
     const i=waiters.findIndex(w=>w.fits(msg));
@@ -170,6 +174,77 @@ async function lockedRooms(){
   for(const p of [looker,host,listing,right,open,anyone])p.ws.close();
 }
 
+// ── SIGN-IN ──
+// a Firebase-style ID token for the test project, signed with the test key (or a claim changed)
+const HTTP=SERVER.replace(/^ws/,'http');
+const LOCAL=/^ws:\/\/(127\.0\.0\.1|localhost)[:/]/.test(SERVER+'/');
+const TEST_KEY=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','auth-test-key.json'),'utf8')).key;
+const b64url=x=>Buffer.from(typeof x==='string'?x:JSON.stringify(x)).toString('base64url');
+function idToken(uid,change){
+  const now=Math.floor(Date.now()/1000);
+  const claims={iss:'https://securetoken.google.com/semuncraft-test',aud:'semuncraft-test',sub:uid,iat:now,exp:now+3600,auth_time:now,...change};
+  const signed=b64url({alg:'RS256',kid:TEST_KEY.kid,typ:'JWT'})+'.'+b64url(claims);
+  return signed+'.'+crypto.sign('sha256',Buffer.from(signed),crypto.createPrivateKey({key:TEST_KEY,format:'jwk'})).toString('base64url');
+}
+// the account's own requests, as the page makes them
+async function account(method,pathname,token,body,origin){
+  const headers={'Content-Type':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  if(origin)headers.Origin=origin;
+  const res=await fetch(HTTP+pathname,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});
+  return {status:res.status,headers:res.headers,body:await res.json().catch(()=>null)};
+}
+async function accounts(){
+  // the server names the page's protocol back, and answers the page's questions from its own site only
+  const plain=connect('/rooms',['semuncraft']);
+  await plain.event('rooms');
+  check(plain.ws.protocol==='semuncraft','the server names the protocol the page offered back');
+  plain.ws.close();
+  const pre=await fetch(HTTP+'/me',{method:'OPTIONS',headers:{Origin:'https://chicago-wongdontrihan.github.io','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}});
+  check(pre.status===204&&pre.headers.get('access-control-allow-origin')==='https://chicago-wongdontrihan.github.io'&&/authorization/i.test(pre.headers.get('access-control-allow-headers')||''),
+    'the game\'s page may ask with its token (CORS)');
+  check((await account('GET','/me',null,undefined,'https://example.com')).status===403,'another site may not ask');
+  check((await account('GET','/me')).status===401,'/me without a sign-in is refused');
+  const run=Math.random().toString(36).slice(2,7),uidA='test-a-'+run,uidB='test-b-'+run;
+  const a=idToken(uidA),b=idToken(uidB);
+  check((await account('GET','/me',idToken(uidA,{aud:'semuncraft-other',iss:'https://securetoken.google.com/semuncraft-other'}))).status===401,'another project\'s token is refused');
+  check((await account('GET','/me',idToken(uidA,{iat:Math.floor(Date.now()/1000)-7200,exp:Math.floor(Date.now()/1000)-3600}))).status===401,'an expired token is refused');
+  check((await account('GET','/me',a.split('.')[0]+'.'+b.split('.')[1]+'.'+a.split('.')[2])).status===401,'a token whose claims were changed is refused');
+  if(!LOCAL){
+    check((await account('GET','/me',a)).status===401,'a deployed server refuses the test key');
+    return;
+  }
+  // names: one per account, unique whatever the case or spacing, never a guest's or 'Player'
+  check((await account('GET','/me',a)).body.name===null,'a new account has no name yet');
+  const nameA='Zed '+run;
+  check((await account('POST','/me/name',a,{name:'  '+nameA+'  '})).body.name===nameA,'an account takes a name, tidied');
+  check((await account('GET','/me',a)).body.name===nameA,'and keeps it');
+  const twin=await account('POST','/me/name',b,{name:'zed_'+run.toUpperCase()});
+  check(twin.status===200&&twin.body.error==='taken','another account can\'t take it in other letters or spacing');
+  for(const bad of ['x','Guest 7','PLAYER','<>'])check((await account('POST','/me/name',b,{name:bad})).body.error==='invalid','not a name an account may take: '+bad);
+  check((await account('POST','/me/name',b,{name:'Yan '+run})).body.name==='Yan '+run,'a second account takes a name of its own');
+  // in a room an account's name is the one shown, whatever the page typed; a guest is a guest
+  const looker=connect('/rooms');
+  await looker.event('rooms');
+  const host=connect('/room/new?name=Impostor',['semuncraft','auth.'+a]);
+  const {code}=await host.event('joined');
+  check(host.ws.protocol==='semuncraft','a signed-in line gets the protocol back too');
+  const listing=connect('/rooms/host?code='+code+'&name=Impostor&acct=0',['semuncraft','auth.'+a]);
+  await listing.event('listed');
+  const shown=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code))).rooms.find(r=>r.code===code);
+  check(shown.name===nameA&&shown.account===true,'Open Rooms shows a signed-in host by their account\'s name, marked: '+JSON.stringify(shown));
+  const guest=connect('/room/'+code+'?role=guest&acct=1&name='+encodeURIComponent(nameA));
+  const [hs,gs]=await Promise.all([host.event('start'),guest.event('start')]);
+  check(gs.opponent===nameA&&gs.opponentAccount===true,'the guest is told the host\'s account name, marked as an account');
+  check(hs.opponent===nameA&&hs.opponentAccount===false,'a guest typing that name, and acct=1, is still told to the host as a guest');
+  for(const p of [looker,host,listing,guest])p.ws.close();
+  // a deleted account's name is free again
+  check((await account('POST','/me/delete',a)).body.deleted===true,'an account can be deleted');
+  check((await account('GET','/me',a)).body.name===null,'a deleted account has no name');
+  check((await account('POST','/me/name',b,{name:nameA})).body.name===nameA,'a deleted account\'s name is free again');
+  await account('POST','/me/delete',b);
+}
+
 // only the game's pages may connect: the browser's Origin header says which page asks
 function upgradeStatus(origin){
   const u=new URL(SERVER.replace(/^ws/,'http')+'/match');
@@ -189,7 +264,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

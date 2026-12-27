@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227b" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227c" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -59,7 +59,7 @@ body.theme-ocean{--leather-a:#17263F;--leather-b:#0E1828;--inset:#070E1A;--btn-a
 .act-btn.active-mode{background:linear-gradient(#5BD66B,#2E8F3C);color:#0B2410;border-color:#9BEFA6;}
 .act-btn svg,.ui-btn svg,#btn-settings svg{width:1.15em;height:1.15em;display:block;flex-shrink:0;}
 /* anything that shows a value is sunken into the leather */
-#status,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,#pvp-name-input,#pvp-title-input,#pvp-pass-input,#pvp-pass-try,.ui-inset{
+#status,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,#pvp-name-input,#pvp-claim-input,#pvp-title-input,#pvp-pass-input,#pvp-pass-try,.ui-inset{
   background:var(--inset);border:1px solid rgba(201,162,39,.38);border-radius:3px;color:var(--parch);
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5);}
 .tier-divider{height:2px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.6),transparent);}
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227b) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227c) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261227b) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227b);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261227c) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227c);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -408,6 +408,19 @@ body.aivsai #aivsai-pick{display:flex;}
 #pvp-name-row{display:flex;align-items:center;justify-content:center;gap:10px;}
 #pvp-name-row .pvp-lbl{margin:0;white-space:nowrap;}
 #pvp-name-input{width:10em;min-width:0;font-size:15px;padding:4px 8px;text-align:center;}
+/* who you play as (js/account.js): a guest, or signed in with Google */
+#pvp-acct{display:flex;flex-direction:column;align-items:center;gap:5px;}
+#pvp-claim-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
+#pvp-claim-row .pvp-lbl{margin:0;white-space:nowrap;}
+#pvp-claim-input{width:10em;min-width:0;font-size:15px;padding:4px 8px;text-align:center;}
+#pvp-claim-row .pvp-lobby-btn{padding:6px 14px;}
+#pvp-acct-text,#pvp-acct-note{font-size:12px;font-family:var(--ui-font);text-align:center;color:var(--parch-dim);line-height:1.35;}
+#pvp-acct-text:empty,#pvp-acct-note:empty{display:none;}
+#pvp-acct-text.in{font-size:15px;color:var(--gold-lit);}
+#pvp-acct-btns{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;}
+#pvp-signin{padding:6px 14px;font-size:12px;}
+.pvp-acct-link{background:none;border:none;padding:2px 0;font-family:var(--ui-font);font-size:12px;color:var(--gold-lit);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.pvp-acct-link:hover{filter:brightness(1.25);}
 /* Open Rooms: one row a room, its host's name over its map and wait, Play at the right */
 #pvp-rooms-title,#pvp-host-title,#pvp-pass-title{font-family:var(--ui-font);font-size:18px;color:var(--gold-lit);text-align:center;overflow-wrap:anywhere;}
 /* ＋ Host a Room's form and the password box (js/pvp.js) */
@@ -920,6 +933,26 @@ body.theme-ocean{--tile-frame:#1e3c74;}
         <label class="pvp-lbl" for="pvp-name-input">Your name</label>
         <input id="pvp-name-input" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" onchange="pvpSaveName()" onkeydown="if(event.key==='Enter')this.blur()">
       </div>
+      <!-- sign-in (js/account.js): a guest plays under the name above, kept on this device; a player
+           signed in with Google under their account's name, the same on every device and no one
+           else's. Hidden while FIREBASE_CONFIG is unset. -->
+      <div id="pvp-acct" style="display:none">
+        <div id="pvp-claim-row" style="display:none">
+          <label class="pvp-lbl" for="pvp-claim-input">Your player name</label>
+          <input id="pvp-claim-input" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" onkeydown="if(event.key==='Enter')acctSaveName()">
+          <button class="pvp-lobby-btn gold" onclick="acctSaveName()">Save</button>
+        </div>
+        <div id="pvp-acct-text"></div>
+        <div id="pvp-acct-btns">
+          <button id="pvp-signin" class="pvp-lobby-btn" style="display:none" onclick="acctSignIn()">Sign in with Google</button>
+          <button id="pvp-rename" class="pvp-acct-link" style="display:none" onclick="acctRename()">Change name</button>
+          <button id="pvp-rename-cancel" class="pvp-acct-link" style="display:none" onclick="acctCancelRename()">Cancel</button>
+          <button id="pvp-signout" class="pvp-acct-link" style="display:none" onclick="acctSignOut()">Sign out</button>
+          <button id="pvp-delete" class="pvp-acct-link" style="display:none" onclick="acctDelete()">Delete account</button>
+          <a class="pvp-acct-link" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+        </div>
+        <div id="pvp-acct-note"></div>
+      </div>
       <button class="pvp-lobby-btn gold pvp-big" onclick="pvpFindMatch()">⚔ Find Match<span class="pvp-sub">Play whoever else is searching</span></button>
       <button class="pvp-lobby-btn pvp-big" onclick="pvpOpenRooms()">🏛 Open Rooms<span class="pvp-sub">Pick who to play, or host a room</span></button>
       <button class="pvp-lobby-btn pvp-big" onclick="pvpInvite()">🔗 Invite a Friend<span class="pvp-sub">Get a link to send them</span></button>
@@ -1180,36 +1213,37 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261227b"></script>
-<script src="js/state.js?v=20261227b"></script>
-<script src="js/audio.js?v=20261227b"></script>
-<script src="js/music.js?v=20261227b"></script>
-<script src="pieces/pieces.js?v=20261227b"></script>
-<script src="pieces/forest.js?v=20261227b"></script>
-<script src="pieces/jungle.js?v=20261227b"></script>
-<script src="pieces/desert.js?v=20261227b"></script>
-<script src="pieces/ocean.js?v=20261227b"></script>
-<script src="pieces/units-art.js?v=20261227b"></script>
-<script src="js/movement.js?v=20261227b"></script>
-<script src="js/themes.js?v=20261227b"></script>
-<script src="js/maps.js?v=20261227b"></script>
-<script src="js/scenery.js?v=20261227b"></script>
-<script src="js/render.js?v=20261227b"></script>
-<script src="js/combat.js?v=20261227b"></script>
-<script src="js/animals.js?v=20261227b"></script>
-<script src="js/actions.js?v=20261227b"></script>
-<script src="js/ui.js?v=20261227b"></script>
-<script src="js/tutorial.js?v=20261227b"></script>
-<script src="js/campaign.js?v=20261227b"></script>
-<script src="js/training.js?v=20261227b"></script>
-<script src="js/pvp.js?v=20261227b"></script>
-<script src="js/ai.js?v=20261227b"></script>
-<script src="js/game.js?v=20261227b"></script>
-<script src="js/drag.js?v=20261227b"></script>
-<script src="js/resize.js?v=20261227b"></script>
+<script src="js/constants.js?v=20261227c"></script>
+<script src="js/state.js?v=20261227c"></script>
+<script src="js/audio.js?v=20261227c"></script>
+<script src="js/music.js?v=20261227c"></script>
+<script src="pieces/pieces.js?v=20261227c"></script>
+<script src="pieces/forest.js?v=20261227c"></script>
+<script src="pieces/jungle.js?v=20261227c"></script>
+<script src="pieces/desert.js?v=20261227c"></script>
+<script src="pieces/ocean.js?v=20261227c"></script>
+<script src="pieces/units-art.js?v=20261227c"></script>
+<script src="js/movement.js?v=20261227c"></script>
+<script src="js/themes.js?v=20261227c"></script>
+<script src="js/maps.js?v=20261227c"></script>
+<script src="js/scenery.js?v=20261227c"></script>
+<script src="js/render.js?v=20261227c"></script>
+<script src="js/combat.js?v=20261227c"></script>
+<script src="js/animals.js?v=20261227c"></script>
+<script src="js/actions.js?v=20261227c"></script>
+<script src="js/ui.js?v=20261227c"></script>
+<script src="js/tutorial.js?v=20261227c"></script>
+<script src="js/campaign.js?v=20261227c"></script>
+<script src="js/training.js?v=20261227c"></script>
+<script src="js/pvp.js?v=20261227c"></script>
+<script src="js/account.js?v=20261227c"></script>
+<script src="js/ai.js?v=20261227c"></script>
+<script src="js/game.js?v=20261227c"></script>
+<script src="js/drag.js?v=20261227c"></script>
+<script src="js/resize.js?v=20261227c"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261227b"></script>
-<script src="js/aivsai.js?v=20261227b"></script>
-<script src="js/update.js?v=20261227b"></script>
+<script src="js/netai.js?v=20261227c"></script>
+<script src="js/aivsai.js?v=20261227c"></script>
+<script src="js/update.js?v=20261227c"></script>
 </body>
 </html>

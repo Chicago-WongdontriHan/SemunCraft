@@ -1,0 +1,16 @@
+{
+ "note": "A key for local tests only: server/.dev.vars trusts it for the project semuncraft-test, which no deployed server uses. Not a secret.",
+ "key": {
+  "kty": "RSA",
+  "n": "wwSo_59msx3Tw1PTvL8KT2BpW5M4lKMoPky0pw-1ZwaQ_pkRKO33b5_JZd0o4GyvKc1gOJnNDPKuA09s24Iqeawwih14-O73zzoynhOeKaXHWLafNfSNpyfFocUaFlYHcL6QLkxxbQtw4l_VA82ydW-k3u54qCnTYXv5r0uZYuYhyYX-xFVqxwCm4IZEeYPCoAFM5jW3OwhQz6B-94rAI5b_AADKc0M2wdfVIdkUDjO-y0Ao9rc_EHCLgTYWRPcjoTdNQddaDbZbE2UxngYOdrpoT8NRKU1XGppcOo9eZAnQIUjev0zyB-vjq4G3Y2z2hc0nSDPelkD6y-BIXI2a2w",
+  "e": "AQAB",
+  "d": "L8rrk8G_zHOp2vunL2FuKGfLSir5OcwGZ8Yqm6qI3VfJnutqPiqbchqpo7Ige2eHQepYA2cFzn-Gz77eQalTuX_OYXq5k-AUkQ-FKiJKp5A-G2qd9_4X3PgtQejo7MJmjmXVNdN8FKoyHvg3XvhBHPCgahXtMeEWMZTNav1O-OJY9S8E2nbNHCyZM3IU3lsyiMm-RQlttufmKWrR2IgADV87iY66ezMbn6VhfOGr6HDDDtRtMTM0so6eSWBSzHbqc63PQM_FGgBYv78wa6RidKbC20qJq9UNvCmGxy8qi4_GI6zrQFu-dgaAU860Dy9GMoMQo5pgOIkDZ5TEl_XjWQ",
+  "p": "-rKFBhr7-e2yBkOKb2Dd9QVAzB7rgRIn9rW0X4XIGaBjMSqRJWa86imzjxkl7rtFEtAKrzJNIFau6CTyJ_IhboTc--iRLSHCnjTacNTro7Zq22WrJGqj2UptUdWphvqmfwAImk3T9dhR-bmXtWw-1dV_YGsczp1UJ2mAT-LA9z8",
+  "q": "xySl7QSnoSk7KNxu7LH_eqAF_0aV3PVZ2wtq_rMZBA3OLUwRTL8pgPl7hdWk1fHeHnKJxyRpAYNFZPFFgZLV2i0JeZ4FCIESiU3tJK3uDnp6PllgOICE9zPzjHqTeMjoHIX0RTAfL7SI9v6Jl-heCPFQ1bFByEd0NupRXhOnMWU",
+  "dp": "JvABT0BzsI7lnqlw3_m4n6zQMqP-yg5K3Lu-JzP9L1XE8kb9QkThxLDzbZ9nT9wQT2q2rh1u8z3jbrUGU4P9A1BpjkrB-bOLqczlvK6lZskXcbopyb8ycbZoolRAP3HA2Grl6yl5aW7O1K2pzYjhfY7qeMxKLiErh--P-Vhrxjs",
+  "dq": "O2lTl0KsQAhs_ePFtBfmgE79ewsz6pfIFvFxGkuUSwFTYXAwORVO7IuBrovugWWHPs4tDJxwN2NScKsKcX29DzogeYgLOF5JiW0WMrsxKmCf17oSWsj84kM9hcuL85z8ooXUOlAA_dp-gjGuGwPYChL0asxXM8kdgsSlQcvbNYE",
+  "qi": "wRiXfBWfAIrKDuYRGx20h6MOLz0T6qKsivq0uZ22WteK2lKuW7TRO0WDEP05YZtUKvIGaLxLxelv7-5yJk9mdjUdtPmQBHEkauvGNomBz1LWu41efVBxKjOHaGLKioj8-2Kigo4O3c_mnuMzEySLwxgqBPZD0RoEVTq_In2mr6M",
+  "kid": "semuncraft-test-1",
+  "alg": "RS256"
+ }
+}

@@ -6,7 +6,8 @@
 //   /rooms/host?code=&name=&theme=&title=&locked=1
 //                                            a host showing their room: listed while this line is
 //                                            open, under its title, with a lock if it has a password
-//                                            (the password itself goes only to the Room, room.js)
+//                                            (the password itself goes only to the Room, room.js);
+//                                            &acct=1 (from match-server.js) marks a signed-in host
 // A room is listed by its host's own open line rather than written down anywhere, so a listing can
 // never outlive its host: a closed page, a dropped phone or a redeploy takes it off by itself. The
 // host's page closes the line the moment its game starts (js/pvp.js); if two players pick the same
@@ -26,7 +27,7 @@ export class RoomList extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === '/rooms') {
-      const { server, response } = acceptSocket(this.ctx, ['looking']);
+      const { server, response } = acceptSocket(this.ctx, ['looking'], url.searchParams.get('proto'));
       sendEvent(server, 'rooms', { rooms: this.rooms() });
       return response;
     }
@@ -37,7 +38,7 @@ export class RoomList extends DurableObject {
       : listed.some(ws => (ws.deserializeAttachment() || {}).code === code) ? 'taken'
       : listed.length >= MAX_LISTED ? 'busy'
       : null;
-    const { server, response } = acceptSocket(this.ctx, [refusal ? 'refused' : 'listed']);
+    const { server, response } = acceptSocket(this.ctx, [refusal ? 'refused' : 'listed'], url.searchParams.get('proto'));
     if (refusal) {
       sendEvent(server, refusal, { code });
       closeQuietly(server, 1000, refusal);
@@ -47,6 +48,7 @@ export class RoomList extends DurableObject {
     server.serializeAttachment({
       code,
       name: cleanName(url.searchParams.get('name')),
+      account: url.searchParams.get('acct') === '1',
       title: cleanTitle(url.searchParams.get('title'), url.searchParams.get('name')),
       locked: url.searchParams.get('locked') === '1',
       theme: THEMES.includes(theme) ? theme : THEMES[0],
@@ -65,7 +67,7 @@ export class RoomList extends DurableObject {
       .filter(Boolean)
       .sort((a, b) => a.since - b.since)
       .map(r => ({
-        code: r.code, name: r.name, title: r.title, locked: !!r.locked, theme: r.theme,
+        code: r.code, name: r.name, account: !!r.account, title: r.title, locked: !!r.locked, theme: r.theme,
         waited: Math.max(0, Math.round((now - r.since) / 1000)),
       }));
   }

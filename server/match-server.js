@@ -1,7 +1,7 @@
 // ── SEMUNCRAFT MATCH SERVER ──────────────────────────────────────────────────
 // The Cloudflare Worker behind online Multiplayer (js/pvp.js). GitHub Pages only serves files, so
 // this pairs players and carries their moves, over an ordinary secure WebSocket that phone
-// networks and firewalls let through. Every path is a WebSocket:
+// networks and firewalls let through. The game's own paths are WebSockets:
 //   /match           Find Match: wait in the Matchmaker until someone else is searching
 //   /room/new        Invite a Friend: a fresh room code, with this player as its host
 //   /room/<CODE>     join a room: ?role=guest from a code or link; Find Match's pair add &wait=1
@@ -9,33 +9,61 @@
 //   /rooms/host      a host's room on that list (title, map, a lock), for as long as this line stays open
 // Any of the /room paths may carry &name=, the player's name their opponent sees, and &pw=, a hosted
 // room's password (the host's sets it, a guest's must match it; room.js).
+//
+// Signed-in players (Google, through Firebase; js/account.js) send their token with the WebSocket
+// (auth.js). Their name is then the one their account holds (Players), whatever &name= says, and the
+// rooms mark it as an account's (&acct=1); everyone else plays as a guest under the name they typed.
+// The account's own requests are plain HTTP with 'Authorization: Bearer <token>':
+//   GET  /me          {name}: the account's name, null until one is chosen
+//   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
+//   POST /me/delete   forget the account's name ({deleted: true})
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
 import { Matchmaker } from './utils/matchmaker.js';
+import { Players } from './utils/players.js';
 import { Room } from './utils/room.js';
 import { RoomList } from './utils/room-list.js';
-import { isRoomCode, newRoomCode, originAllowed } from './utils/protocol.js';
+import { bearerToken, offeredProtocols, protocolToken, verifyIdToken } from './utils/auth.js';
+import { PROTOCOL, isRoomCode, newRoomCode, originAllowed } from './utils/protocol.js';
 
-export { Matchmaker, Room, RoomList };
+export { Matchmaker, Players, Room, RoomList };
+
+function players(env) {
+  return env.PLAYERS.get(env.PLAYERS.idFromName('players'));
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
+    const origin = request.headers.get('Origin');
+    if (!originAllowed(origin)) return new Response('Forbidden', { status: 403 });
+    if (request.headers.get('Upgrade') !== 'websocket') return account(request, env, url, origin);
+
+    // what the room is told about who connects: set here, never taken from the page
+    const forward = new URL(request.url);
+    forward.searchParams.delete('acct');
+    forward.searchParams.delete('proto');
+    if (offeredProtocols(request).includes(PROTOCOL)) forward.searchParams.set('proto', PROTOCOL);
+    // only a room and a room's listing show names; searching and looking at the list need no check
+    const named = url.pathname.startsWith('/room/') || url.pathname === '/rooms/host';
+    const token = named ? protocolToken(request) : '';
+    const claims = token ? await verifyIdToken(token, env) : null;
+    const name = claims ? await players(env).lookup(claims.sub) : null;
+    if (name) {
+      forward.searchParams.set('name', name);
+      forward.searchParams.set('acct', '1');
     }
-    if (!originAllowed(request.headers.get('Origin'))) return new Response('Forbidden', { status: 403 });
+    // a token that doesn't check out (expired, another project's) plays as a guest
 
     if (url.pathname === '/match') {
-      return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(request);
+      return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(new Request(forward, request));
     }
     if (url.pathname === '/rooms' || url.pathname === '/rooms/host') {
-      return env.LIST.get(env.LIST.idFromName('rooms')).fetch(request);
+      return env.LIST.get(env.LIST.idFromName('rooms')).fetch(new Request(forward, request));
     }
 
     const room = url.pathname.match(/^\/room\/([^/]+)$/);
     if (!room) return new Response('Not found', { status: 404 });
     let code = room[1].toUpperCase();
-    const forward = new URL(request.url);
     if (code === 'NEW') {
       code = newRoomCode();
       forward.searchParams.set('role', 'host');
@@ -47,3 +75,33 @@ export default {
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(forward, request));
   },
 };
+
+// ── THE ACCOUNT'S HTTP REQUESTS ──────────────────────────────────────────────
+// asked from the game's page on another site (GitHub Pages), so each answer says that page may read
+// it (CORS), and the browser's question before a POST with a token (OPTIONS) is answered first
+async function account(request, env, url, origin) {
+  const cors = origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+  const reply = (body, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors },
+  });
+  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/delete': 'POST' };
+  const method = routes[url.pathname];
+  if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: {
+      ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Max-Age': '86400',
+    } });
+  }
+  if (request.method !== method) return reply({ error: 'method' }, 405);
+
+  const claims = await verifyIdToken(bearerToken(request), env);
+  if (!claims) return reply({ error: 'signin' }, 401);
+  const store = players(env);
+  if (url.pathname === '/me') return reply({ name: await store.lookup(claims.sub) });
+  if (url.pathname === '/me/delete') return reply(await store.remove(claims.sub));
+  let body = {};
+  try { body = await request.json(); } catch (e) { /* no body: an empty name, refused as invalid */ }
+  // a name refused is an answer, not a failure: {error} with 200, so the page's console stays clean
+  return reply(await store.claim(claims.sub, String(body.name || '')));
+}

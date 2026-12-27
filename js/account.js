@@ -1,0 +1,166 @@
+// ── ACCOUNTS: GOOGLE SIGN-IN (FIREBASE) ─────────────────────────────────────
+// Optional, for online play: a player who signs in with Google keeps one name, theirs alone, on
+// every device; anyone else plays as a guest under the name they typed (pvpDeviceName in pvp.js),
+// and opponents see "(guest)" beside it. Firebase Authentication does the Google sign-in (a pop-up
+// window) and keeps the player signed in on this browser; the match server (server/) checks the
+// token Firebase gives (server/utils/auth.js) and holds the account's name (Players).
+// Firebase's code comes from Google's servers only when the Multiplayer lobby first opens, so the
+// rest of the game never waits on it, and without it (offline, blocked) everyone plays as a guest.
+// FIREBASE_CONFIG is the web app's config from the Firebase console (Project settings → Your apps):
+// public identifiers, not secrets; null hides sign-in altogether.
+const FIREBASE_CONFIG=null;
+const FIREBASE_SDK='https://www.gstatic.com/firebasejs/13.4.0/';
+
+// where sign-in stands: 'off' (no config), 'loading', 'unavailable' (Firebase or the server can't be
+// reached), 'guest', 'naming' (signed in, no name chosen yet), 'in' (signed in and named)
+let acctState=FIREBASE_CONFIG?'loading':'off';
+let acctFb=null,acctUser=null,acctName=null,acctRenaming=false;
+let acctLoading=null,acctReadyResolve=null;
+const acctReady=new Promise(r=>{ acctReadyResolve=r; if(!FIREBASE_CONFIG)r(); });
+
+function acctHttp(){ return onlineServer().replace(/^ws/,'http'); }
+
+// the lobby's first opening: load Firebase, then learn who is signed in (onAuthStateChanged answers
+// at once with the player this browser remembers, or none)
+function acctLoad(){
+  if(!FIREBASE_CONFIG||acctLoading)return acctLoading;
+  acctLoading=(async()=>{
+    try{
+      const [app,auth]=await Promise.all([import(FIREBASE_SDK+'firebase-app.js'),import(FIREBASE_SDK+'firebase-auth.js')]);
+      acctFb={auth:auth.getAuth(app.initializeApp(FIREBASE_CONFIG)),mod:auth};
+      auth.onAuthStateChanged(acctFb.auth,acctChanged);
+    }catch(e){
+      acctState='unavailable'; acctRender('Sign-in isn’t available right now; you can still play as a guest.'); acctReadyResolve();
+    }
+  })();
+  return acctLoading;
+}
+
+// signed in or out (here or in another tab): ask the match server for the account's name
+async function acctChanged(user){
+  acctUser=user; acctName=null; acctRenaming=false;
+  if(!user){ acctState='guest'; acctRender(''); acctReadyResolve(); return; }
+  acctState='loading'; acctRender('');
+  const res=await acctRequest('GET','/me');
+  if(user!==acctUser)return;
+  if(res&&res.ok){
+    acctName=res.body.name; acctState=acctName?'in':'naming';
+    // a first name to keep or change: the one typed as a guest, or else the Google account's first name
+    const guestName=pvpDeviceName(),google=pvpCleanName(String(user.displayName||'').split(' ')[0]);
+    document.getElementById('pvp-claim-input').value=/^Player \d+$/.test(guestName)&&google.length>=2?google:guestName;
+    acctRender('');
+  }
+  else{ acctState='unavailable'; acctRender('Signed in, but the match server can’t be reached. You can play as a guest for now.'); }
+  acctReadyResolve();
+}
+
+// the account's own requests to the match server, with a fresh token: {ok, status, body}, or null
+// if the server can't be reached
+async function acctRequest(method,path,body){
+  try{
+    const token=await acctUser.getIdToken();
+    const res=await fetch(acctHttp()+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+    return {ok:res.ok,status:res.status,body:await res.json().catch(()=>({}))};
+  }catch(e){ return null; }
+}
+
+// what a WebSocket offers (onlineOpen, pvpList): the game's protocol, and a signed-in, named
+// player's token beside it. Waits a little for sign-in to settle, so a game joined the moment the
+// lobby opens (an invite link) is joined under the account's name.
+async function acctProtocols(){
+  // no sign-in set up: offer nothing, since a server from before sign-in names no protocol back and the browser
+  // would then refuse the connection
+  if(!FIREBASE_CONFIG)return [];
+  await Promise.race([acctReady,new Promise(r=>setTimeout(r,4000))]);
+  if(acctState==='in'&&acctUser){
+    try{ return ['semuncraft','auth.'+await acctUser.getIdToken()]; }catch(e){}
+  }
+  return ['semuncraft'];
+}
+// the name a signed-in player plays under (pvpName), else null
+function acctPlayName(){ return acctState==='in'?acctName:null; }
+
+// ── THE LOBBY'S ACCOUNT ROW ──
+// Sign in with Google opens Google's own window; it must open straight from the tap, so Firebase is
+// loaded before the button is shown
+function acctSignIn(){
+  if(!acctFb)return;
+  const {mod,auth}=acctFb;
+  acctRender('Signing in…');
+  mod.signInWithPopup(auth,new mod.GoogleAuthProvider()).catch(e=>acctRender(acctErrorText(e)));
+}
+function acctErrorText(e){
+  const code=(e&&e.code)||'';
+  if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'||code==='auth/user-cancelled')return '';
+  if(code==='auth/popup-blocked')return 'Your browser blocked Google’s sign-in window. Allow pop-ups for this site and try again.';
+  if(code==='auth/unauthorized-domain')return 'Sign-in isn’t set up for this address of the game.';
+  if(code==='auth/network-request-failed')return 'Couldn’t reach Google. Check your internet connection.';
+  return 'Sign-in didn’t work ('+(code||'unknown error')+').';
+}
+function acctSignOut(){
+  if(acctFb)acctFb.mod.signOut(acctFb.auth);
+}
+// choosing a name: the first time after signing in, or Change name
+function acctRename(){
+  acctRenaming=true;
+  const box=document.getElementById('pvp-claim-input');
+  box.value=acctName||'';
+  acctRender('');
+  box.focus(); box.select();
+}
+function acctCancelRename(){ acctRenaming=false; acctRender(''); }
+async function acctSaveName(){
+  const box=document.getElementById('pvp-claim-input');
+  const typed=pvpCleanName(box.value);
+  if(typed.length<2){ acctRender('A name needs at least 2 letters or numbers.',true); return; }
+  acctRender('Saving…');
+  const res=await acctRequest('POST','/me/name',{name:typed});
+  if(!res){ acctRender('Couldn’t reach the match server. Try again.',true); return; }
+  if(res.body.error==='taken'){ acctRender('Someone already has the name '+typed+'. Pick another.',true); return; }
+  if(res.body.error){ acctRender('That name can’t be used: at least 2 letters or numbers, and not “Guest…” or “Player”.',true); return; }
+  acctName=res.body.name; acctState='in'; acctRenaming=false;
+  acctRender('You play as '+acctName+' on every device you sign in on.');
+}
+// Delete account: the match server forgets the name, then Firebase forgets the account. Google asks
+// the player to confirm in its window first (a recent sign-in, which Firebase needs to delete one).
+function acctDelete(){
+  if(!acctFb||!acctUser)return;
+  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, and you are signed out. You can sign in again later as a new player.'))return;
+  const {mod}=acctFb,user=acctUser;
+  acctRender('Confirm with Google to delete…');
+  mod.reauthenticateWithPopup(user,new mod.GoogleAuthProvider()).then(async()=>{
+    const res=await acctRequest('POST','/me/delete');
+    if(!res||!res.ok){ acctRender('Couldn’t reach the match server, so nothing was deleted. Try again.',true); return; }
+    await mod.deleteUser(user);
+    acctRender('Your account is deleted.');
+  }).catch(e=>acctRender(acctErrorText(e)||'Nothing was deleted.',true));
+}
+
+// the account row as sign-in stands; note: a line under it (an error in red when err)
+function acctRender(note,err){
+  const row=document.getElementById('pvp-acct');
+  if(!row)return;
+  row.style.display=acctState==='off'?'none':'';
+  const show=(id,on)=>{ document.getElementById(id).style.display=on?'':'none'; };
+  const naming=acctState==='naming'||(acctState==='in'&&acctRenaming);
+  const signedIn=acctState==='in'||acctState==='naming';
+  show('pvp-name-row',!signedIn);
+  show('pvp-claim-row',naming);
+  show('pvp-signin',acctState==='guest');
+  show('pvp-rename',acctState==='in'&&!acctRenaming);
+  show('pvp-rename-cancel',acctState==='in'&&acctRenaming);
+  show('pvp-signout',signedIn||(acctState==='unavailable'&&!!acctUser));
+  show('pvp-delete',signedIn);
+  const text=acctState==='loading'?'Checking sign-in…'
+    :acctState==='guest'?'Playing as a guest. Sign in to keep your name on every device.'
+    :acctState==='naming'&&!acctRenaming?'Signed in with Google. Choose the name others will see; it’s yours alone.'
+    :acctState==='in'?'✓ Signed in as '+acctName
+    :acctState==='unavailable'?''
+    :'';
+  const line=document.getElementById('pvp-acct-text');
+  line.textContent=text; line.classList.toggle('in',acctState==='in'&&!acctRenaming);
+  if(note!==undefined){
+    const n=document.getElementById('pvp-acct-note');
+    n.textContent=note; n.style.color=err?PVP_ERROR:'';
+  }
+}

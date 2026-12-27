@@ -11,8 +11,9 @@ export class Matchmaker extends DurableObject {
     answerPings(ctx);
   }
 
-  async fetch() {
-    const { server, response } = acceptSocket(this.ctx, ['waiting']);
+  async fetch(request) {
+    const proto = new URL(request.url).searchParams.get('proto');
+    const { server, response } = acceptSocket(this.ctx, ['waiting'], proto);
     const waiting = openSockets(this.ctx, 'waiting').find(ws => ws !== server);
     if (waiting) {
       const code = newRoomCode();

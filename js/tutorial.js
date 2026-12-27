@@ -398,7 +398,7 @@ function tutRenderCard(){
     }else{
       desc.innerHTML=st.check.text;
       hint.innerHTML=tutFails>0?'Hint: '+st.check.hint:tutTurnLine();
-      next.textContent='Skip ›';lit(false);
+      next.textContent='Skip step ›';lit(false);
     }
   }else if(tutState==='lost'){
     desc.innerHTML='<b>That went wrong:</b> '+(campaignDefeat||'your pieces are gone')+'. Try the step again.';
@@ -410,7 +410,7 @@ function tutRenderCard(){
     const pr=st.prompts[tutPrompt];
     desc.innerHTML=pr?pr.text:'';
     hint.textContent='Step '+(tutPrompt+1)+' of '+st.prompts.length;
-    next.textContent='Skip ›';lit(false);
+    next.textContent='Skip step ›';lit(false);
   }
   requestAnimationFrame(()=>tutPositionCard());
 }
@@ -425,7 +425,7 @@ function tutNextLabel(){
   return i<list.length-1?'Next lesson ›':'☰ Lessons';
 }
 
-// the gold button: Next, Try again, Next lesson, or (while a stage is still being played) Skip
+// the gold button: Next, Try again, Next lesson, or (while a stage is still being played) Skip step
 function tutPrimary(){tutWhenIdle(()=>{
   if(!tutLesson)return;
   if(tutState==='lost'){tutLoadStage();return;}

@@ -129,7 +129,7 @@ start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state
   in the engine). Until then the other half could hold any one action, and the trained networks spent
   about 72% of their turns that way — an order plus a spawn, a move or a helmet — which was most of the
   pawn march's tempo. When the budget can no longer pay for another order **the turn passes by itself** —
-  one order from a siege tower, or two from pawns, and play moves on without pressing Skip (`placeOrder`; in the
+  one order from a siege tower, or two from pawns, and play moves on without pressing Skip turn (`placeOrder`; in the
   engine the `order` action simply stops keeping the turn); after one pawn's order, Skip turn ends it.
 - **Where**: any square the piece could move to **if the board were empty** (`orderTargets`, which takes
   every other piece off and asks the ordinary movement code). An order reserves a square, not a path, and

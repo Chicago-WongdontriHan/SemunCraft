@@ -256,8 +256,8 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 | # | Level | Board | Map | Objective |
 |---|-------|-------|-----|-----------|
 | 1 | Pawn Against Pawn | 5x3 | Forest | Defeat 4 pawns with one: a pawn, then two, then one that moves by Delay |
-| 2 | The Helmet | 5x5 | Forest | Destroy the fortified pawn with two pawns |
-| 3 | The Maze | 9x9 | Forest | Walk the Queen to the far edge |
+| 2 | The Helmet | 5x3 | Forest | Destroy the fortified pawn with two pawns |
+| 3 | Horse and Mitre | 5x3 | Forest | Destroy the knight and the bishop with three pawns |
 | 4 | Open War | 9x9 | Forest | Destroy every enemy piece (fog of war) |
 | 5 | Desert Crossing | 9x5 | Desert | Reach the gate on the far side |
 | 6 | The Mint | 9x9 | Desert | Hold the Mint floor for 10 turns — **spawning unlocks here** |

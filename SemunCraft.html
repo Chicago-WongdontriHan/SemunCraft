@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227v" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227w" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227v) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227w) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261227v) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227v);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261227w) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227w);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -117,7 +117,7 @@ h1{font-size:18px;font-weight:400;font-family:var(--ui-font);letter-spacing:.04e
 #logo-btn:hover,#logo-home:hover{filter:brightness(1.2);}
 /* a menu open on the title screen covers the big logo, so a small one stands in the corner meanwhile */
 #logo-home{display:none;position:fixed;top:6px;left:12px;z-index:700;font-size:18px;line-height:1.2;font-family:var(--ui-font);letter-spacing:.04em;color:var(--gold-lit);text-shadow:0 1px 0 #2A1706,1px 0 0 #2A1706,-1px 0 0 #2A1706,0 -1px 0 #2A1706;}
-body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#briefing.show,#tut-select.show,#pvp-lobby.show) #logo-home{display:block;}
+body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#briefing.show,#tut-select.show,#pvp-lobby.show,#acct-box.show) #logo-home{display:block;}
 #logo-btn:focus-visible,#logo-home:focus-visible{outline:2px solid var(--gold-lit);outline-offset:3px;}
 #api-wrap{display:flex;gap:5px;align-items:center;}
 #api-wrap label{font-size:10px;color:var(--parch-dim);font-family:var(--ui-font);letter-spacing:.1em;}
@@ -431,14 +431,15 @@ body.aivsai #aivsai-pick{display:flex;}
 /* ── PVP LOBBY OVERLAY ── */
 /* its text follows the screen as the other menus' does (--tw), never smaller than reads well on a phone:
    notes, body text and small buttons, names and fields, the big buttons and headings */
-#pvp-lobby{--tw:min(92vw,640px,60vh);--f-note:max(15px,calc(var(--tw)*.034));--f-body:max(16px,calc(var(--tw)*.038));--f-name:max(18px,calc(var(--tw)*.042));--f-big:max(21px,calc(var(--tw)*.052));display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.65);align-items:center;justify-content:center;}
+#pvp-lobby,#acct-box{--tw:min(92vw,640px,60vh);--f-note:max(15px,calc(var(--tw)*.034));--f-body:max(16px,calc(var(--tw)*.038));--f-name:max(18px,calc(var(--tw)*.042));--f-big:max(21px,calc(var(--tw)*.052));}
+#pvp-lobby{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.65);align-items:center;justify-content:center;}
 #pvp-lobby.show{display:flex;}
 #pvp-lobby-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:24px 28px;width:min(92vw,clamp(345px,52vw,580px));box-sizing:border-box;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.9);max-height:94vh;max-height:94dvh;overflow-y:auto;}
 #pvp-lobby-box h2{font-size:max(22px,calc(var(--tw)*.058));color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;}
 
 /* the choices (Find Match, Invite a Friend, a code, the map), then searching or an invite to send */
 #pvp-home,#pvp-friends,#pvp-rooms,#pvp-host,#pvp-pass,#pvp-wait{display:flex;flex-direction:column;gap:10px;}
-#pvp-lobby .pvp-lbl{font-size:max(14px,calc(var(--tw)*.03));letter-spacing:.1em;}
+#pvp-lobby .pvp-lbl,#acct-box .pvp-lbl{font-size:max(14px,calc(var(--tw)*.03));letter-spacing:.1em;}
 #pvp-name-row{display:flex;align-items:center;justify-content:center;gap:10px;}
 #pvp-name-row .pvp-lbl{margin:0;white-space:nowrap;}
 #pvp-name-input{width:10em;min-width:0;font-size:var(--f-name);padding:4px 8px;text-align:center;}
@@ -615,6 +616,23 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 .clb-stars{font-size:calc(var(--tw)*.048);color:var(--gold-lit);}
 #campaign-select .go-btn,#tut-select .go-btn{font-size:calc(var(--tw)*.042);padding:calc(var(--tw)*.022) calc(var(--tw)*.07);}
 /* the tutorial's menu and lesson lists (js/tutorial.js): the campaign's level list, over the tutorial's card */
+/* the account box, and its line on the title screen and in Settings (js/account.js) */
+#acct-box{display:none;position:fixed;inset:0;z-index:210;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+#acct-box.show{display:flex;}
+#acct-box-in{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:24px 28px;width:min(92vw,clamp(320px,46vw,480px));box-sizing:border-box;max-height:94vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:0 12px 40px rgba(0,0,0,.9);}
+#acct-box-in h2{font-size:max(22px,calc(var(--tw)*.058));color:var(--gold-lit);letter-spacing:.06em;text-align:center;font-family:var(--ui-font);}
+#acct-why{font-size:var(--f-name);line-height:1.35;color:var(--parch);text-align:center;font-family:var(--ui-font);}
+#acct-why:empty{display:none;}
+#acct-box #pvp-acct{gap:10px;}
+#acct-box #pvp-signin{font-size:var(--f-big);padding:10px 22px;color:var(--ink);background:linear-gradient(var(--gold-lit),var(--gold));}
+#acct-box #pvp-acct-btns{flex-direction:column;}
+#acct-box:has(#pvp-signin:not([style*="none"])) #pvp-acct-text{display:none;}   /* the box says it already */
+#acct-guest{font-size:var(--f-name);padding:8px 24px;}
+#intro-acct{background:none;border:none;padding:0 4px;cursor:pointer;font-family:'Lilita One',Georgia,serif;font-size:max(14px,calc(var(--tw)*.036));letter-spacing:.02em;color:#FFE58A;text-shadow:0 1px 2px #000;}
+#intro-acct:hover{text-decoration:underline;text-underline-offset:3px;}
+#set-acct{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-right:0;margin-top:4px;font-family:var(--ui-font);font-size:14px;color:var(--parch);}
+#set-acct-text{overflow-wrap:anywhere;}
+#set-acct .ui-btn{padding:6px 16px;font-size:13px;white-space:nowrap;}
 #leave-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #leave-ask.show{display:flex;}
 #leave-box{position:relative;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:26px 24px 22px;width:min(90vw,400px);text-align:center;font-family:var(--ui-font);}
@@ -982,6 +1000,8 @@ body.theme-ocean{--tile-frame:#1e3c74;}
     <button class="intro-link" onclick="startTraining()">🛠 Training</button>
     <button class="intro-link" onclick="startAiVsAi()">🤖 AI vs AI</button>
   </div>
+  <!-- who you play as: opens the account box (acctMenus in js/account.js) -->
+  <button id="intro-acct" style="display:none" onclick="acctOpenBox()"></button>
   </div>
 </div>
 
@@ -1162,6 +1182,16 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 
 <!-- ── TUTORIAL MENU: Basic or Advanced, then its lessons (js/tutorial.js) ── -->
 <!-- asked before Menu or the logo leaves a game being played, and before Restart starts a level over (askToLeave in js/ui.js) -->
+<!-- ── ACCOUNT BOX: sign in, or play as a guest (js/account.js); the lobby's account row moves in ── -->
+<div id="acct-box" onkeydown="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="acct-title">
+  <div id="acct-box-in">
+    <h2 id="acct-title">Sign in</h2>
+    <p id="acct-why"></p>
+    <div id="acct-slot"></div>
+    <button class="go-btn secondary" id="acct-guest" onclick="closeMenu('acct-box')">Play as a guest</button>
+  </div>
+</div>
+
 <div id="leave-ask" role="dialog" aria-modal="true" aria-labelledby="leave-title">
   <div id="leave-box">
     <h2 id="leave-title">Leave this game?</h2>
@@ -1222,7 +1252,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   <div class="tb-side tb-right">
     <div id="status">—</div>
   </div>
-  <button id="btn-settings" data-icon="audio" onclick="toggleSettings()">Audio</button>
+  <button id="btn-settings" data-icon="audio" onclick="toggleSettings()">Settings</button>
 </div>
 
 <div id="main">
@@ -1318,7 +1348,13 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SETTINGS MODAL ── -->
 <div id="settings-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);align-items:center;justify-content:center;">
   <div class="ui-panel" style="padding:20px 26px 24px;min-width:280px;display:flex;flex-direction:column;gap:14px;">
-    <div class="panel-label" style="margin:-20px -26px 0;font-size:12px;" data-icon="audio">Audio Settings</div>
+    <div class="panel-label" style="margin:-20px -26px 0;font-size:12px;" data-icon="audio">Settings</div>
+    <!-- the account (acctMenus in js/account.js) -->
+    <div id="set-acct" style="display:none">
+      <span id="set-acct-text"></span>
+      <button class="ui-btn" id="set-signout" onclick="acctSignOut()">Sign out</button>
+      <button class="ui-btn" id="set-signin" onclick="acctOpenBox()">Sign in</button>
+    </div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <label style="font-size:12px;color:var(--parch);font-family:var(--ui-font);white-space:nowrap;">Music</label>
@@ -1341,39 +1377,39 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261227v"></script>
-<script src="js/state.js?v=20261227v"></script>
-<script src="js/utils/upgrades.js?v=20261227v"></script>
-<script src="js/audio.js?v=20261227v"></script>
-<script src="js/music.js?v=20261227v"></script>
-<script src="pieces/pieces.js?v=20261227v"></script>
-<script src="pieces/forest.js?v=20261227v"></script>
-<script src="pieces/jungle.js?v=20261227v"></script>
-<script src="pieces/desert.js?v=20261227v"></script>
-<script src="pieces/ocean.js?v=20261227v"></script>
-<script src="pieces/units-art.js?v=20261227v"></script>
-<script src="js/movement.js?v=20261227v"></script>
-<script src="js/themes.js?v=20261227v"></script>
-<script src="js/maps.js?v=20261227v"></script>
-<script src="js/scenery.js?v=20261227v"></script>
-<script src="js/render.js?v=20261227v"></script>
-<script src="js/combat.js?v=20261227v"></script>
-<script src="js/animals.js?v=20261227v"></script>
-<script src="js/actions.js?v=20261227v"></script>
-<script src="js/ui.js?v=20261227v"></script>
-<script src="js/tutorial.js?v=20261227v"></script>
-<script src="js/campaign.js?v=20261227v"></script>
-<script src="js/training.js?v=20261227v"></script>
-<script src="js/pvp.js?v=20261227v"></script>
-<script src="js/account.js?v=20261227v"></script>
-<script src="js/utils/friends.js?v=20261227v"></script>
-<script src="js/ai.js?v=20261227v"></script>
-<script src="js/game.js?v=20261227v"></script>
-<script src="js/drag.js?v=20261227v"></script>
-<script src="js/resize.js?v=20261227v"></script>
+<script src="js/constants.js?v=20261227w"></script>
+<script src="js/state.js?v=20261227w"></script>
+<script src="js/utils/upgrades.js?v=20261227w"></script>
+<script src="js/audio.js?v=20261227w"></script>
+<script src="js/music.js?v=20261227w"></script>
+<script src="pieces/pieces.js?v=20261227w"></script>
+<script src="pieces/forest.js?v=20261227w"></script>
+<script src="pieces/jungle.js?v=20261227w"></script>
+<script src="pieces/desert.js?v=20261227w"></script>
+<script src="pieces/ocean.js?v=20261227w"></script>
+<script src="pieces/units-art.js?v=20261227w"></script>
+<script src="js/movement.js?v=20261227w"></script>
+<script src="js/themes.js?v=20261227w"></script>
+<script src="js/maps.js?v=20261227w"></script>
+<script src="js/scenery.js?v=20261227w"></script>
+<script src="js/render.js?v=20261227w"></script>
+<script src="js/combat.js?v=20261227w"></script>
+<script src="js/animals.js?v=20261227w"></script>
+<script src="js/actions.js?v=20261227w"></script>
+<script src="js/ui.js?v=20261227w"></script>
+<script src="js/tutorial.js?v=20261227w"></script>
+<script src="js/campaign.js?v=20261227w"></script>
+<script src="js/training.js?v=20261227w"></script>
+<script src="js/pvp.js?v=20261227w"></script>
+<script src="js/account.js?v=20261227w"></script>
+<script src="js/utils/friends.js?v=20261227w"></script>
+<script src="js/ai.js?v=20261227w"></script>
+<script src="js/game.js?v=20261227w"></script>
+<script src="js/drag.js?v=20261227w"></script>
+<script src="js/resize.js?v=20261227w"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261227v"></script>
-<script src="js/aivsai.js?v=20261227v"></script>
-<script src="js/update.js?v=20261227v"></script>
+<script src="js/netai.js?v=20261227w"></script>
+<script src="js/aivsai.js?v=20261227w"></script>
+<script src="js/update.js?v=20261227w"></script>
 </body>
 </html>

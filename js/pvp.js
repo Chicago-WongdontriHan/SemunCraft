@@ -102,6 +102,7 @@ function pvpSelectTheme(theme){
 function showPvpLobby(){
   acctLoad();   // Google sign-in's code, the first time (js/account.js)
   frWanted=false;
+  acctToLobby();
   pvpSelectTheme(pvpTheme);
   pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');

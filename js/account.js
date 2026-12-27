@@ -4,7 +4,8 @@
 // and opponents see "(guest)" beside it. Firebase Authentication does the Google sign-in (a pop-up
 // window) and keeps the player signed in on this browser; the match server (server/) checks the
 // token Firebase gives (server/utils/auth.js) and holds the account's name (Players).
-// Firebase's code comes from Google's servers only when the Multiplayer lobby first opens, or just
+// Firebase's code comes from Google's servers only when sign-in is offered (once on a first visit,
+// acctWelcome; the account box; the Multiplayer lobby), or just
 // after the page for a player who was signed in last time (acctResume: friends see them online and
 // can invite them), so the game never waits on it; without it (offline, blocked) all play as guests.
 // FIREBASE_CONFIG is the web app's config from the Firebase console (Project settings → Your apps):
@@ -38,7 +39,7 @@ function acctLoad(){
       acctFb={auth:auth.getAuth(app.initializeApp(FIREBASE_CONFIG)),mod:auth};
       auth.onAuthStateChanged(acctFb.auth,acctChanged);
     }catch(e){
-      acctState='unavailable'; acctRender('Sign-in isn’t available right now; you can still play as a guest.'); acctReadyResolve();
+      acctState='unavailable'; acctExpected=false; acctRender('Sign-in isn’t available right now; you can still play as a guest.'); acctReadyResolve();
     }
   })();
   return acctLoading;
@@ -48,13 +49,60 @@ function acctLoad(){
 const ACCT_STORE='semuncraft-signed-in';
 function acctResume(){
   let was=null; try{ was=localStorage.getItem(ACCT_STORE); }catch(e){}
+  acctExpected=!!was;
   if(was)acctLoad();
+  acctMenus();
+}
+
+// ── THE ACCOUNT BOX ──────────────────────────────────────────────────────────
+// Sign-in on the title screen: asked once on each device before the first game (Play as a guest is
+// always there), and behind the line under the main menu and Settings after that. The lobby's account
+// row (#pvp-acct) does the work in both places: it moves to whichever is open.
+const ACCT_ASKED='semuncraft-sign-in-asked';
+let acctExpected=false;     // signed in last time: being signed in again
+let acctWelcoming=false;    // ask as soon as sign-in is ready and the title screen is free
+let acctAsking=false;       // the box is open to sign in: it closes once that is done
+function acctWelcome(){
+  let asked=null; try{ asked=localStorage.getItem(ACCT_ASKED); }catch(e){ return; }
+  if(!FIREBASE_CONFIG||asked&&!acctExpected)return;
+  acctWelcoming=true;
+  acctLoad();
+}
+function acctOpenBox(){
+  if(!FIREBASE_CONFIG)return;
+  closeMenu('settings-modal');
+  acctWelcoming=false; acctAsking=acctState!=='in';
+  try{ localStorage.setItem(ACCT_ASKED,'1'); }catch(e){}
+  document.getElementById('acct-slot').append(document.getElementById('pvp-acct'));
+  document.getElementById('acct-box').classList.add('show');
+  acctRender('');
+  acctLoad();
+}
+function acctToLobby(){ document.getElementById('pvp-name-row').after(document.getElementById('pvp-acct')); }
+// everything outside the row that shows who you are: the box, the main menu's line, Settings
+function acctMenus(){
+  const box=document.getElementById('acct-box'),el=id=>document.getElementById(id);
+  const inNow=acctState==='in',signed=inNow||acctState==='naming',free=!el('intro').classList.contains('hidden')
+    &&!MENUS.some(id=>getComputedStyle(el(id)).display!=='none');
+  if(acctWelcoming&&inNow)acctWelcoming=false;
+  if(acctWelcoming&&free&&(acctState==='guest'||acctState==='naming')){ acctOpenBox(); return; }
+  if(inNow&&acctAsking){ acctAsking=false; closeMenu('acct-box'); }
+  el('acct-title').textContent=inNow?'Your account':acctState==='naming'?'Choose your name':'Sign in';
+  el('acct-why').textContent=signed?'':'Keep your player name on every device, and a friends list to play with.';
+  el('acct-guest').textContent=inNow?'Done':signed?'Later':'Play as a guest';
+  const off=acctState==='off',busy=acctExpected&&acctState==='loading';
+  el('intro-acct').style.display=el('set-acct').style.display=off?'none':'';
+  el('intro-acct').textContent=inNow?'✓ '+acctName:busy?'Signing in…':acctState==='naming'?'Choose your player name':'Playing as a guest · Sign in';
+  el('set-acct-text').textContent=inNow?'Signed in as '+acctName:busy?'Signing in…':signed?'Signed in, no player name yet':'Playing as a guest';
+  const out=signed||!!acctUser;
+  el('set-signout').style.display=out?'':'none';
+  el('set-signin').style.display=out||busy?'none':'';
 }
 
 // signed in or out (here or in another tab): ask the match server for the account's name, then open
 // or close the friends' line (frSync, js/utils/friends.js)
 async function acctChanged(user){
-  acctUser=user; acctName=null; acctRenaming=false;
+  acctUser=user; acctName=null; acctRenaming=false; acctExpected=!!user;
   try{ if(user)localStorage.setItem(ACCT_STORE,'1');else localStorage.removeItem(ACCT_STORE); }catch(e){}
   if(!user){ acctState='guest'; frSync(); acctRender(''); acctReadyResolve(); return; }
   acctState='loading'; frSync(); acctRender('');
@@ -182,4 +230,5 @@ function acctRender(note,err){
     const n=document.getElementById('pvp-acct-note');
     n.textContent=note; n.style.color=err?PVP_ERROR:'';
   }
+  acctMenus();
 }

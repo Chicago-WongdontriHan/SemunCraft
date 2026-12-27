@@ -1,5 +1,5 @@
 // ── TUTORIAL ─────────────────────────────────────────────────────────────────
-// Learn to Play: six Basic lessons (`core`) and four Advanced ones, each on a small board of its own. A lesson is written
+// Learn to Play: six Basic lessons (`core`) and five Advanced ones, each on a small board of its own. A lesson is written
 // as data in the same shape as a campaign level (js/campaign.js) and played through the campaign's own
 // loader (setupLevel) and win check (checkCampaignWin, which asks a lesson's `judge` first), so it runs on
 // the game's real rules and nothing in the rules knows about the tutorial.
@@ -31,8 +31,9 @@ const tLinesBurned=()=>{const s=tW('mage')[0];return s==null?0:sangTrajectories(
 
 // ── THE LESSONS ──────────────────────────────────────────────────────────────
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (a purse that grows 1/6 a turn;
-// null = no Gold), elixir, scarecrows. A stage's `reach` names your piece whose range is marked. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
-// move), dummy, ai. A prompt: text, focus (the square to ring), done(c) where c.ev(type) lists the events
+// null = no Gold), elixir, scarecrows, upgrades (the ones that can be researched, true for all; without it
+// the Upgrades panel is away) and has (the ones already researched). A stage's `reach` names your piece whose range is marked. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
+// move), dummy, ai. A prompt: text, focus (the square to ring, or a CSS selector for a button), done(c) where c.ev(type) lists the events
 // since the prompt began, c.turns counts the turns since then and c.ready says your turn has settled.
 const TUT_LESSONS=[
   // ── CORE 1 ──
@@ -178,7 +179,7 @@ const TUT_LESSONS=[
       text:'The trees block your Rooks. Bank 1 Elixir from the spring, merge the Rooks into a <b>Siege Tower</b> (1 Elixir), and shell the three targets within <b>6 turns</b>, losing nothing. A Siege shoots 2 to 4 squares straight, over everything: 2 damage, and <b>1 on all 8 squares around</b>, yours too.',
       hint:'Walk the pawn onto the spring and wait a turn there. At 1 Elixir drag one Rook onto the other; the tower holds its fire the turn it is built, then shells. Keep the pawn away from the targets.'}},
    ],
-   end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Advanced</b> lessons (in 📖 Tutorial) teach delayed orders, Strip and the top-tier pieces when you want them.'},
+   end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Advanced</b> lessons (in 📖 Tutorial) teach delayed orders, Strip, the top-tier pieces and the <b>upgrades</b> when you want them.'},
 
   // ── ADVANCED 1 ──
   {id:'orders',title:'Delayed orders',sub:'Orders, one a turn, holding fire',
@@ -296,6 +297,53 @@ const TUT_LESSONS=[
       text:'For 2 mana a Mage drops a <b>Meteor</b> on a 2x2 within 3 squares. It lands 2 of your turns later, for 2 damage to <b>everyone</b> on it. Destroy the three targets with one, and keep your pawn alive (<b>4 turns</b>).',
       hint:'Tap the Mage, pick Meteor, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
+  // ── ADVANCED 5 ──
+  {id:'upgrades',title:'Upgrades',sub:'Lance, Masonry, Swift Strip and Long Diagonal',
+   stages:[
+    {title:'Lance',board:{cols:7,rows:7,gold:2,upgrades:['lance']},
+     white:[{type:'king',r:6,c:1},{type:'knight',r:6,c:4}],
+     black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
+     prompts:[
+      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The four of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Lance</b>: its card says what it does. Then press <b>Research</b>.',
+       focus:()=>'.up-btn[data-up="lance"]',done:c=>(!!research.w||hasUpgrade('w','lance'))&&c.ready},
+      {text:'That cost <b>2 Gold</b> and your <b>whole turn</b>. The number on the picture is the turns left. In a game you play on while it runs, but you can only research one at a time. Here, press <b>Skip turn</b> until it shows a <b>tick</b>.',
+       focus:()=>'.up-btn[data-up="lance"]',done:c=>hasUpgrade('w','lance')&&c.ready},
+      {text:'Lance is ready: your Knights now deal <b>2 damage</b> to a pawn in a helmet, so its 3 HP last two shots, not three. Move the Knight to the ringed square, then press <b>Skip turn</b> until the pawn falls.',
+       focus:()=>kJumps(tAt(2,4)).some(j=>pieces[j]&&pieces[j].type==='knight')?(tB()[0]??-1):tAt(4,3),done:c=>!tB().length&&c.ready},
+     ],
+     outro:'Only a side with its <b>King</b> can research. Three more upgrades follow, already researched, so you can try each one.'},
+    {title:'Masonry',board:{cols:7,rows:7,gold:4,upgrades:[],has:['masonry']},
+     white:[{type:'king',r:5,c:3}],black:[],
+     prompts:[
+      {text:'With <b>Masonry</b> (2 Gold, 5 turns) your King can recruit a finished piece. Tap the <b>King</b>, pick <b>♞ Knight (3)</b> or <b>♜ Rook (4)</b>, then tap a free square beside him.',
+       focus:()=>tW('king')[0]??-1,done:c=>tW('knight').length+tW('rook').length>0&&c.ready},
+     ],
+     outro:'A recruit costs <b>1 Gold more</b> than building the piece from pawns, but takes <b>one turn</b> instead of several. It holds its fire the turn it arrives.'},
+    {title:'Swift Strip',board:{cols:6,rows:6,upgrades:[],has:['swiftStrip']},
+     white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:2}],
+     black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
+     prompts:[
+      {text:'Stripping a helmet normally takes the Bishop\'s turn. With <b>Swift Strip</b> (1 Gold, 4 turns) it doesn\'t. Tap the Bishop, pick <b>Strip</b>, then tap the helmet.',
+       focus:()=>tW('bishop')[0]??-1,done:c=>(c.ev('strip').length>0||!tB().length)&&c.ready},
+      {text:'The helmet is off and it is <b>still your turn</b>: you could move, spawn or merge now. Press <b>Skip turn</b>, and the Bishop shoots as well.',
+       focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
+     ],
+     outro:'Each Bishop can do this once a turn, and every Strip still costs 1 mana.'},
+    {title:'Long Diagonal',board:{cols:6,rows:6,upgrades:[],has:['longDiagonal']},
+     white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:1}],
+     black:[{type:'pawn',r:1,c:4,...DUMMY}],
+     prompts:[
+      {text:'With <b>Long Diagonal</b> (2 Gold, 4 turns) your Bishops attack, heal and see <b>3 squares</b> along their diagonals, not 2. This pawn is 3 away: press <b>Skip turn</b>.',
+       focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
+     ],
+     outro:'They still move 2 squares at most. Now pick the right upgrade yourself.'},
+    {title:'Check: The right upgrade',board:{cols:7,rows:7,gold:2,upgrades:true},
+     white:[{type:'king',r:6,c:0},{type:'bishop',r:5,c:1}],
+     black:[{type:'queen',r:2,c:4,hp:3}],
+     check:{turnLimit:8,winType:'destroy_all',judge:tNoLoss('The Queen shot one of your pieces down.'),
+      text:'This wounded Queen (3 HP) holds her square and hits anything within <b>2 squares</b>. You have 2 Gold: research the upgrade that beats her, and destroy her within <b>8 turns</b>, losing nothing.',
+      hint:'She is 3 squares from your Bishop along a diagonal. Research Long Diagonal on your first turn, then leave the Bishop where it is and press Skip turn: it can hit her, and she can\'t hit back.'}},
+   ]},
 ];
 const TUT_CORE=TUT_LESSONS.filter(l=>l.core), TUT_ADVANCED=TUT_LESSONS.filter(l=>!l.core);
 
@@ -338,15 +386,16 @@ function tutLoadStage(){
   const b=st.board||{},ck=st.check||null;
   const lv={name:tutLesson.title,desc:st.title,cols:b.cols||5,rows:b.rows||5,theme:b.theme||'forest',
     obstacles:b.obstacles||[],tiles:b.tiles||[],white:st.white||[],black:st.black||[],
-    allowSpawn:b.gold!=null,gold:b.gold!=null?b.gold:null,elixir:b.elixir||0,mapCheatDefault:!b.fog,
+    allowSpawn:b.gold!=null,gold:b.gold!=null?b.gold:null,elixir:b.elixir||0,upgrades:b.upgrades,mapCheatDefault:!b.fog,
     winType:ck?(ck.winType||'destroy_all'):'guided',judge:ck?()=>tutJudge(ck):null};
   campaignLevel=lv;campaignLevelId=-1;
   over=true;thinking=false;
-  closeKingChooser();closePieceChooser();
+  closeKingChooser();closePieceChooser();closeUpgradeCard();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
   scryMode=false;meteorMode=false;stripMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;stripSrc=-1;
   setupLevel(lv);
   gameMode='tutorial';difficulty='tutorial';
+  (b.has||[]).forEach(id=>{upgrades.w[id]=true;});
   orderTurns=0;movedGroup=[];blackActed=new Set();blackLastFrom=-1;blackLastTo=-1;
   [['w',lv.white],['b',lv.black]].forEach(([color,list])=>list.forEach(pd=>{
     const p=pieces[idx(pd.r,pd.c)];if(!p)return;
@@ -477,6 +526,7 @@ function tutPoll(){
   let f=-1;
   if(tutState==='play'&&!st.check){const pr=st.prompts[tutPrompt];if(pr&&pr.focus)f=pr.focus();}
   tutHighlightPiece(f);
+  if(window.innerHeight>window.innerWidth)tutPositionCard();   // a piece in hand adds buttons above the card
 }
 
 // what the player did (js/actions.js calls this from every action): the prompts read it back
@@ -565,7 +615,7 @@ function tutReachAt(i){
 }
 function tutHighlightPiece(i){
   const hl=document.getElementById('tut-highlight');if(!hl)return;
-  const el=i>=0?sqElAt(i):null;
+  const el=typeof i==='string'?document.querySelector(i):i>=0?sqElAt(i):null;
   if(!el){hl.style.display='none';return;}
   const rect=el.getBoundingClientRect();
   hl.style.display='';
@@ -577,14 +627,17 @@ function tutHighlightPiece(i){
 
 // The card lies over the left panel (the piece cards), so it covers none of the board, which a lesson uses
 // right up to its corners; with no room there it sits at the top left, under the top bar (the logo stays clickable), and on a phone held upright
-// the CSS puts it at the bottom
+// the CSS puts it at the bottom, under the buttons
 function tutPositionCard(){
   const card=document.getElementById('tut-card');
   if(!card)return;
   const s=card.style;
   s.top=s.left=s.bottom=s.right=s.width=s.maxHeight=s.overflowY='';card.classList.remove('tut-docked');
   const isMobilePortrait=window.innerWidth<=1024&&window.innerHeight>window.innerWidth;
-  if(isMobilePortrait)return;
+  if(isMobilePortrait){   // never over the buttons: what doesn't fit under them scrolls
+    s.maxHeight=Math.max(110,window.innerHeight-document.getElementById('right-panel').getBoundingClientRect().bottom-10)+'px';
+    return;
+  }
   const lp=document.getElementById('left-panel'),r=lp&&lp.getBoundingClientRect();
   if(r&&r.width>=200&&r.height>=300&&getComputedStyle(lp).visibility!=='hidden'){
     s.left=r.left+'px';s.top=r.top+'px';s.width=r.width+'px';s.maxHeight=r.height+'px';s.overflowY='auto';
@@ -598,7 +651,7 @@ window.addEventListener('resize',()=>{if(isTutorialActive())tutPositionCard();})
 // that half's lessons (tutShowList; ☰ Lessons on the card opens the half being played). Back goes up a step.
 const TUT_GROUPS=[
   {core:true,name:'Basic',icon:'♟',sub:'The rules, from the first shot to Elixir',lessons:TUT_CORE},
-  {core:false,name:'Advanced',icon:'♛',sub:'Delayed orders, Strip, Siege, Guardian, Paladin and Mage',lessons:TUT_ADVANCED},
+  {core:false,name:'Advanced',icon:'♛',sub:'Delayed orders, Strip, Siege, Guardian, Paladin, Mage and upgrades',lessons:TUT_ADVANCED},
 ];
 function tutMenuRow(num,name,sub,tick,onclick){
   const b=document.createElement('div');

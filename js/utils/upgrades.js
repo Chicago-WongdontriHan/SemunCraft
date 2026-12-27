@@ -15,8 +15,9 @@ const RECRUIT_COST={knight:3,rook:4};   // Masonry: the piece's parts and 1 Gold
 const LANCE_DAMAGE=2, LONG_DIAGONAL=3;
 
 // ── the rules ────────────────────────────────────────────────────────────────
-// every game but the campaign's levels and the tutorial's lessons, which are balanced without them
-function upgradesAllowed(){return !campaignLevel;}
+// every game but the campaign's levels and the tutorial's lessons, which are balanced without them, except the
+// lesson about them (its board says which can be researched: `upgrades` in js/tutorial.js)
+function upgradesAllowed(){return !campaignLevel||!!campaignLevel.upgrades;}
 function resetUpgrades(){upgrades={w:{},b:{}};research={w:null,b:null};kingRecruit=null;}
 function hasUpgrade(color,id){return !!(upgrades[color]&&upgrades[color][id]);}
 // how far a bishop of this side reaches along a diagonal: 2, or 3 with Long Diagonal (it still moves 2)
@@ -55,6 +56,7 @@ function kingBusy(gold,need){
 function researchBlock(id){
   const mc=myColor(),u=UPGRADES[id];
   if(!upgradesAllowed()||!u||hasUpgrade(mc,id))return 'Not available';
+  if(campaignLevel&&Array.isArray(campaignLevel.upgrades)&&!campaignLevel.upgrades.includes(id))return 'Not in this step';
   if(research[mc])return research[mc].id===id?'Under way':UPGRADE_TEXT[research[mc].id].name+' is under way: one at a time';
   return kingBusy(u.gold,u.elixir);
 }
@@ -65,7 +67,7 @@ function startResearch(id){
   goldSpent[mc]+=u.gold;elixir[mc]-=u.elixir;
   research[mc]={id,turns:u.turns};
   dropHand();
-  addLog('Researching '+UPGRADE_TEXT[id].name+': ready in '+u.turns+' turns');SFX.order();
+  addLog('Researching '+UPGRADE_TEXT[id].name+': ready in '+u.turns+' turns');SFX.order();tutCheckAction('research',{id});
   render();endTurn();
 }
 // Masonry: the King takes a Knight or a Rook straight onto a free square beside him
@@ -81,7 +83,7 @@ function recruitAt(to,piece){
   goldSpent[mc]+=RECRUIT_COST[piece];
   dropHand();
   movedThisTurn=to;   // it holds its fire this turn, as a merge's new piece does
-  addLog('Recruited a '+piece+' ('+goldText(spawnRemaining())+' Gold left)');spawnFlash(to);SFX.arrive(piece);
+  addLog('Recruited a '+piece+' ('+goldText(spawnRemaining())+' Gold left)');spawnFlash(to);SFX.arrive(piece);tutCheckAction('recruit',{to});
   endTurn();
 }
 // what is in hand, and any skill half aimed, is put away

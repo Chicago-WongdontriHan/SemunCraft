@@ -46,6 +46,9 @@ function resizeBoard(){
     // don't measure panel heights (unreliable on mobile) — use fixed viewport fractions
     availW=vw-8;
     availH=Math.floor(vh*0.6);
+    // a lesson's card stands under the buttons (tutPositionCard), so the board leaves it room
+    if(isTutorialActive())availH=Math.min(availH,vh-topH-document.getElementById('left-panel').offsetHeight
+      -document.getElementById('right-panel').offsetHeight-Math.min(230,Math.floor(vh*.3))-24);
     panelWL=0;panelWR=0;
   }else{
     // desktop / landscape: panels are side columns

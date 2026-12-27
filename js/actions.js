@@ -773,9 +773,10 @@ function pieceChoices(i){
 }
 // A pawn's Delay sits on the pawn's own square, in the strip above its head, rather than in the chooser: on, the
 // pawn's next move becomes an order for the next turn. It stays up while it is on, so it can always be turned
-// off again (bumpDelay). On a small square it is the clock and the number alone.
+// off again (bumpDelay). On a phone's small square it is the clock and the number alone, across the whole top of the
+// square so a finger can hit it, and the pawn stands a little smaller below it (.delay-room in SemunCraft.html).
 let delayChip=null;
-function closeDelayChip(){if(delayChip){delayChip.remove();delayChip=null;}}
+function closeDelayChip(){document.querySelectorAll('.sq.delay-room').forEach(q=>q.classList.remove('delay-room'));if(delayChip){delayChip.remove();delayChip=null;}}
 function syncDelayChip(i){
   const sq=i>=0&&canDelay(i)?sqElAt(i):null;
   if(!sq){closeDelayChip();return;}
@@ -787,13 +788,15 @@ function syncDelayChip(i){
     delayChip.onclick=e=>{e.stopPropagation();bumpDelay();};
     document.body.appendChild(delayChip);
   }
-  const text=(r.width>=64?'Delay ':'')+orderTurns;
+  const small=r.width<64,text=(small?'':'Delay ')+orderTurns;
+  document.querySelectorAll('.sq.delay-room').forEach(q=>{if(q!==sq)q.classList.remove('delay-room');});
+  sq.classList.toggle('delay-room',small);
   if(delayChip.dataset.text!==text){delayChip.dataset.text=text;delayChip.innerHTML=uiLabel('delay',text);}
   delayChip.classList.toggle('on',orderTurns>0);
   delayChip.setAttribute('aria-label','Delay '+orderTurns);
   const s=delayChip.style;
-  s.left=(r.left+r.width/2)+'px';s.top=(r.top+r.height*.05)+'px';
-  s.height=r.height*.28+'px';s.fontSize=Math.max(9,r.height*.16)+'px';
+  s.left=(r.left+r.width/2)+'px';s.top=(r.top+r.height*(small?.03:.05))+'px';
+  s.width=small?r.width*.94+'px':'';s.height=r.height*(small?.44:.28)+'px';s.fontSize=r.height*(small?.33:.16)+'px';
 }
 // called after every render, like syncKingChooser
 function syncPieceChooser(){

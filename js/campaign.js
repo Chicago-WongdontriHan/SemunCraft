@@ -337,7 +337,7 @@ function setupLevel(lv){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
-  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
   // place obstacles

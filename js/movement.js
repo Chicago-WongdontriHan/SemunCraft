@@ -121,14 +121,15 @@ function getDragDests(i){
     });
   }else if(p.type==='bishop'){
     const hasMana=(p.mana||0)>0;
-    // diagonal: up to 2 squares, sliding (blocked by obstacles/pieces)
+    // diagonal: up to 2 squares, sliding (blocked by obstacles/pieces); with Long Diagonal it attacks and heals 3 out
+    const reach=bishopReach(p.color);
     [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=2;s++){
+      for(let s=1;s<=reach;s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);
         if(isTileBlocked(j))break;
         const t=pieces[j];
-        if(!t)move.add(j);else{if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
+        if(!t){if(s<=2)move.add(j);}else{if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
       }
     });
     // bishop can merge with adjacent knight (bishop dragged to knight), and with an adjacent rook into a

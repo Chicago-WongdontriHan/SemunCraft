@@ -248,6 +248,9 @@ function createEncoder(opts){
   function actionIndex(s,a){
     const side=s.turn;
     if(a.type==='skip')return SKIP;
+    // the upgrades (js/engine.js's UPGRADES) have no slot in any version yet: a network
+    // facing a side that researches plays on, it just never researches or recruits itself
+    if(a.type==='research'||a.type==='recruit')return -1;
     // a bishop's Strip: version 3 names it by the helmet's square; the versions before it have no slot
     // for it (it would share the target lock's), so their networks never strip
     if(a.type==='strip')return version>=3?cell(s,a.to,side)*SLOTS+V3_STRIP:-1;

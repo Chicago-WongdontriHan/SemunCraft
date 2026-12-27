@@ -309,8 +309,8 @@ function guideEl(kind,src,i){
   if(kind==='move'){
     el.innerHTML='<div class="guide-piece">'+pieceSVG(pieceArt(sp),sp.color,mapTheme,size)+'</div>';
   }else if(kind==='spawn'){
-    // src is the king: a ghost pawn of its colour with a gold +
-    el.innerHTML='<div class="guide-piece">'+pieceSVG('pawn',sp.color,mapTheme,size)+'</div>'+GUIDE_SPAWN_BADGE;
+    // src is the king: a ghost pawn of its colour with a gold + (or the piece it recruits, with Masonry)
+    el.innerHTML='<div class="guide-piece">'+pieceSVG(kingRecruit||'pawn',sp.color,mapTheme,size)+'</div>'+GUIDE_SPAWN_BADGE;
   }else if(kind==='attack'){
     el.innerHTML=GUIDE_TARGET;
   }else if(kind==='heal'){

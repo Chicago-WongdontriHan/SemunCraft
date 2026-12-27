@@ -166,7 +166,7 @@ function initGame(){
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
   whiteTargets={}; blackTargets={};
   spawnHistory=[]; blackSpawnHistory=[]; whiteTurnCount=0; blackTurnCount=0; movedThisTurn=-1; blackMovedThisTurn=-1;
-  scans=[];meteors=[];flareTiles=[];sharedLog=[];turnPlaying=false;elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};
+  scans=[];meteors=[];flareTiles=[];sharedLog=[];turnPlaying=false;elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();
   orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};orderTurns=0;
   exploredTiles=new Set();
   // regular games start fogged (the tutorial and campaign set their own default)
@@ -286,6 +286,7 @@ function turnUpkeep(own){
   // before its side decides what else to do. A siege tower that rolled last turn may fire again now.
   for(let i=0;i<ROWS*COLS;i++){const p=pieces[i];if(p&&p.rolled&&(!own||p.color===own))delete p.rolled;}
   movedGroup=[];                         // last turn's group has long since fired, or not
+  tickResearch(own);                     // an upgrade that comes due is ready before the orders go off
   runOrders(own);
   if(!own||own==='w')orderLeft.w=ORDER_BUDGET;
   if(!own||own==='b')orderLeft.b=ORDER_BUDGET;
@@ -310,7 +311,7 @@ function runOrders(own){
     // rawAttack, unlike attack, still holds a square hidden in undergrowth: the order walks right up
     // to it regardless, discovering whoever it finds there
     if(t&&t.color!==p.color&&d.rawAttack.has(to)){
-      const dmg=p.type==='siege'?2:1;
+      const dmg=hitDamage(p,t,p.color);   // a Siege 2, a Knight with Lance 2 on a helmet, else 1
       t.hp-=dmg;
       const stood=standUp(t,dmg);   // the Scarecrow never falls
       if(t.fortified)t.lastHitTurn=whiteTurnCount;

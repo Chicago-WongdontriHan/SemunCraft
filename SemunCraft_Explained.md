@@ -526,6 +526,7 @@ SemunCraft/
                            Host a Room form and room passwords / Invite a Friend / join by code)
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
+    utils/upgrades.js   -- The four upgrades: their rules in the browser, and the Upgrades panel
     utils/friends.js    -- Friends: the lobby's list and requests, the line to the match
                            server that shows who is online, the invite pop-up
     ai.js               -- Black AI: aiAct() (who plays Black's turn), pickStrategy(), the
@@ -624,6 +625,74 @@ const { events, continues } = E.act(t, E.legalActions(t)[0]);
 - **Built-in AI:** Easy, the five Hard strategies and the campaign AI are ported with their quirks and draw random numbers in the same order as `ai.js`.
 - **Not modelled yet:** animals, group moves and free right-click targeting. The engine also refuses spawns in campaign levels; the game only disables the Spawn button there, so clicking the King still spawns.
 - **Tests** (need Node.js, not the game): `node tests/parity.test.js [seeds] [section]`, `node tests/netai.test.js [games]` and `node tests/engine.test.js [games]`. Random self-play runs at about 90,000 actions per second on one CPU core.
+
+### Upgrades
+
+Four upgrades a side researches once, from its King, each for the whole side and the rest of the game. They began as an engine-only trial (2026-12-06) and have been in the browser game since 2026-12-27: `UPGRADES` in `js/engine.js` and, for the page, `js/utils/upgrades.js`, which the parity tests hold together.
+
+- **Where they are on:** Play vs AI, online games, the training ground and AI vs AI (`upgradesAllowed`). The campaign and the tutorial play without them, being balanced that way, and hide the panel. In the engine they are off unless `newGame`'s `upgrades` option (`true`, or `{w, b}`) or a snapshot's `upgradesOn` turns them on, so training runs are unchanged.
+- **The Upgrades panel** sits between Actions and Map View (`renderUpgrades`): price, turns left or Ready on each of the four. A tap opens a card saying what the upgrade does, with the Research button, since starting one spends the turn. With Masonry ready, its card and the King's own chooser both offer Knight (3) and Rook (4). On a phone the four are one row of the button strip; in AI vs AI the panel shows both sides'.
+- **Who uses them:** you, an online opponent and Master. No trained network has a slot for them: `actionIndex` in `rl/encoding.js` gives `research` and `recruit` none, so Easy, Medium, Hard, Trained, Rush, Strip and Guardians play on against a side that researches without researching themselves. The enemy's research isn't told in the log unless Map Cheat is on.
+- **State:** `upgrades` and `research` in `js/state.js`, reset with each game, carried by `netAiSnapshot`, `trainEngineState` and, online, by `broadcastState` (`up`, `rs`).
+
+| Upgrade | Price | Research | Effect |
+|---|---|---|---|
+| **Lance** | 2 Gold | 4 turns | Knights deal 2 (`LANCE_DAMAGE`) to a helmeted pawn: in the volley, by a lock, and by an order's strike. Anything else still takes 1 (`hitDamage`). |
+| **Masonry** | 2 Gold (1 Elixir too until 2026-12-08) | 5 turns | The King may recruit a Knight for 3 Gold or a Rook for 4 (`RECRUIT_COST`, the parts and 1 more) onto a free square beside him (`recruit`). The new piece holds its fire that turn, as a merge's does. |
+| **Swift Strip** | 1 Gold (1 Elixir too until 2026-12-08) | 4 turns | A Strip no longer takes the turn or the bishop's shot: the side acts again and the bishop fires in the volley. Still 1 mana and the same mana clock, at most one Strip per bishop a turn (`stripTurn`). |
+| **Long Diagonal** | 2 Gold | 4 turns | Bishops attack and heal out to 3 (`LONG_DIAGONAL`) along their diagonals, stopped by the first piece or obstacle as before, and see along them as far (`visible`). They still move 2, so the encoding's 5×5 order window holds. |
+
+- **Research rules** (`research`): starting one takes the turn, as a spawn does, so never on top of a pawn's order. One runs at a time. It counts down at the head of the side's own turns (`tickResearch`, from `upkeep`, like an order) and is ready when it reaches nought. The King keeps spawning while it runs.
+- **Master** (`rl/scripted.js`) researches when an upgrade is worth more to its strategy than its price. Each upgrade is worth `UPGRADE_VALUE` in Gold, times the strategy's lean `up` (Knights lean to Lance, Rooks & Sieges and Fortress to Masonry, Bishop Guard to Swift Strip and Long Diagonal; below about 0.75 it never buys that one). Research under way counts `RESEARCHING` of it. With Masonry, Gold in hand up to a Rook's price counts as a whole Gold, so it saves up for one. A Swift Strip is judged with the volley that follows it. `opts.upgrades` (a list) holds it to the research named, and `opts.reserve` (`{gold, elixir}`) keeps it saving for one it can't pay yet.
+- **Tests:** `node tests/parity.test.js 40 upgrades` plays the browser's upgrades against the engine's. `node tests/upgrades.test.js [games]` covers each rule, that everything stays off unless asked, random games with them on, and that Master picks its own line's upgrade.
+- **Matches:** `node rl/upgrade_match.js mirror|rush` (worker threads; see the top of the file). `mirror` is the price check: Master against Master on one strategy, side A opening with one upgrade and B never researching, each seed played with A as White and as Black. `rush` plays Rush (`models/rush.js`, temperature 0.5) against Master: without upgrades, with Master researching freely, or with Master opening with each one. `nets` gives a trained network (Strip, Guardians, Trained), which can't research, the upgrades free from turn 1 and plays it against Rush. The variant `all` is the upper bound in any mode: side A starts with all four, free and ready. `--price id=gold/elixir/turns` tries other prices without editing the engine, and `--max-turns` moves the draw (both sides' turns together, 300 by default).
+- **What they did (2026-12-06, at the first prices: Masonry and Swift Strip also cost 1 Elixir):**
+  - **Price check** (mirror, 432 games an upgrade; side A's score, a draw counted as half a win):
+
+    | Upgrade | 150 turns a side | 300 turns a side |
+    |---|---|---|
+    | Lance | 50% | 48% |
+    | Masonry | 51% | 50% |
+    | Swift Strip | 49% | 47% |
+    | Long Diagonal | 54% | 51% |
+
+    So for Master each one is worth about its price and no more. The one strong pairing is Bishop Guard with Long Diagonal (63% and 68%). At 150 turns a side Master-vs-Master games are drawn 63% of the time, at 300 only 21%: most of those draws are slow wins.
+  - **Against Rush** (216 games a variant; Master's wins-draws-losses):
+
+    | Master's upgrades | Result |
+    |---|---|
+    | none | 3-17-196 |
+    | research of its own choosing | 6-13-197 |
+    | opening with Lance | 4-16-196 |
+    | opening with Masonry | 0-14-202 |
+    | opening with Swift Strip | 1-14-201 |
+    | opening with Long Diagonal | 4-15-197 |
+    | all four, free, from turn 1 | 9-25-182 |
+
+    Masonry and Swift Strip were ready in only about a third of those games, around turn 23, because of their Elixir.
+  - **Networks given the upgrades against Rush** (Strip, Guardians and Trained together, 72 games a variant): 1-6-65 without, 3-4-65 with all four free. Strip stripped 3.9 helmets a game with Swift Strip, against 3.1 without.
+  - **Conclusion:** as built, the upgrades are fair for their price but don't break the march, even given away. Neither Master nor a network not trained on them gets anything out of them against Rush.
+- **Without the Elixir (2026-12-08, the prices in the table):** Masonry and Swift Strip are now ready on turn 5 and turn 4 of every game. Before, they were ready around turn 21–22, in about 90% of Master-vs-Master games and only about a third of the games against Rush.
+  - **Price check** (side A's score, the first prices → now):
+
+    | Upgrade | 150 turns a side | 300 turns a side |
+    |---|---|---|
+    | Masonry | 51% → 54% | 50% → 52% |
+    | Swift Strip | 49% → 53% | 47% → 54% |
+
+    Both are now slightly better than their price, about one to two standard errors.
+  - **Against Rush** (Master's wins-draws-losses, the first prices → now):
+
+    | Master's upgrades | Result |
+    |---|---|
+    | none | 3-17-196 (unchanged) |
+    | research of its own choosing | 6-13-197 → 2-17-197 |
+    | opening with Masonry | 0-14-202 → 2-14-200 |
+    | opening with Swift Strip | 1-14-201 → 4-15-197 |
+
+    Master now uses them: with Masonry it recruited 0.48 Knights and 0.48 Rooks a game (0.08 and 0.02 before), and with Swift Strip it made 2.5 swift strips a game (0.3 before). Left to choose, it researches Masonry in 56% of games and Swift Strip in 36%, ready by turn 10. Against Rush it still loses about 92% of games, as before.
+
+All of these matches were played before a delayed order became a pawn's alone and one turn at most (2026-12-27), so the numbers are for the older rule.
 
 ### Reinforcement Learning Environment
 
@@ -741,7 +810,7 @@ In Single Player a trained network plays Black. **Easy** plays `models/easy.js` 
 The scripts are loaded in a specific order in `SemunCraft.html` because later files depend on globals/functions from earlier ones:
 
 1. `constants.js` -- everything depends on `idx`, `adj8`, `ROWS`, `COLS`
-2. `state.js` -- declares all globals (`pieces`, `turn`, `animals`, etc.)
+2. `state.js` -- declares all globals (`pieces`, `turn`, `animals`, etc.); `utils/upgrades.js` follows it (every later file calls it only while a game runs)
 3. `audio.js` -- `SFX` object and the audio context used by many modules
 4. `music.js` -- `startBgm` / `stopBgm` (uses the audio context from audio.js)
 5. `pieces/pieces.js`, then `pieces/forest.js`, `jungle.js`, `desert.js`, `ocean.js` -- `pieceSVG` used by render, drag, actions, combat and ui

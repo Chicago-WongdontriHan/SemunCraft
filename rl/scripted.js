@@ -59,6 +59,13 @@ const GOLD=.8, ELIXIR=1, MANA=.4;
 const ELIXIR_USE=3, ELIXIR_EXTRA=.1;   // Elixir is worth its price up to the dearest thing it buys (a Paladin's 3); a bank beyond that is mostly idle
 const MINE=3, SPRING=4;    // holding one, for as long as it is held (a spring pays half an Elixir a turn, a mine a sixth of Gold)
 const TOP=10;              // candidates that get the second, deeper look
+// the upgrades (js/engine.js's UPGRADES, newGame's `upgrades`): what one is worth to
+// the side that has it, in Gold, before its strategy's lean (`up`). Its price in Gold and Elixir is counted
+// already (GOLD, elixirWorth), so a research reads as a gain only where the lean makes it worth more than it
+// costs; research under way counts RESEARCHING of it. What it then does on the board (a Lance knight's 2, a
+// recruited Rook) the search sees by itself, through the engine
+const UPGRADE_VALUE={lance:2.5,masonry:3.5,swiftStrip:2.5,longDiagonal:2.5};
+const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
 const full=p=>p.type==='pawn'&&p.fortified?FORTIFIED:(VALUE[p.type]||0);
@@ -91,32 +98,36 @@ const isSide=p=>!!p&&(p.color==='w'||p.color==='b');   // not the training groun
 // a gentle lean toward anything else lost to it every time; a strategy leans hard toward its own line and
 // below 1 on what it isn't (a Knights game doesn't want helmets). Mages and Paladins also need Elixir, so the
 // strategies built on them hold the springs harder.
+//   up        a multiplier on UPGRADE_VALUE, per upgrade: which research suits its line (only where the game
+//             offers upgrades at all). Below about .75 it never pays for that one
 const PROFILES={
-  balanced:  {label:'Balanced',threat:1.5},
-  rush:      {label:'Rush',tech:{knight:1.3,fortified:.8},eco:.6,seek:.6,attack:1.6,threat:1.5},   // all forward, so it needs a sharper eye on home
+  balanced:  {label:'Balanced',threat:1.5,up:{masonry:1.3,lance:1,swiftStrip:.7,longDiagonal:.7}},
+  rush:      {label:'Rush',tech:{knight:1.3,fortified:.8},eco:.6,seek:.6,attack:1.6,threat:1.5,   // all forward, so it needs a sharper eye on home
+              up:{lance:1.3,masonry:1,swiftStrip:.6,longDiagonal:.6}},
   // its springs held harder since orders stopped sharing a turn (2026-10-04): with one action a turn its
   // Knights won before the Elixir for a Paladin came in, in 7 games of 12
   knights:   {label:'Knights & Paladins',tech:{knight:1.5,paladin:1.7,fortified:.75,rook:.85,bishop:.9},only:['paladin'],
-              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28},
+              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28,up:{lance:1.6,masonry:1.2,swiftStrip:.5,longDiagonal:.5}},
   arcane:    {label:'Bishops & Mages',tech:{knight:1.3,bishop:2,mage:2,fortified:.75,rook:.85},only:['mage'],
-              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30},
+              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30,up:{longDiagonal:1.5,swiftStrip:1.4,masonry:1.3,lance:.6}},
   royal:     {label:'Queens & Bishops',tech:{knight:1.25,bishop:1.55,queen:2.4,fortified:.75,rook:.75},only:['queen'],
-              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28},
+              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28,up:{longDiagonal:1.4,swiftStrip:1.2,lance:1,masonry:.6}},
   siegeworks:{label:'Rooks & Sieges',tech:{fortified:1.15,rook:1.3,siege:1.6,knight:.85},only:['siege'],
-              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5},
+              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5,up:{masonry:1.7,lance:.7,swiftStrip:.5,longDiagonal:.5}},
   battlemage:{label:'Rooks & Mages',tech:{knight:1.45,bishop:1.75,fortified:.9,rook:1.15,mage:2.2},only:['mage'],
-              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32},
+              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32,up:{masonry:1.5,longDiagonal:1.2,swiftStrip:1,lance:.8}},
   fortress:  {label:'Fortress',tech:{fortified:1.1,rook:1.1,guardian:1.6,paladin:1.5,mage:1.5,siege:1.5},
               only:['guardian','paladin','mage','siege'],
-              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6},
+              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6,up:{masonry:1.6,lance:1,swiftStrip:.8,longDiagonal:.8}},
   // the answer to a march of helmeted pawns (the user's idea, 2026-10-03): bishops early, kept as bishops (no
   // top tier at all, so none becomes a Queen), held between its King and the enemy, and drawn to the
   // helmets that come at it, to strip them
   bishopguard:{label:'Bishop Guard',tech:{knight:1.3,bishop:2.4,fortified:.8,rook:.85},only:[],
-              eco:1.4,seek:1.2,onset:[40,70],early:.15,guard:.35,armyGoal:30,threat:1.6,stripHunt:.4},
+              eco:1.4,seek:1.2,onset:[40,70],early:.15,guard:.35,armyGoal:30,threat:1.6,stripHunt:.4,
+              up:{swiftStrip:1.8,longDiagonal:1.5,lance:.6,masonry:.5}},
 };
 const TOP_TIER=new Set(['queen','paladin','guardian','mage','siege']);
-const PROFILE_DEFAULTS={tech:{},only:null,eco:1,seek:1,onset:[0,0],early:1,attack:1,armyGoal:Infinity,guard:0,threat:1,stripHunt:0};
+const PROFILE_DEFAULTS={tech:{},only:null,eco:1,seek:1,onset:[0,0],early:1,attack:1,armyGoal:Infinity,guard:0,threat:1,stripHunt:0,up:{}};
 const PROFILE_NAMES=Object.keys(PROFILES);
 // a strategy for one game: a name from PROFILES (or null for any of them, drawn with `rand`), with its
 // onset fixed for the game. Without rand the onset is the middle of its range.
@@ -181,6 +192,15 @@ function evaluate(s,me,P){
   }
   score+=GOLD*(E.spawnRemaining(s,me)-E.spawnRemaining(s,you));
   score+=elixirWorth(s.elixir[me])-elixirWorth(s.elixir[you]);
+  // the upgrades each side has, and the research it has under way (UPGRADE_VALUE; the enemy's judged plainly)
+  if(s.upgradesOn)for(const[c,sign]of[[me,1],[you,-1]]){
+    const up=id=>UPGRADE_VALUE[id]*(c===me?((P.up&&P.up[id])||1):1);
+    for(const id in s.upgrades[c])score+=sign*up(id);
+    const r=s.research[c];if(r)score+=sign*RESEARCHING*up(r.id);
+    // with Masonry, Gold in hand up to a Rook's price is worth a whole Gold: it buys a Rook at par, so it is
+    // saved for one instead of going a Gold at a time on pawns (a search one move deep never saves up otherwise)
+    if(s.upgrades[c].masonry)score+=sign*(1-GOLD)*Math.min(E.spawnRemaining(s,c),E.RECRUIT_COST.rook);
+  }
 
   // the mines and springs: what each side holds pays every turn; pawns of mine that hold nothing go
   // looking for a tile I don't hold, the dearest first, each by its nearest free pawn
@@ -300,9 +320,12 @@ function evaluate(s,me,P){
 }
 
 // the same choice every time for the same position, without touching the game's random stream
-const TYPE_CODE={move:1,merge:2,target:3,heal:4,spawn:5,fortify:6,meteor:7,skip:8,order:9,scry:10,strip:11};
+const TYPE_CODE={move:1,merge:2,target:3,heal:4,spawn:5,fortify:6,meteor:7,skip:8,order:9,scry:10,strip:11,research:12,recruit:13};
+// (what a research or a recruit names, which no other action has: nought for those, so their noise is as before)
+const KIND_CODE={lance:1,masonry:2,swiftStrip:3,longDiagonal:4,knight:5,rook:6};
 function noise(s,a){
-  let h=((a.from|0)*73856093)^((a.to|0)*19349663)^(s.turnCount.w*83492791)^(s.turnCount.b*2654435)^((TYPE_CODE[a.type]||0)*40503)^((a.turns|0)*97);
+  let h=((a.from|0)*73856093)^((a.to|0)*19349663)^(s.turnCount.w*83492791)^(s.turnCount.b*2654435)^((TYPE_CODE[a.type]||0)*40503)^((a.turns|0)*97)
+    ^((KIND_CODE[a.upgrade||a.piece]||0)*1299709);
   h=Math.imul(h^(h>>>13),1274126177);
   return((h>>>0)%1000)/1000*.03;
 }
@@ -334,11 +357,20 @@ function candidates(s,opts){
         break;
       }
       case'scry':if(!unseen.some(j=>E.cheb(s,j,a.to)<=1))continue;break;
+      // opts.upgrades, a list: the only research it may start (a test that holds it to one upgrade)
+      case'research':if(opts&&opts.upgrades&&!opts.upgrades.includes(a.upgrade))continue;break;
       case'order':{
         const p=B[a.from];
         if(!orders||a.turns!==1||p.order||B[a.to]||(p.type!=='pawn'&&p.type!=='siege'))continue;
         break;
       }
+    }
+    // opts.reserve {gold, elixir}: what it is saving up (a test opening with an upgrade it can't pay for yet) —
+    // nothing that would leave less than that in hand
+    if(opts&&opts.reserve){
+      const gold=a.type==='spawn'||a.type==='fortify'?1:a.type==='recruit'?E.RECRUIT_COST[a.piece]:0;
+      if(gold&&E.spawnRemaining(s,me)-gold<opts.reserve.gold)continue;
+      if(a.type==='merge'){const r=E.mergeResultType(s,B[a.from],B[a.to]);if(r&&E.elixirCost(r)&&s.elixir[me]-E.elixirCost(r)<opts.reserve.elixir)continue;}
     }
     out.push(a);
   }
@@ -375,6 +407,9 @@ function chooseAction(s,opts){
   for(const a of cand){
     const c=E.clone(s);
     E.step(c,a,{trusted:true});
+    // a Swift Strip leaves the turn going: judged as the strip and then the end of the turn, its volley included,
+    // like every other action here (a Knight's L-jump merge, which predates it, is still judged mid-turn)
+    if(a.type==='strip'&&!c.over&&c.turn===me)E.step(c,{type:'skip'},{trusted:true});
     const v=evaluate(c,me,P);
     if(v>=1e6)return a;                       // wins on the spot
     if(a.type==='order'&&!c.over&&c.turn===me){orders.push({a,c});continue;}   // judged below

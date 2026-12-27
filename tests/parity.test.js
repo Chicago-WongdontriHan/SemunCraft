@@ -44,6 +44,10 @@ section('piece stats match constants.js',()=>{
   check('STATS',game.get('STATS'),E.STATS);
 });
 
+section('the upgrades cost and do the same in js/utils/upgrades.js and engine.js',()=>{
+  for(const k of ['UPGRADES','RECRUIT_COST','LANCE_DAMAGE','LONG_DIAGONAL'])check(k,game.get(k),E[k]);
+});
+
 section('map generation and strategy pick match themes.js / ai.js',()=>{
   for(const theme of ['forest','jungle','desert','ocean'])
     for(const mode of ['easy','hard','pvp'])
@@ -65,7 +69,7 @@ section('map generation and strategy pick match themes.js / ai.js',()=>{
 const LEVELS=game.get('CAMPAIGN_LEVELS');
 game.run(`function __snap(){return{board:pieces,tiles:tileData,over,turn,whiteTurnCount,blackTurnCount,scans,meteors,flareTiles,elixir,mineTurns,goldSpent,orderLeft,
   whiteSpawns:spawnHistory.length,blackSpawns:blackSpawnHistory.length,whiteTargets,blackTargets,
-  moved:movedThisTurn,hitBy:blackHitBy,acted:[...blackActed]};}
+  upgrades,research,moved:movedThisTurn,hitBy:blackHitBy,acted:[...blackActed]};}
 function __dests(i){const d=getDragDests(i),o={};for(const k of ['move','merge','attack','heal'])o[k]=[...d[k]].sort((a,b)=>a-b);return o;}`,'snapshot');
 
 const sortedDests=d=>({move:[...d.move].sort((a,b)=>a-b),merge:[...d.merge].sort((a,b)=>a-b),attack:[...d.attack].sort((a,b)=>a-b),heal:[...d.heal].sort((a,b)=>a-b)});
@@ -93,6 +97,8 @@ function applyOriginal(a,s){
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
   else if(a.type==='strip')game.run('castStrip('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
+  else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+')');
+  else if(a.type==='recruit')game.run('setKingMode('+a.from+','+q(a.piece)+');handleClick('+a.to+')');
   else if(a.type==='spawn')game.run('kingSelected=true;handleClick('+a.to+')');
   else if(a.type==='unsiege')game.run('unsiegePiece('+a.from+')');
   else if(a.type==='skip')game.run('doSkip()');
@@ -136,6 +142,13 @@ function scatter(s,seed){
   game.set('elixir',{w:s.elixir.w,b:s.elixir.b});
 }
 
+// both sides given some of the upgrades already, so what they do is played as well as the research itself
+function grant(s,seed){
+  const pick=E.makeRandom(seed*17+3),give=()=>{const o={};for(const id of E.UPGRADE_IDS)if(pick()<0.6)o[id]=true;return o;};
+  s.upgrades={w:give(),b:give()};
+  game.set('upgrades',JSON.parse(JSON.stringify(s.upgrades)));
+}
+
 function playClassic(opts,label,stats){
   game.created.length=0;
   game.setRandom(E.makeRandom(opts.seed));
@@ -149,12 +162,13 @@ function playClassic(opts,label,stats){
       +'gameMode='+q(opts.difficulty)+';difficulty='+q(opts.difficulty)+';initGame();'
       // the engine doesn't simulate animals yet (a move onto an animal's tile attacks it instead)
       +'animals=[];');
-    s=E.newGame({seed:opts.seed,theme:opts.theme,difficulty:opts.difficulty,fog:opts.fog,aiSight:{w:false,b:true}});   // Black is the AI: normal sight (aiSightLimited in js/state.js)
+    s=E.newGame({seed:opts.seed,theme:opts.theme,difficulty:opts.difficulty,fog:opts.fog,aiSight:{w:false,b:true},upgrades:opts.upgrades});   // Black is the AI: normal sight (aiSightLimited in js/state.js)
     game.set('mapCheat',!opts.fog);
   }
   // a fresh page starts with these empty; initGame doesn't clear them between games
   game.run('blackActed=new Set();blackHitBy=[];');
   if(opts.scatter)scatter(s,opts.seed);
+  if(opts.upgrades)grant(s,opts.seed);
   if(opts.plant)opts.plant(s);
   const pick=E.makeRandom(opts.seed*7919+13);
   for(let n=0;n<MAX_ACTIONS&&!s.over;n++){
@@ -174,7 +188,7 @@ function playClassic(opts,label,stats){
     if(!check(label+': after action '+n+' '+q(a),o,{board:s.board,tiles:s.tiles,over:s.over,
       whiteTurnCount:s.turnCount.w,blackTurnCount:s.turnCount.b,whiteSpawns:s.spawns.w,blackSpawns:s.spawns.b,
       whiteTargets:s.targets.w,blackTargets:s.targets.b,moved:s.moved,hitBy:s.hitBy,acted:s.acted,scans:s.scans,meteors:s.meteors,flareTiles:s.flares,
-      elixir:s.elixir,mineTurns:s.mineTurns,goldSpent:s.goldSpent,orderLeft:s.orderLeft,winner:s.winner}))return;
+      elixir:s.elixir,mineTurns:s.mineTurns,goldSpent:s.goldSpent,orderLeft:s.orderLeft,upgrades:s.upgrades,research:s.research,winner:s.winner}))return;
   }
 }
 
@@ -185,8 +199,9 @@ function playPvp(opts,label,stats){
   game.run('campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(opts.theme)+';'
     +'gameMode="pvp";difficulty="pvp";pvpActive=true;pvpRole="host";initGame();');
   game.set('mapCheat',!opts.fog);
-  const s=E.newGame({seed:opts.seed,theme:opts.theme,mode:'pvp',fog:opts.fog});
+  const s=E.newGame({seed:opts.seed,theme:opts.theme,mode:'pvp',fog:opts.fog,upgrades:opts.upgrades});
   if(opts.scatter)scatter(s,opts.seed);
+  if(opts.upgrades)grant(s,opts.seed);
   const client={w:{whiteTurnCount:0,spawnHistory:[]},b:{whiteTurnCount:0,spawnHistory:[]}};
   const load=c=>{game.set('pvpRole',c==='w'?'host':'guest');game.set('whiteTurnCount',client[c].whiteTurnCount);game.set('spawnHistory',client[c].spawnHistory);};
   const save=c=>{client[c].whiteTurnCount=game.get('whiteTurnCount');client[c].spawnHistory=game.get('spawnHistory');};
@@ -208,9 +223,9 @@ function playPvp(opts,label,stats){
     if(!check(label+': after action '+n+' '+q(a),
       {board:o.board,tiles:o.tiles,over:o.over,turn:o.turn,winner:origWinner(o),
         turns:{w:client.w.whiteTurnCount,b:client.b.whiteTurnCount},spawns:{w:client.w.spawnHistory.length,b:client.b.spawnHistory.length},
-        whiteTargets:o.whiteTargets,blackTargets:o.blackTargets,moved:o.moved,elixir:o.elixir,mineTurns:o.mineTurns,goldSpent:o.goldSpent},
+        whiteTargets:o.whiteTargets,blackTargets:o.blackTargets,moved:o.moved,elixir:o.elixir,mineTurns:o.mineTurns,goldSpent:o.goldSpent,upgrades:o.upgrades,research:o.research},
       {board:s.board,tiles:s.tiles,over:s.over,turn:s.turn,winner:s.winner,turns:s.turnCount,spawns:s.spawns,
-        whiteTargets:s.targets.w,blackTargets:s.targets.b,moved:s.moved,elixir:s.elixir,mineTurns:s.mineTurns,goldSpent:s.goldSpent}))return;
+        whiteTargets:s.targets.w,blackTargets:s.targets.b,moved:s.moved,elixir:s.elixir,mineTurns:s.mineTurns,goldSpent:s.goldSpent,upgrades:s.upgrades,research:s.research}))return;
   }
   game.run('pvpActive=false;pvpRole=null;');
 }
@@ -249,6 +264,21 @@ function plantStrip(s){
 section('a bishop stripping helmets, from mid-game positions',stats=>{
   for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
     playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip,prefer:'strip'},'strips '+theme+' seed '+seed,stats);
+  if(!stats.strip){console.log('     no strip was played');failures++;}
+});
+section('upgrades: pvp games',stats=>{
+  for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
+    playPvp({seed,theme,fog:seed%2===0,scatter:seed%4>1,upgrades:true},'upgrades pvp '+theme+' seed '+seed,stats);
+  for(const t of ['research','recruit'])if(!stats[t]){console.log('     no '+t+' was played');failures++;}
+});
+section('upgrades: classic games',stats=>{
+  for(const theme of THEMES)for(const difficulty of ['easy','hard'])for(let seed=1;seed<=SEEDS;seed++)
+    playClassic({seed,theme,difficulty,fog:seed%2===0,scatter:seed%4>1,upgrades:true},'upgrades classic '+theme+' '+difficulty+' seed '+seed,stats);
+  for(const t of ['research','recruit'])if(!stats[t]){console.log('     no '+t+' was played');failures++;}
+});
+section('upgrades: a bishop stripping helmets',stats=>{
+  for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
+    playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip,prefer:'strip',upgrades:true},'upgrades strips '+theme+' seed '+seed,stats);
   if(!stats.strip){console.log('     no strip was played');failures++;}
 });
 section('campaign levels vs the campaign AI',stats=>{

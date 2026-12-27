@@ -431,7 +431,8 @@ function trainEngineState(side){
     turnCount:sw({w:whiteTurnCount,b:blackTurnCount}),
     spawns:sw({w:spawnHistory.length,b:blackSpawnHistory.length}),
     targets:{w:{},b:{}},
-    elixir:sw(elixir),mineTurns:sw(mineTurns),goldSpent:sw(goldSpent),orderLeft:sw(orderLeft),springs});
+    elixir:sw(elixir),mineTurns:sw(mineTurns),goldSpent:sw(goldSpent),orderLeft:sw(orderLeft),springs,
+    upgradesOn:true,upgrades:sw(upgrades),research:sw(research)});
 }
 function trainAiTurn(){
   if(!trainingMode||over||trainPaused||!trainAI[turn])return;
@@ -485,10 +486,12 @@ function trainAiPlay(a){
     if(a.type==='strip'&&stripTargets(from).has(a.to)){castStrip(from,a.to);return;}
     if(a.type==='order'&&canOrder(from)&&orderTargets(from).has(a.to)){placeOrder(from,a.to,a.turns||1);return;}
   }
+  if(a&&a.type==='research'&&!researchBlock(a.upgrade)){startResearch(a.upgrade);return;}
+  if(a&&a.type==='recruit'&&!recruitBlock(a.piece)&&!pieces[a.to]){recruitAt(a.to,a.piece);return;}
   if(a&&a.type==='spawn'&&a.to!==undefined&&!pieces[a.to]){
     // a pawn comes out beside its own king and nowhere else, as in any other game
     const k=pieces.findIndex(q=>q&&q.color===turn&&q.type==='king');
-    if(k>=0&&adj8(k).includes(a.to)&&!isTileBlocked(a.to)){kingSelected=true;handleClick(a.to);return;}
+    if(k>=0&&adj8(k).includes(a.to)&&!isTileBlocked(a.to)){kingSelected=true;kingRecruit=null;handleClick(a.to);return;}
   }
   doSkip();
 }

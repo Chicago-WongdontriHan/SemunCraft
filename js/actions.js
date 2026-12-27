@@ -396,6 +396,7 @@ function handleClick(i,additive,pt){
   if(!p&&kingSelected){
     if(ordersOnly(mc)){kingSelected=false;render();setStatus(HALF_TURN_MSG);return;}
     if(ki>=0&&adj8(ki).includes(i)){
+      if(kingRecruit){recruitAt(i,kingRecruit);return;}   // Masonry: a Knight or a Rook instead of a pawn
       const rs=spawnRemaining();
       if(rs<1){setStatus('Not enough Gold for a pawn');kingSelected=false;render();return;}
       if(isTileBlocked(i)){setStatus('Cannot spawn on obstacle');kingSelected=false;render();return;}
@@ -519,12 +520,14 @@ function castScry(from,to){
 // it can never be fortified again, and is marked with a cracked helmet. It costs the bishop's turn, like a
 // heal, so it doesn't shoot as well. The answer to a march of helmeted pawns. ('strip' in engine.js)
 let stripMode=false, stripSrc=-1;
+// Swift Strip, which leaves the turn going, still allows a bishop only one Strip a turn
+function strippedNow(p){return p.stripTurn===turnsOf(p.color);}
 // the helmets this bishop can strip from where it stands: within 2 squares, seen as getDragDests sees an
 // attack's target — through the fog for your own pieces, by normal sight for an AI's, never into cover
 // (stripReach in js/engine.js)
 function stripTargets(i){
   const out=new Set(),p=pieces[i];
-  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA)return out;
+  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA||strippedNow(p))return out;
   const fogged=p.color===myColor()&&!mapCheat,limited=!fogged&&aiSightLimited(p.color);
   for(let j=0;j<ROWS*COLS;j++){
     const t=pieces[j];
@@ -549,15 +552,18 @@ function startStrip(){
 function cancelStrip(){stripMode=false;stripSrc=-1;render();syncUI();}
 function castStrip(from,to){
   const p=pieces[from],t=pieces[to];
-  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA||!t||t.color===p.color||t.type!=='pawn'||!t.fortified)return;
+  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA||strippedNow(p)||!t||t.color===p.color||t.type!=='pawn'||!t.fortified)return;
   t.fortified=false;t.stripped=true;t.hp=STATS.pawn.hp;t.maxHp=STATS.pawn.maxHp;delete t.lastHitTurn;
   p.mana=Math.max(0,(p.mana||0)-STRIP_MANA);
   p.lastHealTurn=whiteTurnCount;   // the same refill clock a heal or a scry resets
   p.exposedAt=from;                // it struck from where it stands, out of any cover there
   stripMode=false;stripSrc=-1;
-  movedThisTurn=from;
+  const swift=hasUpgrade(p.color,'swiftStrip');
+  if(swift)p.stripTurn=turnsOf(p.color);else movedThisTurn=from;
   addLog('Bishop strips the helmet off the pawn@'+sqName(to));tutCheckAction('strip',{from,to});
   SFX.attack();flashSq(to,'hit-flash');
+  // Swift Strip: the turn goes on, and the bishop still fires at the end of it
+  if(swift){selectedPieces=new Set();render();syncUI();setStatus('Helmet stripped \u2014 it is still your turn');return;}
   render();endTurn();
 }
 
@@ -610,7 +616,11 @@ function castMeteor(from,anchor){
 // the king's own action guide. The chooser sits clear of the king's 3x3 so it covers no marker.
 let kingChooser=null;
 function setKingMode(ki,mode){
-  if(mode==='spawn'){
+  kingRecruit=RECRUIT_COST[mode]?mode:null;
+  if(kingRecruit){
+    selectedPieces=new Set();kingSelected=true;
+    setStatus('Tap a square beside the King to recruit a '+mode+' ('+RECRUIT_COST[mode]+' Gold)');
+  }else if(mode==='spawn'){
     selectedPieces=new Set();kingSelected=true;
     setStatus('Tap a ghost pawn to spawn it ('+goldText(spawnRemaining())+' Gold)');
   }else{
@@ -625,7 +635,10 @@ function showKingChooser(ki,mode){
   if(!sqElAt(ki))return;
   const box=document.createElement('div');box.id='king-choice';
   const left=Math.floor(spawnRemaining());
-  [['♟ Spawn ('+left+')','spawn',left>0],['♚ Move','move',true]].forEach(([label,m,enabled])=>{
+  [['♟ Spawn ('+left+')','spawn',left>0],['♚ Move','move',true]]
+    // Masonry (js/utils/upgrades.js): a Knight or a Rook straight from the King
+    .concat(upgradesAllowed()&&hasUpgrade(myColor(),'masonry')?[['♞ Knight ('+RECRUIT_COST.knight+')','knight',!recruitBlock('knight')],['♜ Rook ('+RECRUIT_COST.rook+')','rook',!recruitBlock('rook')]]:[])
+    .forEach(([label,m,enabled])=>{
     const b=document.createElement('button');
     b.className='king-choice-btn'+(m===mode?' on':'');b.textContent=label;b.disabled=!enabled;
     b.onclick=()=>{if(m!==mode&&!over&&!thinking&&isMyTurn())setKingMode(ki,m);};
@@ -752,7 +765,7 @@ function pieceChoices(i){
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);
     // Strip, lit while it has the mana and an enemy helmet in reach (stripTargets)
     const mana=(p.mana||0)>=STRIP_MANA,helmets=stripTargets(i).size>0;
-    out.push(['strip',!mana?'Strip (needs '+STRIP_MANA+' mana)':helmets?'Strip ('+STRIP_MANA+' mana)':'Strip (no helmet in reach)',
+    out.push(['strip',strippedNow(p)?'Strip (once a turn)':!mana?'Strip (needs '+STRIP_MANA+' mana)':helmets?'Strip ('+STRIP_MANA+' mana)':'Strip (no helmet in reach)',
       mana&&helmets,()=>{selectedPieces=new Set([i]);startStrip();}]);
   }else if(p.type==='mage'){
     const ready=(p.mana||0)>=METEOR_MANA;

@@ -90,7 +90,7 @@ function aiVsAiNewMatch(){
   if(aiVsAi)clearTimeout(aiVsAi.timer);
   hideGameOver();
   aiVsAiMatches++;
-  const s=SemunEngine.newGame({seed:Math.floor(Math.random()*2147483647),mode:'classic',theme:aiVsAiTheme,maxTurns:300,aiSight:true});   // both are AIs: each attacks only what it sees
+  const s=SemunEngine.newGame({seed:Math.floor(Math.random()*2147483647),mode:'classic',theme:aiVsAiTheme,maxTurns:300,aiSight:true,upgrades:true});   // both are AIs: each attacks only what it sees
   // each side keeps its AI for the whole match (a pick mid-match starts a new one, aiVsAiPick); a Master
   // side plays one strategy for the whole match (rl/scripted.js PROFILES), a fresh one each match
   const levels={w:aiVsAiLevels.w,b:aiVsAiLevels.b},profiles={};
@@ -99,7 +99,7 @@ function aiVsAiNewMatch(){
   COLS=s.cols;ROWS=s.rows;
   mapTheme=s.theme;setBodyTheme(s.theme);   // the pieces are drawn in the theme's own set (mapTheme)
   tileData=s.tiles.slice();
-  mapCheat=true;exploredTiles=new Set();scans=[];meteors=[];flareTiles=[];elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  mapCheat=true;exploredTiles=new Set();scans=[];meteors=[];flareTiles=[];elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   const cheat=document.getElementById('btn-mapcheat');if(cheat)cheat.innerHTML=uiLabel('map','Map Cheat: ON');
   resetView();
   logLines=[];document.getElementById('log').textContent='';
@@ -124,10 +124,11 @@ function aiVsAiSync(){
   // what each spring has left: the board's badge and tooltip and the panel's Elixir income read it (without
   // this they showed every spring full all match, though the engine was draining them)
   springs={};for(const i in s.springs)springs[i]={stock:s.springs[i].stock,cooldown:s.springs[i].cooldown};
+  upgrades={w:{...s.upgrades.w},b:{...s.upgrades.b}};research={w:s.research.w&&{...s.research.w},b:s.research.b&&{...s.research.b}};   // the Upgrades panel
   blackLastFrom=g.lastFrom;blackLastTo=g.lastTo;
   turn=s.turn;syncTurnBanner();
   const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+(s.turnCount.w+s.turnCount.b);
-  renderResources();
+  renderResources();renderUpgrades();
 }
 
 const aiVsAiName=level=>level[0].toUpperCase()+level.slice(1);
@@ -175,7 +176,7 @@ function aiVsAiStep(){
           if(e.killed&&before[e.to])showDeath(e.to,before[e.to].color,before[e.to].type);
         }else if(e.type==='heal')flashSq(e.to,'heal-flash');
         else if(e.type==='strip')flashSq(e.to,'hit-flash');
-        else if(e.type==='spawn')spawnFlash(e.to);
+        else if(e.type==='spawn'||e.type==='recruit')spawnFlash(e.to);
         else if(e.type==='merge'||e.type==='unsiege')mergeFlash(e.type==='merge'?e.to:e.from);
       }
       aiVsAiSound(a,events,before);
@@ -193,6 +194,7 @@ function aiVsAiSound(a,events,before){
   if(a.type==='merge')SFX.arrive(merge&&merge.piece);
   else if(a.type==='unsiege')SFX.arrive('rook');
   else if(a.type==='spawn')SFX.arrive('pawn');
+  else if(a.type==='recruit')SFX.arrive(a.piece);
   else if(a.type==='heal'||events.some(e=>e.type==='heal'))SFX.heal();
   else if(a.type==='strip')SFX.attack();
   else if(!kills.length&&events.some(e=>e.type==='attack'))SFX.attack();
@@ -207,6 +209,8 @@ function aiVsAiDescribe(color,a,events,before){
     case'move':text=p.type+' '+sq(a.from)+'→'+sq(a.to);break;
     case'merge':{const m=events.find(e=>e.type==='merge');text='merge → '+(m?m.piece:'')+' '+sq(a.to);break;}
     case'spawn':text='spawn '+sq(a.to);break;
+    case'recruit':text='recruits a '+a.piece+' '+sq(a.to);break;
+    case'research':text='researches '+UPGRADE_TEXT[a.upgrade].name;break;
     case'target':text=p.type+' '+sq(a.from)+' targets '+sq(a.to);break;
     case'heal':case'healLock':text='bishop '+sq(a.from)+' heals '+sq(a.to);break;
     case'strip':text='bishop '+sq(a.from)+' strips the helmet off '+sq(a.to);break;

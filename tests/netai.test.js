@@ -34,7 +34,7 @@ const game=loadOriginalGame({extraScripts:['js/engine.js','rl/encoding.js','js/n
 const q=JSON.stringify;
 game.run(`function __snap(){return{board:pieces,tiles:tileData,over,whiteTurnCount,blackTurnCount,
   whiteSpawns:spawnHistory.length,blackSpawns:blackSpawnHistory.length,whiteTargets,blackTargets,
-  hitBy:blackHitBy,acted:[...blackActed]};}`,'snapshot');
+  hitBy:blackHitBy,acted:[...blackActed],upgrades,research,elixir,goldSpent};}`,'snapshot');
 // Black's "network": a random legal move, reported so the engine can play the same one
 const blackMoves=[];
 game.ctx.__record=a=>blackMoves.push(JSON.parse(JSON.stringify(a)));
@@ -57,6 +57,8 @@ function applyOriginal(a,s){
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
   else if(a.type==='strip')game.run('castStrip('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
+  else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+')');
+  else if(a.type==='recruit')game.run('setKingMode('+a.from+','+q(a.piece)+');handleClick('+a.to+')');
   else if(a.type==='spawn')game.run('kingSelected=true;handleClick('+a.to+')');
   else if(a.type==='unsiege')game.run('unsiegePiece('+a.from+')');
   else if(a.type==='skip')game.run('doSkip()');
@@ -83,7 +85,7 @@ for(let n=0;n<GAMES;n++){
     // the "network" counts as loaded, so Black moves without loading anything (Master has none to load)
     +'if(NETAI_LEVELS['+q(difficulty)+'].model)netAiNets[NETAI_LEVELS['+q(difficulty)+'].model]={};');
   game.set('mapCheat',!fog);
-  const s=E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,aiSight:{w:false,b:true}});   // Black's attacks reach only what it sees (aiSightLimited)
+  const s=E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,aiSight:{w:false,b:true},upgrades:true});   // Black's attacks reach only what it sees (aiSightLimited)
   const pick=E.makeRandom(seed*7919+13);
   for(let k=0;k<MAX_ACTIONS&&!s.over;k++){
     const a=choose(E.legalActions(s),pick);
@@ -98,7 +100,7 @@ for(let n=0;n<GAMES;n++){
     }
     if(!check('game '+seed+' ('+difficulty+(fog?', fog':'')+') after White '+q(a)+' and Black '+q(blackMoves),game.ctx.__snap(),
       {board:s.board,tiles:s.tiles,over:s.over,whiteTurnCount:s.turnCount.w,blackTurnCount:s.turnCount.b,
-        whiteSpawns:s.spawns.w,blackSpawns:s.spawns.b,whiteTargets:s.targets.w,blackTargets:s.targets.b,hitBy:s.hitBy,acted:s.acted}))break;
+        whiteSpawns:s.spawns.w,blackSpawns:s.spawns.b,whiteTargets:s.targets.w,blackTargets:s.targets.b,hitBy:s.hitBy,acted:s.acted,upgrades:s.upgrades,research:s.research,elixir:s.elixir,goldSpent:s.goldSpent}))break;
   }
 }
 

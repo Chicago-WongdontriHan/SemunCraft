@@ -25,6 +25,11 @@ const UI_ICONS={
   strip:'<path d="M4.5 15 C4.5 8.6 7.8 4.8 12 4.8 C16.2 4.8 19.5 8.6 19.5 15 Z"/><path d="M2.8 15 H21.2"/><path d="M12.6 4.9 L10.6 8.6 L13.4 10.6 L11.2 15"/>',
   extract:'<path d="M12 3.5 C15.6 8 18 11 18 14.2 A6 6 0 0 1 6 14.2 C6 11 8.4 8 12 3.5 Z"/><path d="M9.5 14 C9.5 12.4 10.3 11.2 11.3 10.3"/>',
   meteor:'<path d="M5 4l6 7.5"/><path d="M10 3.5l3 5.5"/><path d="M14.5 4l1.8 3.6"/><circle cx="14.5" cy="15" r="4.6"/>',
+  // the four upgrades (js/utils/upgrades.js): a lance, a course of bricks, a helmet at speed, a long diagonal
+  lance:'<path d="M4 20 L17 7"/><path d="M14.5 5 L20 4 L19 9.5 Z"/><path d="M6.5 14 L10 17.5"/>',
+  masonry:'<path d="M3.5 6h17v12h-17z"/><path d="M3.5 12h17M12 6v6M8 12v6M16 12v6"/>',
+  swiftStrip:'<path d="M8.5 15 C8.5 9.5 11 6 15 6 C19 6 21 9.5 21 15 Z"/><path d="M2.5 8h4M2 12h4M2.5 16h4"/>',
+  longDiagonal:'<path d="M4.5 19.5 L19 5"/><path d="M12.5 4.5 H19.5 V11.5"/><path d="M4 14.5v5.5h5.5"/>',
   prev:'<path d="M14.5 6l-6 6 6 6"/>',
   next:'<path d="M9.5 6l6 6-6 6"/>',
 };
@@ -89,6 +94,7 @@ function syncPieceButtons(){
   const selIdx=pieceInHand();
   const sel=selIdx>=0?pieces[selIdx]:null;
   const show=(id,on)=>{const b=document.getElementById(id);if(b)b.style.display=on?'':'none';return on?b:null;};  // a hidden button is handed back as null: there is nothing left to set on it
+  renderUpgrades();
   // in an AI vs AI match the panel belongs to the match controls
   if(gameMode==='aivsai'){PIECE_BTNS.forEach(id=>show(id,false));return;}
   // Spawn is the King's, and comes out only while the King is the piece in hand. Playing on after the

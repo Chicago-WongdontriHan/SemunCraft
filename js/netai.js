@@ -106,6 +106,7 @@ function netAiSnapshot(){
     turnCount:{w:whiteTurnCount,b:blackTurnCount},spawns:{w:spawnHistory.length,b:blackSpawnHistory.length},
     targets:{w:whiteTargets,b:blackTargets},hitBy:blackHitBy,acted:[...blackActed],scans,meteors,
     elixir:{w:elixir.w,b:elixir.b},mineTurns:{w:mineTurns.w,b:mineTurns.b},goldSpent:{w:goldSpent.w,b:goldSpent.b},springs,
+    upgradesOn:upgradesAllowed(),upgrades,research,
     orderLeft:{w:orderLeft.w,b:orderLeft.b},maxTurns:300});
 }
 
@@ -142,6 +143,7 @@ function netAiApply(action){
   scans=s.scans; // a scry Black cast lives in the engine's state: bring it back with the board
   meteors=s.meteors;   // and so does a meteor its Mage summoned, which would otherwise never land
   elixir=s.elixir;mineTurns=s.mineTurns;goldSpent=s.goldSpent;orderLeft=s.orderLeft;springs=s.springs;
+  upgrades=s.upgrades;research=s.research;
   for(let k=spawned;k<s.spawns.b;k++)blackSpawnHistory.push(blackTurnCount);
   // this action's own square, exactly as the engine tracked it (s.moved) — read fresh at finishBlackTurn,
   // so that piece holds its fire the same way movedThisTurn does for White (a later action this same
@@ -186,13 +188,14 @@ function netAiMove(level,chain){
   render();
   if(a.type==='move'&&p)animatePieceMove(a.from,a.to,p.type,'b',true,()=>{},p.type==='knight'?260:180);
   else if(a.type==='spawn'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive('pawn');}
+  else if(a.type==='recruit'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive(a.piece);}
   else if(a.type==='merge'||a.type==='unsiege'){
     mergeFlash(a.type==='merge'?a.to:a.from);
     const m=events.find(e=>e.type==='merge');if(squareSeen(a.type==='merge'?a.to:a.from))SFX.arrive(a.type==='unsiege'?'rook':m&&m.piece);
   }
   else if(a.type==='heal'){flashSq(a.to,'heal-flash');if(squareSeen(a.to))SFX.heal();}
   else if(a.type==='strip'){flashSq(a.to,'hit-flash');SFX.attack();}
-  // after a knight's L-jump merge Black moves again
+  // after a knight's L-jump merge, or a Swift Strip, Black moves again
   const board=pieces;
   if(continues&&chain<20){setTimeout(()=>{if(!over&&pieces===board)netAiMove(level,chain+1);},350);return;}
   setTimeout(()=>{if(pieces===board)finishBlackTurn();},a.type==='move'?280:200);
@@ -208,6 +211,8 @@ function netAiDescribe(a,p,events,leftSeen){
     case'move':return leftSeen||toSeen?p.type+' '+(leftSeen?sqName(a.from):'out of sight')+'→'+at(a.to):'';
     case'merge':{const m=events.find(e=>e.type==='merge');return toSeen?'merges → '+(m?m.piece:'')+'@'+sqName(a.to):'';}
     case'spawn':return toSeen?'spawns@'+sqName(a.to):'';
+    case'recruit':return toSeen?'recruits a '+a.piece+'@'+sqName(a.to):'';
+    case'research':return mapCheat?'researches '+UPGRADE_TEXT[a.upgrade].name:'';
     case'target':return leftSeen?p.type+' targets '+sqName(a.to):'';
     case'heal':case'healLock':return toSeen?'bishop heals '+sqName(a.to):'';
     case'strip':return 'bishop strips the helmet off the pawn@'+sqName(a.to);   // your own pawn

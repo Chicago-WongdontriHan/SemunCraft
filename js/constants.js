@@ -27,7 +27,6 @@ const siegeRange = i=>{ const r=ROW(i),c=COL(i),res=[];
   return res; };
 
 // Cardinal range 3 for rook — PIERCING (passes through pieces, blocked only by obstacles)
-// Bishop attack range: diagonal sliding up to 2 squares (blocked by obstacles, pierces friendly/enemy)
 // scrying: a bishop spends both its mana to light a 3x3 it cannot see, anywhere on the board
 const SCRY_TURNS=2;
 // stripping: a bishop spends this much mana to take the helmet off an enemy fortified pawn in its reach, for
@@ -42,9 +41,10 @@ const scryBox = i=>{ const r=ROW(i),c=COL(i),res=[];
   }
   return res; };
 
-const bishopRange = i=>{ const r=ROW(i),c=COL(i),res=[];
+// Bishop attack range: diagonal sliding up to 2 squares, 3 with Long Diagonal (blocked by obstacles and pieces)
+const bishopRange = i=>{ const r=ROW(i),c=COL(i),res=[],reach=pieces[i]?bishopReach(pieces[i].color):2;
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-    for(let s=1;s<=2;s++){
+    for(let s=1;s<=reach;s++){
       const nr=r+dr*s,nc=c+dc*s;if(!inB(nr,nc))break;
       const j=idx(nr,nc);if(isTileBlocked(j))break;
       res.push(j);if(pieces[j])break; // piece blocks further sliding

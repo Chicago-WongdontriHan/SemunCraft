@@ -9,7 +9,7 @@ const ROOT=path.join(__dirname,'..');
 
 // rule scripts, in SemunCraft.html order (audio, music, pieces, render, ui,
 // tutorial, drag and resize are presentation and replaced by PRELUDE)
-const SCRIPTS=['js/constants.js','js/state.js','js/movement.js','js/themes.js','js/combat.js',
+const SCRIPTS=['js/constants.js','js/state.js','js/utils/upgrades.js','js/movement.js','js/themes.js','js/combat.js',
   'js/animals.js','js/actions.js','js/campaign.js','js/pvp.js','js/ai.js','js/game.js'];
 
 const PRELUDE=`
@@ -18,7 +18,7 @@ const SFX=new Proxy({},{get:()=>function(){}});
 function startBgm(){} function stopBgm(){}
 function pieceSVG(){return '';} function pieceArt(p){return p.type;} function uiLabel(icon,text){return text||'';} function fillUiIcons(){}
 function render(){} function sqElAt(){return __fakeEl();} function flashSq(){} function spawnFlash(){} function mergeFlash(){}
-function setStatus(){} function addLog(m){logLines.push(m);if(logLines.length>4)logLines.shift();}
+function setStatus(){} function renderUpgrades(){} function closeUpgradeCard(){} function addLog(m){logLines.push(m);if(logLines.length>4)logLines.shift();}
 function syncUI(){} function showGameOver(){} function hideGameOver(){}
 function showFloatingMessage(){} function renderMinimap(){} function updateViewportControls(){}
 function renderPcCards(){} function renderMergeGuide(){} function goIntro(){}

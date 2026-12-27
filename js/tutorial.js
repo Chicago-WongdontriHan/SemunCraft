@@ -575,7 +575,7 @@ function tutHighlightPiece(i){
 }
 
 // The card lies over the left panel (the piece cards), so it covers none of the board, which a lesson uses
-// right up to its corners; with no room there it sits in the top-left corner, and on a phone held upright
+// right up to its corners; with no room there it sits at the top left, under the top bar (the logo stays clickable), and on a phone held upright
 // the CSS puts it at the bottom
 function tutPositionCard(){
   const card=document.getElementById('tut-card');
@@ -588,7 +588,7 @@ function tutPositionCard(){
   if(r&&r.width>=200&&r.height>=300&&getComputedStyle(lp).visibility!=='hidden'){
     s.left=r.left+'px';s.top=r.top+'px';s.width=r.width+'px';s.maxHeight=r.height+'px';s.overflowY='auto';
     card.classList.add('tut-docked');
-  }else{s.top='12px';s.left='12px';}
+  }else{s.top=(document.getElementById('top-bar').getBoundingClientRect().bottom+6)+'px';s.left='12px';}
 }
 window.addEventListener('resize',()=>{if(isTutorialActive())tutPositionCard();});
 

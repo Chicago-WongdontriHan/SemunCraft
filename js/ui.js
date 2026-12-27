@@ -357,6 +357,30 @@ function goIntro(){
   resizeBoard();
 }
 
+// ── THE LOGO ────────────────────────────────────────────────────────────────
+// Clicking SemunCraft goes back to the main menu from anywhere: the top bar's logo in a game, the big one on
+// the title screen while a menu is open over it, and the small one (#logo-home) that stands in the corner
+// then, as the menu's box can cover the big one. Whatever is open closes first.
+const LOGO_OVERLAYS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','game-over'];
+function logoHome(){
+  hideSpSetup();hideCampaignSelect();tutHideList();
+  document.getElementById('briefing').classList.remove('show');   // hideBriefing would open the level list
+  document.getElementById('settings-modal').style.display='none';
+  if(document.getElementById('pvp-lobby').classList.contains('show'))pvpLobbyClose();   // stops a search or a hosted room too
+  closeKingChooser();closePieceChooser();
+  const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
+  if(document.getElementById('intro').classList.contains('hidden'))goIntro();
+}
+// An open screen dims the whole window and lies over the logo, which still shows through: a click on its dim
+// part (not on its box) where the logo is counts as a click on the logo
+document.addEventListener('click',e=>{
+  if(!LOGO_OVERLAYS.includes(e.target.id))return;
+  const inGame=document.getElementById('intro').classList.contains('hidden');
+  const r=document.querySelector(inGame?'#logo-btn':'#intro-title .title-main').getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+  e.stopPropagation();logoHome();
+},true);
+
 // ── FLOATING MESSAGE (temporary text near a board tile) ─────────────────────
 function showFloatingMessage(text,tileIdx,opts){
   const el=sqElAt(tileIdx);

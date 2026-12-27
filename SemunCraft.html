@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227c" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261227d" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227c) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261227d) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261227c) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227c);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261227d) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261227d);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -113,9 +113,12 @@ body:has(#intro.hidden) #btn-settings{display:none;}
 #top-bar{display:flex;align-items:center;gap:12px;width:100%;flex-shrink:0;padding:5px 100px 5px 12px;}
 h1{font-size:18px;font-weight:400;font-family:var(--ui-font);letter-spacing:.04em;color:var(--gold-lit);white-space:nowrap;text-shadow:0 1px 0 #2A1706,1px 0 0 #2A1706,-1px 0 0 #2A1706,0 -1px 0 #2A1706,0 2px 3px rgba(0,0,0,.45);}
 /* the logo in the top bar goes back to the main menu, as the Menu button does */
-#logo-btn{all:unset;cursor:pointer;}
-#logo-btn:hover{filter:brightness(1.2);}
-#logo-btn:focus-visible{outline:2px solid var(--gold-lit);outline-offset:3px;}
+#logo-btn,#logo-home{all:unset;cursor:pointer;}
+#logo-btn:hover,#logo-home:hover{filter:brightness(1.2);}
+/* a menu open on the title screen covers the big logo, so a small one stands in the corner meanwhile */
+#logo-home{display:none;position:fixed;top:6px;left:12px;z-index:700;font-size:18px;line-height:1.2;font-family:var(--ui-font);letter-spacing:.04em;color:var(--gold-lit);text-shadow:0 1px 0 #2A1706,1px 0 0 #2A1706,-1px 0 0 #2A1706,0 -1px 0 #2A1706;}
+body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#briefing.show,#tut-select.show,#pvp-lobby.show) #logo-home{display:block;}
+#logo-btn:focus-visible,#logo-home:focus-visible{outline:2px solid var(--gold-lit);outline-offset:3px;}
 #api-wrap{display:flex;gap:5px;align-items:center;}
 #api-wrap label{font-size:10px;color:var(--parch-dim);font-family:var(--ui-font);letter-spacing:.1em;}
 #api-key{width:150px;padding:3px 7px;font-size:10px;font-family:monospace;color:var(--parch-dim);outline:none;}
@@ -902,6 +905,8 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   </div>
 </div>
 
+<button id="logo-home" title="Main menu" onclick="logoHome()">SemunCraft</button>
+
 <!-- ── TUTORIAL OVERLAY ── -->
 <div id="tutorial-overlay">
   <div id="tut-veil"></div>
@@ -1092,7 +1097,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── GAME UI ── -->
 <div id="top-bar">
   <div class="tb-side">
-    <h1><button id="logo-btn" title="Main menu" onclick="goIntro()">SemunCraft</button></h1>
+    <h1><button id="logo-btn" title="Main menu" onclick="logoHome()">SemunCraft</button></h1>
     <div id="api-wrap">
       <label>API KEY</label>
       <input type="password" id="api-key" placeholder="sk-ant-..." spellcheck="false" title="Optional: with an Anthropic API key, Claude plays Black on Hard">
@@ -1213,37 +1218,37 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261227c"></script>
-<script src="js/state.js?v=20261227c"></script>
-<script src="js/audio.js?v=20261227c"></script>
-<script src="js/music.js?v=20261227c"></script>
-<script src="pieces/pieces.js?v=20261227c"></script>
-<script src="pieces/forest.js?v=20261227c"></script>
-<script src="pieces/jungle.js?v=20261227c"></script>
-<script src="pieces/desert.js?v=20261227c"></script>
-<script src="pieces/ocean.js?v=20261227c"></script>
-<script src="pieces/units-art.js?v=20261227c"></script>
-<script src="js/movement.js?v=20261227c"></script>
-<script src="js/themes.js?v=20261227c"></script>
-<script src="js/maps.js?v=20261227c"></script>
-<script src="js/scenery.js?v=20261227c"></script>
-<script src="js/render.js?v=20261227c"></script>
-<script src="js/combat.js?v=20261227c"></script>
-<script src="js/animals.js?v=20261227c"></script>
-<script src="js/actions.js?v=20261227c"></script>
-<script src="js/ui.js?v=20261227c"></script>
-<script src="js/tutorial.js?v=20261227c"></script>
-<script src="js/campaign.js?v=20261227c"></script>
-<script src="js/training.js?v=20261227c"></script>
-<script src="js/pvp.js?v=20261227c"></script>
-<script src="js/account.js?v=20261227c"></script>
-<script src="js/ai.js?v=20261227c"></script>
-<script src="js/game.js?v=20261227c"></script>
-<script src="js/drag.js?v=20261227c"></script>
-<script src="js/resize.js?v=20261227c"></script>
+<script src="js/constants.js?v=20261227d"></script>
+<script src="js/state.js?v=20261227d"></script>
+<script src="js/audio.js?v=20261227d"></script>
+<script src="js/music.js?v=20261227d"></script>
+<script src="pieces/pieces.js?v=20261227d"></script>
+<script src="pieces/forest.js?v=20261227d"></script>
+<script src="pieces/jungle.js?v=20261227d"></script>
+<script src="pieces/desert.js?v=20261227d"></script>
+<script src="pieces/ocean.js?v=20261227d"></script>
+<script src="pieces/units-art.js?v=20261227d"></script>
+<script src="js/movement.js?v=20261227d"></script>
+<script src="js/themes.js?v=20261227d"></script>
+<script src="js/maps.js?v=20261227d"></script>
+<script src="js/scenery.js?v=20261227d"></script>
+<script src="js/render.js?v=20261227d"></script>
+<script src="js/combat.js?v=20261227d"></script>
+<script src="js/animals.js?v=20261227d"></script>
+<script src="js/actions.js?v=20261227d"></script>
+<script src="js/ui.js?v=20261227d"></script>
+<script src="js/tutorial.js?v=20261227d"></script>
+<script src="js/campaign.js?v=20261227d"></script>
+<script src="js/training.js?v=20261227d"></script>
+<script src="js/pvp.js?v=20261227d"></script>
+<script src="js/account.js?v=20261227d"></script>
+<script src="js/ai.js?v=20261227d"></script>
+<script src="js/game.js?v=20261227d"></script>
+<script src="js/drag.js?v=20261227d"></script>
+<script src="js/resize.js?v=20261227d"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261227c"></script>
-<script src="js/aivsai.js?v=20261227c"></script>
-<script src="js/update.js?v=20261227c"></script>
+<script src="js/netai.js?v=20261227d"></script>
+<script src="js/aivsai.js?v=20261227d"></script>
+<script src="js/update.js?v=20261227d"></script>
 </body>
 </html>

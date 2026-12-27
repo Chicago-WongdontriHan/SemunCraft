@@ -255,6 +255,21 @@ section('campaign levels vs the campaign AI',stats=>{
   for(let level=0;level<LEVELS.length;level++)for(let seed=1;seed<=SEEDS;seed++)
     playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
 });
+// Reinforcements (`reinforce`, level 1): each time the board is clear two more pawns come in, and they hold their
+// fire that turn. A White pawn that only waits strikes each as it steps in, so skipping plays through every wave.
+section('level 1: two more pawns come in each time the last have fallen',stats=>{
+  for(let seed=1;seed<=SEEDS;seed++){
+    playClassic({seed,level:0,prefer:'skip'},'reinforcements seed '+seed,stats);
+    const s=E.newGame({seed,level:LEVELS[0]}),came=[];
+    while(!s.over){
+      if(s.turn==='w')E.step(s,{type:'skip'});
+      else{const ev=E.botTurn(s).filter(e=>e.type==='enter').map(e=>e.to);if(ev.length)came.push(ev);}
+    }
+    checks++;
+    const got={winner:s.winner,came},want={winner:'w',came:[[4,14],[4,14]]};
+    if(q(got)!==q(want)){failures++;console.log('  FAIL reinforcements seed '+seed+': '+q(got)+' (got) vs '+q(want)+' (wanted)');}
+  }
+});
 // A level's last turn: White's turn count reaches turnLimit as the turn ends, and the volley that follows
 // fires in full before the deadline is judged (checkCampaignWin / campaignResult, midTurn) — it used to stop
 // at its first kill, losing a level the rest of the volley would have won. Each case plants its board on

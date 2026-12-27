@@ -617,6 +617,8 @@ async function askClaude(){
 // Hard when an API key is entered, and otherwise the trained network for the chosen difficulty (js/netai.js)
 function aiAct(){
   if(isTutorialActive()){tutBlackTurn();return;}
+  // a level's next enemies come in once the last are gone, and that is Black's turn (js/campaign.js)
+  if(campaignLevel&&campaignReinforce()){setTimeout(()=>finishBlackTurn(),280);return;}
   // a level can hand Black to a trained network — the Mirror King plays the way you do
   if(campaignLevel&&campaignLevel.enemy==='net'&&typeof netAiTurn==='function'){netAiTurn();return;}
   const claude=difficulty==='hard'&&document.getElementById('api-key').value.trim();

@@ -259,7 +259,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 
 | # | Level | Board | Map | Objective |
 |---|-------|-------|-----|-----------|
-| 1 | Pawn Against Pawn | 5x3 | Forest | Destroy the enemy pawn (one pawn each) |
+| 1 | Pawn Against Pawn | 5x3 | Forest | Defeat 5 pawns, one pawn against each wave (two more come whenever the board is clear) |
 | 2 | The Narrow Pass | 3x7 | Forest | Hold the pass for 10 turns |
 | 3 | The Maze | 9x9 | Forest | Walk the Queen to the far edge |
 | 4 | Open War | 9x9 | Forest | Destroy every enemy piece (fog of war) |
@@ -272,8 +272,9 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 | 11 | Island Siege | 5x9 | Ocean | Destroy every enemy piece |
 | 12 | The Mirror Citadel | 11x11 | Ocean | Destroy the Mirror King |
 
-- **Objectives** (`checkCampaignWin` in campaign.js, mirrored by `campaignResult` in engine.js, both reading only the board and the turn count): `destroy_all`, `destroy_king`, `reach` (a piece — of `reachType`, if set — stands on one of the level's `squares`), `survive` (last `surviveTurns` turns out), `hold` (stand on a goal square once those turns are up), plus `protect` (losing your last piece of that type loses the level). Goal squares glow gold on the board. A level can also place named ground with `tiles`, which is how the jungle levels grow their undergrowth.
+- **Objectives** (`checkCampaignWin` in campaign.js, mirrored by `campaignResult` in engine.js, both reading only the board and the turn count): `destroy_all`, `destroy_king`, `reach` (a piece — of `reachType`, if set — stands on one of the level's `squares`), `survive` (last `surviveTurns` turns out), `hold` (stand on a goal square once those turns are up), `defeat` (that many of the enemy have fallen, reinforcements included), plus `protect` (losing your last piece of that type loses the level). Goal squares glow gold on the board. A level can also place named ground with `tiles`, which is how the jungle levels grow their undergrowth.
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, *turtle* holds the ground it was given and only answers threats (Twin Forts, Island Siege), *raider* goes for your weakest piece (Green Silence), and *net* hands Black to a trained network — the Mirror King plays the way you do, by the level's own rules (`netAiSnapshot` passes the level along).
+- **Reinforcements** (`reinforce:{type, at}` on a level; `campaignReinforce` in campaign.js, `reinforce` in engine.js): once no enemy is left, Black's next turn brings one in on each `at` square (or the nearest free square of that column), again and again until the level is decided. Coming in is the whole turn: they neither move nor fire until the next one. Level 1 sends two pawns, at the top and bottom of its right edge.
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
 - A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): **Island Siege** gives the 1 its Siege Tower needs, since its beach has no spring.

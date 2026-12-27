@@ -108,6 +108,7 @@ function newGame(o){
     acted:[],   // classic: Black pieces that auto-attacked this round
     level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),aiSight:sightSides(o.aiSight),
     maxTurns:o.maxTurns||0,strategy:null,animals:[],rng:o.seed|0,
+    entered:0,   // Black pieces a level's `reinforce` has sent in so far (reinforce)
   };
   const n=s.cols*s.rows;
   s.board=new Array(n).fill(null);
@@ -953,6 +954,8 @@ function campaignResult(s,midTurn){
   }
   if((lv.white||[]).some(p=>p.type==='king')&&!B.some(p=>p&&p.color==='w'&&p.type==='king'))return'lose';
   if(lv.winType==='destroy_all'&&!B.some(p=>p&&p.color==='b'))return'win';
+  // so many of them beaten: all that started or came in since (reinforce), less those still standing
+  if(lv.winType==='defeat'&&(lv.black||[]).length+(s.entered||0)-B.filter(p=>p&&p.color==='b').length>=lv.defeat)return'win';
   if(!B.some(p=>p&&p.color==='w'))return'lose';
   // the level's turn limit is a deadline, not just a par time (checkCampaignWin in campaign.js)
   if(!midTurn&&lv.turnLimit&&s.turnCount.w>=lv.turnLimit)return'lose';
@@ -1593,6 +1596,26 @@ function campaignAI(s,events){
   }
 }
 
+// A level's reinforcements (campaignReinforce in js/campaign.js): once none of Black's pieces are left, Black's
+// turn brings in one of level.reinforce.type on each square of level.reinforce.at — or, where a piece stands on
+// it, on the nearest free square of the same column — again and again until the level is decided. Coming in is
+// that turn: they neither move nor fire until the next one (`rolled`, holdsFire). True if any came in.
+function reinforce(s,events){
+  const rf=s.level&&s.level.reinforce,B=s.board;
+  if(!rf||B.some(p=>p&&p.color==='b'))return false;
+  let n=0;
+  for(const[r,c]of rf.at){
+    let to=-1;
+    for(let k=0;k<s.rows;k++){const j=k*s.cols+c;if(!B[j]&&!s.blocked[j]&&(to<0||Math.abs(k-r)<Math.abs(rowOf(s,to)-r)))to=j;}
+    if(to<0)continue;
+    B[to]=makePiece(rf.type,'b');B[to].rolled=true;
+    if(rf.type==='pawn')B[to].firstMove=true;
+    s.entered++;n++;
+    events.push({type:'enter',to,piece:rf.type});
+  }
+  return n>0;
+}
+
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
 // ai.js): Easy rook rush, the Hard strategy picked at game start, or the campaign AI.
 // Like step(), it changes the state in place and returns what happened.
@@ -1600,7 +1623,7 @@ function botTurn(s){
   if(s.over)throw new Error('the game is over');
   if(s.mode!=='classic'||s.turn!=='b')throw new Error('botTurn plays Black in classic mode');
   const events=[];
-  if(!reactiveAI(s,events)){
+  if(!reinforce(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)
     if(s.level)campaignAI(s,events);
     else{
@@ -1630,7 +1653,7 @@ function fromSnapshot(o){
     meteors:(o.meteors||[]).map(m=>({tiles:m.tiles.slice(),turns:m.turns,color:m.color})),
     flares:(o.flareTiles||o.flares||[]).map(f=>({tiles:f.tiles.slice(),turns:f.turns,color:f.color})),
     hitBy:(o.hitBy||[]).map(h=>({target:h.target,attacker:h.attacker})),acted:(o.acted||[]).slice(),
-    level:o.level||null,fog:!!o.fog,aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0};
+    level:o.level||null,fog:!!o.fog,aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0};
   const n=s.cols*s.rows;
   s.tiles=new Array(n).fill('');
   s.blocked=new Array(n).fill(false);

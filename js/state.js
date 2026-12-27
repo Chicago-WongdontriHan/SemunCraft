@@ -334,6 +334,7 @@ let campaignLevelId=-1; // current level index
 // the third is the level's own challenge (see CHALLENGES in campaign.js)
 let campaignLost=0;        // pieces of yours that died this level
 let campaignKingHit=false; // your King took a hit
+let campaignEntered=0;     // enemy pieces the level's `reinforce` has sent in so far (campaignReinforce)
 let campaignDefeat='';     // why the level was lost, shown on the defeat card
 
 // ── PVP STATE ────────────────────────────────────────────────────────────────

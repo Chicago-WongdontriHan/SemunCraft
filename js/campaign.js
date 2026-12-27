@@ -5,19 +5,20 @@ const CAMPAIGN_LEVELS=[
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
   // whatever is left standing, and merging is the only way to grow.
   {
-    id:0, name:'Pawn Against Pawn', desc:'One pawn each. Whoever steps in close first gets hit first.',
+    id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and two more come.',
     cols:5, rows:3, theme:'forest',
-    // the piece that moves holds its fire, so the pawn that walks up to the other is struck first: waiting
-    // wins on turn 4, and going out to meet it wins by turn 3 (the third star)
-    allowSpawn:false, par:5, turnLimit:12,
-    winType:'destroy_all', goal:'Destroy the enemy pawn', challenge:{type:'underTurns',n:3},
+    // the piece that moves holds its fire, so a pawn that walks up to another is struck first. Once the board is
+    // clear, two more come in at the top and bottom of the right edge, until `defeat` of them have fallen
+    allowSpawn:false, par:14, turnLimit:30,
+    winType:'defeat', defeat:5, goal:'Defeat 5 pawns', challenge:{type:'underTurns',n:10},
+    reinforce:{type:'pawn',at:[[0,4],[2,4]]},
     obstacles:[],
     white:[{type:'pawn',r:1,c:0}],
     black:[{type:'pawn',r:1,c:4}],
     story:{where:'The Deepwood, the morning after.',
-      before:[['king','The crown is empty, and one of theirs is on the path. It has your face, Pip.'],
-              ['pip','Then I know what it will do, sire. Whoever steps in close first gets hit.']],
-      win:[['pip','It stepped first, sire. So I struck first.']],
+      before:[['king','The crown is empty, and they are on the path. When one falls, two more come.'],
+              ['pip','They have my face, sire. Whoever steps in close first gets hit. I can wait.']],
+      win:[['pip','They kept stepping first, sire. So I kept striking first.']],
       lose:[['mirror','A king with no Gold is just a carving.']]},
   },
   {
@@ -336,7 +337,7 @@ function setupLevel(lv){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
-  campaignLost=0;campaignKingHit=false;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
   // place obstacles
@@ -402,6 +403,7 @@ function setupLevel(lv){
 //   reach         one of yours (of reachType, if set) stands on a goal square
 //   survive       you are still there after surviveTurns turns
 //   hold          you stand on a goal square once those turns are up
+//   defeat        `defeat` of the enemy's pieces have fallen, those `reinforce` sends in included
 //   protect:type  losing your last piece of that type loses the level
 // midTurn: asked by a kill, in the middle of the fighting (a volley, an order, a meteor). Any objective
 // met or lost is still decided on the spot, but the deadline is not judged then: the last turn's volley
@@ -433,6 +435,8 @@ function checkCampaignWin(midTurn){
     const anyBlack=pieces.find(p=>p&&p.color==='b');
     if(!anyBlack)return 'win';
   }
+  // so many of them beaten, counting the ones that came in since the start (campaignReinforce)
+  if(lv.winType==='defeat'&&campaignBeaten()>=lv.defeat)return 'win';
   // check lose: all white pieces destroyed
   {
     const anyWhite=pieces.find(p=>p&&p.color==='w');
@@ -441,6 +445,29 @@ function checkCampaignWin(midTurn){
   // the deadline: once your turns are spent the level is lost (campaignResult in engine.js)
   if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat='Out of turns';return 'lose';}
   return null; // game continues
+}
+
+// how many of the enemy have fallen: all that started or came in since, less those still standing
+function campaignBeaten(){return (campaignLevel.black||[]).length+campaignEntered-pieces.filter(p=>p&&p.color==='b').length;}
+// A level's reinforcements, at the head of Black's turn (reinforce in js/engine.js, which sets out the rule):
+// once no enemy is left, one comes in on each `reinforce.at` square, and that is Black's turn
+function campaignReinforce(){
+  const rf=campaignLevel.reinforce;
+  if(!rf||pieces.some(p=>p&&p.color==='b'))return false;
+  const came=[];
+  for(const[r,c]of rf.at){
+    let to=-1;
+    for(let k=0;k<ROWS;k++){const j=idx(k,c);if(!pieces[j]&&!isTileBlocked(j)&&(to<0||Math.abs(k-r)<Math.abs(ROW(to)-r)))to=j;}
+    if(to<0)continue;
+    const st=STATS[rf.type];
+    pieces[to]={type:rf.type,color:'b',hp:st.hp,maxHp:st.maxHp,rolled:true};
+    if(rf.type==='pawn')pieces[to].firstMove=true;
+    campaignEntered++;came.push(to);
+  }
+  if(!came.length)return false;
+  addLog(came.length+' more '+rf.type+(came.length>1?'s':'')+(campaignLevel.defeat?' · '+campaignBeaten()+' of '+campaignLevel.defeat+' beaten':''));
+  SFX.arrive(rf.type);render();came.forEach(spawnFlash);
+  return true;
 }
 
 function handleCampaignEnd(result){

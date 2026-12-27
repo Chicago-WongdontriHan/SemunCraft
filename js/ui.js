@@ -357,16 +357,30 @@ function goIntro(){
   resizeBoard();
 }
 
+// ── MENU BOXES ──────────────────────────────────────────────────────────────
+// Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
+// to whatever is under it, where a Back button goes up one step.
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal'];
+function closeMenu(id){
+  const el=document.getElementById(id);
+  if(id==='settings-modal')el.style.display='none';
+  else if(id!=='pvp-lobby')el.classList.remove('show');
+  else if(el.classList.contains('show'))pvpLobbyClose();   // stops a search or a hosted room too
+}
+MENUS.forEach(id=>{
+  const x=document.createElement('button');
+  x.type='button';x.className='ui-btn menu-x';x.textContent='✕';x.title='Close';x.setAttribute('aria-label','Close');
+  x.onclick=()=>closeMenu(id);
+  document.getElementById(id).firstElementChild.append(x);
+});
+
 // ── THE LOGO ────────────────────────────────────────────────────────────────
 // Clicking SemunCraft goes back to the main menu from anywhere: the top bar's logo in a game, the big one on
 // the title screen while a menu is open over it, and the small one (#logo-home) that stands in the corner
 // then, as the menu's box can cover the big one. Whatever is open closes first.
-const LOGO_OVERLAYS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','game-over'];
+const LOGO_OVERLAYS=[...MENUS,'game-over'];
 function logoHome(){
-  hideSpSetup();hideCampaignSelect();tutHideList();
-  document.getElementById('briefing').classList.remove('show');   // hideBriefing would open the level list
-  document.getElementById('settings-modal').style.display='none';
-  if(document.getElementById('pvp-lobby').classList.contains('show'))pvpLobbyClose();   // stops a search or a hosted room too
+  MENUS.forEach(closeMenu);
   closeKingChooser();closePieceChooser();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
   if(document.getElementById('intro').classList.contains('hidden'))goIntro();

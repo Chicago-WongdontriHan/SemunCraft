@@ -353,11 +353,6 @@ function handleClick(i,additive,pt){
     if(meteorSrc>=0&&meteorReach(meteorSrc,a))castMeteor(meteorSrc,a);else cancelMeteor();
     return;
   }
-  if(stripMode){
-    // a lit helmet strips it; anywhere else puts the strip away
-    if(stripSrc>=0&&stripTargets(stripSrc).has(i))castStrip(stripSrc,i);else cancelStrip();
-    return;
-  }
   const ki=pieces.findIndex(q=>q&&q.color===mc&&q.type==='king');
   // click-to-move: if exactly one friendly piece is selected and the clicked tile is
   // a valid move/attack/merge destination for it, execute the action
@@ -472,7 +467,7 @@ function startScry(){
   const p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||p.type!=='bishop'||(p.mana||0)<2){setStatus('Select a bishop with full mana');return;}
   if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
-  scryMode=true;scrySrc=i;targetMode=false;meteorMode=false;stripMode=false;
+  scryMode=true;scrySrc=i;targetMode=false;meteorMode=false;
   render();syncUI();
   setStatus('Tap any square: the bishop lights the 3x3 around it (2 mana)');
 }
@@ -514,20 +509,16 @@ function castScry(from,to){
 }
 
 // ── BISHOP: STRIPPING A HELMET ───────────────────────────────────────────────
-// For STRIP_MANA a bishop takes the helmet off an enemy fortified pawn within 2 squares of it, in any
-// direction (the 5x5 around it, over pieces and obstacles; widened from its diagonal on 2026-10-03), that it
-// can see — and the pawn is a plain 1-HP pawn again, for good:
-// it can never be fortified again, and is marked with a cracked helmet. It costs the bishop's turn, like a
-// heal, so it doesn't shoot as well. The answer to a march of helmeted pawns. ('strip' in engine.js)
-let stripMode=false, stripSrc=-1;
-// Swift Strip, which leaves the turn going, still allows a bishop only one Strip a turn
-function strippedNow(p){return p.stripTurn===turnsOf(p.color);}
+// Nothing to press (the user, 2026-12-28): as its side's turn ends, before the volley, every bishop with STRIP_MANA
+// takes the helmet off one enemy fortified pawn within 2 squares of it, in any direction, that it can see. The pawn is
+// a plain 1-HP pawn again, for good, and wears a cracked helmet. The bishop is free to move, and to shoot in the volley
+// that follows. Until then it was an action that took the turn. (autoStrip in js/engine.js)
 // the helmets this bishop can strip from where it stands: within 2 squares, seen as getDragDests sees an
 // attack's target — through the fog for your own pieces, by normal sight for an AI's, never into cover
 // (stripReach in js/engine.js)
 function stripTargets(i){
   const out=new Set(),p=pieces[i];
-  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA||strippedNow(p))return out;
+  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA)return out;
   const fogged=p.color===myColor()&&!mapCheat,limited=!fogged&&aiSightLimited(p.color);
   for(let j=0;j<ROWS*COLS;j++){
     const t=pieces[j];
@@ -539,43 +530,41 @@ function stripTargets(i){
   }
   return out;
 }
-function startStrip(){
-  const i=[...selectedPieces][0];
-  const p=i===undefined?null:pieces[i];
-  if(!p||p.color!==myColor()||p.type!=='bishop'||(p.mana||0)<STRIP_MANA){setStatus('Select a bishop with mana');return;}
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
-  if(!stripTargets(i).size){setStatus('No enemy helmet within the bishop\'s reach');return;}
-  stripMode=true;stripSrc=i;targetMode=false;scryMode=false;meteorMode=false;
-  render();syncUI();
-  setStatus('Tap a lit helmet: the bishop strips it off for good ('+STRIP_MANA+' mana)');
-}
-function cancelStrip(){stripMode=false;stripSrc=-1;render();syncUI();}
-function castStrip(from,to){
-  const p=pieces[from],t=pieces[to];
-  if(!p||p.type!=='bishop'||(p.mana||0)<STRIP_MANA||strippedNow(p)||!t||t.color===p.color||t.type!=='pawn'||!t.fortified)return;
-  t.fortified=false;t.stripped=true;t.hp=STATS.pawn.hp;t.maxHp=STATS.pawn.maxHp;delete t.lastHitTurn;
-  p.mana=Math.max(0,(p.mana||0)-STRIP_MANA);
-  p.lastHealTurn=whiteTurnCount;   // the same refill clock a heal or a scry resets
-  p.exposedAt=from;                // it struck from where it stands, out of any cover there
-  stripMode=false;stripSrc=-1;
-  const swift=hasUpgrade(p.color,'swiftStrip');
-  if(swift)p.stripTurn=turnsOf(p.color);else movedThisTurn=from;
-  addLog('Bishop strips the helmet off the pawn@'+sqName(to));tutCheckAction('strip',{from,to});
-  SFX.attack();flashSq(to,'hit-flash');
-  // Swift Strip: the turn goes on, and the bishop still fires at the end of it
-  if(swift){selectedPieces=new Set();render();syncUI();setStatus('Helmet stripped \u2014 it is still your turn');return;}
-  render();endTurn();
+// Every strip `color`'s bishops make as its turn ends; returns how long the volley should wait for them to be seen.
+const STRIP_BEAT=550;
+function autoStrip(color){
+  const done=[];
+  for(let i=0;i<ROWS*COLS;i++){
+    const p=pieces[i];
+    if(!p||p.color!==color||p.type!=='bishop')continue;
+    for(let n=hasUpgrade(color,'swiftStrip')?2:1;n>0;n--){   // one a bishop a turn, two with Swift Strip
+      // the healthiest helmet, the nearest of those, then the first on the board
+      const to=[...stripTargets(i)].sort((a,b)=>pieces[b].hp-pieces[a].hp||cheb(i,a)-cheb(i,b)||a-b)[0];
+      if(to===undefined)break;
+      const t=pieces[to];
+      t.fortified=false;t.stripped=true;t.hp=STATS.pawn.hp;t.maxHp=STATS.pawn.maxHp;delete t.lastHitTurn;
+      p.mana-=STRIP_MANA;
+      p.lastHealTurn=whiteTurnCount;   // the same refill clock a heal or a scry resets
+      p.exposedAt=i;                   // it struck from where it stands, out of any cover there
+      addLog('Bishop strips the helmet off the pawn@'+sqName(to),true);
+      if(color===viewColor())tutCheckAction('strip',{from:i,to});
+      done.push(to);
+    }
+  }
+  if(!done.length)return 0;
+  render();SFX.attack();done.forEach(j=>flashSq(j,'hit-flash'));
+  return fastPlay()?0:STRIP_BEAT;
 }
 
 // ── CANCELLING A SKILL ───────────────────────────────────────────────────────
-// A Scry, Strip, Meteor or target lock that has been picked but not aimed yet. Cancel (the right panel's
+// A Scry, Meteor or target lock that has been picked but not aimed yet. Cancel (the right panel's
 // button, or Esc) puts it away with nothing spent, the piece still in hand. A Scry needs it most: every
 // square of the board is a target, so no tap on the board can call it off.
-function skillPending(){return scryMode||stripMode||meteorMode||targetMode;}
+function skillPending(){return scryMode||meteorMode||targetMode;}
 function cancelSkill(){
   if(!skillPending())return;
-  scryMode=stripMode=meteorMode=targetMode=false;
-  scrySrc=stripSrc=meteorSrc=targetSrc=-1;
+  scryMode=meteorMode=targetMode=false;
+  scrySrc=meteorSrc=targetSrc=-1;
   render();syncUI();setStatus(selectedPieces.size?'Tap a marker to act, or drag the piece':'Your turn');
 }
 
@@ -591,7 +580,7 @@ function startMeteor(){
   const p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||p.type!=='mage'||(p.mana||0)<METEOR_MANA){setStatus('Select a Mage with full mana');return;}
   if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
-  meteorMode=true;meteorSrc=i;targetMode=false;scryMode=false;stripMode=false;
+  meteorMode=true;meteorSrc=i;targetMode=false;scryMode=false;
   render();syncUI();
   setStatus('Tap the corner where four squares meet: the meteor lands on those four in '+METEOR_TURNS+' turns ('+METEOR_MANA+' mana) \u2014 any 2x2 inside the lit squares');
 }
@@ -761,10 +750,6 @@ function pieceChoices(i){
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);
-    // Strip, lit while it has the mana and an enemy helmet in reach (stripTargets)
-    const mana=(p.mana||0)>=STRIP_MANA,helmets=stripTargets(i).size>0;
-    out.push(['strip',strippedNow(p)?'Strip (once a turn)':!mana?'Strip (needs '+STRIP_MANA+' mana)':helmets?'Strip ('+STRIP_MANA+' mana)':'Strip (no helmet in reach)',
-      mana&&helmets,()=>{selectedPieces=new Set([i]);startStrip();}]);
   }else if(p.type==='mage'){
     const ready=(p.mana||0)>=METEOR_MANA;
     out.push(['meteor',ready?'Meteor ('+METEOR_MANA+' mana)':'Meteor (needs '+METEOR_MANA+' mana)',ready,()=>{selectedPieces=new Set([i]);startMeteor();}]);
@@ -802,7 +787,7 @@ function syncDelayChip(i){
 function syncPieceChooser(){
   const i=selectedPieces.size===1&&!kingSelected?[...selectedPieces][0]:-1,p=i>=0?pieces[i]:null;
   const up=!!p&&p.color===myColor()&&!dragging&&!over&&!thinking&&isMyTurn()
-    &&!scryMode&&!meteorMode&&!stripMode&&!targetMode;
+    &&!scryMode&&!meteorMode&&!targetMode;
   syncDelayChip(up?i:-1);
   const choices=up?pieceChoices(i):[];
   if(!choices.length){dropPieceChooser();return;}

@@ -373,6 +373,8 @@ function endTurn(){
   const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+whiteTurnCount;
   targetMode=false;targetSrc=-1;kingSelected=false;selectedPieces=new Set();boxSelecting=false;boxMouseDownOnEmpty=false;clearBoxSelect();
 
+  // your bishops strip helmets by themselves, before the volley, which waits long enough for it to be seen
+  const strips=autoStrip(turn);
   if(pvpActive||trainingMode){
     // PvP: the player who just acted fires their own side's auto-attacks, then passes the turn
     // Training: the same hand-over, with both sides in the same seat
@@ -401,9 +403,9 @@ function endTurn(){
       setStatus(trainingMode?(turn==='w'?"White's turn":"Black's turn"):isMyTurn()?'Your turn':pvpWaitText());
       if(trainingMode&&typeof trainAfterPass==='function')trainAfterPass();   // the AI may have this side
     };
-    if(actions.length){
-      lockTurn();setStatus('Attacking...');
-      setTimeout(()=>executeActions(actions,mover,passTurn),100);
+    if(actions.length||strips){
+      lockTurn();setStatus(strips?'Helmet stripped!':'Attacking...');
+      setTimeout(()=>{if(actions.length)executeActions(actions,mover,passTurn);else passTurn();},100+strips);
     }else{
       passTurn();
     }
@@ -435,14 +437,15 @@ function endTurn(){
       if(campaignCheckpoint())return;
       setTimeout(aiAct,300);
     };
-    if(wActions.length){
+    if(wActions.length||strips){
       lockTurn();   // the volley is still this turn's: no second action while it plays out
-      setStatus('Attacking...');
+      setStatus(strips?'Helmet stripped!':'Attacking...');
+      if(!wActions.length){setTimeout(runBlack,100+strips);return;}
       setTimeout(()=>executeActions(wActions,'w',()=>{
         render();
         if(over){thinking=false;turnPlaying=false;if(campaignLevel){const cr=checkCampaignWin();setTimeout(()=>handleCampaignEnd(cr||'win'),600);}else{setStatus('White wins! ♔');SFX.win();syncUI();broadcastState('w');setTimeout(()=>showGameOver(myColor()==='w'?'win':'lose'),600);}return;}
         runBlack();
-      }),100);
+      }),100+strips);
     }else{
       runBlack();
     }
@@ -457,6 +460,7 @@ function finishBlackTurn(){
   // (endTurn's wActions), instead of firing reactively before it had even chosen a move
   const justMovedB=blackMovedThisTurn;
   blackMovedThisTurn=-1;
+  const strips=autoStrip('b');
   const bActions=computeActions('b').filter(a=>a.attacker!==justMovedB&&!heldFire(a.attacker));
   blackActed=new Set(bActions.map(a=>a.attacker));
   const proceed=()=>{
@@ -466,7 +470,9 @@ function finishBlackTurn(){
     startWhiteTurn();
   };
   if(bActions.length){
-    setTimeout(()=>executeActions(bActions,'b',()=>{render();proceed();}),150);
+    setTimeout(()=>executeActions(bActions,'b',()=>{render();proceed();}),150+strips);
+  }else if(strips){
+    setTimeout(proceed,strips);
   }else{
     proceed();
   }

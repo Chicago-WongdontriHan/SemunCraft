@@ -95,7 +95,6 @@ function applyOriginal(a,s){
   if(a.type==='order')game.run('placeOrder('+a.from+','+a.to+','+a.turns+')');
   else if(a.type==='fortify')game.run('fortifyAt('+a.from+')');
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
-  else if(a.type==='strip')game.run('castStrip('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
   else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+')');
   else if(a.type==='recruit')game.run('setKingMode('+a.from+','+q(a.piece)+');handleClick('+a.to+')');
@@ -175,13 +174,13 @@ function playClassic(opts,label,stats){
     for(let i=0;i<s.board.length;i++)
       if(s.board[i]&&!check(label+': moves of '+E.sqName(s,i)+' before action '+n,game.ctx.__dests(i),sortedDests(E.getDests(s,i))))return;
     if(!check(label+': spawns left before action '+n,game.run('spawnRemaining()'),E.spawnRemaining(s,'w')))return;
-    // opts.prefer: always that kind of action when there is one (a rare one, like a bishop's Strip, would hardly
-    // ever come up at random)
+    // opts.prefer: always that kind of action when there is one
     const acts=E.legalActions(s),a=(opts.prefer&&acts.find(x=>x.type===opts.prefer))||choose(acts,pick);
     stats[a.type]=(stats[a.type]||0)+1;
     applyOriginal(a,s);
-    E.step(s,a);
-    if(!s.over&&s.turn==='b')E.botTurn(s);
+    const ev=E.step(s,a);
+    if(!s.over&&s.turn==='b')ev.push(...E.botTurn(s));
+    stats.strip=(stats.strip||0)+ev.filter(e=>e.type==='strip').length;   // the bishops' own, as a turn ends
     const o=game.ctx.__snap();
     delete o.turn;
     o.winner=origWinner(o);
@@ -201,6 +200,7 @@ function playPvp(opts,label,stats){
   game.set('mapCheat',!opts.fog);
   const s=E.newGame({seed:opts.seed,theme:opts.theme,mode:'pvp',fog:opts.fog,upgrades:opts.upgrades});
   if(opts.scatter)scatter(s,opts.seed);
+  if(opts.plant)opts.plant(s);
   if(opts.upgrades)grant(s,opts.seed);
   const client={w:{whiteTurnCount:0,spawnHistory:[]},b:{whiteTurnCount:0,spawnHistory:[]}};
   const load=c=>{game.set('pvpRole',c==='w'?'host':'guest');game.set('whiteTurnCount',client[c].whiteTurnCount);game.set('spawnHistory',client[c].spawnHistory);};
@@ -216,9 +216,10 @@ function playPvp(opts,label,stats){
     stats[a.type]=(stats[a.type]||0)+1;
     applyOriginal(a,s);
     save(mover);
-    E.step(s,a);
+    stats.strip=(stats.strip||0)+E.step(s,a).filter(e=>e.type==='strip').length;
     // the receiving client runs its start-of-turn upkeep when the state arrives (onPeerData)
-    if(!game.get('over')&&game.get('turn')!==mover){const r=game.get('turn');load(r);game.run('turnUpkeep()');save(r);}
+    // (also when a meteor has just taken a King: the game is over, but the engine still does that upkeep)
+    if(game.get('turn')!==mover){const r=game.get('turn');load(r);game.run('turnUpkeep()');save(r);}
     const o=game.ctx.__snap();
     if(!check(label+': after action '+n+' '+q(a),
       {board:o.board,tiles:o.tiles,over:o.over,turn:o.turn,winner:origWinner(o),
@@ -263,8 +264,13 @@ function plantStrip(s){
 }
 section('a bishop stripping helmets, from mid-game positions',stats=>{
   for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
-    playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip,prefer:'strip'},'strips '+theme+' seed '+seed,stats);
-  if(!stats.strip){console.log('     no strip was played');failures++;}
+    playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip},'strips '+theme+' seed '+seed,stats);
+  if(!stats.strip){console.log('     no helmet was stripped');failures++;}
+});
+section('pvp: a bishop stripping helmets',stats=>{
+  for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
+    playPvp({seed,theme,fog:false,scatter:true,plant:plantStrip,upgrades:seed%2===0},'pvp strips '+theme+' seed '+seed,stats);
+  if(!stats.strip){console.log('     no helmet was stripped');failures++;}
 });
 section('upgrades: pvp games',stats=>{
   for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
@@ -278,8 +284,8 @@ section('upgrades: classic games',stats=>{
 });
 section('upgrades: a bishop stripping helmets',stats=>{
   for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
-    playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip,prefer:'strip',upgrades:true},'upgrades strips '+theme+' seed '+seed,stats);
-  if(!stats.strip){console.log('     no strip was played');failures++;}
+    playClassic({seed,theme,difficulty:'easy',fog:false,scatter:true,plant:plantStrip,upgrades:true},'upgrades strips '+theme+' seed '+seed,stats);
+  if(!stats.strip){console.log('     no helmet was stripped');failures++;}
 });
 section('campaign levels vs the campaign AI',stats=>{
   for(let level=0;level<LEVELS.length;level++)for(let seed=1;seed<=SEEDS;seed++)

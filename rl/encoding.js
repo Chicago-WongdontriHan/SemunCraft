@@ -251,6 +251,7 @@ function createEncoder(opts){
     // the upgrades (js/engine.js's UPGRADES) have no slot in any version yet: a network
     // facing a side that researches plays on, it just never researches or recruits itself
     if(a.type==='research'||a.type==='recruit')return -1;
+    // (bishops strip by themselves since 2026-12-28: no Strip is offered any more, the slot only keeps its place)
     // a bishop's Strip: version 3 names it by the helmet's square; the versions before it have no slot
     // for it (it would share the target lock's), so their networks never strip
     if(a.type==='strip')return version>=3?cell(s,a.to,side)*SLOTS+V3_STRIP:-1;

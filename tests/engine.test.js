@@ -381,28 +381,36 @@ section('a bishop strips the helmet off an enemy fortified pawn within 2 squares
   s.blocked[at(5,3)]=true;     // an obstacle in between stops nothing
   s.board[at(7,5)]={type:'pawn',color:'b',hp:1,maxHp:1};   // in reach, but no helmet to strip
   s.turn='w';
-  const strips=t=>E.legalActions(t).filter(a=>a.type==='strip').map(a=>a.to).sort((a,b)=>a-b);
+  const before=E.clone(s),was=j=>s.board[j]&&s.board[j].stripped;
+  if(E.legalActions(s).some(a=>a.type==='strip'))fail('a strip should not be an action any more');
   const reach=[at(4,2),at(4,3),at(4,6),at(5,4),at(5,5)].sort((a,b)=>a-b);
-  if(JSON.stringify(strips(s))!==JSON.stringify(reach))fail('strip reaches '+strips(s)+', expected '+reach);
-  if(!E.isLegal(s,{type:'strip',from:bishop,to:at(5,5)}))fail('a strip in reach should be legal');
-  E.step(s,{type:'strip',from:bishop,to:at(5,5)});
-  const t=s.board[at(5,5)];
-  if(!t||t.fortified||!t.stripped||t.hp!==1||t.maxHp!==1)fail('the stripped pawn should be a plain 1-HP pawn, marked stripped: '+JSON.stringify(t));
+  if(JSON.stringify(E.stripReach(s,bishop).filter(j=>s.board[j]&&s.board[j].fortified))!==JSON.stringify(reach))fail('strip reach is wrong');
+  // the healthiest first, then the nearest: a wounded one beside it waits
+  s.board[at(5,4)].hp=2;
+  let ev=skip(s).filter(e=>e.type==='strip');
+  if(JSON.stringify(ev)!==JSON.stringify([{type:'strip',from:bishop,to:at(5,5)}]))fail('the end of the turn stripped '+JSON.stringify(ev));
   if(s.board[bishop].mana!==1)fail('a strip should cost the bishop 1 mana, it has '+s.board[bishop].mana);
-  if(s.turn!=='b')fail('a strip should take the turn');
-  if(!s.board[at(5,5)])fail('the bishop shot the pawn it had just stripped — a strip is its turn, as a heal is');
-  if(!E.clone(s).board[at(5,5)].stripped)fail('clone lost the stripped mark');
-  // Black's turn: the stripped pawn can't be fortified again; its plain neighbour still can
-  const fortifies=E.legalActions(s).filter(a=>a.type==='fortify').map(a=>a.from);
-  if(fortifies.includes(at(5,5)))fail('a stripped pawn was offered Fortify');
-  if(!fortifies.includes(at(7,5)))fail('setup: the plain pawn should be able to fortify');
-  skip(s);
-  // White again: no mana, no strip
-  s.board[bishop].mana=0;
-  if(strips(s).length)fail('a bishop without mana could strip');
-  s.board[bishop].mana=1;
-  const left=reach.filter(j=>j!==at(5,5));
-  if(JSON.stringify(strips(s))!==JSON.stringify(left))fail('with 1 mana the other helmets should be strippable: '+strips(s));
+  if(s.turn!=='b')fail('the turn should have passed');
+  // it fires in the same volley, at the pawn it has just bared or the plain one beside it (1 HP both)
+  if(s.board[at(5,5)]&&s.board[at(7,5)])fail('the bishop should still shoot after stripping');
+  // with nobody to shoot it, the bare pawn: plain, 1 HP, marked, never to be fortified again
+  const u=E.clone(before);u.board[at(5,5)]=null;u.board[at(5,4)].hp=1;u.board[at(4,2)]=u.board[at(4,6)]=null;
+  skip(u);
+  const t=u.board[at(4,3)];
+  if(!t||t.fortified||!t.stripped||t.hp!==1||t.maxHp!==1)fail('the stripped pawn should be a plain 1-HP pawn, marked stripped: '+JSON.stringify(t));
+  if(!E.clone(u).board[at(4,3)].stripped)fail('clone lost the stripped mark');
+  if(E.legalActions(u).some(a=>a.type==='fortify'&&a.from===at(4,3)))fail('a stripped pawn was offered Fortify');
+  // a bishop that moved this turn strips from where it now stands; one without mana doesn't
+  const m=E.clone(before);m.board.forEach((p,i)=>{if(p&&p.type==='pawn')m.board[i]=null;});m.board[at(3,6)]=helmet();
+  ev=E.step(m,{type:'move',from:bishop,to:at(5,5)});
+  if(!ev.some(e=>e.type==='strip'&&e.from===at(5,5)&&e.to===at(3,6)))fail('a bishop that moved should strip too: '+JSON.stringify(ev));
+  const n=E.clone(before);n.board[bishop].mana=0;
+  if(skip(n).some(e=>e.type==='strip'))fail('a bishop without mana stripped');
+  // Black's bishops do the same as Black's turn ends
+  const k=E.clone(before);k.board.fill(null);k.board[at(8,0)]={type:'king',color:'w',hp:5,maxHp:5};k.board[at(0,8)]={type:'king',color:'b',hp:5,maxHp:5};
+  k.board[at(3,3)]={type:'bishop',color:'b',hp:3,maxHp:3,mana:1};k.board[at(5,3)]={type:'pawn',color:'w',hp:3,maxHp:3,fortified:true};
+  if(skip(k).some(e=>e.type==='strip'))fail("Black's bishop stripped on White's turn");
+  if(!skip(k).some(e=>e.type==='strip'&&e.to===at(5,3)))fail("Black's bishop should strip as Black's turn ends");
 });
 
 section('an order takes the whole turn: one a turn, a pawn\'s as well as a Siege\'s',()=>{

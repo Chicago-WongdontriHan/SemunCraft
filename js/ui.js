@@ -410,7 +410,7 @@ function restartLevel(){
   if(!campaignLevel||isTutorialActive()||over||thinking||!isMyTurn())return;
   closeKingChooser();closePieceChooser();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
-  scryMode=false;stripMode=false;meteorMode=false;orderTurns=0;
+  scryMode=false;meteorMode=false;orderTurns=0;
   startCampaignLevel(campaignLevelId);
 }
 document.addEventListener('keydown',e=>{   // Esc keeps playing, and does nothing else on the board behind

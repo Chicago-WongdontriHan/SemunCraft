@@ -208,20 +208,20 @@ const TUT_LESSONS=[
    stages:[
     {title:'Strip',board:{cols:6,rows:6},
      white:[{type:'bishop',r:4,c:2}],
-     black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
+     black:[{type:'pawn',r:2,c:2,fortified:true,...DUMMY}],
      prompts:[
-      {text:'A helmet makes a pawn 3 HP. A <b>Bishop</b> can <b>Strip</b> it for 1 mana: tap the Bishop, pick <b>Strip</b>, then tap the glowing helmet. It works on any enemy helmet within 2 squares.',
-       focus:()=>tW('bishop')[0],done:c=>c.ev('strip').length>0&&c.ready},
-      {text:'Stripped for good: a 1-HP pawn again, with a cracked helmet. It can never wear one again, or become a Rook. Press <b>Skip turn</b> and the Bishop finishes it.',
-       focus:()=>tB('pawn')[0]??-1,done:c=>!tB().length&&c.ready},
+      {text:'A helmet makes a pawn 3 HP, but a <b>Bishop</b> takes it off <b>by himself</b>. At the end of your turn he strips one enemy helmet within 2 squares, for 1 mana. Press <b>Skip turn</b> and watch.',
+       focus:()=>tB('pawn')[0]??-1,done:c=>c.ev('strip').length>0&&c.ready},
+      {text:'Stripped for good: a 1-HP pawn again, with a cracked helmet. It can never wear one again, or become a Rook. Now finish it: drag the Bishop one square up and to the side, diagonal to the pawn, then press <b>Skip turn</b>.',
+       focus:()=>tW('bishop')[0]??-1,done:c=>!tB().length&&c.ready},
      ],
-     outro:'A strip costs the Bishop its turn, as a heal does: it doesn\'t shoot that turn.'},
+     outro:'A strip costs mana but <b>no turn</b>: the Bishop can still move, and shoot. With 1 mana every 3 turns, keep some for it: a Scry takes both.'},
     {title:'Check: The helmet march',board:{cols:7,rows:7},
      white:[{type:'king',r:6,c:3},{type:'bishop',r:5,c:3},{type:'pawn',r:5,c:2,first:false},{type:'pawn',r:5,c:4,first:false}],
      black:[{type:'pawn',r:1,c:2,fortified:true,ai:'march'},{type:'pawn',r:1,c:3,fortified:true,ai:'march'},{type:'pawn',r:1,c:4,fortified:true,ai:'march'}],
      check:{turnLimit:16,winType:'destroy_all',judge:()=>{if(campaignKingHit){campaignDefeat='A helmet reached your King.';return 'lose';}return null;},
-      text:'Three helmeted pawns march on your King, the plan the strongest AI plays. Strip them and shoot them down <b>before one reaches him</b>.',
-      hint:'Strip a helmet as it comes within 2 squares of the Bishop, then let your pieces shoot the bare pawn. Mana refills 1 every 3 turns.'}},
+      text:'Three helmeted pawns march on your King, the plan the strongest AI plays. Your Bishop strips one helmet a turn while he has mana. Shoot all three down <b>before one reaches him</b>.',
+      hint:'A helmet comes off as it gets within 2 squares of the Bishop; your pieces shoot the bare pawn right after. Mana refills 1 every 3 turns.'}},
    ]},
   // ── ADVANCED 3 ──
   {id:'tower',title:'Siege and Guardian',sub:'The Rook family\'s Elixir pieces',
@@ -321,14 +321,14 @@ const TUT_LESSONS=[
      outro:'A recruit costs <b>1 Gold more</b> than building the piece from pawns, but takes <b>one turn</b> instead of several. It holds its fire the turn it arrives.'},
     {title:'Swift Strip',board:{cols:6,rows:6,upgrades:[],has:['swiftStrip']},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:2}],
-     black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
+     black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY},{type:'pawn',r:2,c:0,fortified:true,...DUMMY}],
      prompts:[
-      {text:'Stripping a helmet normally takes the Bishop\'s turn. With <b>Swift Strip</b> (1 Gold, 4 turns) it doesn\'t. Tap the Bishop, pick <b>Strip</b>, then tap the helmet.',
-       focus:()=>tW('bishop')[0]??-1,done:c=>(c.ev('strip').length>0||!tB().length)&&c.ready},
-      {text:'The helmet is off and it is <b>still your turn</b>: you could move, spawn or merge now. Press <b>Skip turn</b>, and the Bishop shoots as well.',
+      {text:'A Bishop strips one helmet at the end of your turn. With <b>Swift Strip</b> (1 Gold, 4 turns) he strips <b>two</b>. Press <b>Skip turn</b> and watch both come off.',
+       focus:()=>tW('bishop')[0]??-1,done:c=>c.ev('strip').length>=2&&c.ready},
+      {text:'Both are bare, and the Bishop shoots one a turn. Press <b>Skip turn</b> until both are gone.',
        focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
      ],
-     outro:'Each Bishop can do this once a turn, and every Strip still costs 1 mana.'},
+     outro:'Each helmet still costs 1 mana, so two take all a Bishop can hold.'},
     {title:'Long Diagonal',board:{cols:6,rows:6,upgrades:[],has:['longDiagonal']},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:1}],
      black:[{type:'pawn',r:1,c:4,...DUMMY}],
@@ -394,7 +394,7 @@ function tutLoadStage(){
   over=true;thinking=false;
   closeKingChooser();closePieceChooser();closeUpgradeCard();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
-  scryMode=false;meteorMode=false;stripMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;stripSrc=-1;
+  scryMode=false;meteorMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;
   setupLevel(lv);
   gameMode='tutorial';difficulty='tutorial';
   (b.has||[]).forEach(id=>{upgrades.w[id]=true;});

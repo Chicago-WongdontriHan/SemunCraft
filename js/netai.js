@@ -195,8 +195,7 @@ function netAiMove(level,chain){
     const m=events.find(e=>e.type==='merge');if(squareSeen(a.type==='merge'?a.to:a.from))SFX.arrive(a.type==='unsiege'?'rook':m&&m.piece);
   }
   else if(a.type==='heal'){flashSq(a.to,'heal-flash');if(squareSeen(a.to))SFX.heal();}
-  else if(a.type==='strip'){flashSq(a.to,'hit-flash');SFX.attack();}
-  // after a knight's L-jump merge, or a Swift Strip, Black moves again
+  // after a knight's L-jump merge Black moves again
   const board=pieces;
   if(continues&&chain<20){setTimeout(()=>{if(!over&&pieces===board)netAiMove(level,chain+1);},350);return;}
   setTimeout(()=>{if(pieces===board)finishBlackTurn();},a.type==='move'?280:200);
@@ -216,7 +215,6 @@ function netAiDescribe(a,p,events,leftSeen){
     case'research':return mapCheat?'researches '+UPGRADE_TEXT[a.upgrade].name:'';
     case'target':return leftSeen?p.type+' targets '+sqName(a.to):'';
     case'heal':case'healLock':return toSeen?'bishop heals '+sqName(a.to):'';
-    case'strip':return 'bishop strips the helmet off the pawn@'+sqName(a.to);   // your own pawn
     case'unsiege':return leftSeen?'unsieges@'+sqName(a.from):'';
     case'fortify':return leftSeen?'puts a helmet on the pawn@'+sqName(a.from):'';
     case'order':return mapCheat?'orders its '+p.type+' '+sqName(a.from)+'→'+sqName(a.to):'';

@@ -137,6 +137,7 @@ function emptyBoard(opts){
     }
   });
 
+  // (a Strip has not been an action since 2026-12-28, bishops doing it by themselves; the networks keep the slot)
   await section('version 3: a Strip is named by the helmet\'s square, and a stripped pawn shows on its own channel',()=>{
     for(const side of ['w','b']){
       const{s,at,put}=emptyBoard();s.turn=side;
@@ -146,8 +147,7 @@ function emptyBoard(opts){
       const bare=put(5,5,'pawn',other,{stripped:true});
       const strip={type:'strip',from:bishop,to:helmet},k=enc.actionIndex(s,strip);
       if(k%enc.slots!==V3_SLOT.strip||Math.floor(k/enc.slots)!==enc.cell(s,helmet,side))fail(side+': a strip is not named by the helmet\'s square');
-      const back=enc.legalMap(s).get(k);
-      if(!back||back.type!=='strip'||back.from!==bishop||back.to!==helmet)fail(side+': the strip slot decodes to '+JSON.stringify(back));
+      if(enc.legalMap(s).has(k))fail(side+': a strip was offered to a network');
       if(enc2.actionIndex(s,strip)!==-1)fail(side+': version 2 gave a strip an index');
       const o=enc.observe(s,side),ch=V3_CHANNEL.stripped;
       if(o[ch*P+enc.cell(s,bare,side)]!==255)fail(side+': the stripped pawn is not on its channel');

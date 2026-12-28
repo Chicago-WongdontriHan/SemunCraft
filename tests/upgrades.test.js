@@ -133,35 +133,16 @@ section('Masonry: the King recruits a Knight for 3 Gold or a Rook for 4; the rec
   if(JSON.stringify(kinds)!=='["knight"]')fail('with 3 Gold the recruits were '+kinds);
 });
 
-section('Swift Strip: a strip leaves the turn going and the bishop still fires; one a bishop a turn',()=>{
-  for(const swift of [false,true]){
+section('Swift Strip: a bishop strips two helmets a turn instead of one',()=>{
+  for(const swift of [false,true])for(const mana of [2,1]){
     const s=blank();s.upgrades.w.swiftStrip=swift;
     const bishop=at(6,4);
-    s.board[bishop]={type:'bishop',color:'w',hp:10,maxHp:10,mana:2};
-    s.board[at(5,5)]=helmet();                       // one diagonal step
-    s.board[at(5,3)]=helmet();                       // the other diagonal
-    E.step(s,{type:'strip',from:bishop,to:at(5,5)});
-    if(s.board[bishop].mana!==1)fail('a strip should cost 1 mana');
-    if(!swift){
-      if(s.turn!=='b')fail('without Swift Strip a strip takes the turn');
-      if(!s.board[at(5,5)])fail('without Swift Strip the bishop should not fire after stripping');
-      continue;
-    }
-    if(s.turn!=='w')fail('with Swift Strip the side should act again');
-    if(E.legalActions(s).some(a=>a.type==='strip'))fail('a bishop was offered a second strip in one turn');
-    skip(s);
-    // it fires in the volley: the stripped pawn has 1 HP, the lowest in reach
-    if(s.board[at(5,5)])fail('with Swift Strip the bishop should still fire in the volley');
-    skip(s);
-    if(!E.legalActions(s).some(a=>a.type==='strip'&&a.to===at(5,3)))fail('next turn the bishop should strip again');
+    s.board[bishop]={type:'bishop',color:'w',hp:10,maxHp:10,mana};
+    s.board[at(5,5)]=helmet();s.board[at(5,3)]=helmet();s.board[at(4,4)]=helmet();
+    const n=E.step(s,{type:'skip'}).filter(e=>e.type==='strip').length,want=swift?mana:1;
+    if(n!==want)fail((swift?'with':'without')+' Swift Strip and '+mana+' mana a bishop stripped '+n+' helmets, not '+want);
+    if(s.board[bishop].mana!==mana-want)fail('each strip should cost 1 mana');
   }
-  // not on top of a pawn's order, which takes the turn
-  const s=blank();s.upgrades.w.swiftStrip=true;
-  s.board[at(6,4)]={type:'bishop',color:'w',hp:10,maxHp:10,mana:2};
-  s.board[at(5,5)]=helmet();
-  s.board[at(7,7)]={type:'pawn',color:'w',hp:1,maxHp:1};
-  E.step(s,E.legalActions(s).find(a=>a.type==='order'&&a.from===at(7,7)));
-  if(E.legalActions(s).some(a=>a.type==='strip'))fail("a strip was offered on top of a pawn's order");
 });
 
 section('Long Diagonal: bishops shoot, heal and see 3 along their diagonals, and still move 2',()=>{
@@ -194,7 +175,7 @@ section('random games with the upgrades on: rules hold, every upgrade gets used,
       const before=s.turn,ev=E.step(s,x);
       if(x.type==='research')seen.research[x.upgrade]=1;
       if(x.type==='recruit')seen.recruit[x.piece]=1;
-      if(x.type==='strip'&&s.turn===before&&!s.over)swift++;
+      swift+=s.upgrades[before].swiftStrip?ev.filter(e=>e.type==='strip'&&s.board[e.from]&&s.board[e.from].color===before).length:0;
       trail.push(ev.length);
       for(const p of s.board)if(p&&!(p.hp>0&&p.hp<=p.maxHp))fail('seed '+seed+': '+p.type+' with hp '+p.hp+'/'+p.maxHp);
       for(const c of ['w','b'])if(E.spawnRemaining(s,c)<-1e-9)fail('seed '+seed+': '+c+' spent more Gold than it had');
@@ -208,7 +189,7 @@ section('random games with the upgrades on: rules hold, every upgrade gets used,
   }
   const missing=[...E.UPGRADE_IDS.filter(id=>!seen.research[id]),...['knight','rook'].filter(p=>!seen.recruit[p])];
   if(missing.length)fail('never used in '+GAMES+' random games: '+missing);
-  return GAMES+' games, '+swift+' swift strips (rare in random play; the section above tests it)';
+  return GAMES+' games, '+swift+' strips with Swift Strip (rare in random play; the section above tests it)';
 });
 
 section('Master researches and recruits by its strategy, and plays only legal moves',()=>{

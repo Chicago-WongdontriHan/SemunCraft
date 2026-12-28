@@ -88,7 +88,7 @@ function recruitAt(to,piece){
 }
 // what is in hand, and any skill half aimed, is put away
 function dropHand(){
-  scryMode=stripMode=meteorMode=targetMode=false;scrySrc=stripSrc=meteorSrc=targetSrc=-1;
+  scryMode=meteorMode=targetMode=false;scrySrc=meteorSrc=targetSrc=-1;
   selectedPieces=new Set();kingSelected=false;kingRecruit=null;
 }
 
@@ -96,7 +96,7 @@ function dropHand(){
 const UPGRADE_TEXT={
   lance:{name:'Lance',icon:'lance',art:'knight',text:'Your Knights deal 2 damage to a pawn in a helmet, instead of 1.'},
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
-  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',art:'fortified',text:'Stripping a helmet no longer ends your turn, and the Bishop still attacks. Once a turn for each Bishop.'},
+  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',art:'fortified',text:'Each Bishop strips two helmets a turn instead of one, 1 mana each.'},
   longDiagonal:{name:'Long Diagonal',icon:'longDiagonal',art:'bishop',text:'Your Bishops attack, heal and see 3 squares along their diagonals. They still move 2.'},
 };
 function upgradePrice(id){const u=UPGRADES[id];return u.gold+' Gold'+(u.elixir?' + '+u.elixir+' Elixir':'');}

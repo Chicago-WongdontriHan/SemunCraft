@@ -1,5 +1,5 @@
 // ── RENDER ───────────────────────────────────────────────────────────────────
-// the cracked helmet a stripped pawn wears (castStrip in js/actions.js): the Fortify helmet, split by a red crack
+// the cracked helmet a stripped pawn wears (autoStrip in js/actions.js): the Fortify helmet, split by a red crack
 const STRIP_BADGE_SVG='<svg viewBox="0 0 24 24" width="100%" height="100%">'
   +'<path d="M4.5 15 C4.5 8.6 7.8 4.8 12 4.8 C16.2 4.8 19.5 8.6 19.5 15 Z" fill="#dcd6c4" stroke="#241c10" stroke-width="1.8"/>'
   +'<path d="M2.8 15 H21.2" stroke="#241c10" stroke-width="2.2" stroke-linecap="round"/>'
@@ -37,9 +37,6 @@ function render(){
   // scrying: every square out of sight the bishop can light, drawn over the fog (scryArea in actions.js)
   const scryZone=typeof scryMode!=='undefined'&&scryMode&&scrySrc>=0?scryArea(scrySrc):null;
   const scryMark=(sq,i)=>{if(scryZone&&scryZone.has(i)){sq.classList.add('scry-zone');const m=document.createElement('span');m.className='scry-mark';sq.appendChild(m);}};
-  // stripping: the enemy helmets the bishop can reach glow (stripTargets in actions.js)
-  const stripZone=typeof stripMode!=='undefined'&&stripMode&&stripSrc>=0?stripTargets(stripSrc):null;
-  const stripMark=(sq,i)=>{if(stripZone&&stripZone.has(i)){sq.classList.add('strip-zone');const m=document.createElement('span');m.className='strip-mark';sq.appendChild(m);}};
   // aiming a meteor: the 7x7 around the Mage, which any 2x2 it lands on has to lie inside (meteorArea)
   const meteorZone=typeof meteorMode!=='undefined'&&meteorMode&&meteorSrc>=0?meteorArea(meteorSrc):null;
   const meteorZoneMark=(sq,i)=>{if(meteorZone&&meteorZone.has(i)){sq.classList.add('meteor-zone');const m=document.createElement('span');m.className='meteor-zone-mark';sq.appendChild(m);}};
@@ -80,7 +77,7 @@ function render(){
         // unexplored — thick cloud hides everything
         sq.classList.add('fog','fog-unknown');
         sq.appendChild(fogCover(i,'unknown'));
-        scryMark(sq,i);stripMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
+        scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
         if(res){sq.title=tileData[i]==='spring'?springTip(i):RESOURCE_TIPS[tileData[i]];sq.appendChild(pawnNeededBadge(tileData[i],true));if(tileData[i]==='spring')sq.appendChild(springStockBadge(i));}
         if(c===0){const l=document.createElement('span');l.className='coord coord-rank';l.textContent=ROWS-r;sq.appendChild(l);}
         if(r===ROWS-1){const l=document.createElement('span');l.className='coord coord-file';l.textContent=FILES[c];sq.appendChild(l);}
@@ -100,7 +97,7 @@ function render(){
         }
         sq.classList.add('fog','fog-explored');
         sq.appendChild(fogCover(i,'explored'));
-        scryMark(sq,i);stripMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
+        scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
         if(res){sq.title=tileData[i]==='spring'?springTip(i):RESOURCE_TIPS[tileData[i]];sq.appendChild(pawnNeededBadge(tileData[i],true));if(tileData[i]==='spring')sq.appendChild(springStockBadge(i));}
         if(c===0){const l=document.createElement('span');l.className='coord coord-rank';l.textContent=ROWS-r;sq.appendChild(l);}
         if(r===ROWS-1){const l=document.createElement('span');l.className='coord coord-file';l.textContent=FILES[c];sq.appendChild(l);}
@@ -147,7 +144,7 @@ function render(){
         sq.appendChild(n);
       }
       // scrying: the squares this bishop may light, and the ones already burning
-      scryMark(sq,i);stripMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
+      scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
       const lit=typeof scryLit==='function'&&scryLit(i,mc);
       if(lit)sq.classList.add('scry-lit');
       // a campaign level's goal squares: the gate to reach, the floor to hold

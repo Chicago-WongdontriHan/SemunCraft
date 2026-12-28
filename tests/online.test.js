@@ -61,5 +61,13 @@ for(const c of ['w','b']){
   for(const p of ['w','b'])same(c+"'s Meteor on "+p+"'s page",[T.G[p].get('pieces')[24].hp,T.G[p].get('pieces')[25]],[2,null]);
   same('the other player sees it fall, once',T.falls(),1);
 }
+// a Bishop's strip, which happens by itself as the turn ends, reaches the other page, mana and all
+for(const c of ['w','b']){
+  const o=c==='w'?'b':'w',T=twoPages();
+  T.lay(piece(40,'bishop',c,3,2)+'pieces[22]={type:"pawn",color:"'+o+'",hp:3,maxHp:3,fortified:true};');
+  if(c==='b')T.act('w','doSkip()');
+  T.act(c,'doSkip()');
+  for(const p of ['w','b']){const B=T.G[p].get('pieces');same(c+"'s strip on "+p+"'s page",[B[22]&&B[22].stripped,B[22]&&B[22].hp,B[40].mana,T.G[p].get('turn')],[true,1,1,o]);}
+}
 console.log(failures?failures+' failures':'all online tests passed');
 process.exitCode=failures?1:0;

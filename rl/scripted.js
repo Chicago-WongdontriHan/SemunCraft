@@ -62,7 +62,7 @@ const TOP=10;              // candidates that get the second, deeper look
 // already (GOLD, elixirWorth), so a research reads as a gain only where the lean makes it worth more than it
 // costs; research under way counts RESEARCHING of it. What it then does on the board (a Lance knight's 2, a
 // recruited Rook) the search sees by itself, through the engine
-const UPGRADE_VALUE={lance:2.5,masonry:3.5,swiftStrip:2.5,longDiagonal:2.5};
+const UPGRADE_VALUE={lance:2.5,masonry:3.5,swiftStrip:1.5,longDiagonal:2.5};
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
@@ -393,9 +393,6 @@ function chooseAction(s,opts){
   for(const a of cand){
     const c=E.clone(s);
     E.step(c,a,{trusted:true});
-    // a Swift Strip leaves the turn going: judged as the strip and then the end of the turn, its volley included,
-    // like every other action here (a Knight's L-jump merge, which predates it, is still judged mid-turn)
-    if(a.type==='strip'&&!c.over&&c.turn===me)E.step(c,{type:'skip'},{trusted:true});
     const v=evaluate(c,me,P);
     if(v>=1e6)return a;                       // wins on the spot
     scored.push({a,c,v1:v+noise(s,a)});
@@ -414,7 +411,7 @@ function chooseAction(s,opts){
   return best;
 }
 
-// plays actions until the turn passes: a merge by a Knight's L-jump, or a Swift Strip, leaves it the
+// plays actions until the turn passes: a merge by a Knight's L-jump leaves it the
 // same side's turn (the cap only guards against a state that never lets it end)
 function playTurn(s,opts){
   const me=s.turn,events=[];

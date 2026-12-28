@@ -427,6 +427,33 @@ function mageRange(s,i){
 function sangLineFor(s,i,target){
   return sangTrajectories(s,i).find(line=>line.includes(target))||null;
 }
+// Strip (the user, 2026-12-28: by itself, each turn, and not taking any): as its side's turn ends, before the volley,
+// every bishop with the mana takes the helmet off an enemy pawn in its reach, for good, whatever the bishop did this
+// turn. One helmet a bishop a turn (two with Swift Strip), 1 mana each: the one with the most health, the nearest of
+// those, then the first on the board. The volley comes after, so a bare pawn can be shot at once. Until then it was an
+// action that took the turn. (autoStrip in js/actions.js; the events are 'strip')
+function autoStrip(s,color,events){
+  const B=s.board;
+  for(let i=0;i<B.length;i++){
+    const p=B[i];
+    if(!p||p.color!==color||p.type!=='bishop')continue;
+    for(let n=hasUpgrade(s,color,'swiftStrip')?2:1;n>0&&(p.mana||0)>=STRIP_MANA;n--){
+      let to=-1;
+      for(const j of stripReach(s,i)){
+        const t=B[j];if(!t||t.color===color||t.type!=='pawn'||!t.fortified)continue;
+        const d=to<0?-1:B[to].hp-t.hp||cheb(s,i,j)-cheb(s,i,to)||j-to;
+        if(d<0)to=j;
+      }
+      if(to<0)break;
+      const t=B[to];
+      t.fortified=false;t.stripped=true;t.hp=STATS.pawn.hp;t.maxHp=STATS.pawn.maxHp;delete t.lastHitTurn;
+      p.mana-=STRIP_MANA;
+      p.lastHealTurn=clock(s,color);       // the same refill clock a heal or a scry resets
+      p.exposedAt=i;                       // it struck from where it stands, out of any cover there
+      events.push({type:'strip',from:i,to});
+    }
+  }
+}
 // the squares a bishop can strip a helmet on: any within 2 of it, in any direction (the 5x5 around it), over
 // pieces and obstacles alike — but only one its side can see, and not into undergrowth cover (stripTargets
 // in js/actions.js). The user widened it from the bishop's own diagonal reach on 2026-10-03.
@@ -723,8 +750,8 @@ function orderCost(type){return ORDER_COST[type]||1;}
 //   lance         Knights deal LANCE_DAMAGE to a helmeted pawn: in the volley, by a lock, by an order's strike
 //   masonry       the King may also recruit a Knight or a Rook straight onto a free square beside him, for
 //                 RECRUIT_COST Gold (its parts and 1 more); the new piece holds its fire that turn, as a merge's does
-//   swiftStrip    a Strip no longer takes the turn or the bishop's shot: the side acts again, and the bishop
-//                 still fires in the volley. Still 1 mana and the same mana clock; one Strip a bishop a turn
+//   swiftStrip    a bishop strips two helmets a turn instead of one, 1 mana each (autoStrip). Until 2026-12-28, when a
+//                 Strip was an action and took the turn, this made it free
 //   longDiagonal  bishops attack (and heal) out to LONG_DIAGONAL along their diagonals, stopped as before by the
 //                 first piece or obstacle, and see along those diagonals as far; they still move 2
 const UPGRADES={
@@ -768,8 +795,6 @@ function tickResearch(s,own,events){
 //             (by default only enemies already in range; {anyTarget:true} allows any enemy,
 //             as dropping a piece on a distant enemy does)
 //   heal      bishop heals a wounded ally on its diagonal now
-//   strip     bishop takes the helmet off an enemy fortified pawn within 2 squares, for good (1 mana): the pawn
-//             is a plain 1-HP pawn again and can never be fortified again
 //   healLock  bishop dropped on a wounded adjacent knight, choosing "Heal": locks the knight
 //             as its heal target, and the heal fires with the end-of-turn attacks
 //   spawn     king places a pawn on an adjacent empty tile
@@ -797,11 +822,6 @@ function legalActions(s,opts){
       if(p.type==='bishop'&&(p.mana||0)>0&&B[j].hp<B[j].maxHp)out.push({type:'healLock',from:i,to:j});
     });
     d.heal.forEach(j=>{if(!d.merge.has(j))out.push({type:'heal',from:i,to:j});});
-    // a bishop with the mana can strip the helmet off any enemy fortified pawn within 2 squares of it, in any
-    // direction (stripReach)
-    // (with Swift Strip, which leaves the turn going, one Strip a bishop a turn)
-    if(p.type==='bishop'&&(p.mana||0)>=STRIP_MANA&&p.stripTurn!==s.turnCount[color])
-      for(const j of stripReach(s,i)){const t=B[j];if(t&&t.color!==color&&t.type==='pawn'&&t.fortified)out.push({type:'strip',from:i,to:j});}
     // any plain pawn can be fortified for 1 Gold
     // (not one whose helmet a bishop has stripped: that one stays bare for good)
     if(p.type==='pawn'&&!p.fortified&&!p.stripped&&goldAllowed&&spawnRemaining(s,color)>=1)out.push({type:'fortify',from:i,to:i});
@@ -1094,20 +1114,6 @@ function applyAction(s,a,events){
       events.push({type:'order',from:a.from,to:a.to,turns:a.turns});
       // the budget is the turn, and an order takes all of it
       return s.orderLeft[color]>=ORDER_MIN;
-    case'strip':{
-      // the pawn is a plain pawn again, for good; the bishop spends its mana and its turn, as a heal does
-      // (castStrip in js/actions.js)
-      const t=B[a.to];
-      t.fortified=false;t.stripped=true;t.hp=STATS.pawn.hp;t.maxHp=STATS.pawn.maxHp;delete t.lastHitTurn;
-      p.mana=Math.max(0,(p.mana||0)-STRIP_MANA);
-      p.lastHealTurn=clock(s,color);       // the same refill clock a heal or a scry resets
-      p.exposedAt=a.from;                  // it struck from where it stands, out of any cover there
-      events.push({type:'strip',from:a.from,to:a.to});
-      // Swift Strip (UPGRADES): the side acts again and the bishop still fires, one Strip a bishop a turn
-      if(hasUpgrade(s,color,'swiftStrip')){p.stripTurn=s.turnCount[color];return true;}
-      s.moved=a.from;                      // and it doesn't shoot as well
-      return false;
-    }
     case'research':{
       const u=UPGRADES[a.upgrade];
       s.goldSpent[color]+=u.gold;s.elixir[color]-=u.elixir;
@@ -1188,6 +1194,7 @@ function finishTurn(s,color,events){
   // out of its own reservoir (creditSprings)
   s.mineTurns[color]+=heldTiles(s,color,'mine').length;
   creditSprings(s,color);
+  if(!s.over)autoStrip(s,color,events);
   if(s.mode==='pvp'){
     // the side that acted fires, except the piece that moved or healed; then the other side starts
     applyAttacks(s,computeActions(s,color).filter(a=>a.attacker!==justMoved&&!holdsFire(B[a.attacker])),color,events);

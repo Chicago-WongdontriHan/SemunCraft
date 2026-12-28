@@ -216,8 +216,7 @@ function aiVsAiSound(a,events,before){
   else if(a.type==='spawn')SFX.arrive('pawn');
   else if(a.type==='recruit')SFX.arrive(a.piece);
   else if(a.type==='heal'||events.some(e=>e.type==='heal'))SFX.heal();
-  else if(a.type==='strip')SFX.attack();
-  else if(!kills.length&&events.some(e=>e.type==='attack'))SFX.attack();
+  else if(!kills.length&&events.some(e=>e.type==='attack'||e.type==='strip'))SFX.attack();
   else if(!kills.length)SFX.move();
   kills.forEach(e=>{if(before[e.to])SFX.fall(before[e.to].type);});
 }
@@ -233,7 +232,6 @@ function aiVsAiDescribe(color,a,events,before){
     case'research':text='researches '+UPGRADE_TEXT[a.upgrade].name;break;
     case'target':text=p.type+' '+sq(a.from)+' targets '+sq(a.to);break;
     case'heal':case'healLock':text='bishop '+sq(a.from)+' heals '+sq(a.to);break;
-    case'strip':text='bishop '+sq(a.from)+' strips the helmet off '+sq(a.to);break;
     case'unsiege':text='unsiege '+sq(a.from);break;
     case'fortify':text='helmet on '+sq(a.from);break;
     case'order':text=p.type+' '+sq(a.from)+'→'+sq(a.to)+' in '+a.turns;break;
@@ -241,6 +239,8 @@ function aiVsAiDescribe(color,a,events,before){
     case'meteor':text='meteor '+sq(a.to);break;
     default:text='skip';
   }
+  const bare=events.filter(e=>e.type==='strip').map(e=>sq(e.to));
+  if(bare.length)text+=' · strips '+bare.join(', ');
   const hits=events.filter(e=>e.type==='attack'),kills=hits.filter(e=>e.killed).length;
   if(hits.length)text+=' · '+hits.length+' hit'+(hits.length>1?'s':'')+(kills?', '+kills+' ✕':'');
   return (color==='w'?'W':'B')+' '+aiVsAiName(aiVsAi.levels[color])+': '+text;

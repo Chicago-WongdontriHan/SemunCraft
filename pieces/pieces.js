@@ -215,8 +215,28 @@ PIECE_SHAPES.scarecrow={ring:17,shine:[41,65],
 PIECE_TEAMS.n={body:'#9DB3C4',shade:'#7F96A8',ring:'#A39E94',line:'#3A2614',halo:'rgba(35,22,8,.5)',eye:'#2A1A10',sclera:null,shine:.35};
 PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 
+// The King once his side has Masonry (the user, 2026-12-28): a mural crown, the battlement of stone and gold that is
+// heraldry's crown for builders, a little tower on each shoulder, and a gold hem and medal on the robe
+{
+  const king=PIECE_SHAPES.king;
+  const tower=x=>`M${x-10} 68 L${x-10} 47 H${x-5} V51 H${x-2.5} V47 H${x+2.5} V51 H${x+5} V47 H${x+10} L${x+10} 68 Z`;
+  const mural='M28 33 L26 8 H36 V15 H43.5 V6 H56.5 V15 H64 V8 H74 L72 33 Z';
+  PIECE_SHAPES['king-m']=Object.assign({},king,{
+    halo:king.body+[17,83].map(x=>`<path d="${tower(x)}"/>`).join('')+`<path d="${mural}"/>`,
+    detail:pieceStroke('M15 80 C32 86 68 86 85 80','{metal}',4)+king.detail
+      +'<path d="M50 67 V72" stroke="{line}" stroke-width="3"/><circle cx="50" cy="75" r="5" fill="{metal}" stroke="{line}" stroke-width="2.5"/><circle cx="50" cy="75" r="1.8" fill="{gem}"/>'
+      +[17,83].map(x=>`<path d="${tower(x)}" fill="#C9C2B4" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>`
+        +`<path d="M${x-2.5} 63 V58 A2.5 2.5 0 0 1 ${x+2.5} 58 V63 Z" fill="{line}"/>`).join(''),
+    crown:`<path d="${mural}" fill="{metal}" stroke="{line}" stroke-width="3.5" stroke-linejoin="round"/>`
+      +'<path d="M28 25 H72" stroke="{line}" stroke-width="2.5"/><path d="M36 19 H43 M57 19 H64" stroke="{line}" stroke-width="1.8" stroke-linecap="round"/>'
+      +[[39,29],[50,29],[61,29]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="{gem}" stroke="{line}" stroke-width="2"/>`).join('')
+      +pieceStroke('M50 -3 V12 M44 3 H56','{metal}',4)});
+  for(const c of 'wb')PIECE_TINTS[c]['king-m']=PIECE_TINTS[c].king;
+}
+// what a type of `color` is drawn as while it moves or falls, when only its type is known
+function typeArt(type,color){return type==='king'&&typeof hasUpgrade==='function'&&hasUpgrade(color,'masonry')?'king-m':type;}
 // what a piece on the board is drawn as: a fortified pawn keeps type 'pawn' and wears the helmet
-function pieceArt(p){return p.hero?heroArt(p.hero):p.fortified?'fortified':p.type;}
+function pieceArt(p){return p.hero?heroArt(p.hero):p.fortified?'fortified':typeArt(p.type,p.color);}
 
 // a piece's palette: the team's colours, tinted for its type, over the map set's metal, wood and gems
 function pieceColors(type,color,theme){

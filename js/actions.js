@@ -11,7 +11,7 @@ function animatePieceMove(fromIdx,toIdx,pieceType,pieceColor,isBlack,cb,dur){
   const el=document.createElement('div');
   el.style.cssText='position:fixed;pointer-events:none;z-index:350;transform:translate(-50%,-50%);'
     +'left:'+fc.x+'px;top:'+fc.y+'px;width:'+sz+'px;height:'+sz+'px;';
-  el.innerHTML=pieceSVG(pieceType,pieceColor,mapTheme,sz);
+  el.innerHTML=pieceSVG(typeArt(pieceType,pieceColor),pieceColor,mapTheme,sz);
   document.body.appendChild(el);
 
   // knight: arc trajectory via Web Animations
@@ -397,7 +397,7 @@ function handleClick(i,additive,pt){
       // second tap on selected siege → unsiege it
       unsiegePiece(i);
     }else{
-      selectedPieces=new Set([i]);render();
+      selectedPieces=new Set([i]);SFX.speak(p);render();
       setStatus('Siege tower selected — tap again (or right-click) to unsiege');
     }
     return;
@@ -406,6 +406,7 @@ function handleClick(i,additive,pt){
     if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}   // a King neither spawns nor moves on top of an order
     // tapping the king again puts it down; otherwise it opens in spawn mode while pawns are left
     if(kingSelected||selectedPieces.has(i)){kingSelected=false;selectedPieces=new Set();render();setStatus('Your turn');return;}
+    SFX.speak(p);
     setKingMode(i,spawnRemaining()>=1?'spawn':'move');
     return;
   }
@@ -435,7 +436,7 @@ function handleClick(i,additive,pt){
         if(selectedPieces.size>=3){setStatus('Max 3 pieces in group');render();return;}
         selectedPieces.add(i);
       }else selectedPieces=new Set([i]);
-      SFX.select();
+      SFX.select();SFX.speak(p);   // it answers in its own voice (js/utils/voices.js)
     }
     render();
     const gSz=selectedPieces.size;

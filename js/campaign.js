@@ -87,7 +87,7 @@ const CAMPAIGN_LEVELS=[
   },
   {
     // The Gold was struck under the dunes (chapter 2): from here on the King spawns.
-    id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Three Gold, and no more until they do.',
+    id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Three Gold, and no more.',
     cols:5, rows:5, theme:'desert',
     // the Gold is a fixed purse here (spawnLimit): three pawns, or fewer with helmets
     allowSpawn:true, spawnLimit:3, par:11, turnLimit:14,
@@ -99,7 +99,7 @@ const CAMPAIGN_LEVELS=[
       before:[['wren','Stand on the floor and the presses remember us. Ten turns should do it.'],
               ['king','Three Gold, and his queen on the stairs. Spend it well.']],
       win:[['pip','Listen, sire. The presses are turning.'],
-           ['wren','Slowly. It will be a coin at a time from here.']],
+           ['wren','Slowly. A few coins for each road, sire, and no more until we hold a mine.']],
       lose:[['mirror','The presses only wake for a king who can hold a floor.']]},
   },
   {
@@ -200,8 +200,9 @@ const CAMPAIGN_LEVELS=[
            ['king','Then we go home, and we spend it on people.']],
       lose:[['mirror','Sit. The chair is yours as much as mine.']]},
   },
-  // Chapter 2, The King Returns (2026-12-28): a King who makes pawns, and more Gold in play from stage to stage.
-  // `gold` starts his purse, which then grows a sixth a turn as in a game; `spawnLimit` is a purse that never grows.
+  // Chapter 2, The King Returns (2026-12-28): a King who makes pawns. Every stage here gives a purse that never
+  // grows (`spawnLimit`; the user, the same day: win with the Gold given). From Chapter 3 on `gold` starts his purse,
+  // which then grows a sixth a turn as in a game.
   {
     id:12, name:'First Coins', desc:'Tap your King, then Spawn: a pawn beside him for 1 Gold.',
     cols:5, rows:5, theme:'desert',
@@ -220,24 +221,24 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','Three coins, and you could not buy one more day.']]},
   },
   {
-    id:13, name:'Coin by Coin', desc:'Your Gold grows a little every turn. Two pawns merge into a Knight, and a third makes it a Bishop.',
+    id:13, name:'Coin by Coin', desc:'Three Gold and no more. Two pawns merge into a Knight, and a third makes it a Bishop.',
     cols:6, rows:6, theme:'desert',
-    allowSpawn:true, gold:3, par:18, turnLimit:40,
+    allowSpawn:true, spawnLimit:3, par:18, turnLimit:40,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
     obstacles:[],
     white:[{type:'king',r:5,c:2}],
     black:[{type:'bishop',r:0,c:2},{type:'bishop',r:0,c:3},{type:'knight',r:1,c:1},{type:'knight',r:1,c:4}],
-    story:{where:'The Mint yard. One press, turning slowly.',
-      before:[['wren','A coin every six turns. Slow, but it does not stop.'],
-              ['king','Neither will they. We make an army while they walk.']],
-      win:[['king','Four of theirs, and we are more than when we began. That is what Gold is for.']],
-      lose:[['mirror','A coin every six turns. I only needed five.']]},
+    story:{where:'The Mint yard. Three coins in the tray, and the presses still.',
+      before:[['wren','That is all of it, sire. Three coins, and four of them.'],
+              ['king','Then no coin is spent alone. Two pawns make a horse, and three make a Bishop.']],
+      win:[['king','Four of theirs, for three coins. That is what Gold is for.']],
+      lose:[['mirror','Three coins. I had four pieces, and I did not even count them.']]},
   },
   {
     // the old Twin Forts (place 7) gave both rooks and no King
     id:14, name:'Twin Forts', desc:'A rook and a second one from your Gold (a helmet and a pawn) make a Siege Tower, for 1 Elixir.',
     cols:7, rows:5, theme:'desert',
-    allowSpawn:true, gold:4, elixir:1, par:24, turnLimit:45,
+    allowSpawn:true, spawnLimit:4, elixir:1, par:24, turnLimit:45,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
     obstacles:[[0,5],[4,5]],
     white:[{type:'king',r:2,c:0},{type:'rook',r:1,c:1}],
@@ -251,7 +252,7 @@ const CAMPAIGN_LEVELS=[
   {
     id:15, name:'The Toll Road', desc:'A queen, two rooks and three helmets. Hold near your King, then strike back.',
     cols:7, rows:7, theme:'desert',
-    allowSpawn:true, gold:6, par:24, turnLimit:50,
+    allowSpawn:true, spawnLimit:6, par:24, turnLimit:50,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
     obstacles:[],
     white:[{type:'king',r:6,c:3}],

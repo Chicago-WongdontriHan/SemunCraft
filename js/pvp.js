@@ -38,7 +38,7 @@ function takeState(msg){
   if(msg.tiles)tileData=msg.tiles.slice();
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}
   // only the fighting comes across (sharedLog): where the other player moved, spawned or merged stays theirs
-  if(wasOver&&!over)logLines=[];
+  if(wasOver&&!over){logLines=[];scans=[];}   // a fresh board: nothing left lit from the last game
   if(msg.log)msg.log.forEach(line=>addLog(line));
   if(over){
     render(); syncUI();
@@ -47,7 +47,9 @@ function takeState(msg){
     return;
   }
   hideGameOver(); // a new board (rematch) closes the result screen
-  if(isMyTurn())turnUpkeep();
+  // your own Scry burns down here, at the head of your turn: it is never sent (the other player mustn't know what
+  // you lit), so the page passing the turn, which ticks for the side taking over, has none of yours to tick
+  if(isMyTurn()){tickScans(turn);turnUpkeep();}
   render(); syncUI();
   setStatus(isMyTurn()?'Your turn':pvpWaitText());
 }

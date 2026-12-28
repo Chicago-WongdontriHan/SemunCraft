@@ -353,17 +353,18 @@ let aiStrategy='pawn_troops';
 let lastPf=12;
 
 // ── PIECE CARD DATA ──────────────────────────────────────────────────────────
+// (chess: the line on a level whose pieces move as in chess, js/utils/chess-moves.js)
 const PC_DATA=[
-  {gw:'♙',gb:'♟',name:'Pawn',   stats:'1HP · any dir · atk diag · mines'},
+  {gw:'♙',gb:'♟',name:'Pawn',   stats:'1HP · any dir · atk diag · mines',chess:'1HP · forward 1, first 2 · atk diag'},
   {gw:'♙',gb:'♟',name:'Fortified',stats:'3HP · mends 1HP/5 turns · 1 Gold'},
-  {gw:'♘',gb:'♞',name:'Knight', stats:'4HP · L-jump · atk L-dist'},
+  {gw:'♘',gb:'♞',name:'Knight', stats:'4HP · L-jump · atk L-dist',chess:'4HP · L-jump · atk L-dist'},
   {gw:'♘',gb:'♞',name:'Paladin',stats:'3HP · L-jump · lance always kills, then leaps in'},
-  {gw:'♗',gb:'♝',name:'Bishop', stats:'3HP · diagonal 2 · heals, strips helmets by itself (mana)'},
-  {gw:'♖',gb:'♜',name:'Rook',   stats:'4HP · card2 · pierce rng3 · Fortified + Pawn'},
+  {gw:'♗',gb:'♝',name:'Bishop', stats:'3HP · diagonal 2 · heals, strips helmets by itself (mana)',chess:'3HP · any diagonal · atk rng2 · heals (mana)'},
+  {gw:'♖',gb:'♜',name:'Rook',   stats:'4HP · card2 · pierce rng3 · Fortified + Pawn',chess:'4HP · any straight line · pierce rng3'},
   {gw:'♖',gb:'♜',name:'Guardian',stats:'5HP · card2 · rook+knight range, hits the line'},
-  {gw:'♛',gb:'♛',name:'Queen',  stats:'5HP · all dir rng2'},
+  {gw:'♛',gb:'♛',name:'Queen',  stats:'5HP · all dir rng2',chess:'5HP · any line · atk rng2'},
   {gw:'♗',gb:'♝',name:'Mage',   stats:'3HP · diag 2 · fire line, atk rng3 · meteor (mana)'},
-  {gw:'♔',gb:'♚',name:'King',   stats:'5HP · spawns pawns'},
+  {gw:'♔',gb:'♚',name:'King',   stats:'5HP · spawns pawns',chess:'5HP · 1 step any way'},
 ];
 let pcPageIdx=0;
 const PC_PER_PAGE=3;

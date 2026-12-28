@@ -100,7 +100,8 @@ function getDragDests(i){
     const strikes=pawnRange(i);
     adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
     // first move: allow a 2-tile push, dead ahead (toward enemy king side) or sideways along its own rank
-    if(p.firstMove){
+    if(chessMoves()){move.clear();chessPawnMoves(i).forEach(j=>move.add(j));}
+    else if(p.firstMove){
       // "forward" = toward the opposite side of the board relative to pawn color
       // white pawns start near the bottom, so forward is -1 row (up)
       // black pawns start near the top, so forward is +1 row (down)
@@ -135,14 +136,14 @@ function getDragDests(i){
   }else if(p.type==='bishop'){
     const hasMana=(p.mana||0)>0;
     // diagonal: up to 2 squares, sliding (blocked by obstacles/pieces); with Long Diagonal it attacks and heals 3 out
-    const reach=bishopReach(p.color);
+    const reach=bishopReach(p.color),far=slideReach();
     [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=reach;s++){
+      for(let s=1;s<=Math.max(reach,far);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);
         if(isTileBlocked(j))break;
         const t=pieces[j];
-        if(!t){if(s<=2)move.add(j);}else{if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
+        if(!t){if(s<=far)move.add(j);}else{if(s>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
       }
     });
     // bishop can merge with adjacent knight (bishop dragged to knight), and with an adjacent rook into a
@@ -152,9 +153,9 @@ function getDragDests(i){
       if(t&&t.color===p.color&&mergeResultType(p,t))merge.add(j);
     });
   }else if(p.type==='rook'){
-    // move: up to 2 steps cardinally, sliding
+    // move: up to 2 steps cardinally, sliding (the whole line on a chessMoves level)
     [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=2;s++){
+      for(let s=1;s<=slideReach();s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);if(isTileBlocked(j))break;
         const t=pieces[j];if(!t)move.add(j);else break;
@@ -193,7 +194,7 @@ function getDragDests(i){
   }else if(p.type==='queen'){
     // queen moves up to 2 in any direction (sliding, blocked by pieces+obstacles)
     [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=2;s++){
+      for(let s=1;s<=slideReach();s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);if(isTileBlocked(j))break;
         const t=pieces[j];if(!t)move.add(j);else break;
@@ -213,6 +214,8 @@ function getDragDests(i){
       }))attack.add(j);
     });
   }
+  // where nothing merges, a wounded knight beside a bishop is there to heal, not refused as a merge
+  if(campaignLevel&&campaignLevel.noMerge)for(const j of heal)merge.delete(j);
   // remove blocked tiles from move destinations
   for(const j of [...move]){if(isTileBlocked(j)||neutralPieces[j+''])move.delete(j);}
   // fog of war: can't attack or heal targets on non-visible tiles (applies to the local player's pieces

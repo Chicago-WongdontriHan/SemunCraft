@@ -261,7 +261,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 | 4 | The Rook Gate | 5x3 | Forest | Destroy two rooks with a knight and two fortified pawns |
 | 5 | Horse and Tower | 5x5 | Desert | Destroy the queen and the bishop with a rook and a knight |
 | 6 | The Mint | 9x9 | Desert | Hold the Mint floor for 10 turns — **spawning unlocks here** |
-| 7 | Clash in the Dunes | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess) |
+| 7 | Clash in the Dunes | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess, and pieces **move as in chess**) |
 | 8 | Twin Forts | 11x7 | Desert | Destroy every enemy piece |
 | 9 | Green Silence | 9x9 | Jungle | Destroy every enemy piece (they hide in undergrowth) |
 | 10 | The Spring | 9x9 | Jungle | Walk Wren to the spring — and keep her alive |
@@ -270,6 +270,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 
 - **Objectives** (`checkCampaignWin` in campaign.js, mirrored by `campaignResult` in engine.js, both reading only the board and the turn count): `destroy_all`, `destroy_king`, `reach` (a piece — of `reachType`, if set — stands on one of the level's `squares`), `survive` (last `surviveTurns` turns out), `hold` (stand on a goal square once those turns are up), `defeat` (that many of the enemy have fallen, reinforcements included), plus `protect` (losing your last piece of that type loses the level). Goal squares glow gold on the board. A level can also place named ground with `tiles`, which is how the jungle levels grow their undergrowth.
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, *turtle* holds the ground it was given and only answers threats (Twin Forts, Island Siege), *raider* goes for your weakest piece (Green Silence), and *net* hands Black to a trained network — the Mirror King plays the way you do, by the level's own rules (`netAiSnapshot` passes the level along).
+- **Chess moves** (`chessMoves` on a level; `js/utils/chess-moves.js`, mirrored in engine.js; 2026-12-28): on Clash in the Dunes both armies move as in chess — rooks, bishops and queens any distance until something is in the way, pawns one square forward (two on their first move), never sideways or back — while every attack keeps its usual rule and range. No castling, no promotion, and nothing is taken by moving onto it. Black plays it with an AI of its own (`chessAI`), which weighs what a piece could hit from a square, what could hit it there, and the way to your King.
 - **Reinforcements** (`reinforce:[{type, at, delay, hint}]` on a level; `campaignReinforce` in campaign.js, `reinforce` in engine.js): once no enemy is left, Black's next turn brings in the next wave, one on each `at` square (or the nearest free square of that column); the last wave repeats until the level is decided. Coming in is the whole turn: they neither move nor fire until the next one. A wave's `hint` stands in the status line on your turns.
 - **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
 - A level's own pieces can wear a helmet (`fortified:true`).
@@ -495,6 +496,7 @@ SemunCraft/
     music.js            -- Medieval background music: per-theme tunes played by a synthesized
                            band (recorder, shawm, fiddle, harp, lute, bass, drone, bells)
                            over a drum groove (startBgm, stopBgm)
+    utils/chess-moves.js -- pieces moving as in chess on a chessMoves level, and Black's AI there
     movement.js         -- isTileBlocked(), getDragDests() (valid moves/merges/attacks/heals
                            per piece), BFS pathfinding (stepToward, getPath), queenRange()
     themes.js           -- THEMES object (forest/jungle/desert/ocean tile types, colors, animals),

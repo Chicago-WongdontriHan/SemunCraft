@@ -569,6 +569,7 @@ function campaignAI(){
 }
 
 function fallbackAI(){
+  if(chessMoves()){chessAI();return;}   // js/utils/chess-moves.js
   // try reactive behavior first (respond to being hit)
   if(reactiveAI())return;
   // campaign mode uses dedicated AI

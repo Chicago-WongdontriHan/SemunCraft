@@ -497,6 +497,18 @@ function slide(s,i,dirs,len,out){
   }
   return out;
 }
+// ── RULES: CHESS MOVES (a level's `chessMoves`; js/utils/chess-moves.js) ──
+function chessLevel(s){return !!(s.level&&s.level.chessMoves);}
+function slideReach(s){return chessLevel(s)?Math.max(s.rows,s.cols):2;}
+function chessPawnMoves(s,i){
+  const g=geo(s),p=s.board[i],fwd=p.color==='w'?-1:1,r=rowOf(s,i),c=colOf(s,i),out=[];
+  for(let k=1;k<=(p.firstMove?2:1);k++){
+    if(!g.inB(r+fwd*k,c))break;
+    const j=(r+fwd*k)*s.cols+c;if(s.board[j]||s.blocked[j])break;
+    out.push(j);
+  }
+  return out;
+}
 // a tile is visible to a side when one of its pieces is within 2 squares
 function visible(s,i,color){
   const B=s.board;
@@ -607,7 +619,8 @@ function getDests(s,i){
     g.adj8[i].forEach(j=>{const t=B[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(s,p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
     // first move: two squares dead ahead (toward the enemy side), or two squares along its own rank
     // either way, both the passed-over square and the landing square clear
-    if(p.firstMove){
+    if(chessLevel(s)){move.clear();chessPawnMoves(s,i).forEach(j=>move.add(j));}
+    else if(p.firstMove){
       const fwd=p.color==='w'?-1:1,r=rowOf(s,i),c=colOf(s,i);
       const twoStep=(dr,dc)=>{
         const r1=r+dr,c1=c+dc,r2=r+dr*2,c2=c+dc*2;
@@ -626,17 +639,17 @@ function getDests(s,i){
   }else if(p.type==='paladin'){
     g.kj[i].forEach(j=>{if(s.blocked[j])return;const t=B[j];if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
   }else if(p.type==='bishop'){
-    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=bishopReach(s,p.color);
-    for(const[dr,dc]of DIAG)for(let k=1;k<=reach;k++){
+    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=bishopReach(s,p.color),far=slideReach(s);
+    for(const[dr,dc]of DIAG)for(let k=1;k<=Math.max(reach,far);k++){
       const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
       const j=nr*s.cols+nc;if(s.blocked[j])break;
       const t=B[j];
-      if(!t){if(k<=2)move.add(j);}   // it moves 2 even with Long Diagonal's reach of 3
-      else{if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
+      if(!t){if(k<=far)move.add(j);}   // it moves 2 even with Long Diagonal's reach of 3
+      else{if(k>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
     }
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&mergeResultType(s,p,t))merge.add(j);});
   }else if(p.type==='rook'){
-    slide(s,i,CARD,2,move);
+    slide(s,i,CARD,slideReach(s),move);
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&mergeResultType(s,p,t))merge.add(j);});
     lineRange(s,i,CARD,3).forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='guardian'){
@@ -649,11 +662,12 @@ function getDests(s,i){
     slide(s,i,DIAG,2,move);
     mageRange(s,i).forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='queen'){
-    slide(s,i,ALL8,2,move);
+    slide(s,i,ALL8,slideReach(s),move);
     g.qr[i].forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='king'){
     g.adj8[i].forEach(j=>{const t=B[j];if(!t&&!s.blocked[j])move.add(j);else if(isFoe(t,p.color))attack.add(j);});
   }
+  if(s.level&&s.level.noMerge)for(const j of heal)merge.delete(j);   // where nothing merges, a wounded knight is there to heal
   for(const j of [...move])if(s.blocked[j])move.delete(j);
   // fog of war, except the Mage's own fire trajectory, which its own flame lights up as it burns down it
   if(sightLimited(s,p.color)){
@@ -1744,6 +1758,40 @@ function delayAI(s,events){
   return any;
 }
 
+// Black's turn on a chessMoves level (chessAI in js/utils/chess-moves.js): the move with the best mix of what the
+// piece could hit from there, what could hit it, and how much closer it is to White's King; none when no move
+// is worth it, unless nobody has anyone in range: then the best that brings a piece closer
+const CHESS_WORTH={pawn:1,knight:3,bishop:3,rook:4,queen:6,king:12};
+function chessAI(s,events){
+  const B=s.board,wK=findKing(s,'w'),range=i=>aiRange(s,i,B[i].type);
+  const aim=i=>Math.max(0,...range(i).filter(j=>isFoe(B[j],B[i].color)).map(j=>CHESS_WORTH[B[j].type]||0));
+  const risk=i=>{
+    let hits=0;
+    for(let j=0;j<B.length;j++)if(B[j]&&B[j].color==='w'&&range(j).includes(i))hits++;
+    return CHESS_WORTH[B[i].type]*(hits>=B[i].hp?2*B[i].hp:hits);
+  };
+  let best=null,onward=null,engaged=false;
+  for(let i=0;i<B.length;i++){
+    const p=B[i];if(!p||p.color!=='b')continue;
+    const aimed=aim(i),risked=risk(i);
+    if(aimed)engaged=true;
+    for(const j of [...getDests(s,i).move].sort((a,b)=>a-b)){
+      B[i]=null;B[j]=p;
+      let score=3*(aim(j)-aimed)-2*(risk(j)-risked);
+      B[j]=null;B[i]=p;
+      const nearer=p.type!=='king'&&wK>=0?cheb(s,i,wK)-cheb(s,j,wK):0;
+      if(p.type!=='king')score+=Math.max(-3,Math.min(3,nearer));
+      else score-=2;   // the King stays home unless he has to go
+      if(!best||score>best.score)best={i,j,score};
+      if(nearer>0&&(!onward||score>onward.score))onward={i,j,score};
+    }
+  }
+  if(!best||(best.score<=0&&engaged))return;
+  if(best.score<=0&&onward)best=onward;
+  if(B[best.i].type==='pawn')B[best.i].firstMove=false;
+  botMove(s,best.i,best.j,events);
+}
+
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
 // ai.js): Easy rook rush, the Hard strategy picked at game start, or the campaign AI.
 // Like step(), it changes the state in place and returns what happened.
@@ -1751,7 +1799,8 @@ function botTurn(s){
   if(s.over)throw new Error('the game is over');
   if(s.mode!=='classic'||s.turn!=='b')throw new Error('botTurn plays Black in classic mode');
   const events=[];
-  if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
+  if(chessLevel(s))chessAI(s,events);
+  else if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)
     if(s.level)campaignAI(s,events);
     else{

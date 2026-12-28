@@ -101,9 +101,9 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','The presses only wake for a king who can hold a floor.']]},
   },
   {
-    id:6, name:'Clash in the Dunes', desc:'Two full courts, cut from the same block, on open sand. No merging.',
+    id:6, name:'Clash in the Dunes', desc:'Two full courts on open sand. Pieces move as in chess, but attack as always. No merging.',
     cols:8, rows:8, theme:'desert',
-    allowSpawn:false, noMerge:true, par:40, turnLimit:64,
+    allowSpawn:false, noMerge:true, chessMoves:true, par:40, turnLimit:64,
     winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'underTurns',n:24},
     obstacles:[],
     // the chess setup: rook, knight, bishop, queen, king, bishop, knight, rook on the back rank
@@ -118,7 +118,7 @@ const CAMPAIGN_LEVELS=[
     ],
     story:{where:'The open dunes, where both courts came to be counted.',
       before:[['mirror','Two armies, cut from the same block. Shall we see which one flinches?'],
-              ['king','No merging out here. Just the pieces we were given.']],
+              ['king','It is a chessboard, Pip. Move as in chess; strike as we always have. No merging.']],
       win:[['king','The same army, and it still broke. Remember that.']],
       lose:[['mirror','Mine held. Yours was only ever a reflection.']]},
   },

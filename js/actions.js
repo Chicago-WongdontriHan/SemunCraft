@@ -168,7 +168,7 @@ function executeDrop(from,to,dests){
           if(dest!==undefined&&!pieces[dest]&&!isTileBlocked(dest))movers.push({si,di:dest});
         }else{
           const nr=ROW(si)+dr,nc=COL(si)+dc;
-          if(inB(nr,nc)){const di=idx(nr,nc);if(!pieces[di]&&!isTileBlocked(di))movers.push({si,di});}
+          if(inB(nr,nc)){const di=idx(nr,nc);if((!chessMoves()||getDragDests(si).move.has(di))&&!pieces[di]&&!isTileBlocked(di))movers.push({si,di});}
         }
       }
       if(movers.length>=2){

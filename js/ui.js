@@ -177,7 +177,7 @@ function renderPcCards(){
     card.innerHTML='<div class="piece-card-row">'+pieceSVG(type,'w',mapTheme,px,true)+pieceSVG(type,'b',mapTheme,px,true)+'</div>'
       // the top tier's Elixir price rides beside the name, where the one-line stats can't clip it
       +'<div class="pc-name">'+d.name+(elixirCost(type)?'<span class="pc-cost">'+RES_ELIXIR+elixirCost(type)+'</span>':'')+'</div>'
-      +'<div class="pc-stats">'+d.stats+'</div>';
+      +'<div class="pc-stats">'+(chessMoves()&&d.chess||d.stats)+'</div>';
     wrap.appendChild(card);
   });
   const lbl=document.getElementById('pc-page-label');

@@ -289,8 +289,7 @@ function renderIntroMenu(){
   else{
     const next=campaignNextLevel(),progress=loadCampaignProgress();
     if(next<0){   // every level won: the list, with the stars still to get
-      const stars=progress.reduce((n,s)=>n+(s||0),0);
-      main='🏰 Campaign';sub='★ '+stars+' / '+3*CAMPAIGN_LEVELS.length;
+      main='🏰 Campaign';sub='★ '+skillPoints()+' / '+3*campaignStages().length;
     }else{
       main=progress.some(Boolean)?'▶ Continue Campaign':'▶ Start Campaign';
       sub=levelLabel(next)+' · '+CAMPAIGN_LEVELS[next].name;
@@ -304,8 +303,7 @@ function renderIntroMenu(){
 }
 function introPrimary(){
   if(introNewPlayer()){tutShowMenu();return;}
-  const next=campaignNextLevel();
-  if(next<0)showCampaignSelect();else showBriefing(next);
+  openCampaign();   // the campaign's page: how far you are, then a stage to pick
 }
 
 function showGameOver(result){

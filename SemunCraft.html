@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228y" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228z" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228y) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228z) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228y) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228y);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228z) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228z);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -641,59 +641,124 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 /* the level list reads at the main menu's size: it takes the same --tw the title and its buttons use */
 #campaign-select{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #campaign-select.show{display:flex;}
-#campaign-select-box,#tut-select-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.022);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
-#campaign-select-box h2,#tut-select-box h2{font-size:calc(var(--tw)*.058);color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;font-family:var(--ui-font);}
-#campaign-level-list,#tut-lesson-list{display:flex;flex-direction:column;gap:calc(var(--tw)*.014);}
+#tut-select-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:calc(var(--tw)*.04) calc(var(--tw)*.045);width:clamp(300px,52vw,580px);max-height:86vh;display:flex;flex-direction:column;gap:calc(var(--tw)*.022);box-shadow:0 12px 40px rgba(0,0,0,.9);overflow-y:auto;}
+#tut-select-box h2{font-size:calc(var(--tw)*.058);color:var(--gold-lit);letter-spacing:.1em;text-align:center;margin-bottom:4px;font-family:var(--ui-font);}
+#tut-lesson-list{display:flex;flex-direction:column;gap:calc(var(--tw)*.014);}
 .campaign-level-btn{display:flex;align-items:center;gap:calc(var(--tw)*.025);padding:calc(var(--tw)*.022) calc(var(--tw)*.028);background:#162208;border:1px solid #3a5820;border-radius:6px;cursor:pointer;transition:all .15s;font-family:var(--ui-font);}
 .campaign-level-btn:hover{background:#1e3210;border-color:#6a9830;}
 .campaign-level-btn.locked{opacity:.35;cursor:default;pointer-events:none;}
-button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--parch);}
-.campaign-level-btn .clb-info,.chapter-btn .clb-info{flex:1;min-width:0;}
-#campaign-level-list .campaign-level-btn{width:calc(100% - var(--tw)*.04);margin-left:calc(var(--tw)*.04);}
-.campaign-level-btn.bonus{border-style:dashed;border-color:var(--gold);}
-/* the four chapters (js/utils/chapters.js): one is open at a time, its levels set in under it */
-.chapter-btn{display:flex;align-items:center;gap:calc(var(--tw)*.025);padding:calc(var(--tw)*.018) calc(var(--tw)*.028);background:linear-gradient(#2C4A24,#1A3016);border:2px solid #6E8F3E;border-radius:6px;cursor:pointer;font-family:var(--ui-font);touch-action:manipulation;}
-.chapter-btn:hover:not(:disabled),.chapter-btn.open{border-color:var(--gold);}
-.chapter-btn.locked{opacity:.5;cursor:default;}
-.chapter-art{display:flex;flex-shrink:0;width:calc(var(--tw)*.085);height:calc(var(--tw)*.085);}
-.chapter-art svg{width:100%;height:100%;}
-.chapter-num{font-size:calc(var(--tw)*.029);color:var(--gold-lit);letter-spacing:.06em;}
-.chapter-side{flex-shrink:0;font-size:calc(var(--tw)*.034);color:var(--gold-lit);white-space:nowrap;}
-.chapter-more{margin:0 0 calc(var(--tw)*.01) calc(var(--tw)*.04);font-size:calc(var(--tw)*.031);color:var(--parch-dim);font-family:var(--ui-font);}
-.skill-open{background:linear-gradient(#3A3A6A,#23234A);border-color:#7D7DC0;margin-bottom:calc(var(--tw)*.01);}
-.skill-open.has-points .chapter-side{color:#9BEFA6;}
-/* the skill tree (js/utils/skills.js): three branches side by side, joined top to bottom, and a card for the one tapped */
-#skill-tree{display:none;position:fixed;inset:0;z-index:165;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
+.campaign-level-btn .clb-info{flex:1;min-width:0;}
+/* the skill tree (js/utils/skills.js): a carved stone panel, one tree at a time, its tabs down the right side */
+#skill-tree{display:none;position:fixed;inset:0;z-index:165;background:rgba(0,0,0,.8);align-items:center;justify-content:center;}
 #skill-tree.show{display:flex;}
-#skill-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:18px 16px 14px;width:min(94vw,560px);max-height:94vh;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-family:var(--ui-font);box-shadow:0 12px 40px rgba(0,0,0,.9);}
-#skill-box h2{font-size:26px;font-weight:400;color:var(--gold-lit);letter-spacing:.06em;text-align:center;font-family:var(--ui-font);}
-#skill-points{text-align:center;font-size:15px;color:var(--parch);}
-#skill-points b{font-size:20px;font-weight:400;color:var(--gold-lit);}
-#skill-points span{color:var(--parch-dim);}
-#skill-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
-.skill-branch{display:flex;flex-direction:column;align-items:stretch;}
-.skill-branch h3{font-size:15px;font-weight:400;text-align:center;color:var(--gold-lit);margin-bottom:6px;}
-.skill-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:#162208;border:2px solid #3a5820;border-radius:8px;color:var(--parch);font-family:var(--ui-font);cursor:pointer;touch-action:manipulation;}
-.skill-node+.skill-node{margin-top:14px;}
-.skill-node+.skill-node::before{content:'';position:absolute;top:-16px;left:50%;width:4px;height:14px;margin-left:-2px;background:#3a5820;}
-.skill-node.learned+.skill-node::before{background:var(--gold);}
-.skill-node.open{border-color:#8FC25A;}
-.skill-node.learned{border-color:var(--gold);background:linear-gradient(#4A3A14,#2C220A);}
-.skill-node.shut .skill-art,.skill-node.shut .skill-name{opacity:.45;}
-.skill-node.shown{outline:3px solid #FFF3C4;outline-offset:1px;}
-.skill-art{position:relative;display:block;width:44px;height:44px;}
-.skill-art i{position:absolute;right:-9px;bottom:-3px;width:20px;height:20px;padding:2px;box-sizing:border-box;border-radius:50%;background:var(--ink);color:var(--gold-lit);display:flex;}
-.skill-art i svg{width:100%;height:100%;}
-.skill-name{font-size:13px;line-height:1.15;text-align:center;}
-.skill-cost{font-size:12px;color:var(--gold-lit);}
-#skill-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px;padding:8px 12px;box-sizing:border-box;border:1px solid #6E8F3E;border-radius:6px;background:rgba(0,0,0,.28);}
-#skill-card p{flex:1;font-size:14px;line-height:1.35;color:var(--parch);}
-#skill-card b{display:block;font-weight:400;font-size:16px;color:var(--gold-lit);}
-#skill-card .go-btn{flex-shrink:0;max-width:44%;margin:0;padding:9px 12px;font-size:14px;}
-#skill-card .go-btn:disabled,#skill-reset:disabled{opacity:.5;cursor:default;}
-.skill-state{flex-shrink:0;color:#9BEFA6;font-size:15px;}
-#skill-btns{display:flex;justify-content:center;gap:10px;}
-#skill-btns .go-btn{margin:0;padding:8px 18px;font-size:15px;}
+#skill-box,#campaign-select-box{--stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .05' numOctaves='5' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 1.2 0 0 0 -.4'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");--serif:'Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--tan:#D8C48E;
+  background:var(--stone),linear-gradient(#4A463F,#2B2824);border:3px solid;border-color:#8C8473 #3A362F #24211D #6F6858;outline:2px solid #0D0B09;
+  box-shadow:inset 0 0 0 2px #1A1815,inset 0 0 40px rgba(0,0,0,.65),0 12px 40px #000;
+  font-family:var(--serif);color:#E4DDCB;box-sizing:border-box;}
+#skill-box{padding:14px;width:min(96vw,500px);max-height:96vh;overflow-y:auto;
+  display:grid;gap:8px 10px;grid-template-columns:minmax(0,1fr) 104px;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  grid-template-areas:'title title' 'stone points' 'stone tabs' 'card card' 'btns btns';}
+#skill-box h2{grid-area:title;}
+:is(#skill-box,#campaign-select-box) h2{font-size:22px;font-weight:700;font-variant:small-caps;letter-spacing:.1em;color:var(--tan);text-align:center;font-family:var(--serif);text-shadow:0 2px 0 #000;line-height:1.1;}
+/* sunk into the stone: the tree, the points, the text */
+#skill-stone,#skill-points,#skill-card,#campaign-progress,#campaign-level-list{border:2px solid;border-color:#14120F #6B6455 #7D7564 #1B1916;box-shadow:inset 0 3px 12px rgba(0,0,0,.8);}
+#skill-stone{grid-area:stone;position:relative;justify-self:center;width:min(100%,53vh,350px);aspect-ratio:3/4;background:var(--stone),linear-gradient(#38352F,#24211D);}
+.skill-grooves{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.skill-grooves path{fill:none;stroke-linejoin:miter;}
+.skill-grooves .cut{stroke:#0C0B09;stroke-width:15;filter:drop-shadow(1px 2px 0 rgba(190,180,155,.35));}
+.skill-grooves .run{stroke:#5E584C;stroke-width:6;marker-end:url(#skill-tip-off);}
+.skill-grooves .run.on{stroke:#D9A93A;marker-end:url(#skill-tip-on);}
+.skill-grooves .tip-off{fill:#8A8271;}.skill-grooves .tip-on{fill:#F3C957;}
+.skill-node{position:absolute;width:33.333%;height:25%;padding:4% 0 0;box-sizing:border-box;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:#E4DDCB;font-family:var(--serif);cursor:pointer;touch-action:manipulation;}
+.skill-tile{position:relative;display:block;width:58%;aspect-ratio:1;box-sizing:border-box;border:2px solid;border-color:#A39A85 #3B372F #1F1C18 #857D6B;outline:2px solid #0C0B09;background:radial-gradient(circle at 50% 38%,var(--glow),#0B0907 82%);box-shadow:0 3px 6px #000;}
+.tint-amber{--glow:#8A5A12;--hue:0deg;}.tint-red{--glow:#7C1F16;--hue:-28deg;}.tint-blue{--glow:#23407E;--hue:172deg;}
+.skill-art{position:absolute;inset:4%;display:block;filter:grayscale(1) sepia(1) saturate(2.6) hue-rotate(var(--hue)) contrast(1.1);}
+.skill-art svg{width:100% !important;height:100% !important;display:block;}
+.skill-tile i{position:absolute;left:2px;top:2px;width:30%;height:30%;color:#FFF1C4;filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #000);}
+.skill-tile i svg{width:100%;height:100%;display:block;}
+.skill-num{position:absolute;right:-9px;bottom:-7px;min-width:22px;height:20px;padding:0 3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0B0A08;border:2px solid;border-color:#857D6B #2B2822 #2B2822 #857D6B;color:#fff;font-size:14px;font-weight:700;line-height:1;}
+.skill-name{font-size:12.5px;font-weight:700;line-height:1.05;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 4px #000,0 0 4px #000;}
+.skill-node.shut .skill-tile{background:#15130F;}
+.skill-node.shut .skill-art{filter:grayscale(1) brightness(.5);}
+.skill-node.shut :is(i,.skill-num,.skill-name){color:#A9A08D;}
+.skill-node.learned .skill-tile{border-color:#F6D47A #8A6416 #6B4C0E #DDB04A;box-shadow:0 0 12px 2px rgba(240,180,60,.55);}
+.skill-node.learned :is(.skill-num,.skill-name){color:#F6D47A;}
+.skill-node.shown .skill-tile{outline:2px solid #fff;}
+.skill-node:hover .skill-tile{filter:brightness(1.25);}
+.skill-node:active .skill-tile{transform:translateY(1px);}
+:is(.skill-node,.skill-tab,.skill-btn,.chapter-tab,.stage-row):focus-visible{outline:2px solid #fff;outline-offset:1px;}
+#skill-points{grid-area:points;background:#0D0B09;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;text-align:center;font-size:12.5px;line-height:1.15;color:var(--tan);}
+#skill-points b{font-size:26px;line-height:1;color:#fff;}
+#skill-tabs{grid-area:tabs;display:flex;flex-direction:column;gap:6px;margin-left:-10px;}
+.skill-tab{flex:1;max-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--stone),linear-gradient(#34312B,#1F1D19);border:2px solid;border-color:#6B6455 #23201C #171512 #14120F;color:#A9A08D;font:700 16px/1.1 var(--serif);text-shadow:0 1px 2px #000;cursor:pointer;touch-action:manipulation;margin-left:10px;}
+.skill-tab small{font-size:12.5px;font-weight:400;}.skill-tab i{color:#7BE07B;font-style:normal;}
+.skill-tab:hover{color:#fff;}
+.skill-tab[aria-selected=true]{margin-left:0;background:var(--stone),linear-gradient(#5A554A,#3D3932);border-color:#A39A85 #3B372F #1F1C18 #A39A85;color:#F6E3AE;}
+#skill-card{grid-area:card;background:rgba(0,0,0,.86);min-height:112px;padding:8px 12px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;}
+#skill-card p{font-size:14.5px;line-height:1.3;color:#fff;}
+#skill-card b{font-size:17px;line-height:1.1;color:#5FE05F;}
+.skill-need{font-size:14px;color:#FF7466;}
+.skill-state{font-size:14px;color:#F6D47A;}
+.skill-btn{background:var(--stone),linear-gradient(#5A554A,#35312B);border:2px solid;border-color:#A39A85 #2B2822 #1F1C18 #857D6B;color:#F6E3AE;font:700 15px/1 var(--serif);padding:9px 16px;text-shadow:0 1px 2px #000;cursor:pointer;touch-action:manipulation;}
+.skill-btn:hover:not(:disabled){filter:brightness(1.25);}
+.skill-btn:active:not(:disabled){border-color:#1F1C18 #857D6B #A39A85 #2B2822;}
+.skill-btn:disabled{opacity:.5;cursor:default;}
+#skill-btns{grid-area:btns;display:flex;justify-content:center;gap:10px;}
+/* the campaign's page (js/utils/chapters.js), in the same stone: the chapters' tabs stand on the list of stages */
+#campaign-select-box{width:min(96vw,540px);height:min(94vh,760px);padding:14px;display:flex;flex-direction:column;gap:9px;}
+#campaign-head{display:flex;flex-direction:column;gap:9px;}
+#campaign-top{display:flex;gap:9px;align-items:stretch;}
+#campaign-progress{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;padding:7px 12px;background:#0D0B09;color:var(--tan);font-size:14px;}
+#campaign-progress b{color:#fff;font-size:17px;}
+.campaign-bar{flex-basis:100%;height:7px;background:#29251E;border:1px solid #000;}
+.campaign-bar span{display:block;height:100%;background:linear-gradient(#F6D47A,#A8761C);}
+#campaign-skills{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 12px;font-size:16px;}
+#campaign-skills small{font-size:13px;font-weight:400;}#campaign-skills.has-points small{color:#8DEB8D;}
+#campaign-pages{flex:1;min-height:0;display:flex;flex-direction:column;}
+#campaign-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;align-items:end;}
+.chapter-tab{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:0 6px;height:54px;padding:3px;background:var(--stone),linear-gradient(#34312B,#1F1D19);border:2px solid;border-color:#6B6455 #14120F #14120F #6B6455;border-bottom:0;color:#A9A08D;font-family:var(--serif);text-shadow:0 1px 2px #000;cursor:pointer;touch-action:manipulation;}
+.chapter-tab b{font-size:19px;line-height:1;}
+.chapter-tab small{grid-column:1/-1;font-size:13px;line-height:1.1;}
+.chapter-art{width:26px;height:26px;display:block;}.chapter-art svg{width:100%;height:100%;}
+.chapter-tab.shut .chapter-art{filter:grayscale(1) brightness(.45);}
+.chapter-tab:hover{color:#fff;}
+.chapter-tab[aria-selected=true]{height:60px;background:var(--stone),linear-gradient(#6A6355,#47423A);border-color:#B5AB93 #24211D #24211D #B5AB93;color:#F6E3AE;}
+#chapter-about{background:var(--stone),linear-gradient(#47423A,#38342D);border:2px solid;border-color:#7D7564 #24211D #14120F #7D7564;border-top:0;padding:7px 10px;text-align:center;font-size:14px;line-height:1.25;}
+#chapter-about b{display:block;font-size:17px;color:#F6E3AE;}
+#campaign-level-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;background:rgba(0,0,0,.62);padding:4px;scrollbar-color:#6B6455 #14120F;}
+.stage-row{flex:0 0 auto;display:flex;align-items:center;gap:11px;padding:5px 8px;background:none;border:0;border-bottom:1px solid rgba(160,150,125,.18);color:#E4DDCB;font-family:var(--serif);text-align:left;cursor:pointer;touch-action:manipulation;}
+.stage-row:hover:not(:disabled){background:rgba(120,150,255,.16);}
+.stage-stone{flex-shrink:0;width:36px;height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:2px solid;border-color:#A39A85 #3B372F #1F1C18 #857D6B;outline:1px solid #000;background:radial-gradient(circle,#9CC4FF,#2F58B8 55%,#101A3A);box-shadow:0 0 9px rgba(90,140,255,.7);color:#fff;font-size:18px;font-weight:700;text-shadow:0 1px 2px #000,0 0 3px #000;}
+.stage-info{flex:1;min-width:0;}
+.stage-info b{display:block;font-size:16.5px;line-height:1.15;}
+.stage-info small{display:block;font-size:13px;line-height:1.2;color:#B8AF9A;}
+.stage-info em{font-style:normal;font-size:13px;color:#8DEB8D;margin-left:4px;}
+.stage-row.next{background:rgba(120,150,255,.13);}.stage-row.next b{color:#F6D47A;}
+.stage-row.shut{cursor:default;}.stage-row.shut .stage-info{opacity:.55;}
+.stage-row.shut .stage-stone{background:#24211D;box-shadow:none;color:#857D6B;}
+.stage-stars{flex-shrink:0;font-size:19px;letter-spacing:1px;}.stage-stars i{font-style:normal;color:#4A453B;}.stage-stars i.on{color:#F6C83C;}
+.chapter-more{padding:8px;text-align:center;font-size:13px;color:#B8AF9A;}
+#campaign-back{align-self:center;}
+@media (max-height:560px) and (orientation:landscape){   /* progress on the left, tabs and stages on the right */
+  #campaign-select-box{width:min(96vw,760px);height:96vh;padding:8px 10px;display:grid;grid-template-columns:210px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px 10px;}
+  #campaign-select-box h2{text-align:right;padding-right:8px;font-size:19px;}
+  #campaign-top{flex-direction:column;}#campaign-progress{flex:0 0 auto;}
+  #campaign-pages{grid-column:2;grid-row:1/3;padding-right:36px;}
+  .chapter-tab{height:40px;}.chapter-tab[aria-selected=true]{height:44px;}.chapter-art{width:18px;height:18px;}.chapter-tab b{font-size:16px;}
+  #chapter-about{padding:3px 8px;font-size:13px;}#chapter-about b{font-size:15px;}
+}
+/* a phone on its side: the tree on the left, everything else beside it */
+@media (max-height:560px) and (orientation:landscape){
+  #skill-box{width:min(96vw,620px);padding:8px 10px;gap:6px 10px;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:'stone points title' 'stone tabs tabs' 'stone card card' 'stone btns btns';}
+  #skill-box h2{font-size:19px;align-self:center;justify-self:start;}
+  #skill-stone{width:calc((96vh - 30px)*.75);}
+  #skill-points{flex-direction:row;justify-content:center;gap:8px;padding:3px 6px;}#skill-points b{font-size:22px;}
+  #skill-tabs{flex-direction:row;margin-left:0;}.skill-tab,.skill-tab[aria-selected=true]{margin-left:0;padding:5px 2px;font-size:14px;gap:1px;}
+  #skill-card{min-height:0;overflow-y:auto;padding:5px 8px;}#skill-card p{font-size:13.5px;}
+  .skill-btn{padding:7px 12px;font-size:14px;}
+}
 .clb-num{font-size:calc(var(--tw)*.055);font-weight:700;color:var(--gold-lit);min-width:calc(var(--tw)*.07);text-align:center;}
 .clb-info{display:flex;flex-direction:column;gap:2px;}
 .clb-name{font-size:calc(var(--tw)*.042);color:var(--parch);letter-spacing:.05em;}
@@ -1098,7 +1163,7 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
   <div id="intro-card" style="opacity:0;pointer-events:none"><!-- shown by renderIntroMenu, once it knows which buttons to show -->
   <div id="intro-buttons">
     <button class="intro-btn intro-primary" id="intro-primary" onclick="introPrimary()">🏰 Campaign</button>
-    <button class="intro-btn" id="intro-campaign" onclick="showCampaignSelect()">🏰 Campaign</button>
+    <button class="intro-btn" id="intro-campaign" onclick="openCampaign()">🏰 Campaign</button>
     <button class="intro-btn" onclick="showSpSetup()">⚔ Play vs AI</button>
     <button class="intro-btn" onclick="showPvpLobby()">⚡ Multiplayer</button>
   </div>
@@ -1280,10 +1345,20 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 
 <!-- ── CAMPAIGN SELECT OVERLAY ── -->
 <div id="campaign-select">
-  <div id="campaign-select-box">
-    <h2>🏰 Campaign</h2>
-    <div id="campaign-level-list"></div>
-    <button class="go-btn secondary" onclick="hideCampaignSelect()">↺ Back</button>
+  <div id="campaign-select-box" role="dialog" aria-modal="true" aria-labelledby="campaign-title">
+    <div id="campaign-head">
+      <h2 id="campaign-title">Campaign</h2>
+      <div id="campaign-top">
+        <div id="campaign-progress"></div>
+        <button class="skill-btn" id="campaign-skills" onclick="showSkillTree()"></button>
+      </div>
+    </div>
+    <div id="campaign-pages">
+      <div id="campaign-tabs" role="tablist" aria-label="Chapters"></div>
+      <div id="chapter-about"></div>
+      <div id="campaign-level-list"></div>
+    </div>
+    <button class="skill-btn" id="campaign-back" onclick="hideCampaignSelect()">↺ Back</button>
   </div>
 </div>
 
@@ -1292,11 +1367,12 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
   <div id="skill-box" role="dialog" aria-modal="true" aria-labelledby="skill-title">
     <h2 id="skill-title">Skill Tree</h2>
     <div id="skill-points"></div>
-    <div id="skill-branches"></div>
+    <div id="skill-stone"></div>
+    <div id="skill-tabs" role="tablist" aria-label="Skill trees"></div>
     <div id="skill-card" aria-live="polite"></div>
     <div id="skill-btns">
-      <button class="go-btn secondary" onclick="hideSkillTree()">↺ Back</button>
-      <button class="go-btn secondary" id="skill-reset" onclick="resetSkills()">Reset skills</button>
+      <button class="skill-btn" onclick="hideSkillTree()">↺ Back</button>
+      <button class="skill-btn" id="skill-reset" onclick="resetSkills()">Reset skills</button>
     </div>
   </div>
 </div>
@@ -1516,47 +1592,47 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228y"></script>
-<script src="js/state.js?v=20261228y"></script>
-<script src="js/utils/upgrades.js?v=20261228y"></script>
-<script src="js/audio.js?v=20261228y"></script>
-<script src="js/music.js?v=20261228y"></script>
-<script src="pieces/pieces.js?v=20261228y"></script>
-<script src="pieces/forest.js?v=20261228y"></script>
-<script src="pieces/jungle.js?v=20261228y"></script>
-<script src="pieces/desert.js?v=20261228y"></script>
-<script src="pieces/ocean.js?v=20261228y"></script>
-<script src="pieces/units-art.js?v=20261228y"></script>
-<script src="js/movement.js?v=20261228y"></script>
-<script src="js/utils/chess-moves.js?v=20261228y"></script>
-<script src="js/themes.js?v=20261228y"></script>
-<script src="js/maps.js?v=20261228y"></script>
-<script src="js/utils/map-tiles.js?v=20261228y"></script>
-<script src="js/scenery.js?v=20261228y"></script>
-<script src="js/render.js?v=20261228y"></script>
-<script src="js/combat.js?v=20261228y"></script>
-<script src="js/utils/meteor.js?v=20261228y"></script>
-<script src="js/animals.js?v=20261228y"></script>
-<script src="js/actions.js?v=20261228y"></script>
-<script src="js/ui.js?v=20261228y"></script>
-<script src="js/tutorial.js?v=20261228y"></script>
-<script src="js/campaign.js?v=20261228y"></script>
-<script src="js/utils/chapters.js?v=20261228y"></script>
-<script src="js/utils/waves.js?v=20261228y"></script>
-<script src="js/utils/skills.js?v=20261228y"></script>
-<script src="js/training.js?v=20261228y"></script>
-<script src="js/utils/turn-clock.js?v=20261228y"></script>
-<script src="js/pvp.js?v=20261228y"></script>
-<script src="js/account.js?v=20261228y"></script>
-<script src="js/utils/friends.js?v=20261228y"></script>
-<script src="js/utils/progress.js?v=20261228y"></script>
-<script src="js/ai.js?v=20261228y"></script>
-<script src="js/game.js?v=20261228y"></script>
-<script src="js/drag.js?v=20261228y"></script>
-<script src="js/resize.js?v=20261228y"></script>
+<script src="js/constants.js?v=20261228z"></script>
+<script src="js/state.js?v=20261228z"></script>
+<script src="js/utils/upgrades.js?v=20261228z"></script>
+<script src="js/audio.js?v=20261228z"></script>
+<script src="js/music.js?v=20261228z"></script>
+<script src="pieces/pieces.js?v=20261228z"></script>
+<script src="pieces/forest.js?v=20261228z"></script>
+<script src="pieces/jungle.js?v=20261228z"></script>
+<script src="pieces/desert.js?v=20261228z"></script>
+<script src="pieces/ocean.js?v=20261228z"></script>
+<script src="pieces/units-art.js?v=20261228z"></script>
+<script src="js/movement.js?v=20261228z"></script>
+<script src="js/utils/chess-moves.js?v=20261228z"></script>
+<script src="js/themes.js?v=20261228z"></script>
+<script src="js/maps.js?v=20261228z"></script>
+<script src="js/utils/map-tiles.js?v=20261228z"></script>
+<script src="js/scenery.js?v=20261228z"></script>
+<script src="js/render.js?v=20261228z"></script>
+<script src="js/combat.js?v=20261228z"></script>
+<script src="js/utils/meteor.js?v=20261228z"></script>
+<script src="js/animals.js?v=20261228z"></script>
+<script src="js/actions.js?v=20261228z"></script>
+<script src="js/ui.js?v=20261228z"></script>
+<script src="js/tutorial.js?v=20261228z"></script>
+<script src="js/campaign.js?v=20261228z"></script>
+<script src="js/utils/chapters.js?v=20261228z"></script>
+<script src="js/utils/waves.js?v=20261228z"></script>
+<script src="js/utils/skills.js?v=20261228z"></script>
+<script src="js/training.js?v=20261228z"></script>
+<script src="js/utils/turn-clock.js?v=20261228z"></script>
+<script src="js/pvp.js?v=20261228z"></script>
+<script src="js/account.js?v=20261228z"></script>
+<script src="js/utils/friends.js?v=20261228z"></script>
+<script src="js/utils/progress.js?v=20261228z"></script>
+<script src="js/ai.js?v=20261228z"></script>
+<script src="js/game.js?v=20261228z"></script>
+<script src="js/drag.js?v=20261228z"></script>
+<script src="js/resize.js?v=20261228z"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228y"></script>
-<script src="js/aivsai.js?v=20261228y"></script>
-<script src="js/update.js?v=20261228y"></script>
+<script src="js/netai.js?v=20261228z"></script>
+<script src="js/aivsai.js?v=20261228z"></script>
+<script src="js/update.js?v=20261228z"></script>
 </body>
 </html>

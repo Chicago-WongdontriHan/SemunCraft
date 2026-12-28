@@ -508,8 +508,7 @@ function tutPrimary(){tutWhenIdle(()=>{
 function tutBasicDone(){return !!tutLesson&&!!tutLesson.core&&tutState==='won'&&tutLesson===TUT_CORE[TUT_CORE.length-1]&&tutStage===tutLesson.stages.length-1;}
 function tutToCampaign(){tutWhenIdle(()=>{
   goIntro();
-  const nx=campaignNextLevel();
-  if(nx<0)showCampaignSelect();else showBriefing(nx);
+  openCampaign();
 });}
 function tutRedo(){tutWhenIdle(()=>{if(tutLesson)tutLoadStage(true);});}
 

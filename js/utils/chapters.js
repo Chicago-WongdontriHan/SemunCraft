@@ -33,65 +33,68 @@ function levelAfter(i){
   const at=CAMPAIGN_PATH.indexOf(i);
   return at<0||at===CAMPAIGN_PATH.length-1?-1:CAMPAIGN_PATH[at+1];
 }
-// the level the title screen's gold Continue button opens (renderIntroMenu in js/ui.js): the first one that is
-// unlocked and not yet won, or -1 once every level but the bonuses is
+// the level the title screen's gold Continue button names (renderIntroMenu in js/ui.js) and the campaign page
+// marks as next: the first one that is unlocked and not yet won, or -1 once every level but the bonuses is
 function campaignNextLevel(){
   const progress=loadCampaignProgress();
   const next=CAMPAIGN_PATH.find(i=>!progress[i]&&levelUnlocked(i,progress));
   return next===undefined?-1:next;
 }
 
-// ── THE CAMPAIGN MENU ────────────────────────────────────────────────────────
-// The four chapters, one of them open with its levels under it: at first the one you are in
+// ── THE CAMPAIGN PAGE ────────────────────────────────────────────────────────
+// Where the Campaign button leads (the user, 2026-12-28): how far you are, the skill tree, and the stages, laid out
+// like Diablo 2's waypoint window: a tab for each chapter across the top, and under them the chapter's stages, each
+// with a stone that glows once the stage is open. It starts on the chapter you are in.
 let chapterOpen=-1;
+function openCampaign(){chapterOpen=-1;showCampaignSelect();}
 function showCampaignSelect(){
-  const next=campaignNextLevel();
-  if(chapterOpen<0)chapterOpen=Math.max(0,chapterOf(next));
+  if(chapterOpen<0)chapterOpen=Math.max(0,chapterOf(campaignNextLevel()));
   renderCampaignSelect();
   document.getElementById('campaign-select').classList.add('show');
+  showNextStage();
 }
 function hideCampaignSelect(){
   const overlay=document.getElementById('campaign-select');
   if(overlay)overlay.classList.remove('show');
   chapterOpen=-1;
 }
-function toggleChapter(c){
-  chapterOpen=chapterOpen===c?-2:c;   // -2: all closed, by choice
-  renderCampaignSelect();
+function pickChapter(c){chapterOpen=c;renderCampaignSelect();document.getElementById('campaign-level-list').scrollTop=0;showNextStage();}
+// a long chapter on a small screen: the stage to play next is in sight
+function showNextStage(){
+  const el=document.querySelector('#campaign-level-list .next');
+  if(el)el.scrollIntoView({block:'nearest'});
 }
+function chapterStages(ch){return ch.bonus===undefined?ch.levels:[...ch.levels,ch.bonus];}
+function campaignStages(){return CAMPAIGN_CHAPTERS.flatMap(chapterStages);}
 function renderCampaignSelect(){
-  const progress=loadCampaignProgress(),list=document.getElementById('campaign-level-list');
+  const progress=loadCampaignProgress(),next=campaignNextLevel(),stages=campaignStages();
+  const won=stages.filter(i=>progress[i]).length,stars=skillPoints(),pts=skillPointsLeft();
+  const starsOf=n=>[1,2,3].map(k=>'<i'+(n>=k?' class="on"':'')+'>★</i>').join('');
+  document.getElementById('campaign-progress').innerHTML='<span><b>★ '+stars+'</b> / '+3*stages.length+' stars</span><span><b>'+won+'</b> / '+stages.length+' stages won</span>'
+    +'<span class="campaign-bar"><span style="width:'+Math.round(100*won/stages.length)+'%"></span></span>';
+  const sk=document.getElementById('campaign-skills');
+  sk.classList.toggle('has-points',SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k))));
+  sk.innerHTML='Skill Tree <small>'+pointsText(pts)+' to spend</small>';
+  document.getElementById('campaign-tabs').innerHTML=CAMPAIGN_CHAPTERS.map((ch,c)=>{
+    const all=chapterStages(ch),open=all.some(i=>levelUnlocked(i,progress)),got=all.reduce((n,i)=>n+(progress[i]||0),0);
+    return '<button type="button" role="tab" class="chapter-tab'+(open?'':' shut')+'" aria-selected="'+(chapterOpen===c)+'" onclick="pickChapter('+c+')" aria-label="Chapter '+(c+1)+', '+ch.name+(open?'':', locked')+'">'
+      +'<span class="chapter-art">'+pieceSVG(ch.art,'w',ch.theme,40,true)+'</span><b>'+['I','II','III','IV','V','VI'][c]+'</b><small>'+(open?'★ '+got+'/'+3*all.length:'Locked')+'</small></button>';
+  }).join('');
+  const ch=CAMPAIGN_CHAPTERS[chapterOpen],before=CAMPAIGN_CHAPTERS[chapterOpen-1];
+  const open=chapterStages(ch).some(i=>levelUnlocked(i,progress));
+  document.getElementById('chapter-about').innerHTML='<b>Chapter '+(chapterOpen+1)+': '+ch.name+'</b>'
+    +(open?ch.desc:'<span class="skill-need">Win every stage of '+before.name+' to open this chapter.</span>');
+  const list=document.getElementById('campaign-level-list');
   list.innerHTML='';
-  const starsOf=n=>[1,2,3].map(k=>n>=k?'★':'☆').join('');
-  const button=(cls,html,act)=>{
-    const b=document.createElement('button');b.type='button';b.className=cls;b.innerHTML=html;
-    if(act)b.onclick=act;else b.disabled=true;
+  chapterStages(ch).forEach(i=>{
+    const lv=CAMPAIGN_LEVELS[i],on=levelUnlocked(i,progress),bonus=ch.bonus===i,b=document.createElement('button');
+    b.type='button';b.className='stage-row'+(on?'':' shut')+(progress[i]?' won':'')+(i===next?' next':'');
+    b.innerHTML='<span class="stage-stone">'+(bonus?'✦':ch.levels.indexOf(i)+1)+'</span>'
+      +'<span class="stage-info"><b>'+lv.name+(i===next?' <em>Next</em>':'')+'</b>'
+      +'<small>'+(on?(bonus?'Bonus · ':'')+lv.cols+'x'+lv.rows+' · '+levelGoal(lv):bonus?'Bonus: opens when the chapter is won':'Locked')+'</small></span>'
+      +(on?'<span class="stage-stars" aria-label="'+(progress[i]||0)+' of 3 stars">'+starsOf(progress[i]||0)+'</span>':'');
+    if(on)b.onclick=()=>showBriefing(i);else b.disabled=true;
     list.appendChild(b);
-    return b;
-  };
-  const pts=skillPointsLeft();
-  button('chapter-btn skill-open'+(pts>=2?' has-points':''),'<span class="chapter-art">'+pieceSVG('mage','w','forest',40,true)+'</span>'
-    +'<span class="clb-info"><span class="clb-name">Skill Tree</span><span class="clb-size">Every star is a point. Spend them on lasting bonuses.</span></span>'
-    +'<span class="chapter-side">★ '+pts+' to spend</span>',showSkillTree);
-  CAMPAIGN_CHAPTERS.forEach((ch,c)=>{
-    const all=ch.bonus===undefined?ch.levels:[...ch.levels,ch.bonus];
-    const open=all.some(i=>levelUnlocked(i,progress)),got=all.reduce((n,i)=>n+(progress[i]||0),0);
-    const side=!all.length?'Coming soon':'★ '+got+' / '+3*all.length;
-    const b=button('chapter-btn'+(open?'':' locked')+(chapterOpen===c&&open?' open':''),
-      '<span class="chapter-art">'+pieceSVG(ch.art,'w',ch.theme,40,true)+'</span>'
-      +'<span class="clb-info"><span class="chapter-num">Chapter '+(c+1)+'</span><span class="clb-name">'+ch.name+'</span>'
-      +'<span class="clb-size">'+ch.desc+'</span></span><span class="chapter-side">'+side+'</span>',open?()=>toggleChapter(c):null);
-    if(!open)return;
-    b.setAttribute('aria-expanded',chapterOpen===c);
-    if(chapterOpen!==c)return;
-    all.forEach(i=>{
-      const lv=CAMPAIGN_LEVELS[i],on=levelUnlocked(i,progress),bonus=ch.bonus===i;
-      button('campaign-level-btn'+(on?'':' locked')+(bonus?' bonus':''),
-        '<span class="clb-num">'+(bonus?'✦':ch.levels.indexOf(i)+1)+'</span>'
-        +'<span class="clb-info"><span class="clb-name">'+(bonus?'Bonus: ':'')+lv.name+'</span>'
-        +'<span class="clb-size">'+(bonus&&!on?'Opens when the chapter is won':lv.cols+'x'+lv.rows+' · '+levelGoal(lv))+'</span></span>'
-        +'<span class="clb-stars">'+starsOf(progress[i]||0)+'</span>',on?()=>showBriefing(i):null);
-    });
-    if(ch.more){const p=document.createElement('p');p.className='chapter-more';p.textContent='More stages are on the way.';list.appendChild(p);}
   });
+  if(ch.more){const p=document.createElement('p');p.className='chapter-more';p.textContent='More stages are on the way.';list.appendChild(p);}
 }

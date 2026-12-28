@@ -501,6 +501,7 @@ function showBriefing(i){
 }
 function hideBriefing(){
   document.getElementById('briefing').classList.remove('show');
+  chapterOpen=chapterOf(briefingIdx);   // back to the chapter it belongs to
   showCampaignSelect();
 }
 function briefingBegin(){

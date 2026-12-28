@@ -327,6 +327,9 @@ function heldFire(i){const p=pieces[i];return !!(p&&(p.rolled||(p.order&&p.order
 // the game the same way an order that finishes it does (orderEndsGame)
 function runMeteors(own){
   const due=tickMeteors(own);
+  // helmets mend by the clock of the side whose turn begins. Online the page of the player who just moved runs this,
+  // and White's count is one ahead of Black's then: by it a helmet mended a turn late (until 2026-12-28)
+  const clock=pvpActive&&own==='b'&&myColor()==='w'?whiteTurnCount-1:whiteTurnCount;
   let winner;
   for(const m of due){
     flareTiles.push({tiles:m.tiles,turns:1,color:m.color});   // smoulders for a turn, no more damage
@@ -335,7 +338,7 @@ function runMeteors(own){
       if(!t)continue;
       t.hp-=METEOR_DAMAGE;
       const stood=standUp(t,METEOR_DAMAGE);
-      if(t.fortified)t.lastHitTurn=whiteTurnCount;
+      if(t.fortified)t.lastHitTurn=clock;
       t.exposedAt=j;
       if(t.hp<=0){
         showDeath(j,t.color,t.type);SFX.fall(t.type);
@@ -463,12 +466,14 @@ function finishBlackTurn(){
   // (endTurn's wActions), instead of firing reactively before it had even chosen a move
   const justMovedB=blackMovedThisTurn;
   blackMovedThisTurn=-1;
+  // the mines and springs pay before the volley, as White's do (endTurn): a Siege's splash can fell the pawn that
+  // held one, and until 2026-12-28 that cost Black the turn's pay
+  blackTurnCount++;
+  creditResources('b');
   const strips=autoStrip('b');
   const bActions=computeActions('b').filter(a=>a.attacker!==justMovedB&&!heldFire(a.attacker));
   blackActed=new Set(bActions.map(a=>a.attacker));
   const proceed=()=>{
-    blackTurnCount++;
-    creditResources('b');
     if(over){thinking=false;orderEndsGame('b');return;}
     startWhiteTurn();
   };

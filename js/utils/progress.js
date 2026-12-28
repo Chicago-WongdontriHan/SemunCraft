@@ -1,9 +1,10 @@
 // ── PROGRESS THAT FOLLOWS THE ACCOUNT ────────────────────────────────────────
-// Campaign stars and tutorial lessons are kept in this browser (js/campaign.js, js/tutorial.js), for guests
-// too. While a player is signed in they are also kept on their account: this device's progress is sent to the
-// match server, which puts it together with what the account has (server/utils/progress.js: the best stars,
-// every lesson passed) and sends back the whole. That happens on signing in, whenever something is earned, and
-// on coming back to the page or online, so the other devices' progress arrives too.
+// Campaign stars, the skill tree's picks and tutorial lessons are kept in this browser (js/campaign.js,
+// js/utils/skills.js, js/tutorial.js), for guests too. While a player is signed in they are also kept on their
+// account: this device's progress is sent to the match server, which puts it together with what the account has
+// (server/utils/progress.js: the best stars, every lesson passed, the newest skill picks) and sends back the
+// whole. That happens on signing in, whenever something is earned or picked, and on coming back to the page or
+// online, so the other devices' progress arrives too.
 // Whose progress is in this browser is noted (PROGRESS_OWNER). A guest's goes to the first account signed in
 // here; when another account signs in after that, its own takes the place of the first one's, which is put
 // aside (PROGRESS_ASIDE) and sent the next time its owner signs in here.
@@ -15,16 +16,18 @@ let progressHeld=false;         // the account is being deleted: nothing may be 
 
 function progressHere(){
   let left=false; try{ left=!!localStorage.getItem(TUTORIAL_DONE_STORE); }catch(e){}
-  return {stars:Array.from(loadCampaignProgress(),n=>n||0),lessons:Object.keys(tutPassed()),left};
+  return {stars:Array.from(loadCampaignProgress(),n=>n||0),lessons:Object.keys(tutPassed()),left,...skillPicks()};
 }
 function progressBoth(a,b){
+  const s=(b.skillsAt||0)>(a.skillsAt||0)?b:a;   // skills are a choice: the newest stands, whole (an older server sends none)
   return {stars:Array.from({length:Math.max(a.stars.length,b.stars.length)},(_,i)=>Math.max(a.stars[i]||0,b.stars[i]||0)),
-    lessons:[...new Set([...a.lessons,...b.lessons])],left:a.left||b.left};
+    lessons:[...new Set([...a.lessons,...b.lessons])],left:a.left||b.left,skills:s.skills||[],skillsAt:s.skillsAt||0};
 }
 function progressWrite(p){
   try{
     localStorage.setItem('semuncraft_campaign',JSON.stringify(p.stars));
     localStorage.setItem(TUTORIAL_PASSED_STORE,JSON.stringify(Object.fromEntries(p.lessons.map(id=>[id,true]))));
+    writeSkillPicks(p.skills||[],p.skillsAt||0);
     if(p.left)localStorage.setItem(TUTORIAL_DONE_STORE,'1');else localStorage.removeItem(TUTORIAL_DONE_STORE);
   }catch(e){}
 }
@@ -58,13 +61,14 @@ async function progressSync(){
   }
   if(progressAgain||(acctUser&&user!==acctUser))progressSync();
 }
-// something was earned (saveCampaignProgress, tutMarkPassed, tutEnd)
+// something was earned (saveCampaignProgress, tutMarkPassed, tutEnd), or skills picked (saveSkills)
 function progressEarned(){ progressSync(); }
 // what is on screen and shows progress
 function progressShow(){
   const open=id=>{ const el=document.getElementById(id); return !!el&&el.classList.contains('show'); };
   renderIntroMenu();
   if(open('campaign-select'))showCampaignSelect();
+  if(open('skill-tree'))renderSkillTree();
 }
 // the account is deleted: what is in this browser stays, as a guest's
 function progressRelease(uid){

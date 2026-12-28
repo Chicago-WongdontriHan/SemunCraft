@@ -3,8 +3,9 @@
 // each skill opening the next one in its branch; Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
-// are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE); the points are counted from the stars each time.
-const SKILLS_STORE='semuncraft_skills';
+// are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE) with the time they were made (SKILLS_AT), and
+// on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
+const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
 const SKILL_COST=[2,4,6,8];   // the first to the last of a branch: 60 points for everything, of 69 stars
 const SKILL_TREE=[
   {name:'Treasury',skills:[
@@ -44,7 +45,24 @@ function skillsSpent(have){
   return SKILL_TREE.reduce((n,b)=>n+b.skills.reduce((m,s,k)=>m+(have.includes(s.id)?SKILL_COST[k]:0),0),0);
 }
 function skillPointsLeft(){return skillPoints()-skillsSpent(skillsLearned());}
-function saveSkills(list){try{localStorage.setItem(SKILLS_STORE,JSON.stringify(list));}catch(e){}}
+function writeSkillPicks(list,at){
+  try{
+    localStorage.setItem(SKILLS_STORE,JSON.stringify(list));
+    if(at)localStorage.setItem(SKILLS_AT,String(at));else localStorage.removeItem(SKILLS_AT);
+  }catch(e){}
+}
+// {skills, skillsAt} for the account: 0 when none were ever picked here, 1 for picks made before the time was noted
+function skillPicks(){
+  let skills=[],skillsAt=0;
+  try{skills=JSON.parse(localStorage.getItem(SKILLS_STORE)||'[]');skillsAt=+localStorage.getItem(SKILLS_AT)||0;}catch(e){}
+  if(!Array.isArray(skills))skills=[];
+  return {skills,skillsAt:skillsAt||(skills.length?1:0)};
+}
+// picked or reset by the player: later than any pick before it, whatever this device's clock says
+function saveSkills(list){
+  writeSkillPicks(list,Math.max(Date.now(),skillPicks().skillsAt+1));
+  if(typeof progressEarned==='function')progressEarned();
+}
 
 // ── what they do ─────────────────────────────────────────────────────────────
 // The level as these skills start it: the level itself when there are none, or a copy with more Gold, Elixir and

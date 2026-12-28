@@ -244,17 +244,27 @@ async function accounts(){
   // campaign and tutorial progress: the best of every device, whatever order it comes in, one account's own
   const sync=(token,p)=>account('POST','/me/progress',token,p).then(r=>r.body);
   const same=(got,want,what)=>check(JSON.stringify(got)===JSON.stringify(want),what+': '+JSON.stringify(got));
-  same(await sync(a,{stars:[3,1],lessons:['fire'],left:true}),{stars:[3,1],lessons:['fire'],left:true},'a device\'s progress is kept');
-  same(await sync(a,{stars:[1,2,1],lessons:['king','fire'],left:false}),{stars:[3,2,1],lessons:['fire','king'],left:true},'a second device\'s is put together with it');
-  same(await sync(a,{}),{stars:[3,2,1],lessons:['fire','king'],left:true},'a new device gets the whole, and takes nothing away');
-  same(await sync(b,{}),{stars:[],lessons:[],left:false},'another account has its own');
-  same(await sync(b,{stars:[9,-1,'3',2,null],lessons:[7,'<b>','rook'],left:'yes'}),{stars:[0,0,0,2,0],lessons:['rook'],left:false},'what isn\'t progress is left out');
+  same(await sync(a,{stars:[3,1],lessons:['fire'],left:true}),{stars:[3,1],lessons:['fire'],left:true,skills:[],skillsAt:0},'a device\'s progress is kept');
+  same(await sync(a,{stars:[1,2,1],lessons:['king','fire'],left:false}),{stars:[3,2,1],lessons:['fire','king'],left:true,skills:[],skillsAt:0},'a second device\'s is put together with it');
+  same(await sync(a,{}),{stars:[3,2,1],lessons:['fire','king'],left:true,skills:[],skillsAt:0},'a new device gets the whole, and takes nothing away');
+  same(await sync(b,{}),{stars:[],lessons:[],left:false,skills:[],skillsAt:0},'another account has its own');
+  same(await sync(b,{stars:[9,-1,'3',2,null],lessons:[7,'<b>','rook'],left:'yes'}),{stars:[0,0,0,2,0],lessons:['rook'],left:false,skills:[],skillsAt:0},'what isn\'t progress is left out');
   same(await sync(b,'x'.repeat(20000)),{error:'toolong'},'too much is refused');
   check((await account('POST','/me/progress',null,{stars:[3]})).status===401,'progress without a sign-in is refused');
+  // the skill tree's picks: the newest choice stands whole, a reset too, and an older page changes nothing
+  const picks=async(token,p)=>{const r=await sync(token,p);return [r.skills,r.skillsAt];};
+  same(await picks(a,{skills:['purse','crown'],skillsAt:1000}),[['purse','crown'],1000],'skill picks are kept');
+  same(await picks(a,{skills:['view'],skillsAt:900}),[['purse','crown'],1000],'an older choice does not replace them');
+  same(await picks(a,{stars:[1]}),[['purse','crown'],1000],'a page that sends no skills changes none');
+  same(await picks(a,{skills:['view'],skillsAt:2000}),[['view'],2000],'a newer choice replaces them whole');
+  same(await picks(a,{skills:[],skillsAt:3000}),[[],3000],'so does a reset');
+  same(await picks(b,{skills:['purse',7,'<b>','purse'],skillsAt:5}),[['purse'],5],'what isn\'t a skill is left out');
+  const ahead=await sync(b,{skills:['crown'],skillsAt:Date.now()+9e9});
+  check(ahead.skillsAt<Date.now()+60000&&ahead.skills[0]==='crown','a clock running ahead is held to the server\'s: '+ahead.skillsAt);
   // a deleted account's name is free again
   check((await account('POST','/me/delete',a)).body.deleted===true,'an account can be deleted');
   check((await account('GET','/me',a)).body.name===null,'a deleted account has no name');
-  same(await sync(a,{}),{stars:[],lessons:[],left:false},'nor any progress');
+  same(await sync(a,{}),{stars:[],lessons:[],left:false,skills:[],skillsAt:0},'nor any progress');
   await account('POST','/me/delete',a);
   check((await account('POST','/me/name',b,{name:nameA})).body.name===nameA,'a deleted account\'s name is free again');
   await account('POST','/me/delete',b);

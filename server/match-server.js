@@ -17,7 +17,7 @@
 // The account's own requests are plain HTTP with 'Authorization: Bearer <token>':
 //   GET  /me          {name}: the account's name, null until one is chosen
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
-//   POST /me/progress {stars, lessons, left}: a device's campaign and tutorial progress in, the account's
+//   POST /me/progress {stars, lessons, left, skills, skillsAt}: a device's campaign and tutorial progress in, the account's
 //                     whole progress out (utils/progress.js)
 //   POST /me/delete   forget the account's name, friends and progress ({deleted: true})
 // and one more WebSocket, for signed-in players with a name only:

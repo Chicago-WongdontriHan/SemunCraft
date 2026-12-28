@@ -142,8 +142,6 @@ function resizeBoard(){
   const tb=document.getElementById('top-bar');
   if(tb){
     const h1el=tb.querySelector('h1');if(h1el)h1el.style.fontSize=Math.max(13,Math.floor(pf*1.4))+'px';
-    const lbl=document.getElementById('api-wrap')?.querySelector('label');if(lbl)lbl.style.fontSize=tbf+'px';
-    const akey=document.getElementById('api-key');if(akey){akey.style.fontSize=tbf+'px';akey.style.width=Math.max(80,Math.floor(pf*8))+'px';}
     const stat=document.getElementById('status');if(stat)stat.style.fontSize=Math.max(10,Math.floor(pf*.85))+'px';
     const ban=document.getElementById('turn-banner');if(ban)ban.style.fontSize=Math.max(22,Math.floor(pf*1.7))+'px';
     const bset=document.getElementById('btn-settings');if(bset)bset.style.fontSize=tbf+'px';

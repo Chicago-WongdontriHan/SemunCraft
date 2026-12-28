@@ -16,7 +16,7 @@ const SP_OPPONENTS=[
   {id:'medium',   icon:'⚔', name:'Medium',   ladder:true,
    desc:'A later snapshot of the same run. It builds and attacks, but still blunders.'},
   {id:'hard',     icon:'🔥',name:'Hard',     ladder:true,
-   desc:'The same run after 8 more hours of training. With a Claude API key in Settings, Claude plays instead.'},
+   desc:'The same run after 8 more hours of training: the strongest of these three networks.'},
   {id:'master',   icon:'👑',name:'Master',   ladder:true,
    desc:'The hand-written AI: nine battle plans, a different one each game, and it guards its King.'},
   {id:'strip',    icon:'✂', name:'Strip',

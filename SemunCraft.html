@@ -59,7 +59,7 @@ body.theme-ocean{--leather-a:#17263F;--leather-b:#0E1828;--inset:#070E1A;--btn-a
 .act-btn.active-mode{background:linear-gradient(#5BD66B,#2E8F3C);color:#0B2410;border-color:#9BEFA6;}
 .act-btn svg,.ui-btn svg,#btn-settings svg{width:1.15em;height:1.15em;display:block;flex-shrink:0;}
 /* anything that shows a value is sunken into the leather */
-#status,#api-key,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,#pvp-name-input,#pvp-claim-input,#fr-add-input,#pvp-title-input,#pvp-pass-input,#pvp-pass-try,.ui-inset{
+#status,.piece-card,#minimap,#minimap-mobile,#pvp-code-input,#pvp-link,#pvp-name-input,#pvp-claim-input,#fr-add-input,#pvp-title-input,#pvp-pass-input,#pvp-pass-try,.ui-inset{
   background:var(--inset);border:1px solid rgba(201,162,39,.38);border-radius:3px;color:var(--parch);
   box-shadow:inset 0 1px 3px rgba(0,0,0,.5);}
 .tier-divider{height:2px;background:linear-gradient(90deg,transparent,rgba(201,162,39,.6),transparent);}
@@ -119,10 +119,6 @@ h1{font-size:18px;font-weight:400;font-family:var(--ui-font);letter-spacing:.04e
 #logo-home{display:none;position:fixed;top:6px;left:12px;z-index:700;font-size:18px;line-height:1.2;font-family:var(--ui-font);letter-spacing:.04em;color:var(--gold-lit);text-shadow:0 1px 0 #2A1706,1px 0 0 #2A1706,-1px 0 0 #2A1706,0 -1px 0 #2A1706;}
 body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#skill-tree.show,#briefing.show,#tut-select.show,#pvp-lobby.show,#acct-box.show) #logo-home{display:block;}
 #logo-btn:focus-visible,#logo-home:focus-visible{outline:2px solid var(--gold-lit);outline-offset:3px;}
-#api-wrap{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;width:0;min-width:100%;font-family:var(--ui-font);}   /* in Settings; never widens the box */
-#api-wrap label{font-size:12px;color:var(--parch);white-space:nowrap;}
-#api-note{flex-basis:100%;font-size:11px;line-height:1.35;color:var(--parch-dim);}
-#api-key{flex:1 1 0;min-width:0;padding:5px 8px;font-size:12px;font-family:monospace;color:var(--parch-dim);outline:none;}
 /* the title screen's fixed Audio button is gone during a game, so the bar takes its room back */
 body:has(#intro.hidden) #top-bar{padding-right:12px;}
 /* two equal sides keep the turn banner in the middle whatever the status line says */
@@ -1023,7 +1019,6 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   #top-bar h1{font-size:14px !important;}
   #turn-banner{flex:1 1 auto;font-size:21px !important;padding-left:.3em;padding-right:.3em;}
   #turn-banner.timed #turn-counter{display:none;}   /* the clock takes the turn count's place */
-  #api-key{font-size:16px;} /* smaller, and an iPhone zooms in on it */
   /* status keeps to one line: a second line would push the board down mid-game (the level's own text
      is on its briefing card, and the log keeps the rest) */
   #status{order:5;flex:1 1 100%;margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;}
@@ -1185,8 +1180,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 .set-row label{width:64px;}
 .set-row input{flex:1;min-width:0;height:24px;accent-color:var(--gold);}
 .set-row span{width:34px;text-align:right;color:var(--parch-dim);}
-#settings-box :is(#set-acct-text,#api-wrap label,#api-key){font-size:18px;}
-#settings-box #api-note{font-size:15px;line-height:1.4;}
+#settings-box #set-acct-text{font-size:18px;}
 #settings-box .ui-btn:not(.menu-x){font-size:18px;padding:10px 16px;}
 #set-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
 @media (max-width:767px),(max-height:560px){#btn-settings{padding:7px 12px;}}   /* its text size: js/resize.js */
@@ -1668,12 +1662,6 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
         <input type="range" id="sfx-vol" min="0" max="100" value="70" oninput="setSfxVol(this.value)">
         <span id="sfx-val">70</span>
       </div>
-    </div>
-    <!-- optional: read by js/ai.js when Hard moves; never saved, so it is gone after a reload -->
-    <div id="api-wrap">
-      <label for="api-key">Claude API key</label>
-      <input type="password" id="api-key" placeholder="sk-ant-..." spellcheck="false" autocomplete="off">
-      <span id="api-note">Optional. With an Anthropic key, Claude plays Black on Hard until you close or reload the game.</span>
     </div>
     <div id="set-btns">
       <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle">⏸ Pause BGM</button>

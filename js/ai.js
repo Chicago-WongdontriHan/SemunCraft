@@ -2,13 +2,12 @@
 function pickStrategy(){
   if(difficulty==='easy')aiStrategy='easy_rook_rush';
   else aiStrategy=STRATEGIES[Math.floor(Math.random()*STRATEGIES.length)];
-  // the strategy guides the built-in AI and Claude; the trained network (js/netai.js) doesn't use one
-  const claude=difficulty==='hard'&&document.getElementById('api-key').value.trim();
-  if(!claude&&typeof NETAI_LEVELS!=='undefined'&&NETAI_LEVELS[difficulty]){
+  // the strategy guides the built-in AI; the trained network (js/netai.js) doesn't use one
+  if(typeof NETAI_LEVELS!=='undefined'&&NETAI_LEVELS[difficulty]){
     const kind=NETAI_LEVELS[difficulty].model?'trained AI':'scripted AI';
     addLog('Enemy: '+kind+' · '+difficulty[0].toUpperCase()+difficulty.slice(1));
   }
-  else addLog('Enemy: '+(claude?'Claude · ':'')+(difficulty==='easy'?'rook rush':aiStrategy.replace(/_/g,' ')));
+  else addLog('Enemy: '+(difficulty==='easy'?'rook rush':aiStrategy.replace(/_/g,' ')));
 }
 
 function bPieces(){const r={pawns:[],knights:[],bishops:[],rooks:[],queens:[],paladins:[]};for(let i=0;i<ROWS*COLS;i++){const p=pieces[i];if(!p||p.color!=='b')continue;if(p.type==='pawn')r.pawns.push(i);if(p.type==='knight')r.knights.push(i);if(p.type==='bishop')r.bishops.push(i);if(p.type==='rook')r.rooks.push(i);if(p.type==='queen')r.queens.push(i);if(p.type==='paladin')r.paladins.push(i);}return r;}
@@ -581,51 +580,8 @@ function fallbackAI(){
   hardTacticalAI(bKi,cands,bp);
 }
 
-function buildStateDesc(){
-  let s='BOARD ('+COLS+'x'+ROWS+', files a-'+FILES[COLS-1]+', ranks 1-'+ROWS+'):\n';for(let i=0;i<ROWS*COLS;i++){const p=pieces[i];if(p)s+=sqName(i)+': '+(p.color==='b'?'B':'W')+' '+p.type+' HP='+p.hp+'/'+p.maxHp+'\n';}
-  const obstacles=[];for(let i=0;i<ROWS*COLS;i++){if(isTileBlocked(i))obstacles.push(sqName(i));}
-  s+='OBSTACLES: '+(obstacles.join(',')||'none')+'\n';
-  const bKi=pieces.findIndex(p=>p&&p.color==='b'&&p.type==='king');const bp=bPieces();const adjE=bKi>=0&&blackSpawnRemaining()>=1?adj8(bKi).filter(i=>!pieces[i]&&!isTileBlocked(i)):[];
-  const stratDesc={pawn_troops:'Spam pawns, rush.',knight_attack:'Build knights, attack.',pawn_knight:'2 knights + pawn shields.',bishop_pawn:'Build bishops for healing+advance.',rook_pawn:'Climb the merge chain to rook and queen.'}[aiStrategy]||'';
-  s+='\nSTRATEGY: '+stratDesc+'\nACTIONS (one only):\n1. PRODUCE <sq> spawn a pawn next to your king; available: '+(adjE.map(sqName).join(',')||'none')+'\n2. MOVE_ALL <DIR> advance one pawn or knight toward N/S/E/W/NE/NW/SE/SW\n3. MERGE <sq1> <sq2> two adjacent pieces: pawn+pawn=knight, pawn+knight=bishop, knight+knight=rook, knight+bishop=queen, rook+rook=siege\n   pairs: ';
-  const pairs=[];
-  const addPairs=(tag,as,bs,same)=>as.forEach((a,ai)=>bs.forEach((b,bi)=>{if((!same||bi>ai)&&adj8(a).includes(b))pairs.push(tag+':'+sqName(a)+','+sqName(b));}));
-  addPairs('pp',bp.pawns,bp.pawns,true);addPairs('pk',bp.pawns,bp.knights);addPairs('kk',bp.knights,bp.knights,true);addPairs('kb',bp.knights,bp.bishops);addPairs('rr',bp.rooks,bp.rooks,true);
-  s+=pairs.join('|')||'none';return s;
-}
-
-// Optional: with an API key entered, Claude picks Black's action on Hard. Any failure falls back to the built-in AI.
-const ANTHROPIC_SDK_URL='https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@0.125.0/+esm';
-let Anthropic=null;
-async function askClaude(){
-  const key=document.getElementById('api-key').value.trim();
-  if(!key||difficulty!=='hard'){fallbackAI();return;}
-  // being hit is answered first, same as the built-in AI
-  if(reactiveAI())return;
-  let text='';
-  try{
-    if(!Anthropic)Anthropic=(await import(ANTHROPIC_SDK_URL)).default;
-    const client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true,maxRetries:0,timeout:30000});
-    const response=await client.beta.messages.create({
-      model:'claude-opus-5',
-      max_tokens:2048,
-      output_config:{effort:'low'},
-      betas:['server-side-fallback-2026-07-01'],
-      fallbacks:'default',
-      system:'You play Black in a chess-like strategy game. Pieces auto-attack enemies in range at the end of each turn; a pawn hits only the 4 squares diagonally beside it; destroy the White king. Follow your strategy. Latency-sensitive; begin your visible answer immediately. Reply with ONE action line only.',
-      messages:[{role:'user',content:buildStateDesc()}],
-    });
-    if(response.stop_reason==='refusal'){aiFallback();return;}
-    text=response.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim();
-  }catch(e){
-    if(Anthropic&&e instanceof Anthropic.AuthenticationError)addLog('API key rejected — the trained AI plays');
-    aiFallback();return;
-  }
-  applyBlackMove(text);
-}
-
-// Black's turn: the tutorial's scripted enemy (tutBlackTurn in js/tutorial.js), the campaign AI, Claude on
-// Hard when an API key is entered, and otherwise the trained network for the chosen difficulty (js/netai.js)
+// Black's turn: the tutorial's scripted enemy (tutBlackTurn in js/tutorial.js), the campaign AI, and otherwise the
+// trained network for the chosen difficulty (js/netai.js), or the built-in AI on a page without it
 function aiAct(){
   if(isTutorialActive()){tutBlackTurn();return;}
   // a level's next enemies come in once the last are gone, and that is Black's turn (js/campaign.js)
@@ -633,24 +589,6 @@ function aiAct(){
   if(campaignLevel&&(campaignReinforce()||campaignDelayAI())){setTimeout(()=>finishBlackTurn(),280);return;}
   // a level can hand Black to a trained network, or to the scripted AI, who spends its Gold and builds (Chapter 4)
   if(campaignLevel&&(campaignLevel.enemy==='net'||campaignLevel.enemy==='master')&&typeof netAiTurn==='function'){netAiTurn();return;}
-  const claude=difficulty==='hard'&&document.getElementById('api-key').value.trim();
-  if(!campaignLevel&&!claude&&typeof netAiTurn==='function'){netAiTurn();return;}
-  askClaude();
-}
-
-// when Claude can't play: the trained network if it's loaded on this page, otherwise the built-in AI
-function aiFallback(){
-  if(!campaignLevel&&typeof netAiTurn==='function')netAiTurn();
-  else fallbackAI();
-}
-
-function applyBlackMove(text){
-  // tolerate a short preamble before the action keyword
-  text=text.slice(Math.max(0,text.toUpperCase().search(/MERGE|MOVE_ALL|PRODUCE/)));
-  const up=text.toUpperCase();const coords=text.match(/[a-lA-L](?:1[0-2]|[1-9])/g)||[];
-  const bKi=pieces.findIndex(p=>p&&p.color==='b'&&p.type==='king');
-  if(up.startsWith('MERGE')&&coords.length>=2){const a=sqFrom(coords[0]),b=sqFrom(coords[1]),pa=pieces[a],pb=pieces[b];if(a>=0&&b>=0&&pa?.color==='b'&&pb?.color==='b'&&adj8(a).includes(b)){const nt={'pawn+pawn':'knight','knight+pawn':'bishop','knight+knight':'rook','bishop+knight':'queen','rook+rook':'siege'}[[pa.type,pb.type].sort().join('+')];if(nt){const nb2={type:nt,color:'b',hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};if(nt==='bishop')nb2.mana=1;if(nt==='siege')nb2.sieged=true;pieces[a]=null;pieces[b]=nb2;addEnemyLog(b,'Black merges->'+nt);if(squareSeen(b))SFX.arrive(nt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return;}}}
-  if(up.startsWith('MOVE_ALL')){const dm=up.match(/\b(NE|NW|SE|SW|N|S|E|W)\b/);if(dm){bMoveAll(dm[1]);return;}}
-  if(up.startsWith('PRODUCE')&&coords.length>=1){const sq=sqFrom(coords[0]);if(sq>=0&&!pieces[sq]&&!isTileBlocked(sq)&&blackSpawnRemaining()>=1&&bKi>=0&&adj8(bKi).includes(sq)){pieces[sq]={type:'pawn',color:'b',hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,firstMove:true};blackSpawnHistory.push(blackTurnCount);addEnemyLog(sq,'Black spawns@'+sqName(sq));if(squareSeen(sq))SFX.arrive('pawn');render();spawnFlash(sq);finishBlackTurn();return;}}
-  aiFallback();
+  if(!campaignLevel&&typeof netAiTurn==='function'){netAiTurn();return;}
+  fallbackAI();
 }

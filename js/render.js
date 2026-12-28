@@ -29,6 +29,7 @@ function render(){
   const inHand=typeof pieceInHand==='function'?pieceInHand():-1;
   const orderSel=typeof orderTurns!=='undefined'&&(orderTurns>0||(inHand>=0&&pieces[inHand].type==='siege'))?inHand:-1;
   const orderZone=orderSel>=0?orderTargets(orderSel):null;
+  const waves=waveMarks();   // a campaign wave about to land (js/utils/waves.js)
   const orderMarks=new Map();
   // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Delay: seeing them is the lesson)
   for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay)||!q.order)continue;
@@ -141,6 +142,17 @@ function render(){
         sq.appendChild(g);
         const n=document.createElement('span');n.className='order-count';n.textContent=mark.turns;
         n.style.fontSize=Math.max(9,Math.round(sqPx*.24))+'px';
+        sq.appendChild(n);
+      }
+      // a campaign wave about to land here (js/utils/waves.js)
+      const wave=waves.get(i);
+      if(wave){
+        sq.classList.add('wave-dest');
+        const g=document.createElement('span');g.className='wave-mark';
+        g.innerHTML=pieceSVG(pieceArt(wave.piece),'b',mapTheme,Math.floor(sqPx*.82));
+        sq.appendChild(g);
+        const n=document.createElement('span');n.className='order-count wave-count';n.textContent=wave.turns;
+        n.style.fontSize=Math.max(11,Math.round(sqPx*.28))+'px';
         sq.appendChild(n);
       }
       // scrying: the squares this bishop may light, and the ones already burning

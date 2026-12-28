@@ -1728,6 +1728,7 @@ function campaignAI(s,events){
 // until the level is decided. Coming in is that turn: they neither move nor fire until the next one (`rolled`,
 // holdsFire). A `delay` wave moves by orders (delayAI). True if any came in.
 function reinforce(s,events){
+  if(s.level&&s.level.waves)return waveIn(s,events);
   const waves=s.level&&s.level.reinforce,B=s.board;
   if(!waves||B.some(p=>p&&p.color==='b'))return false;
   const rf=waves[Math.min(s.wave,waves.length-1)];
@@ -1741,6 +1742,30 @@ function reinforce(s,events){
     if(rf.delay)B[to].delay=true;
     s.entered++;n++;
     events.push({type:'enter',to,piece:rf.type});
+  }
+  if(n)s.wave++;
+  return n>0;
+}
+
+// Waves on set turns (level.waves, [{turn, units:[[type, r, c, helmet]]}]; campaignWaveIn in js/utils/waves.js): Black's
+// turn after White's `turn`th brings that wave in, each piece on its square or the free one nearest it, and that is his
+// turn, as with `reinforce`. True if any came in.
+function waveIn(s,events){
+  const wave=s.level.waves.find(w=>w.turn===s.turnCount.w),B=s.board;
+  if(!wave)return false;
+  let n=0;
+  for(const[type,r,c,helmet]of wave.units){
+    const at=r*s.cols+c,far=j=>(rowOf(s,j)-r)**2+(colOf(s,j)-c)**2;
+    let to=-1;
+    for(let j=0;j<B.length;j++)if(!B[j]&&!s.blocked[j]&&(to<0||far(j)<far(to)))to=j;
+    if(!B[at]&&!s.blocked[at])to=at;
+    if(to<0)continue;
+    B[to]=makePiece(type,'b');B[to].rolled=true;
+    if(type==='pawn')B[to].firstMove=true;
+    if(helmet){B[to].fortified=true;B[to].hp=FORTIFIED_HP;B[to].maxHp=FORTIFIED_HP;}
+    if(type==='bishop')B[to].mana=2;
+    s.entered++;n++;
+    events.push({type:'enter',to,piece:type});
   }
   if(n)s.wave++;
   return n>0;

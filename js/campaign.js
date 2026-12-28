@@ -261,6 +261,101 @@ const CAMPAIGN_LEVELS=[
            ['king','Then we follow. And this time we keep what we take.']],
       lose:[['mirror','Paid in full.']]},
   },
+  // Chapter 3, Hold the Land (2026-12-28): waves on set turns (js/utils/waves.js), and at the end of the last turn one
+  // of yours must stand on the mine or the spring. Lasting alone was too little to ask: skipping every turn did it.
+  {
+    id:16, name:'The Lone Mine', desc:'Red shapes show where they land next.',
+    cols:7, rows:7, theme:'jungle', enemy:'raider',
+    allowSpawn:true, gold:2, turnLimit:12,
+    winType:'hold', surviveTurns:12, squares:[[3,3]], goal:'Hold the mine for 12 turns', challenge:{type:'holding',tile:'mine'},
+    obstacles:[], tiles:[[3,3,'mine']],
+    white:[{type:'king',r:5,c:3},{type:'pawn',r:4,c:3}],
+    black:[],
+    waves:[{turn:2,units:[['pawn',0,2],['pawn',0,4]]},
+      {turn:5,units:[['knight',0,3],['pawn',0,5]]},
+      {turn:8,units:[['knight',3,0],['knight',3,6]]}],
+    story:{where:'A clearing in the jungle, with a hole in the middle of it.',
+      before:[['pip','Gold, sire! Right there in the ground. I can dig it, if I leave my helmet off.'],
+              ['king','Then dig. They will come for you first, and we will be standing there.']],
+      win:[['pip','I can still hear them in the trees, sire. But the mine is ours.']],
+      lose:[['mirror','You left a pawn on a hole and called it a kingdom.']]},
+  },
+  {
+    id:17, name:'Wren\'s Spring', desc:'A plain pawn on the spring draws Elixir. A rook and a knight make a Guardian, for 1.',
+    cols:7, rows:7, theme:'jungle',
+    allowSpawn:true, gold:4, turnLimit:15,
+    winType:'hold', surviveTurns:15, squares:[[3,3]], goal:'Hold the spring for 15 turns', challenge:{type:'holding',tile:'spring'},
+    obstacles:[], tiles:[[3,3,'spring']],
+    white:[{type:'king',r:5,c:3},{type:'pawn',r:4,c:3},{type:'knight',r:5,c:2}],
+    black:[],
+    waves:[{turn:2,units:[['knight',0,2],['pawn',0,4]]},
+      {turn:5,units:[['bishop',0,3],['pawn',0,5],['pawn',0,1]]},
+      {turn:8,units:[['knight',3,6],['knight',4,6]]},
+      {turn:11,units:[['rook',0,3],['bishop',0,5]]}],
+    story:{where:'The spring Wren has kept since before the crown.',
+      before:[['wren','Here it is, sire. Three Elixir deep, and it fills again if you let it rest.'],
+              ['king','Half a kingdom has been looking for this. Put a pawn on it.']],
+      win:[['wren','It is still clear. I was afraid to look.']],
+      lose:[['mirror','I drank from it. It tasted like yours.']]},
+  },
+  {
+    id:18, name:'Two Roads', desc:'The mine lies to the left, the spring to the right. Keep at least one of them.',
+    cols:7, rows:7, theme:'jungle',
+    allowSpawn:true, gold:6, turnLimit:18,
+    winType:'hold', surviveTurns:18, squares:[[3,1],[3,5]], goal:'Hold the mine or the spring for 18 turns', challenge:{type:'holdingAll'},
+    obstacles:[], tiles:[[3,1,'mine'],[3,5,'spring']],
+    white:[{type:'king',r:5,c:3},{type:'pawn',r:4,c:2},{type:'pawn',r:4,c:4},{type:'knight',r:5,c:2}],
+    black:[],
+    waves:[{turn:2,units:[['knight',3,0],['pawn',2,0]]},
+      {turn:5,units:[['knight',3,6],['bishop',2,6]]},
+      {turn:8,units:[['rook',2,0],['pawn',4,0]]},
+      {turn:11,units:[['rook',2,6],['pawn',4,6]]},
+      {turn:14,units:[['knight',2,0],['knight',2,6]]}],
+    story:{where:'A fork in the jungle road.',
+      before:[['pip','Gold on one side, Elixir on the other. Which one do we keep, sire?'],
+              ['king','Both, if we can. One, if we must.']],
+      win:[['king','They tried the left, then the right, then both. We were there each time.']],
+      lose:[['mirror','You looked left. I came from the right.']]},
+  },
+  {
+    id:19, name:'The Helmet March', desc:'Helmets take three hits. A bishop within 2 squares takes one off each turn.',
+    cols:7, rows:7, theme:'jungle',
+    allowSpawn:true, gold:5, turnLimit:18,
+    winType:'hold', surviveTurns:18, squares:[[3,3]], goal:'Hold the mine for 18 turns', challenge:{type:'holding',tile:'mine'},
+    obstacles:[], tiles:[[3,3,'mine']],
+    white:[{type:'king',r:6,c:3},{type:'pawn',r:4,c:3},{type:'knight',r:5,c:3}],
+    black:[],
+    waves:[{turn:1,units:[['pawn',0,2,true],['pawn',0,3,true],['pawn',0,4,true]]},
+      {turn:5,units:[['pawn',0,1,true],['pawn',0,2,true],['pawn',0,4,true],['pawn',0,5,true]]},
+      {turn:9,units:[['rook',0,3],['pawn',0,2,true],['pawn',0,4,true]]},
+      {turn:12,units:[['pawn',0,1,true],['pawn',0,2,true],['pawn',0,3,true],['pawn',0,4,true],['pawn',0,5,true]]}],
+    story:{where:'The mine again. This time, drums.',
+      before:[['pip','They all found helmets, sire. Every one of them.'],
+              ['wren','Bring me close. A helmet comes off easily, if you know where to pull.']],
+      win:[['pip','I counted fourteen helmets. Nobody is wearing them now.']],
+      lose:[['mirror','One helmet frightened you. I brought a road full.']]},
+  },
+  {
+    id:20, name:'The Long Night', desc:'Six waves, from every side, until morning. Keep the mine or the spring.',
+    cols:7, rows:7, theme:'jungle',
+    allowSpawn:true, gold:7, turnLimit:25,
+    winType:'hold', surviveTurns:25, squares:[[4,1],[4,5]], goal:'Hold the mine or the spring for 25 turns', challenge:{type:'holdingAll'},
+    obstacles:[], tiles:[[4,1,'mine'],[4,5,'spring']],
+    white:[{type:'king',r:5,c:3},{type:'pawn',r:5,c:2},{type:'pawn',r:5,c:4},{type:'knight',r:4,c:3}],
+    black:[],
+    waves:[{turn:2,units:[['knight',0,2],['knight',0,4]]},
+      {turn:5,units:[['bishop',3,0],['pawn',2,0,true]]},
+      {turn:8,units:[['rook',3,6],['pawn',2,6,true]]},
+      {turn:12,units:[['rook',0,2],['rook',0,4]]},
+      {turn:16,units:[['queen',0,3],['knight',0,1]]},
+      {turn:20,units:[['queen',0,3],['rook',0,1],['rook',0,5]]}],
+    story:{where:'The last camp before the coast. The fires are low.',
+      before:[['mirror','Sleep, if you can. I will be sending people all night.'],
+              ['king','Then we stay up. Nobody gives a step until morning, Pip.']],
+      win:[['pip','The sun, sire. And behind the trees, the sea.'],
+              ['king','His citadel is out there. We have the Gold and the Elixir now. We go and knock.']],
+      lose:[['mirror','It was a long night. You did not see the end of it.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -274,6 +369,9 @@ function levelGoal(lv){return lv.goal||(lv.winType==='destroy_king'?'Destroy the
 const CHALLENGES={
   noLoss:{text:()=>'Lose no piece',met:()=>campaignLost===0},
   kingSafe:{text:()=>'Your King is never hit',met:()=>!campaignKingHit},
+  // `tile`: 'mine' or 'spring'; every one of them on the board has a plain pawn of yours on it as the level ends
+  holding:{text:c=>'A pawn on the '+c.tile+' at the end',met:c=>heldTiles('w',c.tile).length===tileData.filter(t=>t===c.tile).length},
+  holdingAll:{text:()=>'Pawns on the mine and the spring at the end',met:()=>['mine','spring'].every(tile=>CHALLENGES.holding.met({tile}))},
   underTurns:{text:c=>'Win within '+c.n+' turns',met:c=>whiteTurnCount<=c.n},
 };
 function levelChallenge(lv){return lv.challenge||{type:'noLoss'};}
@@ -282,7 +380,9 @@ function challengeMet(lv){const c=levelChallenge(lv),h=CHALLENGES[c.type];return
 // the three conditions, as [text, met] pairs, for the briefing card and the result card
 function levelStars(lv,won){
   return [['Win the battle',!!won],
-    ['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
+    // a level won by lasting has no early win to ask for
+    lv.waves?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
+      :['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
     [challengeText(lv),!!won&&challengeMet(lv)]];
 }
 
@@ -328,7 +428,7 @@ function showBriefing(i){
   where.textContent=st.where||'';where.style.display=st.where?'block':'none';
   document.getElementById('briefing-lines').innerHTML=storyLines(st.before);
   document.getElementById('briefing-goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
-    +(levelTurnLimit(lv)?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
+    +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
   document.getElementById('briefing-stars').innerHTML=levelStars(lv,false)
     .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('');
   document.getElementById('campaign-select').classList.remove('show');
@@ -415,7 +515,7 @@ function setupLevel(lv){
   selectedPieces=new Set();
   // reset viewport to show entire campaign board
   resetView();
-  const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn 0';
+  const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+turnCountText();
   document.getElementById('ghost').style.display='none';
   document.getElementById('thinking-dot').classList.remove('on');
   document.getElementById('log').textContent='';
@@ -475,7 +575,7 @@ function checkCampaignWin(midTurn){
     if(!anyWhite){campaignDefeat='Your army is gone';return 'lose';}
   }
   // the deadline: once your turns are spent the level is lost (campaignResult in engine.js)
-  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat='Out of turns';return 'lose';}
+  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat=lv.waves?'None of yours stood on the '+(lv.tiles.length>1?'mine or the spring':lv.tiles[0][2])+' at the end':'Out of turns';return 'lose';}
   return null; // game continues
 }
 
@@ -484,6 +584,7 @@ function campaignBeaten(){return (campaignLevel.black||[]).length+campaignEntere
 // A level's reinforcements, at the head of Black's turn (reinforce in js/engine.js, which sets out the rule):
 // once no enemy is left the next wave comes in, one on each of its `at` squares, and that is Black's turn
 function campaignReinforce(){
+  if(campaignLevel.waves)return campaignWaveIn();   // on set turns instead (js/utils/waves.js)
   const waves=campaignLevel.reinforce;
   if(!waves||pieces.some(p=>p&&p.color==='b'))return false;
   const rf=waves[Math.min(campaignWave,waves.length-1)],came=[];

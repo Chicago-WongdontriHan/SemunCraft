@@ -207,7 +207,7 @@ function beginWhiteTurn(){
   // after its upkeep, not a whole turn later
   if(campaignCheckpoint()){syncUI();render();return;}
   syncUI(); render();
-  setStatus((campaignLevel&&campaignHint)||"White's turn");
+  setStatus((campaignLevel&&campaignHint)||waveStatus()||"White's turn");
   if(isTutorialActive())tutWhiteTurn();   // the lesson's prompts wait for this (js/tutorial.js)
 }
 
@@ -371,7 +371,7 @@ function endTurn(){
   // the side at this seat sounds, as it did when a pawn drew from it by hand
   if(creditResources(turn).length&&turn===viewColor()&&!fastPlay())SFX.extract();
   blackHitBy=[]; // reset hit tracker before white auto-attacks populate it
-  const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+whiteTurnCount;
+  const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+turnCountText();
   targetMode=false;targetSrc=-1;kingSelected=false;selectedPieces=new Set();boxSelecting=false;boxMouseDownOnEmpty=false;clearBoxSelect();
 
   // your bishops strip helmets by themselves, before the volley, which waits long enough for it to be seen

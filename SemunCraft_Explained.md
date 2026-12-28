@@ -251,7 +251,7 @@ A map only ever fixes the obstacle layout and the theme; the mines and springs, 
 
 ## Campaign
 
-Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `CAMPAIGN_CHAPTERS` in `js/utils/chapters.js`). They are built one at a time: **Chapters 1 and 2 are whole**; Chapter 4 holds the older level that will be part of it, and its menu says more stages are on the way.
+Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `CAMPAIGN_CHAPTERS` in `js/utils/chapters.js`). They are built one at a time: **Chapters 1 to 3 are whole**; Chapter 4 holds the older level that will be part of it, and its menu says more stages are on the way.
 
 | Stage | Level | Place | Board | Map | Objective |
 |---|-------|---|-------|-----|-----------|
@@ -271,7 +271,12 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 | 2-3 | Coin by Coin | 13 | 6x6 | Desert | Destroy two knights and two bishops with a King and 3 Gold that grows |
 | 2-4 | Twin Forts | 14 | 7x5 | Desert | Destroy two knights and two Siege Towers with a King, a rook, 4 Gold that grows and 1 Elixir — brings in the **Siege Tower** (two rooks, 1 Elixir) |
 | 2-5 | The Toll Road | 15 | 7x7 | Desert | Destroy a queen, two rooks and three fortified pawns with a King and 6 Gold that grows |
-| **3** | **Hold the Land** | | | | *Mines and springs, held against waves. To come* |
+| **3** | **Hold the Land** | | | | *Mines and springs, held against waves. The second star is a King who is never hit, the third a plain pawn on every mine and spring as the level ends* |
+| 3-1 | The Lone Mine | 16 | 7x7 | Jungle | Hold the mine for 12 turns (3 waves, which go for your weakest piece) with a King, a pawn and 2 Gold |
+| 3-2 | Wren's Spring | 17 | 7x7 | Jungle | Hold the spring for 15 turns (4 waves) with a King, a pawn, a knight and 4 Gold |
+| 3-3 | Two Roads | 18 | 7x7 | Jungle | Hold the mine or the spring for 18 turns (5 waves, left and right) with a King, two pawns, a knight and 6 Gold |
+| 3-4 | The Helmet March | 19 | 7x7 | Jungle | Hold the mine for 18 turns (4 waves, nearly all fortified pawns) with a King, a pawn, a knight and 5 Gold |
+| 3-5 | The Long Night | 20 | 7x7 | Jungle | Hold the mine or the spring for 25 turns (6 waves, from every side) with a King, two pawns, a knight and 7 Gold |
 | **4** | **Take His Crown** | | | | *Upgrades, and an enemy King. More to come* |
 | 4-1 | The Mirror Citadel | 11 | 7x7 | Ocean | Destroy the Mirror King, with 5 Elixir for the pieces learned on the way |
 
@@ -280,6 +285,7 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, or at your nearest piece if you have none; *raider* goes for your weakest piece (Green Silence). Two more are there for a level to use, though none does since 2026-12-28: *turtle* holds the ground it was given and only answers threats, and *net* hands Black to a trained network (on the finale's small board it played worse than the hunter). A Siege Tower of the enemy's never moves: it is a gun on a wall.
 - **Chess moves** (`chessMoves` on a level; `js/utils/chess-moves.js`, mirrored in engine.js; 2026-12-28): on Clash in the Dunes both armies move as in chess — rooks, bishops and queens any distance until something is in the way, pawns one square forward (two on their first move), never sideways or back — while every attack keeps its usual rule and range. No castling, no promotion, and nothing is taken by moving onto it. Black plays it with an AI of its own (`chessAI`), which weighs what a piece could hit from a square, what could hit it there, and the way to your King.
 - **Reinforcements** (`reinforce:[{type, at, delay, hint}]` on a level; `campaignReinforce` in campaign.js, `reinforce` in engine.js): once no enemy is left, Black's next turn brings in the next wave, one on each `at` square (or the nearest free square of that column); the last wave repeats until the level is decided. Coming in is the whole turn: they neither move nor fire until the next one. A wave's `hint` stands in the status line on your turns.
+- **Waves on set turns** (`waves:[{turn, units:[[type, r, c, helmet]]}]` on a level, Chapter 3; `js/utils/waves.js`, `waveIn` in engine.js): Black's turn after White's `turn`th brings the wave in, each piece on its square or the free one nearest it, and that is his whole turn (pieces already in range still fire). For the **2 turns** before it, the pieces' shapes stand in red where they will land with the turns left, the status line names them, and the turn counter reads "Turn 5 of 12". These levels are won by standing on the mine or the spring (`hold`, any piece) once the turns are up, with your King alive.
 - **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
@@ -539,6 +545,7 @@ SemunCraft/
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
     utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign menu
+    utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board
     utils/upgrades.js   -- The four upgrades: their rules in the browser, and the Upgrades panel
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account
     utils/meteor.js     -- A meteor's fall and blast, and the turn waiting for it (landMeteors)

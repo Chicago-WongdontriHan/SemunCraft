@@ -388,26 +388,19 @@ MENUS.forEach(id=>{
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&gameMode!=='aivsai'&&!isTutorialActive();}
-let leaveThen=goIntro;      // what the box's second button does once it is pressed
-function askToLeave(title,text,go,then){
-  document.getElementById('leave-title').textContent=title;
-  document.getElementById('leave-text').textContent=text;
-  document.getElementById('leave-go').textContent=go;
-  leaveThen=then;
+function leaveToMenu(){
+  if(!gameToLose()){goIntro();return;}
+  document.getElementById('leave-text').textContent=pvpActive?'This ends the match for your opponent too.'
+    :campaignLevel?'You will have to start this level again.':'This game will be lost.';
   document.getElementById('leave-ask').classList.add('show');
   document.getElementById('leave-stay').focus();
 }
-function leaveToMenu(){
-  if(!gameToLose()){goIntro();return;}
-  askToLeave('Leave this game?',pvpActive?'This ends the match for your opponent too.'
-    :campaignLevel?'You will have to start this level again.':'This game will be lost.','Main menu',goIntro);
-}
-function leaveNow(){closeMenu('leave-ask');leaveThen();}
+function leaveNow(){closeMenu('leave-ask');goIntro();}
 
 // ── RESTART ─────────────────────────────────────────────────────────────────
 // A campaign level again from its first turn. Offered on your own turn only: while a volley or the enemy's turn
-// plays out, its timers are still to land on the board, and would land on the new one. Asks first once a turn
-// has been played. (The card at the end of a level has its own Retry.)
+// plays out, its timers are still to land on the board, and would land on the new one. It doesn't ask first.
+// (The card at the end of a level has its own Retry.)
 function syncRestart(locked){
   const b=document.getElementById('btn-restart');if(!b)return;
   b.style.display=campaignLevel&&!isTutorialActive()?'':'none';
@@ -415,10 +408,6 @@ function syncRestart(locked){
 }
 function restartLevel(){
   if(!campaignLevel||isTutorialActive()||over||thinking||!isMyTurn())return;
-  if(!whiteTurnCount){restartNow();return;}
-  askToLeave('Restart this level?','You are on turn '+whiteTurnCount+'. The level starts again from the beginning.','Restart',restartNow);
-}
-function restartNow(){
   closeKingChooser();closePieceChooser();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
   scryMode=false;stripMode=false;meteorMode=false;orderTurns=0;

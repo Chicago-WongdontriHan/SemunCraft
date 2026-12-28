@@ -145,14 +145,15 @@ function getDragDests(i){
   }else if(p.type==='bishop'){
     const hasMana=(p.mana||0)>0;
     // diagonal, sliding (blocked by obstacles/pieces): it moves up to 2 squares, and attacks and heals up to 3
-    const reach=BISHOP_REACH,far=slideReach();
+    const reach=BISHOP_REACH;
     [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=Math.max(reach,far);s++){
+      for(let far=slideReach(p),s=1;s<=Math.max(reach,far);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);
         if(isTileBlocked(j))break;
         const t=pieces[j];
-        if(!t){if(s<=far)move.add(j);}else{if(s>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
+        if(beyondSight(p,s,j))far=0;   // no step past the dark, though a shot may be
+        if(!t){if(s<=far)move.add(j);else if(s>=reach)break;}else{if(s>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
       }
     });
     // bishop can merge with adjacent knight (bishop dragged to knight), and with an adjacent rook into a
@@ -164,9 +165,9 @@ function getDragDests(i){
   }else if(p.type==='rook'){
     // move: up to 2 steps cardinally, sliding (the whole line on a chessMoves level)
     [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=slideReach();s++){
+      for(let s=1;s<=slideReach(p);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
-        const j=idx(nr,nc);if(isTileBlocked(j))break;
+        const j=idx(nr,nc);if(isTileBlocked(j)||beyondSight(p,s,j))break;
         const t=pieces[j];if(!t)move.add(j);else break;
       }
     });
@@ -203,9 +204,9 @@ function getDragDests(i){
   }else if(p.type==='queen'){
     // queen moves up to 2 in any direction (sliding, blocked by pieces+obstacles)
     [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
-      for(let s=1;s<=slideReach();s++){
+      for(let s=1;s<=slideReach(p);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
-        const j=idx(nr,nc);if(isTileBlocked(j))break;
+        const j=idx(nr,nc);if(isTileBlocked(j)||beyondSight(p,s,j))break;
         const t=pieces[j];if(!t)move.add(j);else break;
       }
     });

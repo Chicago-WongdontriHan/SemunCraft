@@ -5,8 +5,10 @@
 // rules and ranges. No castling, no promotion, and nothing is taken by moving onto it. getDragDests
 // (js/movement.js) reads chessMoves(). js/engine.js mirrors all of it.
 function chessMoves(){ return !!(campaignLevel&&campaignLevel.chessMoves); }
-// how far a sliding piece goes: 2 squares, or the whole line
-function slideReach(){ return chessMoves()?Math.max(ROWS,COLS):2; }
+// how far a rook, a bishop or a queen slides: 2 squares, or the whole line there or with the Long Stride upgrade
+function slideReach(p){ return chessMoves()||hasUpgrade(p.color,'longStride')?Math.max(ROWS,COLS):2; }
+// Long Stride ends where its side's sight does, Map Cheat or not (on a chess level the whole line is open)
+function beyondSight(p,s,j){ return s>2&&!chessMoves()&&!visibleTo(j,p.color); }
 function chessPawnMoves(i){
   const p=pieces[i],fwd=p.color==='w'?-1:1,out=[];
   for(let s=1;s<=(p.firstMove?2:1);s++){

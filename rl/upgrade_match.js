@@ -1,5 +1,5 @@
 // ── SEMUNCRAFT UPGRADE MATCHES ───────────────────────────────────────────────
-// Measures the four upgrades (js/engine.js's UPGRADES) with the scripted AI
+// Measures the five upgrades (js/engine.js's UPGRADES) with the scripted AI
 // (Master, rl/scripted.js) and the Rush network (models/rush.js), in the single-player turn order, every side
 // on normal sight, 300 turns to a draw — games spread over worker threads.
 //
@@ -13,7 +13,7 @@
 //       Rush as White and as Black. Variants: `none` (no upgrades: today's game), `free` (Master researches
 //       whatever its strategy leans to, UPGRADE_VALUE × `up` in rl/scripted.js), or one upgrade Master opens with.
 //       Reports Master's wins, draws and losses. `all` (either mode) is an upper bound: side A starts the game with
-//       all four upgrades, free and ready.
+//       all five upgrades, free and ready.
 //   node rl/upgrade_match.js nets [--nets strip,guardians,trained] [--variants none,all,deepMine,...] ...
 //       A trained network (encoding 3: it can't research or recruit, but it plays with whatever it is given) against
 //       Rush. Side A is given the upgrades free from turn 1: `all` of them, or the one named. Shows what the
@@ -111,7 +111,7 @@ function playGame(job){
   const profile=mode==='nets'?null:S.pickProfile(E.makeRandom(seed*31+7),strategy);   // both Masters (mirror) play the same draw
   const random=E.makeRandom(seed*7+(aColor==='w'?1:2));
   const optsA={profile,upgrades:forced?[forced]:undefined},optsB={profile};
-  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,mineTurns:0,deepGold:0,top:{},attackHits:0,picks:{}};
+  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,far:0,mineTurns:0,deepGold:0,top:{},attackHits:0,picks:{}};
   const king=c=>s.board.findIndex(p=>p&&p.color===c&&p.type==='king');
   while(!s.over){
     const me=s.turn;
@@ -142,6 +142,7 @@ function tally(s,me,aColor,events,stat){
     if(e.type==='research'){stat.research.push(e.upgrade+'@'+s.turnCount[aColor]);if(e.piece){const k=e.upgrade+':'+e.piece;stat.picks[k]=(stat.picks[k]||0)+1;}}
     else if(e.type==='recruit')stat.recruits[e.piece]++;
     else if(e.type==='strip')stat.strips++;
+    else if(e.type==='move'&&['rook','bishop','queen'].includes(e.piece)&&E.cheb(s,e.from,e.to)>2)stat.far++;
     else if(e.type==='merge'&&['queen','paladin','guardian','mage','siege'].includes(e.piece))stat.top[e.piece]=(stat.top[e.piece]||0)+1;
     else if(e.type==='attack'&&e.damage===2&&s.board[e.from]&&s.upgrades&&s.board[e.from].type===s.upgrades[me].attack)stat.attackHits++;
   }
@@ -167,7 +168,7 @@ function report(mode,results,strategies,variants,t0){
     const kinds={};rs.forEach(r=>r.ready.forEach(x=>{const k=x.split('@')[0];kinds[k]=(kinds[k]||0)+1;}));
     console.log('  '+v.padEnd(13)+'turns '+avg(r=>r.turns).toFixed(0).padStart(3)+'  upgrades ready '+(Object.entries(kinds).map(([k,c])=>k+' '+(c/n).toFixed(2)).join(', ')||'none')
       +' (turn '+readyAt+')  recruits K '+avg(r=>r.recruits.knight).toFixed(2)+' R '+avg(r=>r.recruits.rook).toFixed(2)
-      +'  strips '+avg(r=>r.strips).toFixed(2)+'  mines held '+avg(r=>r.mineTurns/Math.max(1,r.turns)).toFixed(2)+' (Deep Mine paid '+avg(r=>r.deepGold).toFixed(1)+' Gold)  hits of 2 '+avg(r=>r.attackHits).toFixed(2)
+      +'  strips '+avg(r=>r.strips).toFixed(2)+'  long moves '+avg(r=>r.far).toFixed(1)+'  mines held '+avg(r=>r.mineTurns/Math.max(1,r.turns)).toFixed(2)+' (Deep Mine paid '+avg(r=>r.deepGold).toFixed(1)+' Gold)  hits of 2 '+avg(r=>r.attackHits).toFixed(2)
       +'  top tier '+avg(r=>Object.values(r.top).reduce((a,b)=>a+b,0)).toFixed(2));
   }
   console.log('\n'+results.length+' games in '+((Date.now()-t0)/1000).toFixed(0)+' s');

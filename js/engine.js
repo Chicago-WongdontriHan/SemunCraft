@@ -86,7 +86,7 @@ const sqName=(s,i)=>FILES[colOf(s,i)]+(s.rows-rowOf(s,i));
 //                   Bishop's Scry worth casting). Reading where the enemy stands is not the same as
 //                   seeing it. Default: off, the way the browser game's Black AI plays today.
 //   maxTurns:       draw once both sides together have taken this many turns (0 = no limit)
-//   upgrades:       true, or {w,b}: the sides that may research the four upgrades (UPGRADES, below) and,
+//   upgrades:       true, or {w,b}: the sides that may research the five upgrades (UPGRADES, below) and,
 //                   once they have Masonry, recruit. Off by default (the campaign, the tutorial, training runs);
 //                   the browser game turns it on everywhere else (upgradesAllowed in js/utils/upgrades.js)
 function newGame(o){
@@ -501,14 +501,17 @@ function slide(s,i,dirs,len,out){
   const g=geo(s),r=rowOf(s,i),c=colOf(s,i);
   for(const[dr,dc]of dirs)for(let k=1;k<=len;k++){
     const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
-    const j=nr*s.cols+nc;if(s.blocked[j]||s.board[j])break;
+    const j=nr*s.cols+nc;if(s.blocked[j]||s.board[j]||beyondSight(s,s.board[i],k,j))break;
     out.add(j);
   }
   return out;
 }
 // ── RULES: CHESS MOVES (a level's `chessMoves`; js/utils/chess-moves.js) ──
 function chessLevel(s){return !!(s.level&&s.level.chessMoves);}
-function slideReach(s){return chessLevel(s)?Math.max(s.rows,s.cols):2;}
+// how far a rook, a bishop or a queen slides: 2, or the whole line there or with Long Stride
+function slideReach(s,p){return chessLevel(s)||hasUpgrade(s,p.color,'longStride')?Math.max(s.rows,s.cols):2;}
+// Long Stride ends where its side's sight does (on a chess level the whole line is open)
+function beyondSight(s,p,k,j){return k>2&&!chessLevel(s)&&!visible(s,j,p.color);}
 function chessPawnMoves(s,i){
   const g=geo(s),p=s.board[i],fwd=p.color==='w'?-1:1,r=rowOf(s,i),c=colOf(s,i),out=[];
   for(let k=1;k<=(p.firstMove?2:1);k++){
@@ -652,17 +655,18 @@ function getDests(s,i){
   }else if(p.type==='paladin'){
     g.kj[i].forEach(j=>{if(s.blocked[j])return;const t=B[j];if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
   }else if(p.type==='bishop'){
-    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=BISHOP_REACH,far=slideReach(s);
-    for(const[dr,dc]of DIAG)for(let k=1;k<=Math.max(reach,far);k++){
+    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=BISHOP_REACH;
+    for(const[dr,dc]of DIAG)for(let far=slideReach(s,p),k=1;k<=Math.max(reach,far);k++){
       const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
       const j=nr*s.cols+nc;if(s.blocked[j])break;
       const t=B[j];
-      if(!t){if(k<=far)move.add(j);}   // it moves 2, though it reaches 3
+      if(beyondSight(s,p,k,j))far=0;   // no step past the dark, though a shot may be
+      if(!t){if(k<=far)move.add(j);else if(k>=reach)break;}   // it moves 2, though it reaches 3
       else{if(k>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
     }
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&mergeResultType(s,p,t))merge.add(j);});
   }else if(p.type==='rook'){
-    slide(s,i,CARD,slideReach(s),move);
+    slide(s,i,CARD,slideReach(s,p),move);
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&mergeResultType(s,p,t))merge.add(j);});
     lineRange(s,i,CARD,3).forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='guardian'){
@@ -675,7 +679,7 @@ function getDests(s,i){
     slide(s,i,DIAG,2,move);
     mageRange(s,i).forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='queen'){
-    slide(s,i,ALL8,slideReach(s),move);
+    slide(s,i,ALL8,slideReach(s,p),move);
     g.qr[i].forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='king'){
     g.adj8[i].forEach(j=>{const t=B[j];if(!t&&!s.blocked[j])move.add(j);else if(isFoe(t,p.color))attack.add(j);});
@@ -771,7 +775,7 @@ const ORDER_MIN=ORDER_COST.pawn;   // the cheapest order there is: below this th
 function orderCost(type){return ORDER_COST[type]||1;}
 
 // ── RULES: UPGRADES (newGame's `upgrades` option; js/utils/upgrades.js in the browser) ──
-// Four upgrades a side researches once, from its King, each for the whole side and for the rest of the game
+// Five upgrades a side researches once, from its King, each for the whole side and for the rest of the game
 // (the user, 2026-12-06). Starting one takes the turn, as a spawn does (so never on top of a pawn's order);
 // one at a time; it counts down at the head of the side's own turns, as an order does, and is ready when it
 // reaches nought. The King keeps spawning while it runs.
@@ -786,6 +790,8 @@ function orderCost(type){return ORDER_COST[type]||1;}
 //   deepMine      every gold mine the side holds pays double (mineRate): a third of a Gold a turn, not a sixth
 //                 (it took Swift Strip's place, 2026-12-28: a bishop strips two helmets a turn instead of one. That
 //                 is no upgrade any more, only a skill in the campaign's tree, which sets upgrades.swiftStrip itself)
+//   longStride    the side's rooks, bishops and queens move any distance along their lines, as in chess, as far as
+//                 the side can see (slideReach, beyondSight); what they hit is unchanged (the user, 2026-12-28)
 const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
 const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
@@ -793,6 +799,7 @@ const UPGRADES={
   health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},      // 2 Gold + 1 Elixir until 2026-12-08: dropped, it came too late
   deepMine:{gold:2,elixir:0,turns:4},
+  longStride:{gold:2,elixir:0,turns:4},
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28)
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},

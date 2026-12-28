@@ -394,7 +394,7 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','A wall works from both sides. You only learned one.']]},
   },
   {
-    id:23, name:'The Tide', desc:'All four upgrades. He rushes in helmets: strip them, and make the mine pay.',
+    id:23, name:'The Tide', desc:'All five upgrades. He rushes in helmets: strip them, and make the mine pay.',
     cols:8, rows:8, theme:'ocean', enemy:'master', strategy:'rush',
     allowSpawn:true, gold:10, enemyGold:2, upgrades:true,
     par:38, turnLimit:75, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},

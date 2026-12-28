@@ -64,7 +64,7 @@ const TOP=10;              // candidates that get the second, deeper look
 // recruited Rook) the search sees by itself, through the engine
 // Attack and Health are worth their full value to a side with two pieces of the kind it picked, less with fewer
 // (upgradeWorth); which kind is bestPick's: the one its line and its army lean on most
-const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,deepMine:3.4,swiftStrip:1.5,attack2:3.8,health2:2.6};   // the second Attack and Health lean as the first (upgradeWorth, `up`)
+const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,deepMine:3.4,longStride:2.7,swiftStrip:1.5,attack2:3.8,health2:2.6};   // the second Attack and Health lean as the first (upgradeWorth, `up`)
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
@@ -101,30 +101,30 @@ const isSide=p=>!!p&&(p.color==='w'||p.color==='b');   // not the training groun
 //   up        a multiplier on UPGRADE_VALUE, per upgrade: which research suits its line (only where the game
 //             offers upgrades at all). Below about .75 it never pays for that one
 const PROFILES={
-  balanced:  {label:'Balanced',threat:1.5,up:{masonry:1.3,attack:1,deepMine:1,health:1}},
+  balanced:  {label:'Balanced',threat:1.5,up:{masonry:1.3,attack:1,deepMine:1,longStride:.8,health:1}},
   rush:      {label:'Rush',tech:{knight:1.3,fortified:.8},eco:.6,seek:.6,attack:1.6,threat:1.5,   // all forward, so it needs a sharper eye on home
-              up:{attack:1.3,masonry:1,deepMine:.6,health:.8}},
+              up:{attack:1.3,masonry:1,deepMine:.6,longStride:.5,health:.8}},
   // its springs held harder since orders stopped sharing a turn (2026-10-04): with one action a turn its
   // Knights won before the Elixir for a Paladin came in, in 7 games of 12
   knights:   {label:'Knights & Paladins',tech:{knight:1.5,paladin:1.7,fortified:.75,rook:.85,bishop:.9},only:['paladin'],
-              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28,up:{attack:1.6,masonry:1.2,deepMine:1.2,health:1.3}},
+              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28,up:{attack:1.6,masonry:1.2,deepMine:1.2,longStride:.5,health:1.3}},
   arcane:    {label:'Bishops & Mages',tech:{knight:1.3,bishop:2,mage:2,fortified:.75,rook:.85},only:['mage'],
-              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30,up:{health:1.4,deepMine:1.1,masonry:1.3,attack:1.1}},
+              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30,up:{health:1.4,deepMine:1.1,longStride:1,masonry:1.3,attack:1.1}},
   royal:     {label:'Queens & Bishops',tech:{knight:1.25,bishop:1.55,queen:2.4,fortified:.75,rook:.75},only:['queen'],
-              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28,up:{health:1.4,deepMine:1,attack:1.3,masonry:.6}},
+              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28,up:{health:1.4,deepMine:1,longStride:1.4,attack:1.3,masonry:.6}},
   siegeworks:{label:'Rooks & Sieges',tech:{fortified:1.15,rook:1.3,siege:1.6,knight:.85},only:['siege'],
-              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5,up:{masonry:1.7,attack:.9,deepMine:1,health:1.2}},
+              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5,up:{masonry:1.7,attack:.9,deepMine:1,longStride:1.2,health:1.2}},
   battlemage:{label:'Rooks & Mages',tech:{knight:1.45,bishop:1.75,fortified:.9,rook:1.15,mage:2.2},only:['mage'],
-              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32,up:{masonry:1.5,health:1.2,deepMine:1.1,attack:1}},
+              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32,up:{masonry:1.5,health:1.2,deepMine:1.1,longStride:1,attack:1}},
   fortress:  {label:'Fortress',tech:{fortified:1.1,rook:1.1,guardian:1.6,paladin:1.5,mage:1.5,siege:1.5},
               only:['guardian','paladin','mage','siege'],
-              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6,up:{masonry:1.6,attack:1,deepMine:1.3,health:1.4}},
+              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6,up:{masonry:1.6,attack:1,deepMine:1.3,longStride:.8,health:1.4}},
   // the answer to a march of helmeted pawns (the user's idea, 2026-10-03): bishops early, kept as bishops (no
   // top tier at all, so none becomes a Queen), held between its King and the enemy, and drawn to the
   // helmets that come at it, to strip them
   bishopguard:{label:'Bishop Guard',tech:{knight:1.3,bishop:2.4,fortified:.8,rook:.85},only:[],
               eco:1.4,seek:1.2,onset:[40,70],early:.15,guard:.35,armyGoal:30,threat:1.6,stripHunt:.4,
-              up:{deepMine:1,health:1.4,attack:1.2,masonry:.5}},
+              up:{deepMine:1,longStride:.8,health:1.4,attack:1.2,masonry:.5}},
 };
 const TOP_TIER=new Set(['queen','paladin','guardian','mage','siege']);
 const PROFILE_DEFAULTS={tech:{},only:null,eco:1,seek:1,onset:[0,0],early:1,attack:1,armyGoal:Infinity,guard:0,threat:1,stripHunt:0,up:{}};
@@ -147,6 +147,7 @@ function resolveProfile(p){return !p?BALANCED:typeof p==='string'?pickProfile(nu
 // what an upgrade (or its research, picked for `piece`) is worth to side c, before the strategy's lean
 function upgradeWorth(s,c,id,piece){
   let v=UPGRADE_VALUE[id];
+  if(id==='longStride'){let n=0;for(const p of s.board)if(p&&p.color===c&&(p.type==='rook'||p.type==='bishop'||p.type==='queen'))n++;v*=.35+.25*Math.min(n,3);}   // nothing without pieces that slide
   if(id==='deepMine')v*=.35+.35*Math.min(E.heldTiles(s,c,'mine').length,2);   // nothing without mines to hold
   if(typeof piece==='string'){let n=0;for(const p of s.board)if(p&&p.color===c&&p.type===piece)n++;v*=.7+.15*Math.min(n,2);}
   return v;
@@ -345,7 +346,7 @@ function evaluate(s,me,P){
 // the same choice every time for the same position, without touching the game's random stream
 const TYPE_CODE={move:1,merge:2,target:3,heal:4,spawn:5,fortify:6,meteor:7,skip:8,order:9,scry:10,strip:11,research:12,recruit:13};
 // (what a research or a recruit names, which no other action has: nought for those, so their noise is as before)
-const KIND_CODE={attack:1,masonry:2,deepMine:3,health:4,knight:5,rook:6};
+const KIND_CODE={attack:1,masonry:2,deepMine:3,longStride:7,health:4,knight:5,rook:6};
 function noise(s,a){
   let h=((a.from|0)*73856093)^((a.to|0)*19349663)^(s.turnCount.w*83492791)^(s.turnCount.b*2654435)^((TYPE_CODE[a.type]||0)*40503)^((a.turns|0)*97)
     ^((KIND_CODE[a.upgrade||a.piece]||0)*1299709);

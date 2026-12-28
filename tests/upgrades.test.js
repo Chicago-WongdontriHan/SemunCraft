@@ -1,5 +1,5 @@
-// The four upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
-// Health +1, Masonry and Deep Mine, that all of it stays off unless a game asks for it, and random games with it on.
+// The five upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
+// Health +1, Masonry, Deep Mine and Long Stride, that all of it stays off unless a game asks for it, and random games with it on.
 // Run: node tests/upgrades.test.js [games]
 'use strict';
 const E=require('../js/engine.js');
@@ -25,7 +25,7 @@ section('upgrades are off unless a game asks for them, and offered only to the s
   if(E.legalActions(snap).some(x=>x.type==='research'))fail('a state from fromSnapshot (the browser game) offered research');
   const s=E.newGame({seed:2,mode:'classic',upgrades:{w:true,b:false}});
   const kinds=[...new Set(E.legalActions(s).filter(a=>a.type==='research').map(a=>a.upgrade))].sort();
-  // 8 Gold and no Elixir: everything is offered that costs no Elixir (since 2026-12-08, all four)
+  // 8 Gold and no Elixir: everything is offered that costs no Elixir (since 2026-12-08, all of them)
   const free=E.UPGRADE_IDS.filter(id=>!E.UPGRADES[id].elixir&&!E.UPGRADES[id].after).sort();
   if(JSON.stringify(kinds)!==JSON.stringify(free))fail('White, with 8 Gold and no Elixir, was offered '+kinds+', not '+free);
   // an Elixir price still waits for a spring (set in place, as rl/upgrade_match.js's --price does)
@@ -179,6 +179,34 @@ section('Deep Mine: a held mine pays double, only for its side, only with a plai
   const s=blank();s.upgrades.b.deepMine=true;s.tiles[at(4,4)]='mine';s.board[at(4,4)]={type:'pawn',color:'w',hp:1,maxHp:1};
   skip(s);if(s.mineTurns.w!==1)fail("Black's Deep Mine paid White");
   if(E.UPGRADES.swiftStrip)fail('Swift Strip is still an upgrade');
+});
+
+section('Long Stride: rooks, bishops and queens slide as far as their side sees, and hit what they always did',()=>{
+  const has=(s,from,to)=>E.getDests(s,from).move.has(to);
+  for(const c of ['w','b'])for(const stride of [false,true]){
+    const s=blank(),king=c==='w'?'b':'w',from=at(6,2);
+    for(let i=0;i<s.board.length;i++)if(s.board[i])s.board[i]=null;
+    s.upgrades[c].longStride=stride;s.upgrades[king].longStride=!stride;   // the other side's does nothing for it
+    s.board[from]={type:'rook',color:c,hp:4,maxHp:4};
+    if(!has(s,from,at(4,2)))fail('a rook always moves 2');
+    if(has(s,from,at(3,2)))fail('a rook went 3 into the dark');
+    s.board[at(2,3)]={type:'pawn',color:c,hp:1,maxHp:1};   // it lights rows 0 to 4
+    for(const r of [3,2,1,0])if(has(s,from,at(r,2))!==stride)fail(c+' rook to row '+r+(stride?' with':' without')+' Long Stride');
+    s.board[at(1,2)]={type:'pawn',color:king,hp:1,maxHp:1};
+    if(has(s,from,at(1,2))||has(s,from,at(0,2))||has(s,from,at(2,2))!==stride)fail('a rook should stop before a piece');
+    if(E.getDests(s,from).attack.has(at(1,2)))fail('Long Stride should not lengthen a shot');
+    s.blocked[at(3,2)]=true;
+    if(has(s,from,at(3,2))||has(s,from,at(2,2)))fail('a rook should stop at an obstacle');
+    s.blocked[at(3,2)]=false;
+    // a bishop and a queen along the diagonal f2-c5, the far end lit by a pawn; a guardian and a mage as before
+    for(const type of ['bishop','queen','guardian','mage']){
+      const d=blank();for(let i=0;i<d.board.length;i++)d.board[i]=null;
+      d.upgrades[c].longStride=stride;
+      d.board[at(7,1)]={type,color:c,hp:4,maxHp:4,mana:0};d.board[at(3,6)]={type:'pawn',color:c,hp:1,maxHp:1};
+      const far=stride&&(type==='bishop'||type==='queen');
+      if(has(d,at(7,1),at(3,5))!==far)fail(type+' 4 squares off'+(stride?' with':' without')+' Long Stride');
+    }
+  }
 });
 
 section("the campaign skill Swift Strip: a bishop strips two helmets a turn instead of one",()=>{

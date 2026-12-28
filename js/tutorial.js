@@ -308,13 +308,13 @@ const TUT_LESSONS=[
       hint:'Tap the Mage, press Meteor above its head, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
   // ── ADVANCED 5 ──
-  {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry and Deep Mine',
+  {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry, Deep Mine and Long Stride',
    stages:[
     {title:'Attack +1',board:{cols:7,rows:7,gold:3,upgrades:['attack'],upgradePick:'knight'},
      white:[{type:'king',r:6,c:1},{type:'knight',r:6,c:4}],
      black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
      prompts:[
-      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The four of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Attack +1</b>. It is for <b>one kind of piece</b>, and you pick which: tap <b>Knight</b>, then <b>Research</b>.',
+      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The five of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Attack +1</b>. It is for <b>one kind of piece</b>, and you pick which: tap <b>Knight</b>, then <b>Research</b>.',
        focus:()=>'.up-btn[data-up="attack"]',done:c=>(!!research.w||hasUpgrade('w','attack'))&&c.ready},
       {text:'That cost <b>3 Gold</b> and your <b>whole turn</b>. The number on the picture is the turns left. In a game you play on while it runs, but you can only research one at a time. Here, press <b>Skip turn</b> until it shows a <b>tick</b>.',
        focus:()=>'.up-btn[data-up="attack"]',done:c=>hasUpgrade('w','attack')&&c.ready},
@@ -338,6 +338,13 @@ const TUT_LESSONS=[
        focus:()=>tAt(3,2),done:c=>spawnRemaining()>=2&&c.ready},
      ],
      outro:'Deep Mine pays nothing without a pawn on a mine, so hold your mines and <b>raid the enemy\'s</b>. It is worth most early in a game.'},
+    {title:'Long Stride',board:{cols:7,rows:7,upgrades:[],has:['longStride']},
+     white:[{type:'king',r:6,c:6},{type:'rook',r:6,c:1},{type:'pawn',r:2,c:2,first:false}],black:[],
+     prompts:[
+      {text:'A Rook, a Bishop or a Queen moves 2 squares. With <b>Long Stride</b> (2 Gold, 4 turns) they move <b>any distance</b>, as in chess, but only as far as your side can <b>see</b>. It is already researched here: your pawn lights the way, so send the Rook up to the ringed square in one move.',
+       focus:()=>tAt(1,1),done:c=>tW('rook').some(i=>ROW(i)<=2)&&c.ready},
+     ],
+     outro:'They still stop at the first piece or obstacle in the way, and a piece that moves still <b>holds its fire</b> that turn. Their attacks reach no farther than before. Keep pawns ahead to open the lines.'},
     {title:'Health +1',board:{cols:6,rows:6,upgrades:[],has:[['health','bishop']]},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:3,c:1},{type:'knight',r:4,c:3},{type:'pawn',r:4,c:4}],black:[],
      prompts:[

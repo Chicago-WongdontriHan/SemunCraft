@@ -14,7 +14,7 @@
 //       whatever its strategy leans to, UPGRADE_VALUE × `up` in rl/scripted.js), or one upgrade Master opens with.
 //       Reports Master's wins, draws and losses. `all` (either mode) is an upper bound: side A starts the game with
 //       all four upgrades, free and ready.
-//   node rl/upgrade_match.js nets [--nets strip,guardians,trained] [--variants none,all,swiftStrip,...] ...
+//   node rl/upgrade_match.js nets [--nets strip,guardians,trained] [--variants none,all,deepMine,...] ...
 //       A trained network (encoding 3: it can't research or recruit, but it plays with whatever it is given) against
 //       Rush. Side A is given the upgrades free from turn 1: `all` of them, or the one named. Shows what the
 //       upgrades do in the hands of a network that already builds the units they help (Strip's bishops,
@@ -90,7 +90,7 @@ function loadNet(name){
   }
   return NETS[name];
 }
-// the network plays out its side's turn (several actions when an order, an L-jump merge or a Swift Strip leaves it going)
+// the network plays out its side's turn (several actions when an order, or an L-jump merge leaves it going)
 function netTurn(s,name,random){
   const n=loadNet(name),me=s.turn,events=[];
   while(!s.over&&s.turn===me)events.push(...E.step(s,n.choose(n.net,n.enc,s,{temperature:RUSH_TEMPERATURE,random}).action,{trusted:true}));
@@ -111,7 +111,7 @@ function playGame(job){
   const profile=mode==='nets'?null:S.pickProfile(E.makeRandom(seed*31+7),strategy);   // both Masters (mirror) play the same draw
   const random=E.makeRandom(seed*7+(aColor==='w'?1:2));
   const optsA={profile,upgrades:forced?[forced]:undefined},optsB={profile};
-  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,swiftStrips:0,top:{},attackHits:0,picks:{}};
+  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,mineTurns:0,deepGold:0,top:{},attackHits:0,picks:{}};
   const king=c=>s.board.findIndex(p=>p&&p.color===c&&p.type==='king');
   while(!s.over){
     const me=s.turn;
@@ -126,6 +126,7 @@ function playGame(job){
       else events=S.playTurn(s,waiting?{...optsA,reserve:E.UPGRADES[forced]}:optsA);
     }else if(mode==='mirror')events=S.playTurn(s,optsB);
     else events=netTurn(s,'rush',random);
+    if(me===aColor){const m=E.heldTiles(s,me,'mine').length;stat.mineTurns+=m;if(E.mineRate(s,me)>1)stat.deepGold+=m/6;}
     tally(s,me,aColor,events,stat);
   }
   const score=s.winner==='draw'?.5:s.winner===aColor?1:0;
@@ -133,15 +134,14 @@ function playGame(job){
 }
 
 // what side A did with its upgrades this turn. (An upgrade comes due at the head of A's turn, in the upkeep that
-// the other side's last step ran, so its event is in the other side's events.) The upgrades only ever grow, so a
-// strip made while A has Swift Strip was a swift one
+// the other side's last step ran, so its event is in the other side's events.)
 function tally(s,me,aColor,events,stat){
   for(const e of events){
     if(e.type==='upgrade'&&e.color===aColor)stat.ready.push(e.upgrade+'@'+s.turnCount[aColor]);
     if(me!==aColor)continue;
     if(e.type==='research'){stat.research.push(e.upgrade+'@'+s.turnCount[aColor]);if(e.piece){const k=e.upgrade+':'+e.piece;stat.picks[k]=(stat.picks[k]||0)+1;}}
     else if(e.type==='recruit')stat.recruits[e.piece]++;
-    else if(e.type==='strip'){stat.strips++;if(s.upgrades&&s.upgrades[me].swiftStrip)stat.swiftStrips++;}
+    else if(e.type==='strip')stat.strips++;
     else if(e.type==='merge'&&['queen','paladin','guardian','mage','siege'].includes(e.piece))stat.top[e.piece]=(stat.top[e.piece]||0)+1;
     else if(e.type==='attack'&&e.damage===2&&s.board[e.from]&&s.upgrades&&s.board[e.from].type===s.upgrades[me].attack)stat.attackHits++;
   }
@@ -167,7 +167,7 @@ function report(mode,results,strategies,variants,t0){
     const kinds={};rs.forEach(r=>r.ready.forEach(x=>{const k=x.split('@')[0];kinds[k]=(kinds[k]||0)+1;}));
     console.log('  '+v.padEnd(13)+'turns '+avg(r=>r.turns).toFixed(0).padStart(3)+'  upgrades ready '+(Object.entries(kinds).map(([k,c])=>k+' '+(c/n).toFixed(2)).join(', ')||'none')
       +' (turn '+readyAt+')  recruits K '+avg(r=>r.recruits.knight).toFixed(2)+' R '+avg(r=>r.recruits.rook).toFixed(2)
-      +'  strips '+avg(r=>r.strips).toFixed(2)+' (swift '+avg(r=>r.swiftStrips).toFixed(2)+')  hits of 2 '+avg(r=>r.attackHits).toFixed(2)
+      +'  strips '+avg(r=>r.strips).toFixed(2)+'  mines held '+avg(r=>r.mineTurns/Math.max(1,r.turns)).toFixed(2)+' (Deep Mine paid '+avg(r=>r.deepGold).toFixed(1)+' Gold)  hits of 2 '+avg(r=>r.attackHits).toFixed(2)
       +'  top tier '+avg(r=>Object.values(r.top).reduce((a,b)=>a+b,0)).toFixed(2));
   }
   console.log('\n'+results.length+' games in '+((Date.now()-t0)/1000).toFixed(0)+' s');

@@ -1,5 +1,5 @@
 // The four upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
-// Health +1, Masonry and Swift Strip, that all of it stays off unless a game asks for it, and random games with it on.
+// Health +1, Masonry and Deep Mine, that all of it stays off unless a game asks for it, and random games with it on.
 // Run: node tests/upgrades.test.js [games]
 'use strict';
 const E=require('../js/engine.js');
@@ -166,7 +166,22 @@ section('Masonry: the King recruits a Knight for 3 Gold or a Rook for 4; the rec
   if(JSON.stringify(kinds)!=='["knight"]')fail('with 3 Gold the recruits were '+kinds);
 });
 
-section('Swift Strip: a bishop strips two helmets a turn instead of one',()=>{
+section('Deep Mine: a held mine pays double, only for its side, only with a plain pawn on it',()=>{
+  for(const c of ['w','b'])for(const deep of [false,true])for(const kind of ['pawn','helmet','knight']){
+    const s=blank();if(deep)s.upgrades[c].deepMine=true;
+    if(c==='b')skip(s);
+    s.tiles[at(4,4)]='mine';
+    s.board[at(4,4)]=kind==='pawn'?{type:'pawn',color:c,hp:1,maxHp:1}:kind==='helmet'?{type:'pawn',color:c,hp:3,maxHp:3,fortified:true}:{type:'knight',color:c,hp:4,maxHp:4};
+    const g=E.spawnRemaining(s,c);skip(s);
+    const got=Math.round((E.spawnRemaining(s,c)-g)*6),want=kind!=='pawn'?1:deep?3:2;
+    if(got!==want)fail(c+' '+kind+(deep?' with':' without')+' Deep Mine earned '+got+' sixths, not '+want);
+  }
+  const s=blank();s.upgrades.b.deepMine=true;s.tiles[at(4,4)]='mine';s.board[at(4,4)]={type:'pawn',color:'w',hp:1,maxHp:1};
+  skip(s);if(s.mineTurns.w!==1)fail("Black's Deep Mine paid White");
+  if(E.UPGRADES.swiftStrip)fail('Swift Strip is still an upgrade');
+});
+
+section("the campaign skill Swift Strip: a bishop strips two helmets a turn instead of one",()=>{
   for(const swift of [false,true])for(const mana of [2,1]){
     const s=blank();s.upgrades.w.swiftStrip=swift;
     const bishop=at(6,4);
@@ -231,7 +246,7 @@ section('Attack and Health a second time: dearer, after the first, for another k
 });
 
 section('random games with the upgrades on: rules hold, every upgrade gets used, same seed same game',()=>{
-  const seen={research:{},recruit:{}};let swift=0;
+  const seen={research:{},recruit:{}};let deep=0;
   const play=seed=>{
     const s=E.newGame({seed,mode:seed%2?'pvp':'classic',maxTurns:240,aiSight:true,upgrades:true}),r=E.makeRandom(seed);
     const trail=[];
@@ -241,7 +256,7 @@ section('random games with the upgrades on: rules hold, every upgrade gets used,
       const before=s.turn,ev=E.step(s,x);
       if(x.type==='research')seen.research[x.upgrade]=1;
       if(x.type==='recruit')seen.recruit[x.piece]=1;
-      swift+=s.upgrades[before].swiftStrip?ev.filter(e=>e.type==='strip'&&s.board[e.from]&&s.board[e.from].color===before).length:0;
+      if(s.upgrades[before].deepMine)deep+=E.heldTiles(s,before,'mine').length;
       trail.push(ev.length);
       for(const p of s.board)if(p&&!(p.hp>0&&p.hp<=p.maxHp))fail('seed '+seed+': '+p.type+' with hp '+p.hp+'/'+p.maxHp);
       for(const c of ['w','b'])if(E.spawnRemaining(s,c)<-1e-9)fail('seed '+seed+': '+c+' spent more Gold than it had');
@@ -255,7 +270,7 @@ section('random games with the upgrades on: rules hold, every upgrade gets used,
   }
   const missing=[...E.UPGRADE_IDS.filter(id=>!seen.research[id]),...['knight','rook'].filter(p=>!seen.recruit[p])];
   if(missing.length)fail('never used in '+GAMES+' random games: '+missing);
-  return GAMES+' games, '+swift+' strips with Swift Strip (rare in random play; the section above tests it)';
+  return GAMES+' games, '+deep+' mine-turns with Deep Mine';
 });
 
 section('Master researches and recruits by its strategy, and plays only legal moves',()=>{
@@ -271,10 +286,10 @@ section('Master researches and recruits by its strategy, and plays only legal mo
     }
     games++;
   }
-  // each its own line's: Knights Attack for Knights, Rooks & Sieges Masonry, Bishop Guard Swift Strip or Health for Bishops
+  // each its own line's: Knights Attack for Knights, Rooks & Sieges Masonry, Bishop Guard Health or Attack for Bishops
   for(const want of ['knights:attack','siegeworks:masonry'])
     if(!counts[want])fail('Master '+want.replace(':',' never researched '));
-  if(!counts['bishopguard:swiftStrip']&&picked.bishopguard!=='bishop')fail('Bishop Guard researched nothing for its bishops');
+  if(picked.bishopguard!=='bishop')fail('Bishop Guard researched nothing for its bishops');
   if(picked.knights!=='knight')fail('Knights & Paladins picked '+picked.knights);
   return Object.keys(counts).join(' ')+'; picks '+JSON.stringify(picked);
 });

@@ -125,7 +125,7 @@ function render(){
       if(RESOURCE_TILES[ttype]&&pieces[i]&&pieces[i].type==='pawn'&&!pieces[i].fortified){
         if(!springDry)sq.classList.add('tile-worked');
         const b=document.createElement('span');b.className='res-badge res-badge-'+RESOURCE_TILES[ttype]+(springDry?' res-badge-dry':'');
-        b.textContent=ttype==='mine'?'+0.16':(springDry?'dry':'+'+ELIXIR_RATE);
+        b.textContent=ttype==='mine'?(mineRate(pieces[i].color)>1?'+0.33':'+0.16'):(springDry?'dry':'+'+ELIXIR_RATE);
         b.style.fontSize=Math.max(11,Math.round(sqPx*.28))+'px';sq.appendChild(b);
       }
       // the spring and the mine need a plain pawn: say so until one stands there (a knight or a fortified
@@ -266,7 +266,7 @@ function render(){
 // Both only work for a pawn, so until one stands there each carries a small pawn badge, ringed in its
 // resource's colour; hovering the square says what it does.
 const RESOURCE_TIPS={
-  mine:'Gold mine: a plain pawn standing here earns +0.16 Gold at the end of each of your turns'};
+  mine:'Gold mine: a plain pawn standing here earns +0.16 Gold at the end of each of your turns, +0.33 with the Deep Mine upgrade'};
 // a spring holds SPRING_CAP Elixir of its own; drawing from it (ELIXIR_RATE a turn) empties it, and whenever
 // it's below cap it gains 1 back every SPRING_REFILL turns left undisturbed, held or not
 function springTip(i){

@@ -432,7 +432,7 @@ function sangLineFor(s,i,target){
 }
 // Strip (the user, 2026-12-28: by itself, each turn, and not taking any): as its side's turn ends, before the volley,
 // every bishop with the mana takes the helmet off an enemy pawn in its reach, for good, whatever the bishop did this
-// turn. One helmet a bishop a turn (two with Swift Strip), 1 mana each: the one with the most health, the nearest of
+// turn. One helmet a bishop a turn (two with the campaign's Swift Strip skill), 1 mana each: the one with the most health, the nearest of
 // those, then the first on the board. The volley comes after, so a bare pawn can be shot at once. Until then it was an
 // action that took the turn. (autoStrip in js/actions.js; the events are 'strip')
 function autoStrip(s,color,events){
@@ -777,15 +777,16 @@ function orderCost(type){return ORDER_COST[type]||1;}
 //                 3 along its diagonals without any upgrade since then: BISHOP_REACH)
 //   masonry       the King may also recruit a Knight or a Rook straight onto a free square beside him, for
 //                 RECRUIT_COST Gold (its parts and 1 more); the new piece holds its fire that turn, as a merge's does
-//   swiftStrip    a bishop strips two helmets a turn instead of one, 1 mana each (autoStrip). Until 2026-12-28, when a
-//                 Strip was an action and took the turn, this made it free
+//   deepMine      every gold mine the side holds pays double (mineRate): a third of a Gold a turn, not a sixth
+//                 (it took Swift Strip's place, 2026-12-28: a bishop strips two helmets a turn instead of one. That
+//                 is no upgrade any more, only a skill in the campaign's tree, which sets upgrades.swiftStrip itself)
 const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
 const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
   attack:{gold:3,elixir:0,turns:4,pieces:ATTACK_PIECES},
   health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},      // 2 Gold + 1 Elixir until 2026-12-08: dropped, it came too late
-  swiftStrip:{gold:1,elixir:0,turns:4},   // 1 Gold + 1 Elixir until 2026-12-08, the same
+  deepMine:{gold:2,elixir:0,turns:4},
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28)
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -794,6 +795,8 @@ const UPGRADES={
 const UPGRADE_IDS=Object.keys(UPGRADES);
 const RECRUIT_COST={knight:3,rook:4};
 function copyResearch(r){return !r?null:r.piece?{id:r.id,turns:r.turns,piece:r.piece}:{id:r.id,turns:r.turns};}
+// what a held gold mine pays a turn, in sixths of a Gold: 2 with Deep Mine
+function mineRate(s,color){return hasUpgrade(s,color,'deepMine')?2:1;}
 function hasUpgrade(s,color,id){return !!(s.upgrades&&s.upgrades[color]&&s.upgrades[color][id]);}
 // is this type one of the (up to two) that the side's Attack or Health names
 function upgradeFor(s,color,id,type){const u=s&&s.upgrades&&s.upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type);}
@@ -1228,7 +1231,7 @@ function finishTurn(s,color,events){
   s.turnCount[color]++;
   // the tiles pay for the turn they were held: a mine-turn for each mine, and for each spring, ELIXIR_RATE
   // out of its own reservoir (creditSprings)
-  s.mineTurns[color]+=heldTiles(s,color,'mine').length;
+  s.mineTurns[color]+=heldTiles(s,color,'mine').length*mineRate(s,color);
   creditSprings(s,color);
   if(!s.over)autoStrip(s,color,events);
   if(s.mode==='pvp'){
@@ -1911,7 +1914,7 @@ const SemunEngine={
   // rule queries
   getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
-  UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,
+  UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,mineRate,
   // helpers and data
   generateMap,makeRandom,nextRandom,sqName,cheb,geo,STATS,STRATEGIES,THEME_TILES,
 };

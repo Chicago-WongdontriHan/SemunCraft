@@ -13,7 +13,7 @@ const UPGRADES={
   attack:{gold:3,elixir:0,turns:4,pieces:ATTACK_PIECES},
   health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},
-  swiftStrip:{gold:1,elixir:0,turns:4},
+  deepMine:{gold:2,elixir:0,turns:4},
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28). They share the first one's box, name and words
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -32,6 +32,8 @@ function upgradeFor(color,id,type){const u=upgrades[color];return !!u&&(u[id]===
 // the health a piece of this side is made with: 1 more for a type its Health upgrade names
 function maxHpOf(type,color){return STATS[type].maxHp+(upgradeFor(color,'health',type)?1:0);}
 function freshPiece(type,color){const hp=maxHpOf(type,color);return{type,color,hp,maxHp:hp};}
+// what a held gold mine pays a turn, in sixths of a Gold: 2 with Deep Mine
+function mineRate(color){return hasUpgrade(color,'deepMine')?2:1;}
 // what one hit does to its target: a Siege 2, a Paladin all of it, the type its side's Attack upgrade names 2,
 // anything else 1 (whatever else the shot catches takes 1: siegeSplash and the lines in js/combat.js)
 function hitDamage(ap,t,color){
@@ -122,19 +124,18 @@ const UPGRADE_TEXT={
   attack:{name:'Attack +1',icon:'attackUp',text:'Pick one kind of piece. Its shots do 1 more damage to the piece they aim at. Once ready, you can research it once more, for a second kind.'},
   health:{name:'Health +1',icon:'healthUp',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP. Once ready, you can research it once more, for a second kind.'},
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
-  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',text:'Each Bishop strips two helmets a turn instead of one, 1 mana each.'},
+  deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
-// and Swift Strip is about the helmet, cracked here and at speed. A box wears a piece only once one is picked for it.
+// and Deep Mine is a pickaxe over gold. A box wears a piece only once one is picked for it.
 const UP_PLUS='<g fill="none" stroke-linecap="round"><path d="M37 30v12M31 36h12" stroke="#1d160c" stroke-width="8"/><path d="M37 30v12M31 36h12" stroke="#8FE39A" stroke-width="4"/></g>';
 const UPGRADE_ART={
   attack:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M41 5 L39 15 L20 34 L13 27 L32 8 Z" fill="#E9EEF2"/><path d="M41 5 L16.5 30.5" fill="none" stroke="#9AA9B4" stroke-width="2"/>'
     +'<path d="M8.5 25 L12 21.5 L26 35.5 L22.5 39 Z" fill="#F0B73A"/><path d="M13.5 30 L18 34.5 L10.5 42 L6 37.5 Z" fill="#8A5A2B"/></g>'+UP_PLUS,
   health:'<path d="M24 42 C10 32 5 25 5 17.5 A9.6 9.6 0 0 1 24 14 A9.6 9.6 0 0 1 43 17.5 C43 25 38 32 24 42 Z" fill="#E5484D" stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"/>'
     +'<path d="M11.5 17.5 A5 5 0 0 1 16 12.6" fill="none" stroke="#FFC9C4" stroke-width="3" stroke-linecap="round"/>'+UP_PLUS,
-  swiftStrip:'<path d="M2 14h9M1 22h7M2 30h6" fill="none" stroke="#FFE08A" stroke-width="3" stroke-linecap="round"/>'
-    +'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M14 31 C14 17 20 9 29 9 C38 9 43 17 43 31 Z" fill="#DDE3E7"/><rect x="9.5" y="30" width="37" height="7.5" rx="2" fill="#F0B73A"/></g>'
-    +'<path d="M31 8 L26 16 L33 22 L25.5 29 L30 39" fill="none" stroke="#1d160c" stroke-width="7" stroke-linejoin="miter"/><path d="M31 8 L26 16 L33 22 L25.5 29 L30 39" fill="none" stroke="#FF5A3C" stroke-width="2.6"/>',
+  deepMine:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M11 43 L31 14 L35.5 17 L15.5 46 Z" fill="#8A5A2B"/><path d="M13 9 C24 2 39 7 45 23 C36 15 26 12 14 14.5 Z" fill="#DDE3E7"/>'
+    +'<path d="M23 45 L25.5 37 L32 34 L36 38 L42 35.5 L46 45 Z" fill="#F0B73A"/></g><path d="M29 40 L32 37.5 M39 41 L41.5 39" stroke="#FFF0B8" stroke-width="2.4" stroke-linecap="round"/>',
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';

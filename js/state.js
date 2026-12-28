@@ -95,8 +95,9 @@ const HALF_TURN_MSG='This turn went on an order';
 function heldTiles(color,tile){ const out=[]; pieces.forEach((p,i)=>{if(p&&p.color===color&&p.type==='pawn'&&!p.fortified&&tileData[i]===tile)out.push(i);}); return out; }
 function minesHeld(color){ return heldTiles(color,'mine').length; }
 function springsHeld(color){ return heldTiles(color,'spring').length; }
-// Gold income this turn: a sixth, and a sixth more for every mine a pawn of that side holds
-function goldRate(color){ return (1+minesHeld(color))/GOLD_TURNS; }
+// Gold income this turn: a sixth, and a sixth more for every mine a pawn of that side holds (two with Deep Mine:
+// mineRate in js/utils/upgrades.js)
+function goldRate(color){ return (1+minesHeld(color)*mineRate(color))/GOLD_TURNS; }
 // pays the tiles held for the turn just ended: a mine-turn for each mine, and for each spring held,
 // ELIXIR_RATE out of what it still has. A spring below its cap counts its own cooldown down by 1 every
 // time this runs — once a real half-turn, from either side, held or not — and gains 1 back when it
@@ -106,7 +107,7 @@ function goldRate(color){ return (1+minesHeld(color))/GOLD_TURNS; }
 // clock the two peers could disagree about would let the same spring drift out of sync between them.
 // Returns the springs that actually paid, so the turn can sound them.
 function creditResources(color){
-  mineTurns[color]+=minesHeld(color);
+  mineTurns[color]+=minesHeld(color)*mineRate(color);
   for(let i=0;i<tileData.length;i++){
     if(tileData[i]!=='spring')continue;
     if(!springs[i])springs[i]={stock:SPRING_CAP,cooldown:SPRING_REFILL};

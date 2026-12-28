@@ -479,7 +479,7 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 ### Controls
 
 - Drag a piece onto a highlighted tile. On touch screens you can also tap a piece, then tap a tile.
-- Click the King, then an adjacent tile, to spawn. The King opens an on-board **Spawn / Move** chooser.
+- Click the King, then an adjacent tile, to spawn. The King opens an on-board **Spawn / Move** chooser. With Masonry ready, Spawn (there or in the panel) swaps it for **Pawn (1) / Knight (3) / Rook (4) / Cancel** (2026-12-28).
 - Dropping (or tapping) a bishop onto one of your knights asks **Heal** or **Merge → Queen** (onto a rook, with the Elixir: **Merge → Mage (2 Elixir)**) on the same kind of on-board chooser (`showDropChoice` in `js/actions.js`); a tap anywhere else puts it away.
 - Tapping one of your pawns or bishops opens the same kind of chooser for it: **Fortify (1 Gold)** while it is a plain pawn, **Scry (2 mana)** for a bishop (`syncPieceChooser` in `js/actions.js`). It sits past the piece’s reach (a pawn’s 3x3, a bishop’s 5x5) on its own side of the board, so it never covers a square the piece can act on. The side panel’s buttons follow every tap too (`syncPieceButtons`, called from `render`).
 - **Delay**: with a pawn in hand, press **Delay** so it reads 1, then move the pawn as usual.

@@ -605,7 +605,9 @@ function castMeteor(from,anchor){
 // Spawn / Move chooser beside it: Spawn shows ghost pawns where one can be placed, Move shows
 // the king's own action guide. The chooser sits clear of the king's 3x3 so it covers no marker.
 let kingChooser=null;
-function setKingMode(ki,mode){
+// With Masonry ready, Spawn swaps the two buttons for what to spawn: Pawn, Knight, Rook, or Cancel, which brings the
+// two back (the user, 2026-12-28). `pick` is that second set; a Knight or a Rook is only ever chosen from it.
+function setKingMode(ki,mode,pick){
   kingRecruit=RECRUIT_COST[mode]?mode:null;
   if(kingRecruit){
     selectedPieces=new Set();kingSelected=true;
@@ -617,21 +619,27 @@ function setKingMode(ki,mode){
     kingSelected=false;selectedPieces=new Set([ki]);
     setStatus('Tap a marker to move the king');
   }
-  SFX.select();render();showKingChooser(ki,mode);
+  SFX.select();render();showKingChooser(ki,mode,pick||!!kingRecruit);
 }
 function closeKingChooser(){if(kingChooser){kingChooser.remove();kingChooser=null;}}
-function showKingChooser(ki,mode){
+function kingBuilds(){return upgradesAllowed()&&hasUpgrade(myColor(),'masonry');}   // Masonry (js/utils/upgrades.js)
+function showKingChooser(ki,mode,pick){
   closeKingChooser();
   if(!sqElAt(ki))return;
   const box=document.createElement('div');box.id='king-choice';
   const left=Math.floor(spawnRemaining());
-  [['♟ Spawn ('+left+')','spawn',left>0],['♚ Move','move',true]]
-    // Masonry (js/utils/upgrades.js): a Knight or a Rook straight from the King
-    .concat(upgradesAllowed()&&hasUpgrade(myColor(),'masonry')?[['♞ Knight ('+RECRUIT_COST.knight+')','knight',!recruitBlock('knight')],['♜ Rook ('+RECRUIT_COST.rook+')','rook',!recruitBlock('rook')]]:[])
-    .forEach(([label,m,enabled])=>{
+  if(pick)box.className='king-pick';
+  const opens=!pick&&kingBuilds();   // Spawn asks what to spawn
+  (pick?[['♟ Pawn (1)','spawn',left>0],['♞ Knight ('+RECRUIT_COST.knight+')','knight',!recruitBlock('knight')],['♜ Rook ('+RECRUIT_COST.rook+')','rook',!recruitBlock('rook')],['✕ Cancel','cancel',true]]
+    :[['♟ Spawn ('+left+')','spawn',left>0],['♚ Move','move',true]]).forEach(([label,m,enabled])=>{
     const b=document.createElement('button');
-    b.className='king-choice-btn'+(m===mode?' on':'');b.textContent=label;b.disabled=!enabled;
-    b.onclick=()=>{if(m!==mode&&!over&&!thinking&&isMyTurn())setKingMode(ki,m);};
+    b.className='king-choice-btn'+(m===mode&&!(opens&&m==='spawn')?' on':'');b.textContent=label;b.disabled=!enabled;
+    b.onclick=()=>{
+      if(over||thinking||!isMyTurn())return;
+      if(m==='cancel')setKingMode(ki,left>0?'spawn':'move');
+      else if(m==='spawn'&&opens)setKingMode(ki,m,true);
+      else if(m!==mode)setKingMode(ki,m,pick);
+    };
     box.appendChild(b);
   });
   document.body.appendChild(box);kingChooser=box;
@@ -826,6 +834,7 @@ function doSpawn(){
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const bKi=pieces.findIndex(p=>p&&p.color!==mc&&p.type==='king');
   if(ki<0)return;
+  if(kingBuilds()){setKingMode(ki,'spawn',true);return;}   // with Masonry it asks what to spawn, as the King's own Spawn does
   const cands=adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i));if(!cands.length){setStatus('No empty squares near king!');return;}
   const best=bKi>=0?cands.reduce((a,b)=>cheb(a,bKi)<cheb(b,bKi)?a:b):cands[0];
   pieces[best]={type:'pawn',color:mc,hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,newborn:true,firstMove:true};

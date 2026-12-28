@@ -147,7 +147,8 @@ function resizeBoard(){
     const bset=document.getElementById('btn-settings');if(bset)bset.style.fontSize=tbf+'px';
   }
 }
-window.addEventListener('resize',()=>{resizeBoard();if(!over||pieces.some(p=>p))render();resizeBoard();});
+window.addEventListener('resize',()=>{resizeBoard();if(!over||pieces.some(p=>p))render();resizeBoard();
+  renderMinimap();});   // which of the two small maps shows depends on the width
 
 document.addEventListener('keydown',e=>{
   if(over||thinking||!isMyTurn())return;

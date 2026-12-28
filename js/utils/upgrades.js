@@ -19,7 +19,7 @@ const RECRUIT_COST={knight:3,rook:4};   // Masonry: the piece's parts and 1 Gold
 
 // ── the rules ────────────────────────────────────────────────────────────────
 // every game but the campaign's levels and the tutorial's lessons, which are balanced without them, except the
-// lesson about them (its board says which can be researched: `upgrades` in js/tutorial.js)
+// campaign's Chapter 4 and the lesson about them (the level says which can be researched: `upgrades` in js/tutorial.js)
 function upgradesAllowed(){return !campaignLevel||!!campaignLevel.upgrades;}
 function resetUpgrades(){upgrades={w:{},b:{}};research={w:null,b:null};kingRecruit=null;}
 function hasUpgrade(color,id){return !!(upgrades[color]&&upgrades[color][id]);}
@@ -69,7 +69,7 @@ function kingBusy(gold,need){
 function researchBlock(id,piece){
   const mc=myColor(),u=UPGRADES[id];
   if(!upgradesAllowed()||!u||hasUpgrade(mc,id))return 'Not available';
-  if(campaignLevel&&Array.isArray(campaignLevel.upgrades)&&!campaignLevel.upgrades.includes(id))return 'Not in this step';
+  if(campaignLevel&&Array.isArray(campaignLevel.upgrades)&&!campaignLevel.upgrades.includes(id))return isTutorialActive()?'Not in this step':'Not on this level';
   if(piece&&campaignLevel&&campaignLevel.upgradePick&&campaignLevel.upgradePick!==piece)return 'Pick the '+cap1(campaignLevel.upgradePick)+' in this step';
   if(research[mc])return research[mc].id===id?'Under way':UPGRADE_TEXT[research[mc].id].name+' is under way: one at a time';
   return kingBusy(u.gold,u.elixir);

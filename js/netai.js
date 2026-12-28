@@ -107,7 +107,7 @@ function netAiSnapshot(){
     turnCount:{w:whiteTurnCount,b:blackTurnCount},spawns:{w:spawnHistory.length,b:blackSpawnHistory.length},
     targets:{w:whiteTargets,b:blackTargets},hitBy:blackHitBy,acted:[...blackActed],scans,meteors,
     elixir:{w:elixir.w,b:elixir.b},mineTurns:{w:mineTurns.w,b:mineTurns.b},goldSpent:{w:goldSpent.w,b:goldSpent.b},springs,
-    upgradesOn:upgradesAllowed(),upgrades,research,
+    upgradesOn:campaignLevel?{w:!!campaignLevel.upgrades,b:!!campaignLevel.enemyUpgrades}:upgradesAllowed(),upgrades,research,
     orderLeft:{w:orderLeft.w,b:orderLeft.b},maxTurns:300});
 }
 
@@ -117,6 +117,8 @@ function netAiSnapshot(){
 let netAiProfile=null;
 function netAiResetProfile(){netAiProfile=null;}
 function netAiMasterProfile(){
+  // a campaign level names the strategy its King plays (`strategy`)
+  if(campaignLevel)return SemunScripted.pickProfile(null,campaignLevel.strategy||'balanced');
   if(!netAiProfile){
     netAiProfile=SemunScripted.pickProfile(Math.random);
     if(typeof addLog==='function')addLog('Master plays: '+netAiProfile.label);
@@ -155,7 +157,7 @@ function netAiApply(action){
 
 // Black's turn in Single Player (called by aiAct)
 function netAiTurn(){
-  const level=NETAI_LEVELS[difficulty]?difficulty:'hard',model=NETAI_LEVELS[level].model;
+  const level=campaignLevel&&campaignLevel.enemy==='master'?'master':NETAI_LEVELS[difficulty]?difficulty:'hard',model=NETAI_LEVELS[level].model;
   if(!model){   // Master: no weights to load, just the engine and rl/scripted.js
     if(typeof SemunScripted!=='undefined'){netAiMove(level,0);return;}
     setStatus('Loading the AI…');

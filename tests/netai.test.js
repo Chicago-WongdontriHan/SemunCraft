@@ -73,18 +73,22 @@ function applyOriginal(a,s){
 }
 
 const stats={},t0=Date.now();
-for(let n=0;n<GAMES;n++){
-  const seed=n+1,theme=['forest','jungle','desert','ocean'][n%4],difficulty=['easy','medium','hard','trained','rush','strip','guardians','master'][n%8],fog=n%4===0;
+// the campaign's levels whose King the scripted AI plays (Chapter 4), a few games each, then the regular games
+const LEVELS=game.get('CAMPAIGN_LEVELS'),KINGS=LEVELS.map((lv,i)=>i).filter(i=>LEVELS[i].enemy==='master'),LEVEL_GAMES=8*KINGS.length;
+for(let n=-LEVEL_GAMES;n<GAMES;n++){
+  const level=n<0?KINGS[-n%KINGS.length]:-1;
+  const seed=n<0?1000-n:n+1,theme=['forest','jungle','desert','ocean'][(n+800)%4],difficulty=n<0?'campaign':['easy','medium','hard','trained','rush','strip','guardians','master'][n%8],fog=n>=0&&n%4===0;
   game.created.length=0;
   game.setRandom(E.makeRandom(seed));
   const pickBlack=E.makeRandom(seed*104729+7);
   game.ctx.__pick=k=>Math.floor(pickBlack()*k);
-  game.run('pvpActive=false;pvpRole=null;campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(theme)+';'
+  if(n<0)game.run('pvpActive=false;pvpRole=null;startCampaignLevel('+level+');animals=[];blackActed=new Set();blackHitBy=[];');
+  else game.run('pvpActive=false;pvpRole=null;campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(theme)+';'
     +'gameMode='+q(difficulty)+';difficulty='+q(difficulty)+';initGame();animals=[];blackActed=new Set();blackHitBy=[];'
     // the "network" counts as loaded, so Black moves without loading anything (Master has none to load)
     +'if(NETAI_LEVELS['+q(difficulty)+'].model)netAiNets[NETAI_LEVELS['+q(difficulty)+'].model]={};');
   game.set('mapCheat',!fog);
-  const s=E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,aiSight:{w:false,b:true},upgrades:true});   // Black's attacks reach only what it sees (aiSightLimited)
+  const s=n<0?E.newGame({seed,level:LEVELS[level]}):E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,aiSight:{w:false,b:true},upgrades:true});   // Black's attacks reach only what it sees (aiSightLimited)
   const pick=E.makeRandom(seed*7919+13);
   for(let k=0;k<MAX_ACTIONS&&!s.over;k++){
     const a=choose(E.legalActions(s),pick);
@@ -103,7 +107,7 @@ for(let n=0;n<GAMES;n++){
   }
 }
 
-console.log((failures?'FAIL':'ok  ')+' '+GAMES+' games through netai.js ('+(Date.now()-t0)+' ms); moves played: '+q(stats));
+console.log((failures?'FAIL':'ok  ')+' '+GAMES+' games and '+LEVEL_GAMES+' campaign ones through netai.js ('+(Date.now()-t0)+' ms); moves played: '+q(stats));
 
 // The real netAiChoose plays a network in the encoding its meta names (models exported before the meta
 // said are encoding 1): small random networks of each shape stand in for trained ones here.
@@ -139,6 +143,26 @@ function randomModel(version,seed){
   if(!kinds[2].order){failures++;console.log('  FAIL an encoding 2 network never gave an order');}
   if(!kinds[3].order){failures++;console.log('  FAIL an encoding 3 network never gave an order');}
   console.log((failures===before?'ok  ':'FAIL')+' the real netAiChoose plays each network in its own encoding: v1 '+q(kinds[1])+', v2 '+q(kinds[2])+', v3 '+q(kinds[3]));
+}
+
+{
+  // a campaign level's King plays the strategy the level names, exactly as rl/scripted.js would
+  const before=failures;let n=0;
+  for(const level of KINGS){
+    const s=E.newGame({seed:level,level:LEVELS[level]}),pick=E.makeRandom(level);
+    game.run('startCampaignLevel('+level+')');
+    for(let k=0;k<16&&!s.over;k++){
+      let a;
+      if(s.turn==='b'){
+        a=game.ctx.__realChoose(s,'master');n++;checks++;
+        const want=S.chooseAction(E.clone(s),{profile:LEVELS[level].strategy});
+        if(q(a)!==q(want)){failures++;console.log('  FAIL level '+(level+1)+': its King chose '+q(a)+', the scripted AI '+q(want));break;}
+      }else{const acts=E.legalActions(s);a=acts[Math.floor(pick()*acts.length)];}
+      E.step(s,a);
+    }
+  }
+  game.run('campaignLevel=null');
+  console.log((failures===before?'ok  ':'FAIL')+' the campaign\'s Kings play their levels\' strategies ('+n+' moves)');
 }
 
 {

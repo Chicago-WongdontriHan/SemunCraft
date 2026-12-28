@@ -1,7 +1,7 @@
 // ── THE CAMPAIGN'S CHAPTERS ──────────────────────────────────────────────────
 // Four chapters, each adding one thing to the last (the user's plan, 2026-12-28): small fights with the pieces
-// given; a King who makes pawns; mines and springs to hold against waves; and the enemy King, with upgrades. The
-// chapters are built one at a time: 1 to 3 are whole, and 4 holds the old level that will be part of it.
+// given; a King who makes pawns; mines and springs to hold against waves; and the enemy King, with upgrades. All
+// four are whole since 2026-12-28 (`more:true` on a chapter says further stages are on the way).
 // `levels` and `bonus` are places in CAMPAIGN_LEVELS (js/campaign.js). A level's place there never changes, since
 // the stars are kept by it, in the browser and on the account: a new level goes at the end of that list, and this
 // one says where it is played. A bonus opens when its chapter is won and nothing waits for it.
@@ -9,7 +9,7 @@ const CAMPAIGN_CHAPTERS=[
   {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6},
   {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15]},
   {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave.',levels:[16,17,18,19,20]},
-  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'Upgrades, and a King of his own to bring down.',levels:[11],more:true},
+  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'Upgrades, and a King of his own to bring down.',levels:[21,22,23,24]},
 ];
 // the levels in the order they are played, bonuses left out
 const CAMPAIGN_PATH=CAMPAIGN_CHAPTERS.flatMap(ch=>ch.levels);

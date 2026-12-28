@@ -150,7 +150,8 @@ const TRAIN_RICH=900;   // the training ground's bottomless purse: anything this
 function spawnRemaining(){
   return Math.max(0,spawnQuota()-spawnUsed());
 }
-function blackSpawnQuota(){ return GOLD_START+(blackTurnCount+mineTurns[oppColor()])/GOLD_TURNS; }
+// (a campaign level can start the enemy King's purse at `enemyGold`)
+function blackSpawnQuota(){ return (campaignLevel&&campaignLevel.enemyGold!=null?campaignLevel.enemyGold:GOLD_START)+(blackTurnCount+mineTurns[oppColor()])/GOLD_TURNS; }
 function blackSpawnUsed(){ return blackSpawnHistory.length+goldSpent[oppColor()]; }
 function blackSpawnRemaining(){ return Math.max(0,blackSpawnQuota()-blackSpawnUsed()); }
 let whiteTargets={};  // pieceIdx -> targetIdx (enemy for attackers, friendly for bishops)
@@ -272,11 +273,12 @@ function visibleTo(i,color){
 
 // The AI has the normal sight of a player with Map Cheat off, whatever the toggle says (that is for the
 // person at the screen): what it reads of where you stand doesn't let it attack what it can't see, which
-// is what a bishop's scry is for. Black in a regular single-player game; the campaign, the training
-// ground and PvP keep their own rules. aiSight in js/engine.js is the same rule; AI_SIGHT turns it off.
+// is what a bishop's scry is for. Black in a regular single-player game and on a campaign level played by the
+// scripted AI (`enemy:'master'`); the other levels, the training ground and PvP keep their own rules. aiSight in js/engine.js is the same rule; AI_SIGHT turns it off.
 const AI_SIGHT=true;
 function aiSightLimited(color){
-  return AI_SIGHT&&color==='b'&&!campaignLevel&&!pvpActive&&!trainingMode
+  if(campaignLevel)return AI_SIGHT&&color==='b'&&campaignLevel.enemy==='master'&&!isTutorialActive();
+  return AI_SIGHT&&color==='b'&&!pvpActive&&!trainingMode
     &&(gameMode==='easy'||gameMode==='medium'||gameMode==='hard'||gameMode==='trained'||gameMode==='rush'||gameMode==='strip'||gameMode==='guardians'||gameMode==='master');
 }
 

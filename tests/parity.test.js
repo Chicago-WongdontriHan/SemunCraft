@@ -288,8 +288,14 @@ section('upgrades: a bishop stripping helmets',stats=>{
   if(!stats.strip){console.log('     no helmet was stripped');failures++;}
 });
 section('campaign levels vs the campaign AI',stats=>{
-  for(let level=0;level<LEVELS.length;level++)for(let seed=1;seed<=SEEDS;seed++)
-    playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
+  for(let level=0;level<LEVELS.length;level++){
+    // botTurn has no scripted AI, so its levels (Chapter 4) are played here against the hunter: their boards, Gold
+    // and upgrades are what is compared. tests/netai.test.js plays them with the enemy King's own moves.
+    const enemy=LEVELS[level].enemy;
+    if(enemy==='master')LEVELS[level].enemy='hunter';
+    for(let seed=1;seed<=SEEDS;seed++)playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
+    LEVELS[level].enemy=enemy;
+  }
 });
 // Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
 // turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay

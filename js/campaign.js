@@ -184,6 +184,7 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','You came to my wall with two horses.']]},
   },
   {
+    // out of play since 2026-12-28, when Chapter 4 got a Citadel whose King builds (id 24); it keeps its place
     id:11, name:'The Mirror Citadel', desc:'His court, his walls, his face. End it.',
     cols:7, rows:7, theme:'ocean',
     // 5 Elixir: a Mage and a Paladin, or a Guardian and what is left over
@@ -356,6 +357,67 @@ const CAMPAIGN_LEVELS=[
               ['king','His citadel is out there. We have the Gold and the Elixir now. We go and knock.']],
       lose:[['mirror','It was a long night. You did not see the end of it.']]},
   },
+  // Chapter 4, Take His Crown (2026-12-28): an enemy King with Gold of his own (`enemyGold`), played by the scripted AI
+  // (`enemy:'master'`, with one of its strategies: js/netai.js), and the upgrades, a few more on each stage
+  // (`upgrades` lists yours, `enemyUpgrades` lets him research too).
+  {
+    id:21, name:'The Outer Isle', desc:'Research Attack +1 in Upgrades: one kind of piece hits harder.',
+    cols:7, rows:7, theme:'ocean', enemy:'master', strategy:'balanced',
+    allowSpawn:true, gold:9, enemyGold:2, upgrades:['attack'],
+    par:26, turnLimit:60, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
+    obstacles:[], tiles:[[4,3,'mine']],
+    white:[{type:'king',r:6,c:3},{type:'rook',r:5,c:2},{type:'knight',r:5,c:4},{type:'bishop',r:6,c:4}],
+    black:[{type:'king',r:0,c:3},{type:'knight',r:1,c:3},{type:'pawn',r:1,c:2},{type:'pawn',r:1,c:4}],
+    story:{where:'The first island. A crown is waiting on the beach.',
+      before:[['pip','Sire, that is him! That is the Mirror King!'],
+              ['wren','It is one of him. He leaves a reflection on every island, and each has Gold to spend.']],
+      win:[['king','It broke like glass.'],
+              ['wren','One fewer to hide behind.']],
+      lose:[['mirror','You could not beat my reflection. Think about that.']]},
+  },
+  {
+    id:22, name:'The Sea Wall', desc:'New: Health +1 for one kind of piece. The only gap in the wall is the middle.',
+    cols:7, rows:8, theme:'ocean', enemy:'master', strategy:'siegeworks',
+    allowSpawn:true, gold:8, enemyGold:2, upgrades:['attack','health'],
+    par:42, turnLimit:70, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
+    obstacles:[[3,0],[3,1],[3,5],[3,6]], tiles:[[4,3,'mine']],
+    white:[{type:'king',r:7,c:3},{type:'knight',r:6,c:2},{type:'rook',r:6,c:4},{type:'bishop',r:7,c:4}],
+    black:[{type:'king',r:0,c:3},{type:'rook',r:1,c:3},{type:'pawn',r:1,c:2},{type:'pawn',r:1,c:4}],
+    story:{where:'A wall across the shallows, with one gap in it.',
+      before:[['king','He builds towers behind that wall. Give him time and he will have a Siege.'],
+              ['wren','Then spend early, sire. A stronger rook, or one that will not fall. Not both at once.']],
+      win:[['pip','The gap is ours, sire. So is the wall, I suppose.']],
+      lose:[['mirror','A wall works from both sides. You only learned one.']]},
+  },
+  {
+    id:23, name:'The Tide', desc:'All four upgrades. He rushes in helmets: Swift Strip takes off two a turn.',
+    cols:8, rows:8, theme:'ocean', enemy:'master', strategy:'rush',
+    allowSpawn:true, gold:10, enemyGold:2, upgrades:true,
+    par:38, turnLimit:75, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
+    obstacles:[], tiles:[[5,4,'mine'],[5,1,'spring']],
+    white:[{type:'king',r:7,c:4},{type:'knight',r:6,c:3},{type:'bishop',r:6,c:5},{type:'bishop',r:7,c:5},{type:'rook',r:6,c:4}],
+    black:[{type:'king',r:0,c:4},{type:'knight',r:0,c:3},{type:'pawn',r:1,c:3,fortified:true},{type:'pawn',r:1,c:4,fortified:true},{type:'pawn',r:1,c:5,fortified:true}],
+    story:{where:'The last beach before the citadel, at low water.',
+      before:[['mirror','You are slow, and the tide is not. Neither am I.'],
+              ['king','Let him come. Wren, you have two bishops and a beach full of helmets.']],
+      win:[['wren','The water is going out. I can see the gate, sire.']],
+      lose:[['mirror','The sea takes everything back. So do I.']]},
+  },
+  {
+    id:24, name:'The Mirror Citadel', desc:'Everything you have learned, against a King who has learned it too.',
+    cols:9, rows:9, theme:'ocean', enemy:'master', strategy:'fortress',
+    allowSpawn:true, gold:12, enemyGold:8, upgrades:true, enemyUpgrades:true,
+    par:50, turnLimit:90, winType:'destroy_king', goal:'Destroy the Mirror King', challenge:{type:'kingSafe'},
+    obstacles:[[2,2],[2,6]], tiles:[[4,4,'mine'],[4,1,'spring'],[4,7,'spring']],
+    white:[{type:'king',r:8,c:4},{type:'knight',r:7,c:3},{type:'knight',r:7,c:5},{type:'rook',r:8,c:3},{type:'bishop',r:8,c:5}],
+    black:[{type:'king',r:0,c:4},{type:'rook',r:1,c:3},{type:'rook',r:1,c:5},{type:'knight',r:1,c:4}],
+    story:{where:'The citadel, and the Gold on a table in the middle of it.',
+      before:[['mirror','You brought it all the way here. The crown, the Gold, the pawn who talks.'],
+              ['king','Pip. When this is done, mint yourself a house.']],
+      win:[['pip','Sire, the crown. It is heavy again.'],
+              ['king','Then we go home, and we spend it on people.']],
+      lose:[['mirror','Sit. The chair is yours as much as mine.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -455,6 +517,8 @@ function startCampaignLevel(levelIdx){
 // tutorial's lessons (js/tutorial.js), which are written in the same shape. `elixir` is what White starts
 // with (newGame in js/engine.js reads the same field).
 function setupLevel(lv){
+  // the code the enemy King thinks with, ready by his first turn (js/netai.js)
+  if(lv.enemy==='master'&&typeof netAiLoadCode==='function')netAiLoadCode().catch(()=>{});
   // set dynamic board size
   COLS=lv.cols;
   ROWS=lv.rows;

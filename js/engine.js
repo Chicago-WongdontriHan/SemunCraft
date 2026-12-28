@@ -109,10 +109,10 @@ function newGame(o){
                 // (js/state.js's flareTiles): [{tiles, turns, color}]
     hitBy:[],   // classic: Black pieces White hit this round, for the reactive AI
     acted:[],   // classic: Black pieces that auto-attacked this round
-    level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),aiSight:sightSides(o.aiSight),
+    level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),aiSight:sightSides(o.aiSight||(lv&&lv.enemy==='master'?{b:true}:0)),
     maxTurns:o.maxTurns||0,strategy:null,animals:[],rng:o.seed|0,
     entered:0,wave:0,   // Black pieces, and waves of them, a level's `reinforce` has sent in so far (reinforce)
-    upgradesOn:o.upgrades?sightSides(o.upgrades):null,   // who may research (UPGRADES)
+    upgradesOn:o.upgrades?sightSides(o.upgrades):levelUpgrades(lv),   // who may research (UPGRADES)
     upgrades:{w:{},b:{}},       // finished research, {masonry:true, attack:'knight', ...}
     research:{w:null,b:null},   // the one under way: {id, turns left, piece (attack, health)}
   };
@@ -580,6 +580,8 @@ function meteorReach(s,i,anchor){
 // classic mode hides fogged enemies from White only (the AI ignores fog); in PvP each side is limited
 function fogFor(s,color){return s.fog&&(s.mode==='pvp'||color==='w');}
 // aiSight (newGame): true for both sides, {w,b} for one, falsy for none
+// the sides a campaign level lets research: `upgrades` is White's, `enemyUpgrades` Black's, each true or a list of ids
+function levelUpgrades(lv){return lv&&(lv.upgrades||lv.enemyUpgrades)?{w:!!lv.upgrades,b:!!lv.enemyUpgrades}:null;}
 function sightSides(v){return v&&typeof v==='object'?{w:!!v.w,b:!!v.b}:{w:!!v,b:!!v};}
 // whether `color`'s attacks and heals reach only what it can see: fog for a person playing the side, and
 // always for a side an AI plays (aiSight). fogFor alone still decides what its observation hides.
@@ -605,8 +607,9 @@ function spawnRemaining(s,color){
   const lv=s.level;
   // 8 Gold to start and a sixth a turn, a sixth more for each turn a pawn held the mine; spawning and
   // fortifying spend it (GOLD_START / GOLD_TURNS, spawnQuota and spawnUsed in js/state.js)
-  // (a campaign level can fix the purse, `spawnLimit`, or start White's at `gold` and let it grow the same way)
-  const quota=lv&&lv.spawnLimit?lv.spawnLimit:(lv&&lv.gold!=null&&color==='w'?lv.gold:8)+(s.turnCount[color]+s.mineTurns[color])/6;
+  // (a campaign level can fix White's purse, `spawnLimit`, or start it at `gold`, and Black's at `enemyGold`, to grow the same way)
+  const start=lv&&(color==='w'?lv.gold:lv.enemyGold);
+  const quota=lv&&lv.spawnLimit&&color==='w'?lv.spawnLimit:(start!=null?start:8)+(s.turnCount[color]+s.mineTurns[color])/6;
   return Math.max(0,quota-s.spawns[color]-s.goldSpent[color]);
 }
 
@@ -885,9 +888,10 @@ function legalActions(s,opts){
   // the upgrades (UPGRADES), where the game allows them: research, one at a time, and with Masonry a Knight or
   // a Rook recruited beside the King
   if(king>=0&&goldAllowed&&s.upgradesOn&&s.upgradesOn[color]){
-    const gold=spawnRemaining(s,color);
+    const gold=spawnRemaining(s,color),only=s.level&&(color==='w'?s.level.upgrades:s.level.enemyUpgrades);
     if(!s.research[color])for(const id of UPGRADE_IDS){
       const u=UPGRADES[id];
+      if(Array.isArray(only)&&!only.includes(id))continue;   // a level's own list
       if(s.upgrades[color][id]||gold<u.gold||s.elixir[color]<u.elixir)continue;
       if(u.pieces)for(const piece of u.pieces)out.push({type:'research',from:king,to:king,upgrade:id,piece});
       else out.push({type:'research',from:king,to:king,upgrade:id});

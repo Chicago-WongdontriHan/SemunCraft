@@ -21,7 +21,7 @@ function render(){} function sqElAt(){return __fakeEl();} function flashSq(){} f
 function setStatus(){} function renderUpgrades(){} function closeUpgradeCard(){} function addLog(m){logLines.push(m);if(logLines.length>4)logLines.shift();}
 function syncUI(){} function showGameOver(){} function hideGameOver(){}
 function showFloatingMessage(){} function renderMinimap(){} function updateViewportControls(){}
-function renderPcCards(){} function renderMergeGuide(){} function goIntro(){}
+function renderMergeGuide(){} function goIntro(){}
 function isTutorialActive(){return false;} function tutCheckAction(){} function tutHighlightPiece(){}
 function tutBlackTurn(){} function tutWhiteTurn(){} function tutLevelEnd(){}
 var boxSelecting=false,boxMouseDownOnEmpty=false; function clearBoxSelect(){}

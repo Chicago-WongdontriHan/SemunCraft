@@ -262,6 +262,7 @@ function render(){
   if(typeof syncKingChooser==='function')syncKingChooser();
   if(typeof syncPieceChooser==='function')syncPieceChooser();
   if(typeof syncPieceButtons==='function')syncPieceButtons();
+  renderUnitList();   // your pieces in the left panel (js/utils/unit-list.js)
 }
 
 // ── THE SPRING AND THE MINE ──────────────────────────────────────────────────

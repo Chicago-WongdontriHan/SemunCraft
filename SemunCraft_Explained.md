@@ -344,7 +344,7 @@ says so and play carries on.
   the unit first, the tile under it next. On an empty square a drag slides a zoomed-in board, as it does
   in a game.
 - **Play**: every click is an ordinary game move again — move, merge, order, target, spawn.
-- **The palette** takes the left panel's place, where the unit cards normally are, and reads at the same
+- **The palette** takes the left panel's place, where the list of your units normally is, and reads at the same
   size as the Gold and Elixir counts above it. **Edit / Play** sits above everything — the Play button
   turns into **Pause** once the AI has a side, so a match can be stopped from wherever you are — and
   under it three tabs, **Units**, **Map** and **Play**, whose names the panel's header takes:
@@ -558,7 +558,7 @@ SemunCraft/
                            doSpawn(), doMergeAll(), doSkip(), animatePieceMove(),
                            targeting (right-click, unsiege)
     ui.js               -- syncUI(), addLog(), setStatus(), showMoveHint() (Easy mode),
-                           renderPcCards(), game over / rematch / menu, Map Cheat toggle,
+                           game over / rematch / menu, Map Cheat toggle,
                            zoom and pan buttons, renderMinimap()
     tutorial.js         -- Learn to Play: TUT_LESSONS (six Basic, five Advanced, as level
                            data), tutLoadStage(), tutPoll(), tutCheckAction(), tutBlackTurn(),
@@ -578,6 +578,8 @@ SemunCraft/
     utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
     utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board
     utils/voices.js     -- What each piece says when you click it, and how
+    utils/unit-list.js  -- "Your units" in the left panel: each piece you have on the board, with its square,
+                           Health, mana, order and what else it is doing (both sides in AI vs AI; not on upright phones)
     utils/upgrades.js   -- The five upgrades: their rules in the browser, and the Upgrades panel
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account
     utils/meteor.js     -- A meteor's fall and blast, and the turn waiting for it (landMeteors)

@@ -168,38 +168,6 @@ function syncUI(){
   updateViewportControls();
 }
 
-function renderPcCards(){
-  const wrap=document.getElementById('pc-cards-wrap');
-  if(!wrap)return;
-  wrap.innerHTML='';
-  const total=Math.ceil(PC_DATA.length/PC_PER_PAGE);
-  const start=pcPageIdx*PC_PER_PAGE;
-  const slice=PC_DATA.slice(start,start+PC_PER_PAGE);
-  slice.forEach((d,i)=>{
-    if(i>0){const div=document.createElement('div');div.className='tier-divider';wrap.appendChild(div);}
-    const card=document.createElement('div');card.className='piece-card';
-    const px=Math.max(18,Math.floor((window.lastPf||10)*2.2)),type=d.name.toLowerCase();
-    card.innerHTML='<div class="piece-card-row">'+pieceSVG(type,'w',mapTheme,px,true)+pieceSVG(type,'b',mapTheme,px,true)+'</div>'
-      // the top tier's Elixir price rides beside the name, where the one-line stats can't clip it
-      +'<div class="pc-name">'+d.name+(elixirCost(type)?'<span class="pc-cost">'+RES_ELIXIR+elixirCost(type)+'</span>':'')+'</div>'
-      +'<div class="pc-stats">'+(chessMoves()&&d.chess||d.stats)+'</div>';
-    wrap.appendChild(card);
-  });
-  const lbl=document.getElementById('pc-page-label');
-  if(lbl)lbl.textContent=(pcPageIdx+1)+'/'+total;
-  const prev=document.getElementById('pc-prev'),next=document.getElementById('pc-next');
-  if(prev)prev.style.opacity=pcPageIdx===0?'.3':'1';
-  if(next)next.style.opacity=pcPageIdx>=total-1?'.3':'1';
-  // re-apply current pf scaling
-  const lp=document.getElementById('left-panel');
-  if(lp&&window.lastPf){
-    const pf=window.lastPf;
-    lp.querySelectorAll('.pc-glyph').forEach(el=>el.style.fontSize=Math.max(11,Math.floor(pf*1.8))+'px');
-    lp.querySelectorAll('.pc-name').forEach(el=>el.style.fontSize=Math.max(9,Math.floor(pf*1.02))+'px');
-    lp.querySelectorAll('.pc-stats').forEach(el=>el.style.fontSize=Math.max(7,Math.floor(pf*.75))+'px');
-  }
-}
-
 // ── RESOURCES ────────────────────────────────────────────────────────────────
 // Gold pays for the pawns the King spawns and for fortifying pawns; Elixir, drawn from the springs,
 // pays for the top tier.
@@ -262,12 +230,6 @@ function renderResources(){
   }).join('');
   fitResources();
   if(typeof renderStageGoal==='function')renderStageGoal();
-}
-
-function pcPage(dir){
-  const total=Math.ceil(PC_DATA.length/PC_PER_PAGE);
-  pcPageIdx=Math.max(0,Math.min(total-1,pcPageIdx+dir));
-  renderPcCards();
 }
 
 // ── INTRO ────────────────────────────────────────────────────────────────────

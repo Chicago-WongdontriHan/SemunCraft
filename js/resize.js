@@ -96,11 +96,8 @@ function resizeBoard(){
   document.querySelectorAll('.hp-pip').forEach(el=>{el.style.width=pp+'px';el.style.height=Math.max(2,Math.floor(sqPx*.07))+'px';});
   document.getElementById('ghost').style.fontSize=Math.floor(sqPx*.72)+'px';
   const pf=Math.floor(ph/20*.512);lastPf=pf;window.lastPf=pf;
-  renderPcCards();
+  renderUnitList();   // js/utils/unit-list.js
   lp.querySelectorAll('.panel-label').forEach(el=>el.style.fontSize=Math.max(9,Math.floor(pf*1.0))+'px');
-  lp.querySelectorAll('.pc-glyph').forEach(el=>el.style.fontSize=Math.max(11,Math.floor(pf*1.8))+'px');
-  lp.querySelectorAll('.pc-name').forEach(el=>el.style.fontSize=Math.max(9,Math.floor(pf*1.02))+'px');
-  lp.querySelectorAll('.pc-stats').forEach(el=>el.style.fontSize=Math.max(7,Math.floor(pf*.75))+'px');
   renderResources();   // sizes itself to the panel (fitResources in ui.js)
   // width the board is not using is the panel's for the asking, so the Gold line stays whole
   const res=document.getElementById('resources');
@@ -167,7 +164,7 @@ window.addEventListener('load',()=>{
   resizeBoard();resizeBoard();
   pvpJoinFromLink();   // an invite link (?room=CODE) opens Multiplayer and joins that game (js/pvp.js)
   acctResume(); acctWelcome(); frFromLink();   // signed in last time; a friend's link (?friend=NAME) (js/account.js, js/utils/friends.js)
-  renderPcCards();
+  renderUnitList();   // js/utils/unit-list.js
   // the game's font can arrive after this and make the top bar taller: lay the board out again under it
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{resizeBoard();resizeBoard();});
   bgmAutoStart();   // the music starts with the app, on the title screen (js/audio.js)

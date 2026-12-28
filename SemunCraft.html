@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zv" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zw" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zv) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zw) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228zv) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zv);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228zw) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zw);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -1201,10 +1201,9 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 :is(#settings-box,#briefing-box) .panel-label{text-transform:none;padding-left:38px;padding-right:38px;}
 :is(#sp-setup,#tut-select,#briefing,#tut-clear,#leave-ask,#reset-ask,#acct-box) .go-btn.go-btn,:is(#skill-tree,#campaign-select) .skill-btn,
 #settings-box .ui-btn:not(.menu-x),#sp-opponents .diff-btn{font-size:var(--m-text);}
-#settings-box,#settings-box #set-acct-text,.clb-name,#briefing .story-line,#briefing-goal,
+#settings-box,#settings-box #set-acct-text,.clb-name,#briefing .story-line,#briefing :is(.story-text b,#briefing-where,#briefing-goal,#briefing-goal b,#briefing-stars,#briefing-skills,#briefing-skills b),
 #tut-clear-text,:is(#leave-box,#reset-box) p,#skill-card p,.skill-tab,#chapter-about,#chapter-about b,#campaign-progress b,.stage-info b,#skill-card b{font-size:var(--m-text);}
-#sp-opp-desc,.clb-size,#briefing-where,.story-text b,
-#briefing-goal b,#briefing-stars,#briefing-skills,#briefing-skills b,#tut-clear-stage,.skill-tab small,.skill-need,.skill-state,#campaign-progress,
+#sp-opp-desc,.clb-size,.story-text b,#tut-clear-stage,.skill-tab small,.skill-need,.skill-state,#campaign-progress,
 #campaign-skills small,.chapter-tab small,.stage-info :is(small,em),.chapter-more,#pvp-link{font-size:var(--m-small);}
 :is(#sp-setup,#tut-select,#briefing,#tut-clear,#leave-ask,#reset-ask,#acct-box) .go-btn{white-space:nowrap;}
 #sp-setup-box,#tut-select-box,#briefing-box{max-height:94vh;}
@@ -1222,9 +1221,18 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   #sp-opponents{grid-row:3;grid-column:1;}#sp-opp-desc{grid-row:4;grid-column:1;}
   #sp-map-list{grid-row:3/5;grid-column:2;min-height:0;max-height:none;}
   #sp-setup-btns{grid-row:5;}
-  #briefing-box{width:min(94vw,620px);}
 }
 @media (max-width:350px){#skill-box{--m-text:15px;--m-small:13px;}#skill-box{grid-template-rows:auto auto auto auto auto;}#skill-tabs{gap:4px;}#skill-tabs .skill-tab{padding:3px 2px;gap:0;line-height:1.1;font-size:14px;}#skill-points{padding:4px;}#skill-box{padding:10px 14px;}}   /* the smallest phones: all four tabs must fit */
+/* the briefing before a stage is read, not glanced at: no small print in it, and the story larger where there is room (the user, 2026-12-28) */
+#briefing-box{width:min(94vw,680px);}
+#briefing :is(.story-text b,#briefing-goal b,#briefing-skills b){letter-spacing:.06em;}
+#briefing .story-line{line-height:1.35;}
+#briefing-box{padding-bottom:0;}#briefing #briefing-btns{position:sticky;bottom:0;margin:auto -20px 0;padding:8px 20px 14px;background:var(--leather-b);}   /* Begin stays in sight when the text scrolls */
+@media (min-width:600px) and (min-height:561px){
+  #briefing-box{padding:0 30px;gap:14px;}#briefing #briefing-btns{padding-bottom:22px;}#briefing-box .panel-label{margin:0 -30px;}
+  #briefing :is(.story-line,.story-text b,#briefing-goal,#briefing-goal b){font-size:var(--m-head);}
+  #briefing .story-face svg{width:56px;height:56px;}
+}
 </style>
 </head>
 <body>
@@ -1679,49 +1687,49 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228zv"></script>
-<script src="js/state.js?v=20261228zv"></script>
-<script src="js/utils/fit-size.js?v=20261228zv"></script>
-<script src="js/utils/upgrades.js?v=20261228zv"></script>
-<script src="js/audio.js?v=20261228zv"></script>
-<script src="js/music.js?v=20261228zv"></script>
-<script src="pieces/pieces.js?v=20261228zv"></script>
-<script src="pieces/forest.js?v=20261228zv"></script>
-<script src="pieces/jungle.js?v=20261228zv"></script>
-<script src="pieces/desert.js?v=20261228zv"></script>
-<script src="pieces/ocean.js?v=20261228zv"></script>
-<script src="pieces/units-art.js?v=20261228zv"></script>
-<script src="js/movement.js?v=20261228zv"></script>
-<script src="js/utils/chess-moves.js?v=20261228zv"></script>
-<script src="js/themes.js?v=20261228zv"></script>
-<script src="js/maps.js?v=20261228zv"></script>
-<script src="js/utils/map-tiles.js?v=20261228zv"></script>
-<script src="js/scenery.js?v=20261228zv"></script>
-<script src="js/render.js?v=20261228zv"></script>
-<script src="js/combat.js?v=20261228zv"></script>
-<script src="js/utils/meteor.js?v=20261228zv"></script>
-<script src="js/animals.js?v=20261228zv"></script>
-<script src="js/actions.js?v=20261228zv"></script>
-<script src="js/ui.js?v=20261228zv"></script>
-<script src="js/tutorial.js?v=20261228zv"></script>
-<script src="js/campaign.js?v=20261228zv"></script>
-<script src="js/utils/chapters.js?v=20261228zv"></script>
-<script src="js/utils/waves.js?v=20261228zv"></script>
-<script src="js/utils/skills.js?v=20261228zv"></script>
-<script src="js/utils/special-star.js?v=20261228zv"></script>
-<script src="js/training.js?v=20261228zv"></script>
-<script src="js/utils/turn-clock.js?v=20261228zv"></script>
-<script src="js/pvp.js?v=20261228zv"></script>
-<script src="js/account.js?v=20261228zv"></script>
-<script src="js/utils/friends.js?v=20261228zv"></script>
-<script src="js/utils/progress.js?v=20261228zv"></script>
-<script src="js/ai.js?v=20261228zv"></script>
-<script src="js/game.js?v=20261228zv"></script>
-<script src="js/drag.js?v=20261228zv"></script>
-<script src="js/resize.js?v=20261228zv"></script>
+<script src="js/constants.js?v=20261228zw"></script>
+<script src="js/state.js?v=20261228zw"></script>
+<script src="js/utils/fit-size.js?v=20261228zw"></script>
+<script src="js/utils/upgrades.js?v=20261228zw"></script>
+<script src="js/audio.js?v=20261228zw"></script>
+<script src="js/music.js?v=20261228zw"></script>
+<script src="pieces/pieces.js?v=20261228zw"></script>
+<script src="pieces/forest.js?v=20261228zw"></script>
+<script src="pieces/jungle.js?v=20261228zw"></script>
+<script src="pieces/desert.js?v=20261228zw"></script>
+<script src="pieces/ocean.js?v=20261228zw"></script>
+<script src="pieces/units-art.js?v=20261228zw"></script>
+<script src="js/movement.js?v=20261228zw"></script>
+<script src="js/utils/chess-moves.js?v=20261228zw"></script>
+<script src="js/themes.js?v=20261228zw"></script>
+<script src="js/maps.js?v=20261228zw"></script>
+<script src="js/utils/map-tiles.js?v=20261228zw"></script>
+<script src="js/scenery.js?v=20261228zw"></script>
+<script src="js/render.js?v=20261228zw"></script>
+<script src="js/combat.js?v=20261228zw"></script>
+<script src="js/utils/meteor.js?v=20261228zw"></script>
+<script src="js/animals.js?v=20261228zw"></script>
+<script src="js/actions.js?v=20261228zw"></script>
+<script src="js/ui.js?v=20261228zw"></script>
+<script src="js/tutorial.js?v=20261228zw"></script>
+<script src="js/campaign.js?v=20261228zw"></script>
+<script src="js/utils/chapters.js?v=20261228zw"></script>
+<script src="js/utils/waves.js?v=20261228zw"></script>
+<script src="js/utils/skills.js?v=20261228zw"></script>
+<script src="js/utils/special-star.js?v=20261228zw"></script>
+<script src="js/training.js?v=20261228zw"></script>
+<script src="js/utils/turn-clock.js?v=20261228zw"></script>
+<script src="js/pvp.js?v=20261228zw"></script>
+<script src="js/account.js?v=20261228zw"></script>
+<script src="js/utils/friends.js?v=20261228zw"></script>
+<script src="js/utils/progress.js?v=20261228zw"></script>
+<script src="js/ai.js?v=20261228zw"></script>
+<script src="js/game.js?v=20261228zw"></script>
+<script src="js/drag.js?v=20261228zw"></script>
+<script src="js/resize.js?v=20261228zw"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228zv"></script>
-<script src="js/aivsai.js?v=20261228zv"></script>
-<script src="js/update.js?v=20261228zv"></script>
+<script src="js/netai.js?v=20261228zw"></script>
+<script src="js/aivsai.js?v=20261228zw"></script>
+<script src="js/update.js?v=20261228zw"></script>
 </body>
 </html>

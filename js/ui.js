@@ -657,7 +657,7 @@ function drawMinimap(mm,cell){
       // piece dot
       const p=pieces[i];
       // an enemy hidden in undergrowth stays off the minimap too
-      if(p&&(mapCheat||!isConcealedFrom(i,myColor()))){
+      if(p&&!hiddenFromView(i,myColor())){
         const dot=document.createElement('div');
         dot.style.cssText='width:60%;height:60%;border-radius:50%;margin:20% auto;background:'+(p.color==='w'?'#fff':'#1a0e04')+';';
         d.appendChild(dot);

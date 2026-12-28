@@ -186,11 +186,11 @@ function render(){
         if(kingSelected&&i===ki)sq.classList.add('sel');
         else if(selectedPieces.has(i))sq.classList.add('sel');
         if(selDests)guide=bushes.has(i)?'attack':guideAt(selDests,i);
-        if(!dragging&&i===blackLastFrom)sq.classList.add('last-from');
+        if(!dragging&&i===blackLastFrom&&!inCover(i,mc))sq.classList.add('last-from');
         if(!dragging&&i===blackLastTo&&!isConcealedFrom(i,mc))sq.classList.add('last-to');
       }
 
-      // undergrowth: an enemy hidden here isn't drawn (Map Cheat shows it faintly)
+      // undergrowth: an enemy hidden here isn't drawn, or only faintly once it has given itself away (hiddenFromView)
       const concealedHere=isConcealedFrom(i,mc);
       // attack/heal target indicators
       const isAtkTarget=Object.entries(targets).some(([s,t])=>parseInt(t)===i&&pieces[parseInt(s)]&&pieces[parseInt(s)].color===mc&&pieces[parseInt(s)].type!=='bishop');
@@ -201,7 +201,7 @@ function render(){
       if(hasTarget)sq.classList.add('has-target');
 
       let p=(dragging&&i===dragSrc)?null:pieces[i];
-      if(p&&concealedHere&&!mapCheat)p=null;
+      if(p&&hiddenFromView(i,mc))p=null;
       // the king in spawn mode: a ghost pawn on each square one can be placed on
       if(!p&&prodTgts.has(i))guide='spawn';
       if(p){

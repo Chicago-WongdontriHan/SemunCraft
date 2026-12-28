@@ -122,6 +122,13 @@ function isConcealedFrom(i,color){
   return !!p&&p.color!==color&&inCover(i,color);
 }
 
+// such an enemy isn't drawn at all, Map Cheat or not, until it fights from its bush or is hit in it: from then on it
+// shows half-transparent for as long as it stays on that square (the user, 2026-12-28). Seen so, it is still in
+// cover: nothing fires at it by itself. Where nobody is playing against it (AI vs AI, the training ground), always faint.
+function hiddenFromView(i,color){
+  return isConcealedFrom(i,color)&&pieces[i].exposedAt!==i&&gameMode!=='aivsai'&&!trainingMode;
+}
+
 function pieceSpeed(p){
   if(!p)return 1;
   if(p.type==='bishop')return 2;

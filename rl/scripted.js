@@ -64,7 +64,7 @@ const TOP=10;              // candidates that get the second, deeper look
 // recruited Rook) the search sees by itself, through the engine
 // Attack and Health are worth their full value to a side with two pieces of the kind it picked, less with fewer
 // (upgradeWorth); which kind is bestPick's: the one its line and its army lean on most
-const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,swiftStrip:1.5};
+const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,swiftStrip:1.5,attack2:3.8,health2:2.6};   // the second Attack and Health lean as the first (upgradeWorth, `up`)
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
@@ -155,7 +155,9 @@ function upgradeWorth(s,c,id,piece){
 function bestPick(s,c,id,P){
   P=resolveProfile(P);
   let best=null,top=-1;
+  const first=E.UPGRADES[id].after&&s.upgrades[c][E.UPGRADES[id].after];   // a second one is for another kind
   for(const piece of E.UPGRADES[id].pieces){
+    if(piece===first)continue;
     let n=0;for(const p of s.board)if(p&&p.color===c&&p.type===piece)n++;
     if(!n&&P.only&&TOP_TIER.has(piece)&&!P.only.includes(piece))continue;
     const v=(n+.3)*(P.tech[piece]||1)*Math.sqrt(VALUE[piece]);
@@ -214,7 +216,7 @@ function evaluate(s,me,P){
   score+=elixirWorth(s.elixir[me])-elixirWorth(s.elixir[you]);
   // the upgrades each side has, and the research it has under way (UPGRADE_VALUE; the enemy's judged plainly)
   if(s.upgradesOn)for(const[c,sign]of[[me,1],[you,-1]]){
-    const up=(id,piece)=>upgradeWorth(s,c,id,piece)*(c===me?((P.up&&P.up[id])||1):1);
+    const up=(id,piece)=>upgradeWorth(s,c,id,piece)*(c===me?((P.up&&P.up[E.UPGRADES[id].after||id])||1):1);
     for(const id in s.upgrades[c])score+=sign*up(id,s.upgrades[c][id]);
     const r=s.research[c];if(r)score+=sign*RESEARCHING*up(r.id,r.piece);
     // with Masonry, Gold in hand up to a Rook's price is worth a whole Gold: it buys a Rook at par, so it is

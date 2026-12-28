@@ -319,7 +319,7 @@ const TUT_LESSONS=[
       {text:'It is ready: every Knight of yours, now and later, deals <b>2 damage</b>. The 3 HP of this helmet last two shots, not three. Move the Knight to the ringed square, then press <b>Skip turn</b> until the pawn falls.',
        focus:()=>kJumps(tAt(2,4)).some(j=>pieces[j]&&pieces[j].type==='knight')?(tB()[0]??-1):tAt(4,3),done:c=>!tB().length&&c.ready},
      ],
-     outro:'The pick is <b>for good</b>, and your opponent is told what it was. Only a side with its <b>King</b> can research. Three more upgrades follow, already researched.'},
+     outro:'The pick is <b>for good</b>, and a kind of piece gets +1 only <b>once a game</b>. When it is ready you can research Attack one last time, for <b>4 Gold</b>, for a <b>second kind</b> of piece.<br><br>Your opponent is told what you pick. Only a side with its <b>King</b> can research.'},
     {title:'Masonry',board:{cols:7,rows:7,gold:4,upgrades:[],has:['masonry']},
      white:[{type:'king',r:5,c:3}],black:[],
      prompts:[
@@ -345,7 +345,7 @@ const TUT_LESSONS=[
       {text:'<b>Health +1</b> (2 Gold, 4 turns) also asks for one kind of piece. Here it was the <b>Bishop</b>: the one you have shows <b>4</b> bars, not 3. New ones get it too. Make one: drag the Knight onto the pawn.',
        focus:()=>tW('knight')[0]??-1,done:c=>tW('bishop').length>=2&&c.ready},
      ],
-     outro:'Pawns and the King can\'t be picked. Now pick the right upgrade yourself.'},
+     outro:'Like Attack, Health can be researched <b>twice a game</b>: a second time for <b>3 Gold</b>, for another kind of piece, never the same one again. Pawns and the King can\'t be picked. Now pick the right upgrade yourself.'},
     {title:'Check: The right upgrade',board:{cols:7,rows:7,gold:3,upgrades:true,obstacles:[[5,0],[5,1],[6,1],[5,5]]},
      white:[{type:'king',r:6,c:0},{type:'knight',r:4,c:3},{type:'bishop',r:6,c:6}],
      black:[{type:'rook',r:2,c:2,...DUMMY},{type:'rook',r:2,c:4,...DUMMY}],

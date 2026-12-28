@@ -786,20 +786,26 @@ const UPGRADES={
   health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},      // 2 Gold + 1 Elixir until 2026-12-08: dropped, it came too late
   swiftStrip:{gold:1,elixir:0,turns:4},   // 1 Gold + 1 Elixir until 2026-12-08, the same
+  // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
+  // never twice on the same one (the user, 2026-12-28)
+  attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
+  health2:{gold:3,elixir:0,turns:4,pieces:HEALTH_PIECES,after:'health'},
 };
 const UPGRADE_IDS=Object.keys(UPGRADES);
 const RECRUIT_COST={knight:3,rook:4};
 function copyResearch(r){return !r?null:r.piece?{id:r.id,turns:r.turns,piece:r.piece}:{id:r.id,turns:r.turns};}
 function hasUpgrade(s,color,id){return !!(s.upgrades&&s.upgrades[color]&&s.upgrades[color][id]);}
-// the health a piece of this side is made with: 1 more for the type its Health upgrade names
-function maxHpOf(s,type,color){return STATS[type].maxHp+(s&&s.upgrades&&s.upgrades[color]&&s.upgrades[color].health===type?1:0);}
+// is this type one of the (up to two) that the side's Attack or Health names
+function upgradeFor(s,color,id,type){const u=s&&s.upgrades&&s.upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type);}
+// the health a piece of this side is made with: 1 more for a type its Health upgrade names
+function maxHpOf(s,type,color){return STATS[type].maxHp+(upgradeFor(s,color,'health',type)?1:0);}
 // the damage one hit (the volley, or an order's strike) does: a Siege 2, a Paladin all of it, the type the
 // side's Attack upgrade names 2, anything else 1
 function hitDamage(s,ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
   if(ap.type==='paladin')return t.hp;
-  return hasUpgrade(s,color,'attack')&&s.upgrades[color].attack===ap.type?2:1;
+  return upgradeFor(s,color,'attack',ap.type)?2:1;
 }
 // research that comes due at the head of `own`'s turn (upkeep)
 function tickResearch(s,own,events){
@@ -808,7 +814,7 @@ function tickResearch(s,own,events){
     const r=s.research[c];
     if(!r||--r.turns>0)continue;
     s.upgrades[c][r.id]=r.piece||true;s.research[c]=null;
-    if(r.id==='health')for(const p of s.board)if(p&&p.color===c&&p.type===r.piece){p.maxHp++;p.hp++;}
+    if(r.id==='health'||r.id==='health2')for(const p of s.board)if(p&&p.color===c&&p.type===r.piece){p.maxHp++;p.hp++;}
     if(events)events.push(r.piece?{type:'upgrade',color:c,upgrade:r.id,piece:r.piece}:{type:'upgrade',color:c,upgrade:r.id});
   }
 }
@@ -894,9 +900,10 @@ function legalActions(s,opts){
     const gold=spawnRemaining(s,color),only=s.level&&(color==='w'?s.level.upgrades:s.level.enemyUpgrades);
     if(!s.research[color])for(const id of UPGRADE_IDS){
       const u=UPGRADES[id];
-      if(Array.isArray(only)&&!only.includes(id))continue;   // a level's own list
+      if(Array.isArray(only)&&!only.includes(u.after||id))continue;   // a level's own list
+      const first=u.after&&s.upgrades[color][u.after];if(u.after&&!first)continue;
       if(s.upgrades[color][id]||gold<u.gold||s.elixir[color]<u.elixir)continue;
-      if(u.pieces)for(const piece of u.pieces)out.push({type:'research',from:king,to:king,upgrade:id,piece});
+      if(u.pieces){for(const piece of u.pieces)if(piece!==first)out.push({type:'research',from:king,to:king,upgrade:id,piece});}
       else out.push({type:'research',from:king,to:king,upgrade:id});
     }
     if(s.upgrades[color].masonry)for(const piece of ['knight','rook'])if(gold>=RECRUIT_COST[piece])

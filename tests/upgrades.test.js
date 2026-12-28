@@ -26,7 +26,7 @@ section('upgrades are off unless a game asks for them, and offered only to the s
   const s=E.newGame({seed:2,mode:'classic',upgrades:{w:true,b:false}});
   const kinds=[...new Set(E.legalActions(s).filter(a=>a.type==='research').map(a=>a.upgrade))].sort();
   // 8 Gold and no Elixir: everything is offered that costs no Elixir (since 2026-12-08, all four)
-  const free=E.UPGRADE_IDS.filter(id=>!E.UPGRADES[id].elixir).sort();
+  const free=E.UPGRADE_IDS.filter(id=>!E.UPGRADES[id].elixir&&!E.UPGRADES[id].after).sort();
   if(JSON.stringify(kinds)!==JSON.stringify(free))fail('White, with 8 Gold and no Elixir, was offered '+kinds+', not '+free);
   // an Elixir price still waits for a spring (set in place, as rl/upgrade_match.js's --price does)
   const was=E.UPGRADES.masonry.elixir;E.UPGRADES.masonry.elixir=1;
@@ -195,6 +195,39 @@ section('bishops shoot, heal and see 3 along their diagonals without any upgrade
     skip(s);
     if(s.board[at(3,7)])fail('the pawn 3 out survived');
   }
+});
+
+section('Attack and Health a second time: dearer, after the first, for another kind of piece',()=>{
+  const k=at(8,0),offers=(s,id)=>E.legalActions(s).filter(a=>a.type==='research'&&a.upgrade===id).map(a=>a.piece);
+  for(const base of ['attack','health']){
+    const id=base+'2',s=blank();
+    if(E.UPGRADES[id].gold<=E.UPGRADES[base].gold)fail(id+' should cost more than '+base);
+    if(offers(s,id).length)fail(id+' was offered before '+base);
+    s.research.w={id:base,turns:3,piece:'knight'};
+    if(offers(s,id).length)fail(id+' was offered while '+base+' runs');
+    s.research.w=null;s.upgrades.w[base]='knight';
+    const list=offers(s,id);
+    if(list.includes('knight')||list.length!==E.UPGRADES[id].pieces.length-1)fail(id+' was offered for '+list);
+    if(offers(s,base).length)fail(base+' was offered twice');
+    const gold=E.spawnRemaining(s,'w');
+    E.step(s,{type:'research',from:k,to:k,upgrade:id,piece:'rook'});
+    if(Math.abs(gold-E.spawnRemaining(s,'w')-E.UPGRADES[id].gold)>.2)fail(id+' cost '+(gold-E.spawnRemaining(s,'w')));
+    for(let i=0;i<8;i++)skip(s);
+    if(s.upgrades.w[base]!=='knight'||s.upgrades.w[id]!=='rook')fail('after both: '+JSON.stringify(s.upgrades.w));
+    skip(s);if(s.turn!=='w')fail('it should be White to move');
+    if(offers(s,base).length||offers(s,id).length)fail(base+' was offered a third time');
+  }
+  // both kinds have it, a third doesn't, and nobody gets it twice
+  const h=blank();h.upgrades.w={health:'knight',health2:'rook',attack:'knight',attack2:'rook'};
+  const hp=t=>E.maxHpOf(h,t,'w')-E.maxHpOf(h,t,'b');
+  if(hp('knight')!==1||hp('rook')!==1||hp('bishop')!==0)fail('Health for two kinds gave '+hp('knight')+', '+hp('rook')+', '+hp('bishop'));
+  h.board[at(6,4)]={type:'rook',color:'w',hp:5,maxHp:5};h.board[at(4,4)]=helmet();h.targets.w={[at(6,4)]:at(4,4)};
+  skip(h);
+  if(!h.board[at(4,4)]||h.board[at(4,4)].hp!==1)fail('the second kind picked for Attack should hit for 2: '+JSON.stringify(h.board[at(4,4)]));
+  // the Rooks on the board gain theirs as it comes due
+  const d=blank();d.upgrades.w.health='knight';d.board[at(4,4)]={type:'rook',color:'w',hp:2,maxHp:4};d.research.w={id:'health2',turns:1,piece:'rook'};
+  skip(d);skip(d);
+  if(d.board[at(4,4)].hp!==3||d.board[at(4,4)].maxHp!==5)fail('a Rook should go from 2/4 to 3/5: '+JSON.stringify(d.board[at(4,4)]));
 });
 
 section('random games with the upgrades on: rules hold, every upgrade gets used, same seed same game',()=>{

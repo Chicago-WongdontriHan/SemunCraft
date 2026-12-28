@@ -143,7 +143,7 @@ function scatter(s,seed){
 
 // both sides given some of the upgrades already, so what they do is played as well as the research itself
 function grant(s,seed){
-  const pick=E.makeRandom(seed*17+3),give=()=>{const o={};for(const id of E.UPGRADE_IDS)if(pick()<0.6){const l=E.UPGRADES[id].pieces;o[id]=l?l[Math.floor(pick()*l.length)]:true;}return o;};
+  const pick=E.makeRandom(seed*17+3),give=()=>{const o={};for(const id of E.UPGRADE_IDS)if(pick()<0.6){const u=E.UPGRADES[id];if(u.after&&!o[u.after])continue;const l=u.pieces&&u.pieces.filter(p=>p!==o[u.after]);o[id]=l?l[Math.floor(pick()*l.length)]:true;}return o;};
   s.upgrades={w:give(),b:give()};
   game.set('upgrades',JSON.parse(JSON.stringify(s.upgrades)));
 }

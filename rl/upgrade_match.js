@@ -29,6 +29,7 @@ const E=require('../js/engine.js');
 const S=require('./scripted.js');
 
 const RUSH_TEMPERATURE=.5;
+const FIRST_IDS=E.UPGRADE_IDS.filter(id=>!E.UPGRADES[id].after);   // a second pick can't be opened with
 
 if(isMainThread)main();
 else runWorker();
@@ -40,8 +41,8 @@ function main(){
   // (in `nets` the rows are networks, not Master's strategies)
   const strategies=mode==='nets'?(args.nets||'strip,guardians,trained').split(','):args.strategies?args.strategies.split(','):S.PROFILE_NAMES;
   const games=+(args.games||(mode==='mirror'?24:12));
-  const variants=mode==='mirror'?['none',...(args.upgrades?args.upgrades.split(','):E.UPGRADE_IDS)]
-    :(args.variants?args.variants.split(','):mode==='nets'?['none','all',...E.UPGRADE_IDS]:['none','free',...E.UPGRADE_IDS]);
+  const variants=mode==='mirror'?['none',...(args.upgrades?args.upgrades.split(','):FIRST_IDS)]
+    :(args.variants?args.variants.split(','):mode==='nets'?['none','all',...FIRST_IDS]:['none','free',...FIRST_IDS]);
   const jobs=[];
   for(const strategy of strategies)for(const variant of variants)for(let g=0;g<games;g++)for(const aColor of ['w','b'])
     jobs.push({mode,strategy,variant,seed:1000+g,aColor,maxTurns:+(args['max-turns']||300)});
@@ -104,7 +105,7 @@ function playGame(job){
   const upgrades=variant==='none'?null:{[aColor]:true,[bColor]:false};
   const s=E.newGame({seed,mode:'classic',maxTurns,aiSight:true,upgrades});
   // (Attack and Health, given, are for the Knight: every line makes some)
-  const gift=id=>E.UPGRADES[id].pieces?'knight':true;
+  const gift=id=>E.UPGRADES[id].after?'bishop':E.UPGRADES[id].pieces?'knight':true;
   if(variant==='all')for(const id of E.UPGRADE_IDS)s.upgrades[aColor][id]=gift(id);   // the upper bound: everything, free, from turn 1
   if(mode==='nets'&&forced)s.upgrades[aColor][forced]=gift(forced);                       // a network can't research: given
   const profile=mode==='nets'?null:S.pickProfile(E.makeRandom(seed*31+7),strategy);   // both Masters (mirror) play the same draw

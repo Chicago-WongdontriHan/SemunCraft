@@ -100,18 +100,32 @@ const ONLINE_CONN={
 };
 
 // ── LOBBY ────────────────────────────────────────────────────────────────────
-// the ground a game you host is played on: the lobby's own Map row; a guest plays on the host's
-// (onPeerData's msg.theme)
-let pvpTheme='forest',pvpInviteCode='';
-function pvpSelectTheme(theme){
-  pvpTheme=theme;
-  document.querySelectorAll('.pvp-theme-row .map-btn').forEach(b=>b.classList.toggle('sel-map',b.dataset.theme===theme));
+// the map a game you host is played on, from the same maps as Play vs AI (js/maps.js), your own saved ones
+// too: picked in Host a Room's form, or behind the home screen's Your map button for Find Match and invites,
+// and kept on this device. initGame deals it (a Random one afresh each game), and the guest is sent the
+// board (takeState), so a map only the host has works for both.
+const PVP_MAP_STORE='semuncraft-room-map';
+const PVP_THEME_ICONS={forest:'🌲',jungle:'🌴',desert:'🏜️',ocean:'🌊'};
+let pvpMapId='random-forest',pvpInviteCode='';
+try{ pvpMapId=localStorage.getItem(PVP_MAP_STORE)||pvpMapId; }catch(e){}
+let pvpDealsMap=false;   // a match met through the lobby is on (pvpBegin)
+function pvpSelectMap(id){
+  pvpMapId=findMapById(id).id;   // Random Forest, if a saved map has been deleted since
+  try{ localStorage.setItem(PVP_MAP_STORE,pvpMapId); }catch(e){}
+  pvpShowMaps();
 }
+function pvpMapLabel(m){ return (PVP_THEME_ICONS[m.theme]||'')+' '+mapFullName(m); }
+function pvpShowMaps(){
+  const label=pvpMapLabel(findMapById(pvpMapId));
+  document.querySelectorAll('.pvp-map-now').forEach(el=>{ el.textContent=label; });
+  document.querySelectorAll('.pvp-map-list').forEach(list=>fillMapTiles(list,pvpMapId,pvpSelectMap));
+}
+function pvpPickMap(){ pvpSaveName(); pvpShowMaps(); pvpShowView('pvp-map'); setPvpLobbyStatus(''); }
 function showPvpLobby(){
   acctLoad();   // Google sign-in's code, the first time (js/account.js)
   frWanted=false;
   acctToLobby();
-  pvpSelectTheme(pvpTheme);
+  pvpSelectMap(pvpMapId);
   pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');
 }
@@ -119,11 +133,11 @@ function pvpLobbyClose(){
   onlineClose();
   document.getElementById('pvp-lobby').classList.remove('show');
 }
-// the lobby's screens: its choices (home), Open Rooms, the form for hosting one, a room's password,
+// the lobby's screens: its choices (home), Open Rooms, the form for hosting one, your map, a room's password,
 // and waiting (a search, an invite, a room of your own, a join). ✕ Back goes from waiting to where it
 // began (from your own room to its form, to change it), from the form to Open Rooms, from a password
 // to where the room was picked, from Open Rooms home, and from home out
-const PVP_VIEWS=['pvp-home','pvp-friends','pvp-rooms','pvp-host','pvp-pass','pvp-wait'];
+const PVP_VIEWS=['pvp-home','pvp-friends','pvp-rooms','pvp-host','pvp-map','pvp-pass','pvp-wait'];
 let pvpBackTo='home';
 function pvpShowView(id){ for(const v of PVP_VIEWS)document.getElementById(v).style.display=v===id?'':'none'; }
 function pvpViewShown(id){ return document.getElementById(id).style.display!=='none'; }
@@ -135,7 +149,7 @@ function pvpLobbyBack(){
   else if(pvpViewShown('pvp-host')){ if(onlineWs){ pvpShowView('pvp-rooms'); setPvpLobbyStatus(''); }else pvpOpenRooms(); }   // the list may still be open behind it
   else if(pvpViewShown('pvp-pass')){ onlineClose(); if(pvpPass&&pvpPass.from==='rooms')pvpOpenRooms();else pvpShowHome(); }
   else if(pvpViewShown('pvp-rooms')){ onlineClose(); pvpShowHome(); }
-  else if(pvpViewShown('pvp-friends'))pvpShowHome();
+  else if(pvpViewShown('pvp-friends')||pvpViewShown('pvp-map'))pvpShowHome();
   else pvpLobbyClose();
 }
 function pvpShowHome(msg,col){
@@ -205,10 +219,10 @@ function pvpOpenRooms(msg,col){
   });
   onlineTimers.push(setInterval(pvpRenderRooms,15000));   // the waiting times count on
 }
-function pvpThemeLabel(theme){
-  const b=document.querySelector('#pvp-theme-row .map-btn[data-theme="'+theme+'"]');
-  return b?b.textContent:theme;
-}
+// a listed room's map: its name and layout come with it (blocked: the obstacles' squares, none for a Random
+// map); from a server or a host's page older than that, the theme is all there is
+function pvpRoomMap(r){ return r.map?{theme:r.theme,name:r.map,blocked:r.blocked||null}:null; }
+function pvpThemeLabel(theme){ return (PVP_THEME_ICONS[theme]||'')+' '+(THEMES[theme]?THEMES[theme].name:theme); }
 function pvpRenderRooms(){
   const box=document.getElementById('pvp-room-list');
   box.textContent='';
@@ -228,8 +242,10 @@ function pvpRenderRooms(){
     const lock=document.createElement('span'); lock.className='pvp-room-lock';
     lock.textContent=r.locked?'🔒':'🔓'; lock.title=r.locked?'Needs a password':'Open to anyone';
     name.append(lock,title);
+    const map=pvpRoomMap(r);
+    if(map){ const pic=mapPicture(map); pic.classList.add('pvp-room-map'); row.append(pic); }
     row.append(name);
-    for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+pvpThemeLabel(r.theme)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
+    for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+(map?pvpMapLabel(map):pvpThemeLabel(r.theme))+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
       const span=document.createElement('span'); span.className=cls; span.textContent=text; row.append(span);
     }
     row.onclick=()=>{ if(r.locked)pvpAskPassword(r.code,'rooms',r.name,title);else pvpJoinCode(r.code,'rooms',r.name,'',title); };
@@ -259,7 +275,7 @@ function pvpShowHostForm(keep){
     titleBox.value=title||PVP_TITLE_EXAMPLES[Math.floor(Math.random()*PVP_TITLE_EXAMPLES.length)];
     document.getElementById('pvp-pass-input').value='';
   }
-  pvpSelectTheme(pvpTheme);
+  pvpSelectMap(pvpMapId);
   pvpShowLock();
   pvpShowView('pvp-host');
   setPvpLobbyStatus('Hosted as '+pvpName()+'.');
@@ -282,7 +298,7 @@ function pvpHostRoom(){
   onlineOpen('/room/new?'+nameQuery+(password?'&pw='+encodeURIComponent(password):''),ev=>{
     if(ev.event==='joined'){
       pvpList(ev.code,nameQuery+'&title='+encodeURIComponent(title)+(password?'&locked=1':''));
-      setPvpLobbyStatus('Your room is on Open Rooms, hosted by '+name+' on '+pvpThemeLabel(pvpTheme)+' (code '+ev.code+'). '
+      setPvpLobbyStatus('Your room is on Open Rooms, hosted by '+name+' on '+pvpMapLabel(findMapById(pvpMapId))+' (code '+ev.code+'). '
         +(password?'Only players you tell the password “'+password+'” can join. ':'Anyone can join. ')+'Waiting for someone to pick it… Keep this screen open.');
     }else if(ev.event==='taken')pvpHostRoom();   // a code already in use: draw another
     else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
@@ -290,7 +306,7 @@ function pvpHostRoom(){
     else pvpInGame(ev);
   });
 }
-// the room's line on Open Rooms: its code and theme, and the host's name, title and lock (query),
+// the room's line on Open Rooms: its code and map (name, theme and obstacles), and the host's name, title and lock (query),
 // with the host's token when signed in (so the list shows their account's name), unless the room's
 // own line has closed or its game begun meanwhile
 function pvpList(code,query){
@@ -300,7 +316,9 @@ function pvpList(code,query){
 }
 function pvpListOpen(code,query,protocols){
   let ws;
-  try{ ws=new WebSocket(onlineServer()+'/rooms/host?code='+code+'&theme='+pvpTheme+'&'+query,protocols); }catch(e){ return; }
+  const m=findMapById(pvpMapId);
+  const map='&theme='+m.theme+'&map='+encodeURIComponent(mapFullName(m))+(m.blocked?'&blocked='+m.blocked.join('.'):'');
+  try{ ws=new WebSocket(onlineServer()+'/rooms/host?code='+code+map+'&'+query,protocols); }catch(e){ return; }
   pvpListing=ws;
   let again=true;
   const ping=setInterval(()=>{ if(ws.readyState===1)ws.send('ping'); },25000);
@@ -456,7 +474,7 @@ function pvpBegin(role,opponent,opponentAccount){
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
   frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');
-  if(role==='host'){ mapTheme=pvpTheme; setBodyTheme(pvpTheme); }   // initGame deals a fresh board on it
+  pvpDealsMap=true;   // initGame has the host deal its map
   startGame('pvp');
   if(role==='host')broadcastState(null);
   const vs=pvpOpponent?' vs '+pvpMarkedName(pvpOpponent,opponentAccount):'';

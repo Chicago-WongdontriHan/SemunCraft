@@ -108,10 +108,11 @@ async function openRooms(){
   const typed='  Ana<b>  Bell \u{1F642} the Long-Named ';   // a name to tidy: tags, an emoji, too long
   const host=connect('/room/new?name='+encodeURIComponent(typed));
   const {code}=await host.event('joined');
-  const listing=connect('/rooms/host?code='+code+'&theme=desert&name='+encodeURIComponent(typed));
+  const listing=connect('/rooms/host?code='+code+'&theme=desert&map='+encodeURIComponent('<i>Iron</i>wall')+'&blocked=27.29.29.80.81.x.-1&name='+encodeURIComponent(typed));
   await listing.event('listed');
   const shown=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code))).rooms.find(r=>r.code===code);
   check(shown.name==='Anab Bell the Lo'&&shown.theme==='desert'&&shown.waited>=0,'a listed room shows its host\'s tidied name and map: '+JSON.stringify(shown));
+  check(shown.map==='iIroniwall'&&JSON.stringify(shown.blocked)==='[27,29,80]','and its map\'s tidied name and obstacles: '+JSON.stringify([shown.map,shown.blocked]));
   // the same room listed twice, and a code that isn't one, are turned away
   const twice=connect('/rooms/host?code='+code);
   check((await twice.event('taken')).code===code,'a room already listed can\'t be listed again');
@@ -120,11 +121,12 @@ async function openRooms(){
   // an unknown map falls back to the first, and a second room shows too
   const host2=connect('/room/new');
   const code2=(await host2.event('joined')).code;
-  const listing2=connect('/rooms/host?code='+code2+'&theme=moon');
+  const listing2=connect('/rooms/host?code='+code2+'&theme=moon&map=Random%20Forest');
   await listing2.event('listed');
   const both=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code2))).rooms;
   const second=both.find(r=>r.code===code2);
   check(second.theme==='forest'&&second.name==='Player','an unknown map is Forest, no name is Player');
+  check(second.map==='Random Forest'&&second.blocked===null,'a Random map has no layout yet');
   check(shown.title==='Anab Bell the Lo’s room'&&second.title==='Player’s room'&&!shown.locked&&!second.locked,
     'a room with no title is named after its host, and with no password it is open: '+JSON.stringify([shown.title,second.title]));
   check(both.findIndex(r=>r.code===code)<both.findIndex(r=>r.code===code2),'the room waiting longest is listed first');

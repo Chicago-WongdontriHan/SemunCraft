@@ -3,9 +3,9 @@
 // come in (match-server.js):
 //   /rooms                                   a player looking: sent the list at once, and again
 //                                            whenever a room opens or goes
-//   /rooms/host?code=&name=&theme=&title=&locked=1
+//   /rooms/host?code=&name=&theme=&map=&blocked=&title=&locked=1
 //                                            a host showing their room: listed while this line is
-//                                            open, under its title, with a lock if it has a password
+//                                            open, under its title, with its map (cleanMap) and a lock if it has a password
 //                                            (the password itself goes only to the Room, room.js);
 //                                            &acct=1 (from match-server.js) marks a signed-in host
 // A room is listed by its host's own open line rather than written down anywhere, so a listing can
@@ -13,7 +13,7 @@
 // host's page closes the line the moment its game starts (js/pvp.js); if two players pick the same
 // room at once, the Room (room.js) seats the first and tells the other it is full.
 import { DurableObject } from 'cloudflare:workers';
-import { THEMES, acceptSocket, answerPings, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
+import { THEMES, acceptSocket, answerPings, cleanMap, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
 
 // more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
 const MAX_LISTED = 100;
@@ -52,6 +52,7 @@ export class RoomList extends DurableObject {
       title: cleanTitle(url.searchParams.get('title'), url.searchParams.get('name')),
       locked: url.searchParams.get('locked') === '1',
       theme: THEMES.includes(theme) ? theme : THEMES[0],
+      ...cleanMap(url.searchParams.get('map'), url.searchParams.get('blocked')),
       since: Date.now(),
     });
     sendEvent(server, 'listed', { code });
@@ -68,6 +69,7 @@ export class RoomList extends DurableObject {
       .sort((a, b) => a.since - b.since)
       .map(r => ({
         code: r.code, name: r.name, account: !!r.account, title: r.title, locked: !!r.locked, theme: r.theme,
+        map: r.map || '', blocked: r.blocked || null,
         waited: Math.max(0, Math.round((now - r.since) / 1000)),
       }));
   }

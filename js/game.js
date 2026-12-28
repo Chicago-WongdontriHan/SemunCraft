@@ -16,7 +16,7 @@ const SP_OPPONENTS=[
   {id:'medium',   icon:'⚔', name:'Medium',   ladder:true,
    desc:'A later snapshot of the same run. It builds and attacks, but still blunders.'},
   {id:'hard',     icon:'🔥',name:'Hard',     ladder:true,
-   desc:'The same run after 8 more hours of training. With a Claude API key in the top bar, Claude plays instead.'},
+   desc:'The same run after 8 more hours of training. With a Claude API key in Settings, Claude plays instead.'},
   {id:'master',   icon:'👑',name:'Master',   ladder:true,
    desc:'The hand-written AI: nine battle plans, a different one each game, and it guards its King.'},
   {id:'strip',    icon:'✂', name:'Strip',
@@ -60,55 +60,10 @@ function renderSpOpponents(){
 function hideSpSetup(){
   const overlay=document.getElementById('sp-setup');if(overlay)overlay.classList.remove('show');
 }
-// the maps as small square tiles in a grid, a group each (Random, Curated, My Maps): each tile is the
-// map itself in miniature, its theme's squares with the obstacles dark, and its name along the bottom.
-// A Random map's layout is new every game, so its tile shows the theme's empty ground and a "?", and
-// is named by its theme alone (the group's heading says Random); hovering shows the whole name.
+// the maps, as tiles to tap (js/utils/map-tiles.js); the player's own can be deleted here
 function renderSpMapList(){
-  const list=document.getElementById('sp-map-list');if(!list)return;
-  const{random,curated,custom}=allMapGroups();
-  const tile=m=>{
-    const themeName=THEMES[m.theme]?THEMES[m.theme].name:m.theme,fresh=m.blocked===null;
-    const name=fresh?'Random '+themeName:m.name;
-    const b=document.createElement('div');
-    b.className='sp-map-btn'+(m.id===spMapId?' sel':'');
-    b.title=name+' · '+themeName+(fresh?' · a fresh layout every game':' · fixed layout');
-    b.setAttribute('role','button');b.tabIndex=0;
-    const thumb=document.createElement('canvas');
-    thumb.className='sp-map-thumb';thumb.width=thumb.height=9;
-    drawMapThumb(thumb,m);
-    b.appendChild(thumb);
-    if(fresh){const q=document.createElement('span');q.className='sp-map-random';q.textContent='?';b.appendChild(q);}
-    const label=document.createElement('span');label.className='sp-map-name';label.textContent=fresh?themeName:m.name;
-    b.appendChild(label);
-    b.onclick=()=>selectSpMap(m.id);
-    b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectSpMap(m.id);}};
-    if(m.id.startsWith('custom-')){
-      const del=document.createElement('button');
-      del.className='sp-map-del';del.textContent='✕';del.title='Delete this map';
-      del.onclick=e=>{e.stopPropagation();deleteSpMap(m.id);};
-      b.appendChild(del);
-    }
-    return b;
-  };
-  const group=(label,maps)=>{
-    if(!maps.length)return;
-    const g=document.createElement('div');g.className='sp-map-group';g.textContent=label;
-    list.appendChild(g);
-    maps.forEach(m=>list.appendChild(tile(m)));
-  };
-  list.innerHTML='';
-  group('Random',random);group('Curated',curated);group('My Maps',custom);
-}
-// a map in miniature, one canvas pixel a square (9x9, drawn large and sharp by the CSS): the theme's
-// light and dark squares, and its obstacles in the theme's border colour
-function drawMapThumb(canvas,m){
-  const th=THEMES[m.theme]||THEMES.forest,ctx=canvas.getContext('2d'),blocked=new Set(m.blocked||[]);
-  for(let i=0;i<canvas.width*canvas.height;i++){
-    const r=Math.floor(i/canvas.width),c=i%canvas.width;
-    ctx.fillStyle=blocked.has(i)?th.border:(r+c)%2?th.dk:th.lt;
-    ctx.fillRect(c,r,1,1);
-  }
+  const list=document.getElementById('sp-map-list');
+  if(list)fillMapTiles(list,spMapId,selectSpMap,deleteSpMap);
 }
 function deleteSpMap(id){
   deleteCustomMap(id);
@@ -192,6 +147,8 @@ function initGame(){
       }
     });
     if(ANIMALS_ON){startAnimalLoop();setTimeout(()=>renderAnimalOverlay(),50);}
+  }else if(pvpActive&&pvpRole==='host'&&pvpDealsMap){
+    loadMap(pvpMapId);   // the map this host picked in the lobby (js/pvp.js); the guest is sent it
   }else{
     generateMap();
   }

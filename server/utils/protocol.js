@@ -38,9 +38,11 @@ export function cleanName(s) {
 // 24 characters; with none, the host's name ("Ana’s room")
 export const TITLE_MAX = 24;
 export function cleanTitle(s, hostName) {
-  const title = String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'!?,&#:()+-]/gu, '')
+  return cleanText(s) || cleanName(hostName) + '’s room';
+}
+function cleanText(s) {
+  return String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'!?,&#:()+-]/gu, '')
     .replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX).trim();
-  return title || cleanName(hostName) + '’s room';
 }
 
 // a hosted room's password: anything typed, without spaces at either end, at most 16 characters;
@@ -66,8 +68,17 @@ export function nameKey(name) {
   return String(name || '').normalize('NFKC').toLowerCase().replace(/[\s._'-]+/g, '');
 }
 
-// the grounds a host can pick in the lobby (js/pvp.js's pvpSelectTheme)
+// the grounds a host's map can be on (js/maps.js)
 export const THEMES = ['forest', 'jungle', 'desert', 'ocean'];
+
+// a host's map as Open Rooms shows it: its name (tidied as a title is, '' from an older page), and its
+// obstacles' squares on the 9x9 board, sent as '30.31.47'; null for a Random map, laid out when the game starts
+export function cleanMap(name, blocked) {
+  const map = cleanText(name);
+  if (!map || blocked === null) return { map, blocked: null };
+  const squares = String(blocked).split('.').filter(n => /^\d{1,2}$/.test(n)).map(Number).filter(n => n < 81);
+  return { map, blocked: [...new Set(squares)] };
+}
 
 // the largest game message passed on (a whole board is a few tens of kilobytes)
 export const MAX_MESSAGE = 512 * 1024;

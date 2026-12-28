@@ -508,7 +508,7 @@ function fillBriefing(box,i){
   at('goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
     +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
   at('stars').innerHTML=levelStars(lv,false)
-    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('');
+    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('')+specialBriefing(i);
   const skills=skillsLine(lv),sk=at('skills');
   sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
 }
@@ -528,6 +528,7 @@ function startCampaignLevel(levelIdx){
   const lv=withSkills(CAMPAIGN_LEVELS[levelIdx]);   // with what the skill tree adds (js/utils/skills.js)
   campaignLevel=lv;
   campaignLevelId=levelIdx;
+  campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
   setupLevel(lv);
 }
 // Lays a level's board out and resets the game around it. The campaign's levels use it, and so do the
@@ -720,6 +721,7 @@ function handleCampaignEnd(result){
     const bonus=(CAMPAIGN_CHAPTERS[chapterOf(campaignLevelId)]||{}).bonus,shut=bonus!==undefined&&!levelUnlocked(bonus,progress);
     progress[campaignLevelId]=Math.max(prev,stars);
     const bonusNow=shut&&levelUnlocked(bonus,progress);   // this win was the chapter's last
+    const special=earnSpecialStar(campaignLevelId);
     saveCampaignProgress(progress);
     const gained=progress[campaignLevelId]-prev;   // new stars are points for the skill tree
     const el=document.getElementById('game-over');
@@ -728,7 +730,7 @@ function handleCampaignEnd(result){
     title.className='win';
     title.textContent='Victory!';
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
-        '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+'</div>'
+        '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+specialResult(campaignLevelId,special)+'</div>'
       +'<div class="go-note">Won in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign

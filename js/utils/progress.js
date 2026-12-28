@@ -19,7 +19,7 @@ let progressHeld=false;         // the account is being deleted, or its progress
 function progressResets(){ try{ return +localStorage.getItem(PROGRESS_RESETS)||0; }catch(e){ return 0; } }
 function progressHere(){
   let left=false; try{ left=!!localStorage.getItem(TUTORIAL_DONE_STORE); }catch(e){}
-  return {stars:Array.from(loadCampaignProgress(),n=>n||0),lessons:Object.keys(tutPassed()),left,...skillPicks(),reset:progressResets()};
+  return {stars:Array.from(loadCampaignProgress(),n=>n||0),lessons:[...new Set([...Object.keys(tutPassed()),...specialIds()])],left,...skillPicks(),reset:progressResets()};
 }
 function progressBoth(a,b){
   const s=(b.skillsAt||0)>(a.skillsAt||0)?b:a;   // skills are a choice: the newest stands, whole (an older server sends none)
@@ -29,7 +29,8 @@ function progressBoth(a,b){
 function progressWrite(p){
   try{
     localStorage.setItem('semuncraft_campaign',JSON.stringify(p.stars));
-    localStorage.setItem(TUTORIAL_PASSED_STORE,JSON.stringify(Object.fromEntries(p.lessons.map(id=>[id,true]))));
+    localStorage.setItem(TUTORIAL_PASSED_STORE,JSON.stringify(Object.fromEntries(p.lessons.filter(id=>!specialPlaces([id]).length).map(id=>[id,true]))));
+    writeSpecialStars(specialPlaces(p.lessons));   // they travel among the lessons (js/utils/special-star.js)
     writeSkillPicks(p.skills||[],p.skillsAt||0);
     if(p.left)localStorage.setItem(TUTORIAL_DONE_STORE,'1');else localStorage.removeItem(TUTORIAL_DONE_STORE);
     localStorage.setItem(PROGRESS_RESETS,String(p.reset||0));

@@ -4,12 +4,12 @@
 // four are whole since 2026-12-28 (`more:true` on a chapter says further stages are on the way).
 // `levels` and `bonus` are places in CAMPAIGN_LEVELS (js/campaign.js). A level's place there never changes, since
 // the stars are kept by it, in the browser and on the account: a new level goes at the end of that list, and this
-// one says where it is played. A bonus opens when its chapter is won and nothing waits for it.
+// one says where it is played. `special` is the special star's limit (js/utils/special-star.js). A bonus opens when its chapter is won and nothing waits for it.
 const CAMPAIGN_CHAPTERS=[
-  {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6},
-  {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15]},
-  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,20]},
-  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,22,23,24]},
+  {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6,special:0},
+  {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15],special:0},
+  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,20],special:10},
+  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,22,23,24],special:20},
 ];
 // the levels in the order they are played, bonuses left out
 const CAMPAIGN_PATH=CAMPAIGN_CHAPTERS.flatMap(ch=>ch.levels);
@@ -77,9 +77,10 @@ function fitChapterAbout(){
 }
 function renderCampaignSelect(){
   const progress=loadCampaignProgress(),next=campaignNextLevel(),stages=campaignStages();
-  const won=stages.filter(i=>progress[i]).length,stars=skillPoints(),pts=skillPointsLeft();
+  const won=stages.filter(i=>progress[i]).length,stars=skillPoints(),pts=skillPointsLeft(),special=specialStars();
+  const withSpecial=stages.filter(i=>specialLimit(i)>=0);
   const starsOf=n=>[1,2,3].map(k=>'<i'+(n>=k?' class="on"':'')+'>★</i>').join('');
-  document.getElementById('campaign-progress').innerHTML='<span><b>★ '+stars+'</b> / '+3*stages.length+' stars</span><span><b>'+won+'</b> / '+stages.length+' stages won</span>'
+  document.getElementById('campaign-progress').innerHTML='<span><b>★ '+stars+'</b> / '+3*stages.length+' stars</span><span class="special"><b>★ '+withSpecial.filter(i=>special[i]).length+'</b> / '+withSpecial.length+' special</span><span><b>'+won+'</b> / '+stages.length+' stages won</span>'
     +'<span class="campaign-bar"><span style="width:'+Math.round(100*won/stages.length)+'%"></span></span>';
   const sk=document.getElementById('campaign-skills');
   sk.classList.toggle('has-points',SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k))));
@@ -101,7 +102,8 @@ function renderCampaignSelect(){
     b.innerHTML='<span class="stage-stone">'+(bonus?'✦':ch.levels.indexOf(i)+1)+'</span>'
       +'<span class="stage-info"><b>'+lv.name+(i===next?' <em>Next</em>':'')+'</b>'
       +'<small>'+(on?(bonus?'Bonus · ':'')+lv.cols+'x'+lv.rows+' · '+levelGoal(lv):bonus?'Bonus: opens when the chapter is won':'Locked')+'</small></span>'
-      +(on?'<span class="stage-stars" aria-label="'+(progress[i]||0)+' of 3 stars">'+starsOf(progress[i]||0)+'</span>':'');
+      +(on?'<span class="stage-stars" aria-label="'+(progress[i]||0)+' of 3 stars'+(specialLimit(i)<0?'':special[i]?', special star won':', special star not won')+'">'+starsOf(progress[i]||0)
+        +(specialLimit(i)<0?'':'<i class="special'+(special[i]?' on':'')+'" title="'+specialText(i)+'">★</i>')+'</span>':'');
     if(on)b.onclick=()=>showBriefing(i);else b.disabled=true;
     list.appendChild(b);
   });

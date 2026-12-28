@@ -311,6 +311,7 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
 - A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): Twin Forts, Green Silence, Wren's Fire and The Last Wall each give exactly what their new piece costs, as the first Mirror Citadel gave 5, for a Mage and a Paladin (out of play, it keeps place 11). `spawnLimit` fixes the Gold for the whole level (**First Coins** and **The Mint** have 3), while `gold` only sets what White starts with, and it grows as in a game (**Coin by Coin** 3, **Twin Forts** 4, **The Toll Road** 6). The first Twin Forts, two rooks and no King, is out of play and keeps place 7.
 - **Three stars**, shown before the level and scored after it (`levelStars` in campaign.js): winning at all, winning inside `par` (well inside the deadline), and the level's own challenge — lose no piece, keep your King untouched, or beat a tighter turn count (`CHALLENGES`). The counters behind them (`campaignLost`, `campaignKingHit`) are in state.js.
+- **The special star** (2026-12-28, the user's request; `js/utils/special-star.js`): a fourth, blue star for winning a stage with few skills: **none** learned in Chapter 2 and on the bonus stage, at most **10 points** of them in Chapter 3 and **20** in Chapter 4 (`special` on each chapter). Chapter 1's stages without a King have none, since skills do nothing there. It gives no skill point. What counts is the skills learned when the stage was started. It shows on the campaign's page, the briefing and the win card. On the account these stars travel among the tutorial's lessons (`special-12`), so the server needed no change, and Reset progress erases them too.
 - **The briefing card** (`showBriefing`) is a level's front page: where you are, two lines of dialogue, the objective with its deadline, and the three stars. Choosing a level opens it instead of starting at once, so a finished level can be read again without replaying it. Defeat says what went wrong ("Out of turns", "Your King has fallen").
 
 ### The story: The Hollow Crown
@@ -566,6 +567,7 @@ SemunCraft/
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
     utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign's page
+    utils/special-star.js -- the campaign's fourth star, for winning with few skills
     utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
     utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board
     utils/upgrades.js   -- The five upgrades: their rules in the browser, and the Upgrades panel

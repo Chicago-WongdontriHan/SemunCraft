@@ -242,7 +242,8 @@ async function accounts(){
   check(hs.opponent===nameA&&hs.opponentAccount===false,'a guest typing that name, and acct=1, is still told to the host as a guest');
   for(const p of [looker,host,listing,guest])p.ws.close();
   // campaign and tutorial progress: the best of every device, whatever order it comes in, one account's own
-  const sync=(token,p)=>account('POST','/me/progress',token,p).then(r=>r.body);
+  const syncAll=(token,p)=>account('POST','/me/progress',token,p).then(r=>r.body);
+  const sync=async(token,p)=>{const{reset,...rest}=await syncAll(token,p);return rest;};   // without the count of resets
   const same=(got,want,what)=>check(JSON.stringify(got)===JSON.stringify(want),what+': '+JSON.stringify(got));
   same(await sync(a,{stars:[3,1],lessons:['fire'],left:true}),{stars:[3,1],lessons:['fire'],left:true,skills:[],skillsAt:0},'a device\'s progress is kept');
   same(await sync(a,{stars:[1,2,1],lessons:['king','fire'],left:false}),{stars:[3,2,1],lessons:['fire','king'],left:true,skills:[],skillsAt:0},'a second device\'s is put together with it');
@@ -261,6 +262,17 @@ async function accounts(){
   same(await picks(b,{skills:['purse',7,'<b>','purse'],skillsAt:5}),[['purse'],5],'what isn\'t a skill is left out');
   const ahead=await sync(b,{skills:['crown'],skillsAt:Date.now()+9e9});
   check(ahead.skillsAt<Date.now()+60000&&ahead.skills[0]==='crown','a clock running ahead is held to the server\'s: '+ahead.skillsAt);
+  // Reset progress: erased for every device; what a device still has from before doesn't come back
+  const empty={stars:[],lessons:[],left:false,skills:[],skillsAt:0};
+  await syncAll(a,{stars:[3,3],lessons:['fire'],left:true,skills:['crown'],skillsAt:4000,reset:0});
+  same(await syncAll(a,{clear:true}),{...empty,reset:1},'a reset erases the account\'s progress');
+  same(await syncAll(a,{stars:[3,3],lessons:['fire'],left:true,skills:['crown'],skillsAt:4000,reset:0}),{...empty,reset:1},'another device\'s from before the reset is left out');
+  same(await syncAll(a,{stars:[3],skills:['crown'],skillsAt:4000}),{...empty,reset:1},'an older page\'s too');
+  same(await syncAll(a,{stars:[2],lessons:[],left:false,skills:[],skillsAt:0,reset:1}),{...empty,stars:[2],reset:1},'what is earned after it is kept');
+  same(await syncAll(a,{stars:[1,1],lessons:['king'],reset:-1}),{...empty,stars:[2,1],lessons:['king'],reset:1},'a guest\'s progress still joins the account');
+  same(await syncAll(a,{clear:true}),{...empty,reset:2},'it can be reset again');
+  check((await sync(b,{})).skills[0]==='crown','another account\'s stays');
+  check((await account('POST','/me/progress',null,{clear:true})).status===401,'a reset without a sign-in is refused');
   // a deleted account's name is free again
   check((await account('POST','/me/delete',a)).body.deleted===true,'an account can be deleted');
   check((await account('GET','/me',a)).body.name===null,'a deleted account has no name');

@@ -375,7 +375,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','acct-box','skill-tree','tut-clear'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','skill-tree','tut-clear'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='skill-tree')hideSkillTree();
@@ -404,6 +404,33 @@ function leaveToMenu(){
   document.getElementById('leave-stay').focus();
 }
 function leaveNow(){closeMenu('leave-ask');goIntro();}
+
+// ── RESET PROGRESS ──────────────────────────────────────────────────────────
+// Settings → Reset progress asks once more before anything is erased (progressReset, js/utils/progress.js).
+const RESET_WHAT='This erases your campaign stars, your skill tree picks and the tutorial lessons you passed';
+const RESET_TEXTS={
+  account:RESET_WHAT+', on every device you sign in on. It can’t be undone.',
+  guest:RESET_WHAT+' in this browser. It can’t be undone.',
+  signedOut:RESET_WHAT+' in this browser. Your account keeps its own: sign in first to erase that too.',
+  busy:'Erasing…',done:'Your progress is erased. The campaign and the tutorial start from the beginning.',
+  failed:'The match server didn’t erase your account’s progress, so nothing has changed. Try again later.'};
+function resetSay(what){
+  const el=id=>document.getElementById(id),over=what==='done'||what==='failed';
+  el('reset-text').textContent=RESET_TEXTS[what];
+  el('reset-title').textContent=what==='done'?'Progress reset':'Reset your progress?';
+  el('reset-go').style.display=over?'none':'';
+  el('reset-keep').textContent=over?'Close':'Keep it';
+  el('reset-go').disabled=el('reset-keep').disabled=what==='busy';
+  fitResetText();
+}
+function fitResetText(){keepSize(document.getElementById('reset-text'),'',Object.values(RESET_TEXTS),(e,x)=>{e.textContent=x;});}   // js/utils/fit-size.js
+function resetAsk(){
+  let owned=false; try{ owned=!!localStorage.getItem(PROGRESS_OWNER); }catch(e){}
+  document.getElementById('reset-ask').classList.add('show');
+  resetSay(acctUser?'account':owned?'signedOut':'guest');
+  document.getElementById('reset-keep').focus();
+}
+async function resetNow(){ resetSay('busy'); resetSay(await progressReset()?'done':'failed'); }
 
 // ── RESTART ─────────────────────────────────────────────────────────────────
 // A campaign level again from its first turn. Offered on your own turn only: while a volley or the enemy's turn

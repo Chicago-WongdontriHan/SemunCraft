@@ -97,6 +97,7 @@ function acctMenus(){
   const out=signed||!!acctUser;
   el('set-signout').style.display=out?'':'none';
   el('set-signin').style.display=out||busy?'none':'';
+  el('set-reset').disabled=busy;   // whose progress it is isn't known yet
 }
 
 // signed in or out (here or in another tab): ask the match server for the account's name, then open

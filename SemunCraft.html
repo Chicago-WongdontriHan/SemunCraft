@@ -812,13 +812,13 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 #tut-clear.lost #tut-clear-again{display:none;}
 #tut-clear.lost #tut-clear-btns{grid-template-columns:1fr;}
 .tut-clear-hint{display:block;margin-top:10px;color:var(--gold-lit);}
-#leave-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
-#leave-ask.show{display:flex;}
-#leave-box{position:relative;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:26px 24px 22px;width:min(90vw,400px);text-align:center;font-family:var(--ui-font);}
-#leave-box h2{font-size:24px;color:var(--gold-lit);letter-spacing:.04em;margin:0 24px 10px;font-family:var(--ui-font);font-weight:400;}
-#leave-box p{font-size:15px;line-height:1.4;color:var(--parch-dim);margin-bottom:18px;}
-#leave-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
-#leave-btns .go-btn{font-size:16px;padding:10px 18px;margin:0;}
+#leave-ask,#reset-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+#leave-ask.show,#reset-ask.show{display:flex;}
+#leave-box,#reset-box{position:relative;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:26px 24px 22px;width:min(90vw,400px);text-align:center;font-family:var(--ui-font);}
+#leave-box h2,#reset-box h2{font-size:24px;color:var(--gold-lit);letter-spacing:.04em;margin:0 24px 10px;font-family:var(--ui-font);font-weight:400;}
+#leave-box p,#reset-box p{font-size:15px;line-height:1.4;color:var(--parch-dim);margin-bottom:18px;}
+#leave-btns,#reset-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+#leave-btns .go-btn,#reset-btns .go-btn{font-size:16px;padding:10px 18px;margin:0;}
 #tut-select{--tw:min(92vw,640px,60vh);display:none;position:fixed;inset:0;z-index:650;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #tut-select.show{display:flex;}
 #tut-select .tut-current{border-color:var(--gold-lit);}
@@ -1167,7 +1167,8 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 }
 
 /* Settings: its text the size of the other menus' (11 to 14px until 2026-12-28, too small for the user) */
-#settings-box{width:min(94vw,440px);max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:0 26px 24px;display:flex;flex-direction:column;gap:20px;font-size:18px;}
+#reset-go{color:#FF9A80;}   /* it can't be undone */
+#settings-box{width:min(94vw,500px);max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:0 26px 24px;display:flex;flex-direction:column;gap:20px;font-size:18px;}
 #settings-box .panel-label{margin:0 -26px;font-size:20px;flex-shrink:0;}
 #set-sound{display:flex;flex-direction:column;gap:16px;}
 .set-row{display:flex;align-items:center;gap:14px;font-family:var(--ui-font);color:var(--parch);}
@@ -1176,7 +1177,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 .set-row span{width:34px;text-align:right;color:var(--parch-dim);}
 #settings-box :is(#set-acct-text,#api-wrap label,#api-key){font-size:18px;}
 #settings-box #api-note{font-size:15px;line-height:1.4;}
-#settings-box .ui-btn:not(.menu-x){font-size:18px;padding:10px 18px;}
+#settings-box .ui-btn:not(.menu-x){font-size:18px;padding:10px 16px;}
 #set-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
 @media (max-width:767px),(max-height:560px){#btn-settings{padding:7px 12px;}}   /* its text size: js/resize.js */
 @media (max-height:560px) and (orientation:landscape){#settings-box{width:min(94vw,520px);gap:9px;padding-bottom:12px;}#set-sound{gap:6px;}#settings-box .ui-btn:not(.menu-x){padding:6px 16px;}}
@@ -1439,6 +1440,16 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   </div>
 </div>
 
+<div id="reset-ask" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+  <div id="reset-box">
+    <h2 id="reset-title">Reset your progress?</h2>
+    <p id="reset-text" aria-live="polite"></p>
+    <div id="reset-btns">
+      <button class="go-btn primary" id="reset-keep" onclick="closeMenu('reset-ask')">Keep it</button>
+      <button class="go-btn secondary" id="reset-go" onclick="resetNow()">Reset progress</button>
+    </div>
+  </div>
+</div>
 <div id="leave-ask" role="dialog" aria-modal="true" aria-labelledby="leave-title">
   <div id="leave-box">
     <h2 id="leave-title">Leave this game?</h2>
@@ -1621,6 +1632,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
     </div>
     <div id="set-btns">
       <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle">⏸ Pause BGM</button>
+      <button class="ui-btn" id="set-reset" onclick="resetAsk()">Reset progress</button>
       <button class="ui-btn gold" onclick="toggleSettings()">Close</button>
     </div>
   </div>

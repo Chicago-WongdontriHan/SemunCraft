@@ -18,7 +18,7 @@
 //   GET  /me          {name}: the account's name, null until one is chosen
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
 //   POST /me/progress {stars, lessons, left, skills, skillsAt}: a device's campaign and tutorial progress in, the account's
-//                     whole progress out (utils/progress.js)
+//                     whole progress out (utils/progress.js); {clear: true} erases it on the account
 //   POST /me/delete   forget the account's name, friends and progress ({deleted: true})
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)

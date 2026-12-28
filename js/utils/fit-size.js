@@ -26,7 +26,7 @@ function keepSize(el,key,list,draw){
 // the boxes that are filled once as they open: measured again when the window changes, or when the game's font
 // arrives after them
 function refitSizes(){
-  fitSpDesc();fitLeaveText();fitBriefing();fitChapterAbout();fitPvpStatus();tutFitClear();   // those not on screen do nothing
+  fitSpDesc();fitLeaveText();fitResetText();fitBriefing();fitChapterAbout();fitPvpStatus();tutFitClear();   // those not on screen do nothing
   if(document.getElementById('skill-tree').classList.contains('show'))renderSkillCard(skillShown);
 }
 window.addEventListener('resize',()=>requestAnimationFrame(refitSizes));

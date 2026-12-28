@@ -85,13 +85,38 @@ const burst=(x,y,s)=>{let d='';for(let k=0;k<16;k++){const a=k*Math.PI/8,rr=k%2?
 const shot=(x1,y1,x2,y2,h,s)=>'<path d="M'+n2(x1)+' '+n2(y1)+' Q'+n2((x1+x2)/2)+' '+n2(Math.min(y1,y2)-h)+' '+n2(x2)+' '+n2(y2)+'" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="'+n2(s*.22)+'" stroke-dasharray="'+n2(s*.5)+' '+n2(s*.45)+'" stroke-linecap="round"/>'
   +'<circle cx="'+n2(x2)+'" cy="'+n2(y2)+'" r="'+n2(s*.5)+'" fill="#3A3A44" stroke="#15151A" stroke-width="'+n2(s*.16)+'"/>'
   +'<circle cx="'+n2(x2-s*.16)+'" cy="'+n2(y2-s*.16)+'" r="'+n2(s*.14)+'" fill="#9A9AA8"/>';
-const spear=(x,y,len,ang,s)=>{const t=ang*Math.PI/180,hx=x+Math.cos(t)*len,hy=y+Math.sin(t)*len,px=-Math.sin(t)*s*.35,py=Math.cos(t)*s*.35;
-  return '<path d="M'+n2(x)+' '+n2(y)+' L'+n2(hx)+' '+n2(hy)+'" stroke="#3A2614" stroke-width="'+n2(s*.34)+'" stroke-linecap="round"/>'
-    +'<path d="M'+n2(x)+' '+n2(y)+' L'+n2(hx)+' '+n2(hy)+'" stroke="#B07A40" stroke-width="'+n2(s*.16)+'" stroke-linecap="round"/>'
-    +'<path d="M'+n2(hx+Math.cos(t)*s*.7)+' '+n2(hy+Math.sin(t)*s*.7)+' L'+n2(hx+px)+' '+n2(hy+py)+' L'+n2(hx-px)+' '+n2(hy-py)+' Z" fill="#DDE3EA" stroke="#3A2614" stroke-width="'+n2(s*.12)+'" stroke-linejoin="round"/>';};
 const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const lerpHex=(a,b,t)=>{const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)),pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16));
   return '#'+pa.map((v,i)=>Math.round(v+(pb[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+
+// ── distance ─────────────────────────────────────────────────────────────────
+// far things fade into the air: hazed(sc, t, svg) blends a group toward the sky's haze, t = 0 near … 1 gone
+const HAZE='#CFE9EE';
+function hazed(sc,t,svg){
+  const p=Math.round(t*20)*5;                    // steps of 5 %, so rows share their filters
+  if(!p)return svg;
+  const id='hz'+p,k=1-p/100,c=[1,3,5].map(i=>(parseInt(HAZE.slice(i,i+2),16)/255*p/100).toFixed(3));
+  if(!sc.defs.has(id))sc.defs.set(id,'<filter id="'+id+'" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%"><feColorMatrix values="'
+    +k+' 0 0 0 '+c[0]+' 0 '+k+' 0 0 '+c[1]+' 0 0 '+k+' 0 '+c[2]+' 0 0 0 1 0"/></filter>');
+  return '<g filter="url(#'+id+')">'+svg+'</g>';
+}
+// a mountain range: peaks [x, height, half-width] over a base line, each with a shaded side away from the sun
+function range(W,base,peaks,fill,shade,snow){
+  return peaks.map(([x,h,w])=>{
+    const P=(dx,dy)=>n2(x+dx*w)+' '+n2(base-dy*h);
+    return '<path d="M'+P(-1,0)+' L'+P(-.42,.52)+' L'+P(-.3,.56)+' L'+P(0,1)+' L'+P(.26,.66)+' L'+P(.4,.6)+' L'+P(1,0)+' Z" fill="'+fill+'"/>'
+      +'<path d="M'+P(-1,0)+' L'+P(-.42,.52)+' L'+P(-.3,.56)+' L'+P(0,1)+' L'+P(-.08,.66)+' L'+P(.06,.4)+' L'+P(-.1,0)+' Z" fill="'+shade+'"/>'
+      +(snow?'<path d="M'+P(0,1)+' L'+P(.2,.74)+' L'+P(.1,.77)+' L'+P(.02,.7)+' L'+P(-.08,.78)+' L'+P(-.19,.72)+' Z" fill="'+snow+'"/>':'');
+  }).join('');
+}
+// a wood along a hill: round trees standing on its surface, the ones further back drawn first
+function wood(surface,xs,size,fill,ink,seed){
+  const r=rng(seed);
+  return xs.map(x=>{const s=size*(.75+r()*.5),y=surface(x)+size*.15;
+    return '<path d="M'+n2(x)+' '+n2(y)+' V'+n2(y-s*.5)+'" stroke="'+ink+'" stroke-width="'+n2(s*.16)+'"/>'
+      +blob([[x-s*.24,y-s*.62,s*.27],[x+s*.24,y-s*.6,s*.26],[x,y-s*.88,s*.32]],fill,ink,s*.05);}).join('');
+}
+const span=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
 
 // ── the battlefield: a checkerboard that rolls with the ground ───────────────
 // Squares shrink toward a vanishing point above the horizon, and every row of squares bends with the
@@ -126,76 +151,93 @@ function battlefield(W,H,o){
   svg+='<path d="'+back+'" fill="none" stroke="'+o.edge+'" stroke-width="'+o.lw+'" stroke-linejoin="round"/>';
   return{svg,tiles};
 }
-// the pieces on their squares, drawn back to front; side(tile, rng) says whose piece stands there, if any
-function troops(sc,tiles,side,seed,weights){
-  const r=rng(seed),total=weights.reduce((a,w)=>a+w[1],0),out=[];
+// the pieces on their squares, drawn back to front; side(tile, rng) says whose piece stands there, if any.
+// Each casts a shadow away from the sun, and the further rows are hazier (haze at the back row, none in front).
+function troops(sc,tiles,side,seed,weights,haze){
+  const r=rng(seed),total=weights.reduce((a,w)=>a+w[1],0),rows=[];
   for(const t of tiles){
     const who=side(t,r);if(!who)continue;
     let pick=r()*total,type=weights[0][0];
     for(const [ty,w] of weights){if((pick-=w)<0){type=ty;break;}}
-    out.push({t,who,type:t.king===who?'king':type});
+    (rows[t.k]=rows[t.k]||[]).push({t,who,type});
   }
-  out.sort((a,b)=>a.t.cy-b.t.cy);
-  return out.map(({t,who,type})=>sc.piece(type,who,t.cx,t.cy+t.h*.3,t.w*.98,who==='b')).join('');
+  return rows.map((row,k)=>{
+    row.sort((a,b)=>a.t.cy-b.t.cy);
+    const near=k/(row[0].t.rows-1),feet=t=>t.cy+t.h*.3;
+    const shadows=row.map(({t})=>'<ellipse cx="'+n2(t.cx-t.w*.2)+'" cy="'+n2(feet(t)+t.w*.01)+'" rx="'+n2(t.w*.46)+'" ry="'+n2(t.w*.11)+'"/>').join('');
+    return hazed(sc,haze*Math.pow(1-near,1.3),'<g fill="#16351A" fill-opacity=".38">'+shadows+'</g>'
+      +row.map(({t,who,type})=>sc.piece(type,who,t.cx,feet(t),t.w*.98,who==='b')).join(''));
+  }).join('');
 }
-// the square nearest a point in a given row, to seat a king
-const nearest=(tiles,k,x)=>tiles.filter(t=>t.k===k).reduce((best,t)=>!best||Math.abs(t.cx-x)<Math.abs(best.cx-x)?t:best,null);
 
-function sky(W,H,m){
-  return '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ED6F2"/><stop offset=".62" stop-color="#D4F1DA"/><stop offset="1" stop-color="#F7EFC4"/></linearGradient></defs>'
+// the sky pales toward the horizon, and its clouds shrink and fade on the way down
+function sky(sc,W,H,m,horizon){
+  const at=v=>n2(v*horizon/H);
+  return '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA9E0"/><stop offset="'+at(.55)+'" stop-color="#8ED6F2"/><stop offset="'+at(1)+'" stop-color="#E6F5EA"/></linearGradient></defs>'
     +'<rect width="'+W+'" height="'+H+'" fill="url(#sky)"/>'
-    +'<circle cx="'+n2(W*.86)+'" cy="'+n2(H*.13)+'" r="'+n2(m*.07)+'" fill="#FFE066" stroke="#E8A93A" stroke-width="'+n2(m*.012)+'"/>'
-    +cloud(W*.06,H*.12,m*.11)+cloud(W*.64,H*.08,m*.08);
+    +'<circle cx="'+n2(W*.86)+'" cy="'+n2(H*.13)+'" r="'+n2(m*.11)+'" fill="#FFFFFF" fill-opacity=".22"/>'
+    +'<circle cx="'+n2(W*.86)+'" cy="'+n2(H*.13)+'" r="'+n2(m*.065)+'" fill="#FFE066" stroke="#F2BC4A" stroke-width="'+n2(m*.008)+'"/>'
+    +hazed(sc,.7,cloud(W*.3,horizon*.74,m*.045)+cloud(W*.8,horizon*.52,m*.045)+cloud(W*.47,horizon*.8,m*.035))
+    +hazed(sc,.4,cloud(W*.63,horizon*.3,m*.075)+cloud(W*.27,horizon*.52,m*.06))
+    +cloud(W*.05,horizon*.38,m*.11);
 }
+// everything between the sky and the field, far to near: two mountain ranges, a wooded ridge, and the
+// castles' hill, where each king stands on his wall
+function distance(sc,W,H,m,horizon,castleW,lw){
+  const u=m/100,base=horizon+4*u;
+  let s=range(W,base,[[W*.1,20*u,24*u],[W*.33,27*u,30*u],[W*.56,22*u,26*u],[W*.76,29*u,32*u],[W*.97,21*u,25*u]],'#BBD9E8','#AACDE0','#F2FAFC');
+  s+=range(W,base,[[W*-.02,14*u,26*u],[W*.21,12*u,22*u],[W*.46,13*u,25*u],[W*.66,11*u,22*u],[W*.9,14*u,27*u]],'#98C4CB','#87B6C1');
+  const ridge=hill(W,H,horizon+.5*u,2.2*u,2.4,'#92C7A4','#7DB494',lw*.5);
+  s+=wood(ridge.surface,span(-10,W+10,Math.round(W/(2.6*u))),3.2*u,'#83BB9A','#6FA98A',5)+ridge.path;
+  const near=hill(W,H,horizon+4*u,3.4*u,.2,'#A5D68A','#6E9F5C',lw*.7);
+  s+=wood(near.surface,span(W*.3,W*.7,Math.round(W*.4/(4*u))),5*u,'#6FB06A','#4E8A55',9)+near.path;
+  s+=hazed(sc,.25,castle(W*.13,castleW,near.surface,'#F4EAD2','#5A4630',n2(lw*.7),'#6B4A2A','#FFC93A',(x,y,size)=>sc.piece('king','w',x,y,size),-1)
+    +castle(W*.87,castleW,near.surface,'#5A5670','#1E1B2C',n2(lw*.7),'#FFB84D','#C8324A',(x,y,size)=>sc.piece('king','b',x,y,size,true),1));
+  return s;
+}
+// the shade at the viewer's feet: the lowest strip of the picture darkens, behind the front pieces
+const footShade=(W,H,from)=>'<defs><linearGradient id="foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123A18" stop-opacity="0"/><stop offset="1" stop-color="#123A18" stop-opacity=".5"/></linearGradient></defs>'
+  +'<rect y="'+n2(from)+'" width="'+W+'" height="'+n2(H-from)+'" fill="url(#foot)"/>';
 // who marches: pawns most, then every other piece, the combined units and the cannon (the siege piece)
 const ARMY=[['pawn',9],['knight',4],['bishop',2],['rook',3],['queen',1],['siege',2],['guardian',2],['paladin',2],['mage',2]];
-// the field's greens: far squares hazier, near ones richer; the two squares of a row stay close
-const FIELD={farLight:'#CBEAA9',farDark:'#BFE29A',nearLight:'#8AC15C',nearDark:'#7DB650',edge:'#4A7A30'};
+// the field's greens: far squares pale and close together, near ones deep and well apart
+const FIELD={farLight:'#BFE3AE',farDark:'#B3DBA6',nearLight:'#7CBB45',nearDark:'#559A32',edge:'#7FAF6C'};
+// back is the back row's size as a share of the front row's: the smaller, the deeper the field looks
+const deepField=(W,H,o)=>battlefield(W,H,Object.assign({vy:(o.backY-o.back*o.By)/(1-o.back)},FIELD,o));
 
 // ── Battle Lines (wide) ──────────────────────────────────────────────────────
 function battleLines(W,H){
-  const sc=makeScene(),m=Math.min(W,H),lw=n2(m*.007);
-  let s=sky(W,H,m);
-  const far=hill(W,H,H*.5,H*.045,.2,'#C5E6A2','#5A843C',lw);
-  s+=far.path;
-  // each king stands on its castle wall, in command of the army below (mirrored on Black's side)
-  s+=castle(W*.14,m*.24,far.surface,'#F4EAD2','#5A4630',lw,'#6B4A2A','#FFC93A',(x,y,size)=>sc.piece('king','w',x,y,size),-1);
-  s+=castle(W*.86,m*.24,far.surface,'#5A5670','#1E1B2C',lw,'#FFB84D','#C8324A',(x,y,size)=>sc.piece('king','b',x,y,size,true),1);
-  const backY=H*.585,By=H*1.04;
-  const field=battlefield(W,H,Object.assign({backY,By,vy:(backY-.34*By)/.66,Wb:m*.15,a:.46,A:H*.07,lambda:W*.7,phase:.7,lw},FIELD));
-  s+=field.svg;
+  const sc=makeScene(),m=Math.min(W,H),lw=m*.007,horizon=H*.47;
+  let s=sky(sc,W,H,m,horizon)+distance(sc,W,H,m,horizon,m*.2,lw);
+  const field=deepField(W,H,{backY:H*.555,By:H*1.06,back:.15,Wb:m*.27,a:.4,A:H*.045,lambda:W*.8,phase:.7,lw:n2(lw*.6)});
+  s+=field.svg+footShade(W,H,H*.72);
   // two armies with an empty strip between them
   const side=(t,r)=>{
-    if(t.cx<-t.w*.3||t.cx>W+t.w*.3||Math.abs(t.cx-W/2)<t.w*1.1)return null;
-    if(r()>(t.k<2?.75:.92))return null;
+    if(t.cx<-t.w*.3||t.cx>W+t.w*.3||Math.abs(t.cx-W/2)<t.w*(t.k<4?1.6:1.1))return null;
+    if(r()>.84)return null;
     return t.cx<W/2?'w':'b';
   };
-  s+=troops(sc,field.tiles,side,3,ARMY);
+  s+=troops(sc,field.tiles,side,3,ARMY,.6);
   return{sc,body:s};
 }
 
 // ── The Clash (tall) ─────────────────────────────────────────────────────────
 function theClash(W,H){
-  const sc=makeScene(),m=Math.min(W,H),lw=n2(m*.007);
-  let s=sky(W,H,m);
-  s+=hill(W,H,H*.62,H*.03,.6,'#C5E6A2','#5A843C',lw).path;
-  const backY=H*.665,By=H*1.03;
-  const field=battlefield(W,H,Object.assign({backY,By,vy:(backY-.4*By)/.6,Wb:m*.2,a:.5,A:H*.035,lambda:W*.9,phase:.3,lw},FIELD));
-  s+=field.svg;
+  const sc=makeScene(),m=Math.min(W,H),lw=m*.007,horizon=H*.57;
+  let s=sky(sc,W,H,m,horizon)+distance(sc,W,H,m,horizon,m*.21,lw);
+  const field=deepField(W,H,{backY:H*.625,By:H*1.04,back:.2,Wb:m*.36,a:.42,A:H*.025,lambda:W*.95,phase:.3,lw:n2(lw*.6)});
+  s+=field.svg+footShade(W,H,H*.76);
   // the armies meet: the front line zig-zags row by row, and nearly every square is taken
-  const wk=nearest(field.tiles,0,W*.18),bk=nearest(field.tiles,0,W*.82);
-  if(wk)wk.king='w';if(bk)bk.king='b';
   const front=rng(77),line=[];for(let k=0;k<60;k++)line.push((front()-.5)*1.6);
   const side=(t,r)=>{
     if(t.cx<-t.w*.3||t.cx>W+t.w*.3)return null;
-    if(!t.king&&r()>.9)return null;
+    if(r()>.88)return null;
     return t.cx<W/2+line[t.k]*t.w?'w':'b';
   };
-  s+=troops(sc,field.tiles,side,21,ARMY);
+  s+=troops(sc,field.tiles,side,21,ARMY,.6);
   const k=m*.022;
-  s+=shot(W*.1,H*.8,W*.66,H*.83,H*.08,k)+shot(W*.92,H*.79,W*.34,H*.9,H*.07,k);
-  s+=spear(W*.08,H*.735,m*.14,-10,k*1.2)+spear(W*.92,H*.735,m*.14,190,k*1.2);
-  s+=burst(W*.5,H*.9,m*.07)+puff(W*.44,H*.86,m*.1)+puff(W*.55,H*.95,m*.09);
+  s+=shot(W*.1,H*.76,W*.66,H*.8,H*.08,k)+shot(W*.92,H*.75,W*.34,H*.86,H*.07,k);
+  s+=burst(W*.5,H*.84,m*.07)+puff(W*.44,H*.8,m*.1)+puff(W*.55,H*.89,m*.09);
   return{sc,body:s};
 }
 

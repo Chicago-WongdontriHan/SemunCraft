@@ -123,7 +123,7 @@ function skillsLine(lv){
 
 // ── the menu ─────────────────────────────────────────────────────────────────
 // Opened from the campaign's menu, and laid out like an old action RPG's (the user, 2026-12-28: "resemble that of
-// diablo 2"): a carved stone panel, a tab at the side for each tree, square icons joined by grooves, and a black
+// diablo 2"): a tab at the side for each tree, square icons joined by arrows (in the game's own colours), and a
 // box that describes the skill under the mouse. A tap on a skill keeps it in that box, where it is learned, so a
 // tap to read never spends a point.
 let skillShown=null,skillTab=0;

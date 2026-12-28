@@ -87,7 +87,7 @@ const CAMPAIGN_LEVELS=[
   },
   {
     // The Gold was struck under the dunes (chapter 2): from here on the King spawns.
-    id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Gold returns: the King can spawn again.',
+    id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Three Gold, and no more until they do.',
     cols:5, rows:5, theme:'desert',
     // the Gold is a fixed purse here (spawnLimit): three pawns, or fewer with helmets
     allowSpawn:true, spawnLimit:3, par:11, turnLimit:14,
@@ -98,8 +98,8 @@ const CAMPAIGN_LEVELS=[
     story:{where:'Under the last dune, on the Mint floor.',
       before:[['wren','Stand on the floor and the presses remember us. Ten turns should do it.'],
               ['king','Three Gold, and his queen on the stairs. Spend it well.']],
-      win:[['pip','Sire — there are more of me. Where did they come from?'],
-           ['king','The Gold. We will need all of you.']],
+      win:[['pip','Listen, sire. The presses are turning.'],
+           ['wren','Slowly. It will be a coin at a time from here.']],
       lose:[['mirror','The presses only wake for a king who can hold a floor.']]},
   },
   {
@@ -125,6 +125,7 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','Mine held. Yours was only ever a reflection.']]},
   },
   {
+    // out of play since 2026-12-28, when Chapter 2 got a Twin Forts with a King (id 14); it keeps its place
     id:7, name:'Twin Forts', desc:'Two rooks make a Siege Tower, for 1 Elixir. It shells clean over a wall.',
     cols:7, rows:5, theme:'desert',
     allowSpawn:false, par:26, turnLimit:40, elixir:1,
@@ -197,6 +198,68 @@ const CAMPAIGN_LEVELS=[
       win:[['pip','Sire — the crown. It\'s heavy again.'],
            ['king','Then we go home, and we spend it on people.']],
       lose:[['mirror','Sit. The chair is yours as much as mine.']]},
+  },
+  // Chapter 2, The King Returns (2026-12-28): a King who makes pawns, and more Gold in play from stage to stage.
+  // `gold` starts his purse, which then grows a sixth a turn as in a game; `spawnLimit` is a purse that never grows.
+  {
+    id:12, name:'First Coins', desc:'Tap your King, then Spawn: a pawn beside him for 1 Gold.',
+    cols:5, rows:5, theme:'desert',
+    // a knight among them: three pawns alone walk onto a King who never moves, and skipping every turn wins
+    allowSpawn:true, spawnLimit:3, par:10, turnLimit:24,
+    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
+    obstacles:[],
+    white:[{type:'king',r:4,c:2}],
+    black:[{type:'pawn',r:0,c:1},{type:'knight',r:0,c:2},{type:'pawn',r:0,c:3}],
+    story:{where:'The edge of the sand. Three coins, half buried.',
+      before:[['wren','Three Gold, sire. A coin in your hand is a pawn at your side.'],
+              ['king','Then I am a King again. For three pawns, at least.']],
+      win:[['pip','Sire, there are more of me. Where did they come from?'],
+           ['king','The Gold. We will need all of you.']],
+      lose:[['mirror','Three coins, and you could not buy one more day.']]},
+  },
+  {
+    id:13, name:'Coin by Coin', desc:'Your Gold grows a little every turn. Two pawns merge into a Knight, and a third makes it a Bishop.',
+    cols:6, rows:6, theme:'desert',
+    allowSpawn:true, gold:3, par:18, turnLimit:40,
+    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
+    obstacles:[],
+    white:[{type:'king',r:5,c:2}],
+    black:[{type:'bishop',r:0,c:2},{type:'bishop',r:0,c:3},{type:'knight',r:1,c:1},{type:'knight',r:1,c:4}],
+    story:{where:'The Mint yard. One press, turning slowly.',
+      before:[['wren','A coin every six turns. Slow, but it does not stop.'],
+              ['king','Neither will they. We make an army while they walk.']],
+      win:[['king','Four of theirs, and we are more than when we began. That is what Gold is for.']],
+      lose:[['mirror','A coin every six turns. I only needed five.']]},
+  },
+  {
+    // the old Twin Forts (place 7) gave both rooks and no King
+    id:14, name:'Twin Forts', desc:'A rook and a second one from your Gold (a helmet and a pawn) make a Siege Tower, for 1 Elixir.',
+    cols:7, rows:5, theme:'desert',
+    allowSpawn:true, gold:4, elixir:1, par:24, turnLimit:45,
+    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
+    obstacles:[[0,5],[4,5]],
+    white:[{type:'king',r:2,c:0},{type:'rook',r:1,c:1}],
+    black:[{type:'siege',r:0,c:6},{type:'knight',r:1,c:6},{type:'knight',r:3,c:6},{type:'siege',r:4,c:6}],
+    story:{where:'The Gold road, between two sandstone forts.',
+      before:[['king','Two forts, and a Siege Tower in each. We have one rook.'],
+              ['pip','And four Gold, sire. A helmet and a pawn make another rook. Two rooks make a tower of our own.']],
+      win:[['king','The road is ours. Now for whoever collects the toll on it.']],
+      lose:[['mirror','You stacked two towers and called it a plan.']]},
+  },
+  {
+    id:15, name:'The Toll Road', desc:'A queen, two rooks and three helmets. Hold near your King, then strike back.',
+    cols:7, rows:7, theme:'desert',
+    allowSpawn:true, gold:6, par:24, turnLimit:50,
+    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
+    obstacles:[],
+    white:[{type:'king',r:6,c:3}],
+    black:[{type:'rook',r:0,c:1},{type:'queen',r:0,c:3},{type:'rook',r:0,c:5},{type:'pawn',r:1,c:2,fortified:true},{type:'pawn',r:1,c:3,fortified:true},{type:'pawn',r:1,c:4,fortified:true}],
+    story:{where:'The last gate of the desert. His queen holds the toll.',
+      before:[['mirror','The toll is one crown. Pay my queen, and go home.'],
+              ['king','I have six Gold, and I am spending it on people. Stand with me, Pip.']],
+      win:[['wren','The desert is yours, sire. The Mirror Court runs green now. Jungle.'],
+           ['king','Then we follow. And this time we keep what we take.']],
+      lose:[['mirror','Paid in full.']]},
   },
 ];
 

@@ -605,7 +605,8 @@ function spawnRemaining(s,color){
   const lv=s.level;
   // 8 Gold to start and a sixth a turn, a sixth more for each turn a pawn held the mine; spawning and
   // fortifying spend it (GOLD_START / GOLD_TURNS, spawnQuota and spawnUsed in js/state.js)
-  const quota=lv&&lv.spawnLimit?lv.spawnLimit:8+(s.turnCount[color]+s.mineTurns[color])/6;
+  // (a campaign level can fix the purse, `spawnLimit`, or start White's at `gold` and let it grow the same way)
+  const quota=lv&&lv.spawnLimit?lv.spawnLimit:(lv&&lv.gold!=null&&color==='w'?lv.gold:8)+(s.turnCount[color]+s.mineTurns[color])/6;
   return Math.max(0,quota-s.spawns[color]-s.goldSpent[color]);
 }
 

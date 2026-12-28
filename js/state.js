@@ -135,7 +135,7 @@ function oppColor(){ return myColor()==='w'?'b':'w'; }
 // whiteTurnCount is that side's count, whichever colour it is playing), but the training ground plays
 // both from here, and there each colour keeps its own count.
 function turnsOf(color){ return trainingMode?(color==='w'?whiteTurnCount:blackTurnCount):whiteTurnCount; }
-// (a tutorial lesson starts its purse at `gold` instead of GOLD_START, and it grows the same way: js/tutorial.js)
+// (a campaign level or a tutorial lesson can start its purse at `gold` instead of GOLD_START, and it grows the same way)
 function spawnQuota(){ if(campaignLevel&&campaignLevel.spawnLimit)return campaignLevel.spawnLimit;
   const start=campaignLevel&&campaignLevel.gold!=null?campaignLevel.gold:GOLD_START;
   return start+(turnsOf(myColor())+mineTurns[myColor()])/GOLD_TURNS; }

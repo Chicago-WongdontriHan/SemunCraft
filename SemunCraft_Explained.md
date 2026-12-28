@@ -251,7 +251,7 @@ A map only ever fixes the obstacle layout and the theme; the mines and springs, 
 
 ## Campaign
 
-Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `CAMPAIGN_CHAPTERS` in `js/utils/chapters.js`). They are built one at a time: **Chapter 1 is whole**; the others hold the older levels that will be part of them, and their menu says more stages are on the way.
+Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `CAMPAIGN_CHAPTERS` in `js/utils/chapters.js`). They are built one at a time: **Chapters 1 and 2 are whole**; Chapter 4 holds the older level that will be part of it, and its menu says more stages are on the way.
 
 | Stage | Level | Place | Board | Map | Objective |
 |---|-------|---|-------|-----|-----------|
@@ -265,9 +265,12 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 | 1-7 | Wren's Fire (was The Spring) | 9 | 5x5 | Forest | Destroy every enemy piece — brings in the **Mage** (bishop and rook, 2 Elixir) |
 | 1-8 | The Last Wall (was Island Siege) | 10 | 5x5 | Forest | Destroy every enemy piece — brings in the **Paladin** (two knights, 3 Elixir) |
 | Bonus | Clash in the Dunes | 6 | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess, and pieces **move as in chess**) |
-| **2** | **The King Returns** | | | | *The King makes pawns. More to come* |
-| 2-1 | The Mint | 5 | 5x5 | Desert | Hold the Mint floor for 10 turns with a King and 3 Gold, against a queen and two rooks |
-| 2-2 | Twin Forts | 7 | 7x5 | Desert | Destroy every enemy piece — brings in the **Siege Tower** (two rooks, 1 Elixir) |
+| **2** | **The King Returns** | | | | *The King makes pawns: a fixed purse first, then one that grows. In every stage the third star is a King who is never hit* |
+| 2-1 | First Coins | 12 | 5x5 | Desert | Destroy a knight and two pawns with a King and 3 Gold |
+| 2-2 | The Mint | 5 | 5x5 | Desert | Hold the Mint floor for 10 turns with a King and 3 Gold, against a queen and two rooks |
+| 2-3 | Coin by Coin | 13 | 6x6 | Desert | Destroy two knights and two bishops with a King and 3 Gold that grows |
+| 2-4 | Twin Forts | 14 | 7x5 | Desert | Destroy two knights and two Siege Towers with a King, a rook, 4 Gold that grows and 1 Elixir — brings in the **Siege Tower** (two rooks, 1 Elixir) |
+| 2-5 | The Toll Road | 15 | 7x7 | Desert | Destroy a queen, two rooks and three fortified pawns with a King and 6 Gold that grows |
 | **3** | **Hold the Land** | | | | *Mines and springs, held against waves. To come* |
 | **4** | **Take His Crown** | | | | *Upgrades, and an enemy King. More to come* |
 | 4-1 | The Mirror Citadel | 11 | 7x7 | Ocean | Destroy the Mirror King, with 5 Elixir for the pieces learned on the way |
@@ -281,7 +284,7 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
-- A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): Twin Forts, Green Silence, Wren's Fire and The Last Wall each give exactly what their new piece costs, and the finale gives 5, for a Mage and a Paladin. `spawnLimit` fixes the Gold the same way: **The Mint** has 3.
+- A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): Twin Forts, Green Silence, Wren's Fire and The Last Wall each give exactly what their new piece costs, and the finale gives 5, for a Mage and a Paladin. `spawnLimit` fixes the Gold for the whole level (**First Coins** and **The Mint** have 3), while `gold` only sets what White starts with, and it grows as in a game (**Coin by Coin** 3, **Twin Forts** 4, **The Toll Road** 6). The first Twin Forts, two rooks and no King, is out of play and keeps place 7.
 - **Three stars**, shown before the level and scored after it (`levelStars` in campaign.js): winning at all, winning inside `par` (well inside the deadline), and the level's own challenge — lose no piece, keep your King untouched, or beat a tighter turn count (`CHALLENGES`). The counters behind them (`campaignLost`, `campaignKingHit`) are in state.js.
 - **The briefing card** (`showBriefing`) is a level's front page: where you are, two lines of dialogue, the objective with its deadline, and the three stars. Choosing a level opens it instead of starting at once, so a finished level can be read again without replaying it. Defeat says what went wrong ("Out of turns", "Your King has fallen").
 

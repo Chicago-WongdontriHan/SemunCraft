@@ -222,26 +222,27 @@ function wireUpgrades(el){
   el.addEventListener('contextmenu',e=>e.preventDefault());   // a long press is ours, not the browser's menu
   el.addEventListener('click',e=>{const id=at(e);if(upgradeHeld){upgradeHeld=false;return;}if(id)toggleUpgradeCard(id);});
 }
-function fillUpgradeCard(){
-  const id=upgradeCardId,t=UPGRADE_TEXT[id],ai=gameMode==='aivsai',mc=myColor(),s=ai?'':upgradeState(mc,id);
+// `saying` stands in for the reason it can't be researched, where only the card's size is wanted (upgradeCardStates)
+function upgradeCardHtml(id,pinned,pick,saying){
+  const t=UPGRADE_TEXT[id],ai=gameMode==='aivsai',mc=myColor(),s=ai?'':upgradeState(mc,id);
   const ids=UPGRADES[id+'2']?[id,id+'2']:[id];
   const offer=ai?id:ids.find(x=>!upgradeState(mc,x)&&(x===id||s==='ready')),list=offer&&researchPieces(offer);   // what can be researched next here
   const told=(x,st,p)=>'<div class="up-line">'+(st==='ready'?'\u2713 '+(p?p+': ready ':'Ready ')+'for the rest of the game':(p?p+': ready':'Ready')+' in '+st)+'</div>';
   let foot='',why='';   // the buttons only on a pinned card: a peeking one can't be reached
   if(!ai)for(const x of ids){const st=upgradeState(mc,x),p=pickedPiece(mc,x);if(st)foot+=told(x,st,p&&pluralPiece(p));}
   if(s==='ready'){
-    if(id==='masonry'&&upgradePinned)foot+='<div class="up-row">'+['knight','rook'].map(p=>{
-      const w=recruitBlock(p);why=why||w;
+    if(id==='masonry'&&pinned)foot+='<div class="up-row">'+['knight','rook'].map(p=>{
+      const w=recruitBlock(p);why=why||saying||w;
       return '<button class="king-choice-btn" '+(w?'disabled ':'')+'onclick="pickRecruit(\''+p+'\')">'+(p==='knight'?'\u265E Knight':'\u265C Rook')+' ('+RECRUIT_COST[p]+')</button>';}).join('')+'</div>';
   }
   if(offer){
     foot+='<div class="up-line">'+(offer!==id?'A second kind of piece: ':'')+upgradePrice(offer)+' \u00B7 ready in '+turnsText(UPGRADES[offer].turns)+' \u00B7 takes this turn</div>';
-    why=researchBlock(offer,upgradePick);
-    if(!ai&&upgradePinned){
-      if(list)foot+='<div class="up-picks">'+list.map(p=>'<button class="king-choice-btn up-pick'+(p===upgradePick?' on':'')+'" aria-pressed="'+(p===upgradePick)+'" onclick="pickUpgradePiece(\''+p+'\')">'
+    why=saying||researchBlock(offer,pick);
+    if(!ai&&pinned){
+      if(list)foot+='<div class="up-picks">'+list.map(p=>'<button class="king-choice-btn up-pick'+(p===pick?' on':'')+'" aria-pressed="'+(p===pick)+'" onclick="pickUpgradePiece(\''+p+'\')">'
         +pieceSVG(p,mc,mapTheme,32,true)+'<span>'+cap1(p)+'</span></button>').join('')+'</div>';
-      foot+='<div class="up-row"><button class="king-choice-btn on" '+(why||(list&&!upgradePick)?'disabled ':'')+'onclick="confirmResearch(\''+offer+'\')">'
-        +(!list?'Research':upgradePick?'Research for '+pluralPiece(upgradePick):'Pick a piece')+'</button></div>';
+      foot+='<div class="up-row"><button class="king-choice-btn on" '+(why||(list&&!pick)?'disabled ':'')+'onclick="confirmResearch(\''+offer+'\')">'
+        +(!list?'Research':pick?'Research for '+pluralPiece(pick):'Pick a piece')+'</button></div>';
     }
   }
   // what the other side picked is no secret; in an AI match neither side is yours, so both are told
@@ -249,8 +250,29 @@ function fillUpgradeCard(){
     const his=ids.filter(x=>pickedPiece(c,x)).map(x=>pluralPiece(pickedPiece(c,x))+(hasUpgrade(c,x)?'':' in '+upgradeState(c,x)));
     if(his.length)foot+='<div class="up-line">'+sideName(c)+': '+his.join(', ')+'</div>';
   }
-  const html='<b>'+t.name+'</b><p>'+t.text+'</p>'+foot+(why?'<div class="up-why">'+why+'</div>':'');
+  // the upgrade's picture fills what a short card has to spare, and never makes one taller
+  const art=pinned&&list&&!ai?'':'<div class="up-art">'+(t.art?pieceSVG(t.art,'w',mapTheme,90,true):'<svg viewBox="0 0 48 48">'+UPGRADE_ART[id]+'</svg>')+'</div>';
+  const at=foot.indexOf('<div class="up-row">');
+  return '<b>'+t.name+'</b><p>'+t.text+'</p>'+(at<0?foot+art:foot.slice(0,at)+art+foot.slice(at))+(why?'<div class="up-why">'+why+'</div>':'');
+}
+// every card there can be, for its size (js/utils/fit-size.js): each upgrade unresearched, and done with a second
+// one still to pick while the other side has two
+function upgradeCardStates(pinned){
+  const keep=[upgrades,research],out=[],why=upgradeName('health2')+' is under way: one at a time';
+  const all={attack:'guardian',health:'guardian',masonry:true,deepMine:true},boxes=Object.keys(UPGRADES).filter(id=>!UPGRADES[id].after);
+  try{
+    for(const mine of [{},all]){
+      upgrades={w:mine,b:mine};
+      upgrades[myColor()==='w'?'b':'w']={...all,attack2:'bishop',health2:'bishop'};research={w:null,b:null};
+      for(const id of boxes)for(const pick of ['','bishop'])out.push(upgradeCardHtml(id,pinned,pick,why));
+    }
+  }finally{[upgrades,research]=keep;}
+  return out;
+}
+function fillUpgradeCard(){
+  const id=upgradeCardId,html=upgradeCardHtml(id,upgradePinned,upgradePick);
   if(upgradeCard.dataset.html!==html){upgradeCard.dataset.html=html;upgradeCard.innerHTML=html;}
+  keepSize(upgradeCard,[upgradePinned,gameMode==='aivsai',myColor(),mapTheme].join(),()=>upgradeCardStates(upgradePinned),(c,x)=>{c.innerHTML=x;});
   // beside the panel where it is a column, above the buttons where it is a strip under the board (a phone)
   const btn=document.querySelector('.up-btn[data-up="'+id+'"]');if(!btn)return;
   const r=btn.getBoundingClientRect(),panel=document.getElementById('right-panel').getBoundingClientRect();

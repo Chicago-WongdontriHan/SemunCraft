@@ -593,13 +593,12 @@ function tutShowResult(){
     document.getElementById('tut-clear-title').textContent=lost?'Stage failed':last?'Lesson complete!':'Stage cleared!';
     document.getElementById('tut-clear-stage').textContent=tutLesson.title+' · '+(tutStage+1)+' of '+tutLesson.stages.length;
     const text=document.getElementById('tut-clear-text');
-    text.innerHTML=lost?(campaignDefeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':'')
-      :(st.check?last&&tutLesson.end:st.outro)||'';text.style.display=text.innerHTML?'':'none';
+    text.innerHTML=tutResultText(tutLesson,st,lost,campaignDefeat);text.style.display=text.innerHTML?'':'none';
     document.getElementById('tut-clear-next').textContent=lost?'↺ Try again':last?tutNextLabel():'Next stage ›';
     document.getElementById('tut-clear').classList.remove('intro');
     document.getElementById('tut-clear').classList.toggle('lost',lost);
     document.getElementById('tut-clear-campaign').style.display=tutBasicDone()?'':'none';
-    document.getElementById('tut-clear').classList.add('show');
+    document.getElementById('tut-clear').classList.add('show');tutFitClear();
     document.getElementById('tut-clear-next').focus({preventScroll:true});
   },900);
 }
@@ -612,7 +611,21 @@ function tutShowIntro(st){
   text.innerHTML=st.intro;text.style.display='';
   next.textContent='Show me ›';
   document.getElementById('tut-clear-campaign').style.display='none';
-  box.classList.add('show');next.focus({preventScroll:true});
+  box.classList.add('show');tutFitClear();next.focus({preventScroll:true});
+}
+function tutResultText(lesson,st,lost,defeat){
+  return lost?(defeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':'')
+    :(st.check?st===lesson.stages[lesson.stages.length-1]&&lesson.end:st.outro)||'';
+}
+// one size for every stage's box, cleared, failed or opening a stage (js/utils/fit-size.js)
+const TUT_LONG_DEFEAT='The shell\'s splash hit your own pawn';   // about the longest there is
+function tutLost(){return document.getElementById('tut-clear').classList.contains('lost');}
+function tutFitClear(){
+  const at=(b,id)=>b.querySelector('#tut-clear-'+id);
+  keepSize(document.getElementById('tut-clear-box'),document.getElementById('tut-clear').className+at(document,'campaign').style.display,
+    ()=>TUT_LESSONS.flatMap(l=>l.stages.flatMap(st=>[st.intro||'',tutResultText(l,st,false),tutResultText(l,st,true,TUT_LONG_DEFEAT)])),
+    (b,x)=>{at(b,'text').innerHTML=x;at(b,'text').style.display=x?'':'none';
+      at(b,'menu').style.display='block';if(!tutLost())at(b,'again').style.display='block';at(b,'campaign').style.display=tutBasicDone()?'':'none';});
 }
 function tutHideCleared(){clearTimeout(tutClearTimer);document.getElementById('tut-clear').classList.remove('show');}
 function tutClearedPick(what){
@@ -713,27 +726,37 @@ function tutPositionCard(){
   const card=document.getElementById('tut-card');
   if(!card)return;
   const s=card.style;
-  s.top=s.left=s.bottom=s.right=s.width=s.minWidth=s.maxHeight=s.overflowY='';card.classList.remove('tut-docked');
+  s.top=s.left=s.bottom=s.right=s.width=s.minWidth=s.maxHeight=s.minHeight=s.overflowY='';card.classList.remove('tut-docked');
   card.querySelectorAll('p,.tut-hint').forEach(e=>e.style.fontSize='');
   const isMobilePortrait=window.innerWidth<=1024&&window.innerHeight>window.innerWidth;
   if(isMobilePortrait){   // never over the buttons: what doesn't fit under them scrolls
     s.maxHeight=Math.max(110,window.innerHeight-document.getElementById('right-panel').getBoundingClientRect().bottom-10)+'px';
+    tutFitCard(card);
     return;
   }
   const lp=document.getElementById('left-panel'),r=lp&&lp.getBoundingClientRect();
   const under=Math.max(document.getElementById('top-bar').getBoundingClientRect().bottom,document.getElementById('resources').getBoundingClientRect().bottom)+6;
   if(r&&r.width>=200&&r.height>=300&&getComputedStyle(lp).visibility!=='hidden'){
     s.left=r.left+'px';s.top=under+'px';s.width=r.width+'px';s.maxHeight=(r.bottom-under)+'px';s.overflowY='auto';
-    card.classList.add('tut-docked');tutFitText(card);
+    card.classList.add('tut-docked');tutFitText(card);tutFitCard(card,true);
   }else{   // a phone on its side: beside the board where there is room for it
     const room=document.getElementById('board-clip').getBoundingClientRect().left-18;
     s.top=under+'px';s.left='12px';s.maxHeight=(window.innerHeight-under-6)+'px';s.overflowY='auto';
     card.classList.add('tut-docked');
     if(room>=150&&room<card.offsetWidth){s.width=s.minWidth=room+'px';}
+    tutFitCard(card);
   }
 }
 // A long lesson on a big screen: the text shrinks until the card needs no scrolling. It starts each time from the
 // full size resizeBoard gave the card, so a shorter step gets its large text back.
+// one size for the card through every step of every lesson (js/utils/fit-size.js), its buttons at the bottom of it
+function tutFitCard(card,shrink){
+  const at=(c,id)=>c.querySelector('#tut-'+id);
+  keepSize(card,[card.style.maxHeight,card.style.fontSize,card.className,at(card,'campaign').style.display].join(),
+    ()=>TUT_LESSONS.flatMap(l=>l.stages.flatMap(st=>[...(st.prompts||[]).map(p=>[st.title,p.text,'Step 1 of 2']),[st.title,st.outro||'',''],
+      ...(st.check?[[st.title,st.check.text,'Hint: '+st.check.hint],[st.title,'<b>Not this time:</b> '+TUT_LONG_DEFEAT+'<br>'+st.check.text,'Hint: '+st.check.hint]]:[])])),
+    (c,[title,text,hint])=>{at(c,'title').textContent=title;at(c,'desc').innerHTML=text;at(c,'hint').innerHTML=hint;if(shrink)tutFitText(c);});
+}
 function tutFitText(card){
   const full=parseFloat(card.style.fontSize)||13;
   for(let k=1;k>=.5;k-=.05){

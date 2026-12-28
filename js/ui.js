@@ -392,11 +392,13 @@ MENUS.forEach(id=>{
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&gameMode!=='aivsai'&&!isTutorialActive();}
+const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
+function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js
 function leaveToMenu(){
   if(!gameToLose()){goIntro();return;}
-  document.getElementById('leave-text').textContent=pvpActive?'This ends the match for your opponent too.'
-    :campaignLevel?'You will have to start this level again.':'This game will be lost.';
+  document.getElementById('leave-text').textContent=LEAVE_TEXTS[pvpActive?0:campaignLevel?1:2];
   document.getElementById('leave-ask').classList.add('show');
+  fitLeaveText();
   document.getElementById('leave-stay').focus();
 }
 function leaveNow(){closeMenu('leave-ask');goIntro();}

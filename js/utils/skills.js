@@ -161,6 +161,7 @@ function showSkillTree(){
   skillShown=null;
   renderSkillTree();
   document.getElementById('skill-tree').classList.add('show');
+  renderSkillCard(null);   // sized now that it is on screen
 }
 function hideSkillTree(){
   document.getElementById('skill-tree').classList.remove('show');
@@ -205,13 +206,17 @@ function renderSkillTree(){
   document.getElementById('skill-reset').disabled=!have.length;
 }
 function renderSkillCard(id){
-  const card=document.getElementById('skill-card'),b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
-  if(!b){
-    card.innerHTML='<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage.</p>';
-    return;
-  }
-  const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=skillBlock(b,k);
-  card.innerHTML='<b>'+s.name+'</b><p>'+s.text+'</p>'
+  const card=document.getElementById('skill-card');
+  card.innerHTML=skillCardHtml(id);
+  // as tall as the longest skill's, still locked (js/utils/fit-size.js)
+  keepSize(card,'',()=>[skillCardHtml(null),...SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>
+    skillCardHtml(s.id,k?'Requires '+SKILL_NEEDS[k].map(j=>b.skills[j].name).join(' and '):'9 more points needed')))],(c,x)=>{c.innerHTML=x;});
+}
+function skillCardHtml(id,need){
+  const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
+  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage.</p>';
+  const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=need||skillBlock(b,k);
+  return '<b>'+s.name+'</b><p>'+s.text+'</p>'
     +(why==='learned'?'<span class="skill-state">Learned</span>'
       :(why?'<span class="skill-need">'+why+'</span>':'')
         +'<button type="button" class="skill-btn" onclick="learnSkill(\''+s.id+'\')"'+(why?' disabled':'')+'>Learn · '+pointsText(SKILL_COST[k])+'</button>');

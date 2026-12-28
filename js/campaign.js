@@ -486,22 +486,31 @@ function saveCampaignProgress(progress){
 let briefingIdx=-1;
 function showBriefing(i){
   if(!CAMPAIGN_LEVELS[i])return;
-  const lv=withSkills(CAMPAIGN_LEVELS[i]);
   briefingIdx=i;
-  const st=lv.story||{},progress=loadCampaignProgress(),stars=progress[i]||0;
-  mapTheme=lv.theme; // the portraits are drawn in the map's own piece set
-  document.getElementById('briefing-title').textContent=levelLabel(i)+' · '+lv.name;
-  const where=document.getElementById('briefing-where');
-  where.textContent=st.where||'';where.style.display=st.where?'block':'none';
-  document.getElementById('briefing-lines').innerHTML=storyLines(st.before);
-  document.getElementById('briefing-goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
-    +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
-  document.getElementById('briefing-stars').innerHTML=levelStars(lv,false)
-    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('');
-  const skills=skillsLine(lv),sk=document.getElementById('briefing-skills');
-  sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
+  mapTheme=CAMPAIGN_LEVELS[i].theme; // the portraits are drawn in the map's own piece set
+  const box=document.getElementById('briefing-box');
+  fillBriefing(box,i);
   document.getElementById('campaign-select').classList.remove('show');
   document.getElementById('briefing').classList.add('show');
+  fitBriefing();
+}
+// one size for every stage's briefing (js/utils/fit-size.js)
+function fitBriefing(){
+  keepSize(document.getElementById('briefing-box'),skillsLearned().join(),CAMPAIGN_LEVELS.map((l,i)=>i),fillBriefing);
+}
+function fillBriefing(box,i){
+  const lv=withSkills(CAMPAIGN_LEVELS[i]),at=part=>box.querySelector('#briefing-'+part);
+  const st=lv.story||{},progress=loadCampaignProgress(),stars=progress[i]||0;
+  at('title').textContent=levelLabel(i)+' · '+lv.name;
+  const where=at('where');
+  where.textContent=st.where||'';where.style.display=st.where?'block':'none';
+  at('lines').innerHTML=storyLines(st.before);
+  at('goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
+    +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
+  at('stars').innerHTML=levelStars(lv,false)
+    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('');
+  const skills=skillsLine(lv),sk=at('skills');
+  sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
 }
 function hideBriefing(){
   document.getElementById('briefing').classList.remove('show');

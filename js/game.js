@@ -45,7 +45,7 @@ function showSpSetup(){
   if(findMapById(spMapId).id!==spMapId)spMapId='random-forest';   // a saved map since deleted
   selectSpMap(spMapId);   // fresh preview + titleTileData for whichever map is (still) selected, and
                           // (re)builds the map list itself — see selectSpMap
-  overlay.classList.add('show');
+  overlay.classList.add('show');fitSpDesc();
 }
 function renderSpOpponents(){
   const cols={true:document.getElementById('sp-opp-ladder'),false:document.getElementById('sp-opp-styles')};
@@ -87,8 +87,10 @@ function selectSpDifficulty(d){
     const b=document.getElementById('spd-'+x);if(b)b.classList.toggle('sel-map',x===d);
   });
   const o=SP_OPPONENTS.find(o=>o.id===d),desc=document.getElementById('sp-opp-desc');
-  if(desc&&o)desc.innerHTML='<b>'+o.name+'</b> — '+o.desc;
+  if(desc&&o){desc.innerHTML=spOppText(o);fitSpDesc();}
 }
+function spOppText(o){return '<b>'+o.name+'</b> — '+o.desc;}
+function fitSpDesc(){keepSize(document.getElementById('sp-opp-desc'),'',SP_OPPONENTS,(el,o)=>{el.innerHTML=spOppText(o);});}   // js/utils/fit-size.js
 function confirmStartSp(){
   try{localStorage.setItem(VS_AI_STORE,JSON.stringify({map:spMapId,opponent:spDifficulty}));}catch(e){}
   hideSpSetup();startGame(spDifficulty);

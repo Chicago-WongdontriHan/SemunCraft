@@ -51,6 +51,7 @@ function showCampaignSelect(){
   if(chapterOpen<0)chapterOpen=Math.max(0,chapterOf(campaignNextLevel()));
   renderCampaignSelect();
   document.getElementById('campaign-select').classList.add('show');
+  fitChapterAbout();
   showNextStage();
 }
 function hideCampaignSelect(){
@@ -66,6 +67,14 @@ function showNextStage(){
 }
 function chapterStages(ch){return ch.bonus===undefined?ch.levels:[...ch.levels,ch.bonus];}
 function campaignStages(){return CAMPAIGN_CHAPTERS.flatMap(chapterStages);}
+function chapterAbout(c,open){
+  return '<b>Chapter '+(c+1)+': '+CAMPAIGN_CHAPTERS[c].name+'</b>'
+    +(open||!c?CAMPAIGN_CHAPTERS[c].desc:'<span class="skill-need">Win every stage of '+CAMPAIGN_CHAPTERS[c-1].name+' to open this chapter.</span>');
+}
+// the same height on every chapter's tab (js/utils/fit-size.js); the page is on screen only after it is drawn
+function fitChapterAbout(){
+  keepSize(document.getElementById('chapter-about'),'',()=>CAMPAIGN_CHAPTERS.flatMap((ch,c)=>[chapterAbout(c,true),chapterAbout(c,false)]),(b,x)=>{b.innerHTML=x;});
+}
 function renderCampaignSelect(){
   const progress=loadCampaignProgress(),next=campaignNextLevel(),stages=campaignStages();
   const won=stages.filter(i=>progress[i]).length,stars=skillPoints(),pts=skillPointsLeft();
@@ -80,10 +89,10 @@ function renderCampaignSelect(){
     return '<button type="button" role="tab" class="chapter-tab'+(open?'':' shut')+'" aria-selected="'+(chapterOpen===c)+'" onclick="pickChapter('+c+')" aria-label="Chapter '+(c+1)+', '+ch.name+(open?'':', locked')+'">'
       +'<span class="chapter-art">'+pieceSVG(ch.art,'w',ch.theme,40,true)+'</span><b>'+['I','II','III','IV','V','VI'][c]+'</b><small>'+(open?'★ '+got+'/'+3*all.length:'Locked')+'</small></button>';
   }).join('');
-  const ch=CAMPAIGN_CHAPTERS[chapterOpen],before=CAMPAIGN_CHAPTERS[chapterOpen-1];
+  const ch=CAMPAIGN_CHAPTERS[chapterOpen];
   const open=chapterStages(ch).some(i=>levelUnlocked(i,progress));
-  document.getElementById('chapter-about').innerHTML='<b>Chapter '+(chapterOpen+1)+': '+ch.name+'</b>'
-    +(open?ch.desc:'<span class="skill-need">Win every stage of '+before.name+' to open this chapter.</span>');
+  document.getElementById('chapter-about').innerHTML=chapterAbout(chapterOpen,open);
+  fitChapterAbout();
   const list=document.getElementById('campaign-level-list');
   list.innerHTML='';
   chapterStages(ch).forEach(i=>{

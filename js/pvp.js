@@ -169,9 +169,14 @@ function pvpShowWait(title,invite,backTo){
   document.getElementById('pvp-invite').style.display=invite?'':'none';
   setPvpLobbyStatus('Connecting…');
 }
+// room for the longest line it says, so the lobby keeps its size (js/utils/fit-size.js)
+const PVP_LONGEST=['Open Rooms is full right now. Your room is still open: a friend can join it with code ABCDE.',
+  'WWWWWWWWWWWWWWWW isn’t online right now. Send them the link instead; this screen waits for them.',
+  'Your room is on Open Rooms, hosted by WWWWWWWWWWWWWWWW on Random Forest (code ABCDE). Waiting for a player to pick it…'];
+function fitPvpStatus(){keepSize(document.getElementById('pvp-lobby-status'),'',PVP_LONGEST,(el,x)=>{el.textContent=x;});}
 function setPvpLobbyStatus(msg,col){
   const el=document.getElementById('pvp-lobby-status');
-  if(el){ el.textContent=msg; el.style.color=col||''; if(msg&&col===PVP_ERROR)el.scrollIntoView({block:'nearest'}); }   // an error is never left out of sight
+  if(el){ el.textContent=msg; el.style.color=col||''; fitPvpStatus(); if(msg&&col===PVP_ERROR)el.scrollIntoView({block:'nearest'}); }   // an error is never left out of sight
 }
 const PVP_ERROR='#e07050';
 function pvpNoServerText(opened){

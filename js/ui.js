@@ -298,6 +298,7 @@ function renderIntroMenu(){
   // the tutorial and the campaign each have a place of their own while the gold button isn't theirs
   document.getElementById('intro-campaign').style.display=fresh?'':'none';
   document.getElementById('intro-tutorial').style.display=fresh?'none':'';
+  document.getElementById('intro-card').style.cssText='';   // hidden in the page until now, so no wrong button flashes up
 }
 function introPrimary(){
   if(introNewPlayer()){tutShowMenu();return;}

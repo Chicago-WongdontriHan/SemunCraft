@@ -157,6 +157,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){targetMode=false;targetSrc=-1;kingSelected=false;selectedPieces=new Set();syncUI();render();setStatus('Your turn');}
 });
 
+// the menu's buttons stay hidden until this: as soon as the scripts are in, without waiting for the pictures
+document.addEventListener('DOMContentLoaded',()=>renderIntroMenu());
 window.addEventListener('load',()=>{
   setBodyTheme(mapTheme);
   renderIntroMenu();   // the title screen's gold button: the tutorial, or the campaign's next level (js/ui.js)

@@ -85,8 +85,9 @@ const TUT_LESSONS=[
     {title:'Check: Three shots',board:{cols:3,rows:7,gold:3},
      white:[{type:'king',r:6,c:1}],
      black:[{type:'king',r:0,c:1,hp:3,ai:'march'}],
-     check:{turnLimit:8,judge:tNoLoss('A pawn fell: he had a shot left.'),
-      text:'The enemy King marches on yours with <b>3 HP</b>. Destroy him <b>without losing a piece</b>: three shots in the same turn will do it. Your <b>King</b> shoots too, at any of the 8 squares beside him.',
+     // (his shot at your King loses too: until 2026-12-28 the two Kings could simply trade shots, and skipping won)
+     check:{turnLimit:8,judge:()=>{if(campaignKingHit){campaignDefeat='He shot your King first: one shot a turn is too slow.';return 'lose';}return tNoLoss('A pawn fell: he had a shot left.')();},
+      text:'The enemy King marches on yours with <b>3 HP</b>. Destroy him <b>before he shoots</b> your King or a pawn: it takes three shots in the same turn. Your <b>King</b> shoots too, at any of the 8 squares beside him.',
       hint:'Spawn a pawn on each side of the row in front of your King, then move your King up between them. The enemy walks into all three: the pawns hit him diagonally, your King straight ahead.'}},
    ]},
   // ── CORE 3 ──
@@ -225,11 +226,12 @@ const TUT_LESSONS=[
      ],
      outro:'A strip costs mana but <b>no turn</b>: the Bishop can still move, and shoot. With 1 mana every 3 turns, keep some for it: a Scry takes both.'},
     {title:'Check: The helmet march',board:{cols:7,rows:7},
-     white:[{type:'king',r:6,c:3},{type:'bishop',r:5,c:3},{type:'pawn',r:5,c:2,first:false},{type:'pawn',r:5,c:4,first:false}],
-     black:[{type:'pawn',r:1,c:2,fortified:true,ai:'march'},{type:'pawn',r:1,c:3,fortified:true,ai:'march'},{type:'pawn',r:1,c:4,fortified:true,ai:'march'}],
+     // the Bishop starts out of reach of their road, so he has to be walked over: until 2026-12-28 skipping won
+     white:[{type:'king',r:6,c:5},{type:'bishop',r:6,c:0},{type:'pawn',r:5,c:4,first:false},{type:'pawn',r:5,c:6,first:false}],
+     black:[{type:'pawn',r:1,c:4,fortified:true,ai:'march'},{type:'pawn',r:1,c:5,fortified:true,ai:'march'},{type:'pawn',r:1,c:6,fortified:true,ai:'march'}],
      check:{turnLimit:16,winType:'destroy_all',judge:()=>{if(campaignKingHit){campaignDefeat='A helmet reached your King.';return 'lose';}return null;},
-      text:'Three helmeted pawns march on your King, the plan the strongest AI plays. Your Bishop strips one helmet a turn while he has mana. Shoot all three down <b>before one reaches him</b>.',
-      hint:'A helmet comes off as it gets within 2 squares of the Bishop; your pieces shoot the bare pawn right after. Mana refills 1 every 3 turns.'}},
+      text:'Three helmets march on your King. Your Bishop strips one a turn, but he is <b>too far away</b>. Bring him over and shoot all three <b>before one hits your King</b>.',
+      hint:'Walk the Bishop to your King first: he moves up to 2 squares diagonally. A helmet comes off as it gets within 2 squares of the Bishop; your pieces shoot the bare pawn right after. Mana refills 1 every 3 turns.'}},
    ]},
   // ── ADVANCED 3 ──
   {id:'tower',title:'Siege and Guardian',sub:'The Rook family\'s Elixir pieces',

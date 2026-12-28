@@ -70,18 +70,19 @@ const CAMPAIGN_LEVELS=[
   // The Gold was struck under the dunes. Taking the Mint back is what puts pawns in the King's
   // hand again: from The Mint on, spawning is allowed.
   {
-    id:4, name:'Two Horses', desc:'Two knights against a queen and a bishop.',
+    id:4, name:'Horse and Tower', desc:'A rook and a knight against a queen and a bishop.',
     cols:5, rows:5, theme:'desert',
     allowSpawn:false, par:18, turnLimit:40,
     winType:'destroy_all', goal:'Destroy the queen and the bishop', challenge:{type:'noLoss'},
     obstacles:[],
-    white:[{type:'knight',r:1,c:0},{type:'knight',r:3,c:0}],
+    // the rook above and the knight below: the other way round, skipping every turn wins
+    white:[{type:'rook',r:1,c:0},{type:'knight',r:3,c:0}],
     black:[{type:'queen',r:2,c:4},{type:'bishop',r:0,c:4}],
     story:{where:'The long flats, three days without water.',
       before:[['wren','The Mint lies under the last dune. His queen is standing in front of it.'],
-              ['king','Then the horses go. Strike together, and do not stand still for her.']],
+              ['king','Then the horse and the tower go. Strike together, and do not stand still for her.']],
       win:[['wren','The gate. Older than both our courts, and they left it standing.']],
-      lose:[['mirror','Two horses, for a queen. I would not have taken that trade either.']]},
+      lose:[['mirror','A horse and a tower, for a queen. I would not have taken that trade either.']]},
   },
   {
     id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Gold returns: the King can spawn again.',

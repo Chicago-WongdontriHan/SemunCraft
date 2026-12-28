@@ -259,7 +259,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 | 2 | The Helmet | 5x3 | Forest | Destroy the fortified pawn with two pawns |
 | 3 | Horse and Mitre | 5x3 | Forest | Destroy the knight and the bishop with three pawns |
 | 4 | The Rook Gate | 5x3 | Forest | Destroy two rooks with a knight and two fortified pawns |
-| 5 | Two Horses | 5x5 | Desert | Destroy the queen and the bishop with two knights |
+| 5 | Horse and Tower | 5x5 | Desert | Destroy the queen and the bishop with a rook and a knight |
 | 6 | The Mint | 9x9 | Desert | Hold the Mint floor for 10 turns — **spawning unlocks here** |
 | 7 | Clash in the Dunes | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess) |
 | 8 | Twin Forts | 11x7 | Desert | Destroy every enemy piece |

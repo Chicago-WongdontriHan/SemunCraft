@@ -23,13 +23,15 @@ const UPGRADES={
 const RECRUIT_COST={knight:3,rook:4};   // Masonry: the piece's parts and 1 Gold more
 
 // ── the rules ────────────────────────────────────────────────────────────────
-// every game but the campaign's levels and the tutorial's lessons, which are balanced without them, except the
-// campaign's Chapter 4 and the lesson about them (the level says which can be researched: `upgrades` in js/tutorial.js)
+// Researching them, in every game but the campaign and the tutorial's lessons. In the campaign they are skills instead
+// (js/utils/skills.js; the user, 2026-12-28: "so that user never upgrade in game"). The one lesson about them says which
+// can be researched (`upgrades` in js/tutorial.js)
 function upgradesAllowed(){return !campaignLevel||!!campaignLevel.upgrades;}
 function resetUpgrades(){upgrades={w:{},b:{}};research={w:null,b:null};kingRecruit=null;}
 function hasUpgrade(color,id){return !!(upgrades[color]&&upgrades[color][id]);}
-// is this type one of the (up to two) that the side's Attack or Health names
-function upgradeFor(color,id,type){const u=upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type);}
+// is this type one of the (up to two) that the side's Attack or Health names, or in the list the campaign's skill
+// tree gives (`attacks`, `healths`: js/utils/skills.js)
+function upgradeFor(color,id,type){const u=upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type||(!!u[id+'s']&&u[id+'s'].includes(type)));}
 // the health a piece of this side is made with: 1 more for a type its Health upgrade names
 function maxHpOf(type,color){return STATS[type].maxHp+(upgradeFor(color,'health',type)?1:0);}
 function freshPiece(type,color){const hp=maxHpOf(type,color);return{type,color,hp,maxHp:hp};}
@@ -101,7 +103,7 @@ function startResearch(id,piece){
 }
 // Masonry: the King takes a Knight or a Rook straight onto a free square beside him
 function recruitBlock(piece){
-  if(!upgradesAllowed()||!hasUpgrade(myColor(),'masonry')||!RECRUIT_COST[piece])return 'Not available';
+  if(!hasUpgrade(myColor(),'masonry')||!RECRUIT_COST[piece])return 'Not available';
   return kingBusy(RECRUIT_COST[piece],0);
 }
 function recruitAt(to,piece){

@@ -8,7 +8,8 @@
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
 // Three small skills open a tree and three strong ones close it (the user, 2026-12-28: small ones first, so that the
 // tree doesn't make Chapter 2 too easy, while Chapter 3 is really hard without the strong ones). 40 points a tree, 160
-// for everything, of 69 stars.
+// for everything, of 69 stars. All the upgrades that other games research are here, so the campaign has no research of
+// its own (the user, 2026-12-28).
 const SKILL_COST=[2,4,4,8,10,12];
 const SKILL_NEEDS=[[],[0],[0],[1,2],[1,2],[3,4]];   // which skills of its tree each one needs
 const SKILL_TREE=[
@@ -17,22 +18,22 @@ const SKILL_TREE=[
     {id:'pocket',name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start.',line:'+½ Gold'},
     {id:'flask',name:'Elixir Drop',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
     {id:'vault',name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
-    {id:'cellar',name:'Deep Flask',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start: with the first, enough for a Paladin.',line:'+2 Elixir'},
-    {id:'mines',name:'Deep Mines',art:'pawn',icon:'deepMine',text:'Every gold mine you hold pays double. In Chapter 4 this is your Deep Mine upgrade.',line:'mines pay double'}]},
+    {id:'mines',name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
+    {id:'masonry',name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
   {name:'Army',tint:'red',skills:[
     {id:'crown',name:'Thick Crown',art:'king',icon:'healthUp',text:'Your King has 1 more Health.',line:'King +1 Health'},
     {id:'shields',name:'Sturdy Pawns',art:'pawn',icon:'healthUp',text:'The pawns you start a stage with have 1 more Health.',line:'starting pawns +1 Health'},
     {id:'veterans',name:'Veterans',art:'bishop',icon:'healthUp',text:'The other pieces you start with, all but the King, have 1 more Health.',line:'starting pieces +1 Health'},
     {id:'guard',name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
-    {id:'horses',name:'War Horses',art:'knight',icon:'healthUp',text:'All your Knights have 1 more Health. In Chapter 4 this uses up a Health +1.',line:'Knights +1 Health'},
+    {id:'horses',name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
     {id:'keep',name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'}]},
   {name:'Tactics',tint:'blue',skills:[
     {id:'watch',name:'Lookout',art:'mage',icon:'scry',text:'Waves show 1 turn sooner.',line:'waves seen sooner'},
     {id:'view',name:'Long View',art:'mage',icon:'delay',text:'5 more turns on every stage that has to be won in time.',line:'+5 turns'},
     {id:'strip',name:'Swift Strip',art:'bishop',icon:'swiftStrip',text:'Your Bishops strip two helmets a turn instead of one, 1 mana each.',line:'Swift Strip'},
-    {id:'towers',name:'Stone Towers',art:'rook',icon:'healthUp',text:'All your Rooks have 1 more Health. In Chapter 4 this uses up a Health +1.',line:'Rooks +1 Health'},
-    {id:'lances',name:'Sharp Lances',art:'knight',icon:'attackUp',text:'All your Knights hit for 2. In Chapter 4 this uses up an Attack +1.',line:'Knights hit for 2'},
-    {id:'stones',name:'Heavy Stones',art:'rook',icon:'attackUp',text:'All your Rooks hit for 2. In Chapter 4 this uses up an Attack +1.',line:'Rooks hit for 2'}]},
+    {id:'stride',name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'},
+    {id:'lances',name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Attack +1: your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
+    {id:'stones',name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Attack +1: your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'}]},
   // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero
   {name:'Hero',tint:'green',skills:[
     {id:'pip',name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
@@ -94,7 +95,7 @@ function withSkills(lv,have){
   const king=(lv.white||[]).find(p=>p.type==='king');
   if(!have.length||!king)return lv;
   const has=id=>have.includes(id),out=Object.assign({},lv);
-  const gold=(has('purse')+has('pocket'))/2+2*has('vault'),elixir=has('flask')+2*has('cellar');
+  const gold=(has('purse')+has('pocket'))/2+2*has('vault'),elixir=+has('flask');
   if(lv.allowSpawn&&gold){
     if(lv.spawnLimit)out.spawnLimit=lv.spawnLimit+gold;
     else out.gold=(lv.gold!=null?lv.gold:GOLD_START)+gold;
@@ -104,13 +105,10 @@ function withSkills(lv,have){
     const plus=p.type==='king'?+has('crown'):p.type==='pawn'?+has('shields'):+has('veterans');
     return plus?Object.assign({},p,{plus}):p;
   });
+  // a stage that a skill would win by standing still sends more of them when you have it (`skillFoes`)
+  for(const id in lv.skillFoes||{})if(has(id))out.black=out.black.concat(lv.skillFoes[id]);
   if(has('pip')&&!lv.chessMoves){   // not in Chapter 1's bonus, whose two courts are even
-    const at=guardSquare(out,king,true),more=lv.pipFoes;
-    // a stage he would win by standing still sends more of them when he is there (`pipFoes`)
-    if(at&&more){
-      if(more.black)out.black=lv.black.concat(more.black);
-      if(more.waves)out.waves=lv.waves.concat(more.waves).sort((a,b)=>a.turn-b.turn);
-    }
+    const at=guardSquare(out,king,true);
     if(at)out.white=out.white.concat(Object.assign({type:'pawn'},at,{hero:{hp:2+has('pipmeal')+has('pipboots')+2*has('pipshield'),shield:has('pipshield'),sword:has('pipsword'),captain:has('captain')}}));
   }
   for(const[id,type]of[['guard','knight'],['keep','rook']]){
@@ -122,10 +120,12 @@ function withSkills(lv,have){
   const up={};
   if(has('strip'))up.swiftStrip=true;
   if(has('mines'))up.deepMine=true;
-  // the first Health and Attack of the Upgrades panel, then the second (UPGRADES in js/utils/upgrades.js)
-  const name=(id,list)=>list.forEach((type,n)=>{up[id+(n?'2':'')]=type;});
-  name('health',[has('towers')&&'rook',has('horses')&&'knight'].filter(Boolean));
-  name('attack',[has('lances')&&'knight',has('stones')&&'rook'].filter(Boolean));
+  if(has('masonry'))up.masonry=true;
+  if(has('stride'))up.longStride=true;
+  // Health and Attack +1 for whole lists of pieces, where the Upgrades panel names one at a time (upgradeFor)
+  if(has('horses'))up.healths=HEALTH_PIECES;
+  const attacks=[...(has('lances')?['knight','bishop']:[]),...(has('stones')?['rook','queen','guardian','mage']:[])];
+  if(attacks.length)up.attacks=attacks;
   if(Object.keys(up).length)out.startUpgrades=up;
   return out;
 }
@@ -152,7 +152,7 @@ function skillsLine(lv){
   if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;
   const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>s.line);
-  if(lv.pipFoes&&have.includes('pip'))lines.push('more enemies come for Pip');
+  if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');
   return [...new Set(lines)].map(x=>x+(lines.filter(y=>y===x).length>1?' ×2':'')).join(' · ');
 }
 
@@ -213,7 +213,7 @@ function renderSkillTree(){
     return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" style="left:'+(SKILL_AT[k][0]*100/3)+'%;top:'+(SKILL_AT[k][1]*25)+'%"'
       +' onclick="pickSkill(\''+s.id+'\')" onpointerenter="peekSkill(event,\''+s.id+'\')" onpointerleave="peekSkill(event)"'
       +' aria-label="'+s.name+', '+(why==='learned'?'learned':pointsText(SKILL_COST[k]))+'">'
-      +'<span class="skill-tile"><span class="skill-art">'+pieceSVG(s.art,'w','forest',44,true)+'</span><i>'+uiLabel(s.icon,'')+'</i>'
+      +'<span class="skill-tile"><span class="skill-art">'+(s.up?'<svg viewBox="0 0 48 48">'+UPGRADE_ART[s.up]+'</svg>':pieceSVG(s.art,'w','forest',44,true))+'</span><i>'+uiLabel(s.icon,'')+'</i>'
       +'<span class="skill-num">'+(why==='learned'?'✓':SKILL_COST[k])+'</span></span>'
       +'<span class="skill-name">'+s.name+'</span></button>';
   }).join('');

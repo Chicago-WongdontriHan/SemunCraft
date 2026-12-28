@@ -835,7 +835,7 @@ function copyResearch(r){return !r?null:r.piece?{id:r.id,turns:r.turns,piece:r.p
 function mineRate(s,color){return hasUpgrade(s,color,'deepMine')?2:1;}
 function hasUpgrade(s,color,id){return !!(s.upgrades&&s.upgrades[color]&&s.upgrades[color][id]);}
 // is this type one of the (up to two) that the side's Attack or Health names
-function upgradeFor(s,color,id,type){const u=s&&s.upgrades&&s.upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type);}
+function upgradeFor(s,color,id,type){const u=s&&s.upgrades&&s.upgrades[color];return !!u&&(u[id]===type||u[id+'2']===type||(!!u[id+'s']&&u[id+'s'].includes(type)));}
 // the health a piece of this side is made with: 1 more for a type its Health upgrade names
 function maxHpOf(s,type,color){return STATS[type].maxHp+(upgradeFor(s,color,'health',type)?1:0);}
 // the damage one hit (the volley, or an order's strike) does: a Siege 2, a Paladin all of it, the type the
@@ -947,9 +947,10 @@ function legalActions(s,opts){
       if(u.pieces){for(const piece of u.pieces)if(piece!==first)out.push({type:'research',from:king,to:king,upgrade:id,piece});}
       else out.push({type:'research',from:king,to:king,upgrade:id});
     }
-    if(s.upgrades[color].masonry)for(const piece of ['knight','rook'])if(gold>=RECRUIT_COST[piece])
-      g.adj8[king].forEach(j=>{if(!B[j]&&!s.blocked[j])out.push({type:'recruit',from:king,to:j,piece});});
   }
+  // (Masonry can come from the campaign's skill tree too, where White researches nothing)
+  if(king>=0&&goldAllowed&&hasUpgrade(s,color,'masonry'))for(const piece of ['knight','rook'])if(spawnRemaining(s,color)>=RECRUIT_COST[piece])
+    g.adj8[king].forEach(j=>{if(!B[j]&&!s.blocked[j])out.push({type:'recruit',from:king,to:j,piece});});
   out.push({type:'skip'});
   // Were part of a turn left after a pawn's order (ORDER_COST: today none is), it would be another pawn's order —
   // a pawn with no order out yet — or nothing. No spawn, move, helmet, merge or anything else on top of an order: those take a

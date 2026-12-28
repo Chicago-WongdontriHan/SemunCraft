@@ -211,7 +211,7 @@ const CAMPAIGN_LEVELS=[
     obstacles:[],
     white:[{type:'king',r:4,c:2}],
     black:[{type:'pawn',r:0,c:1},{type:'knight',r:0,c:2},{type:'pawn',r:0,c:3}],
-    pipFoes:{black:[{type:'rook',r:0,c:4}]},   // more of them when Pip is there (js/utils/skills.js)
+    skillFoes:{pip:[{type:'rook',r:0,c:4}],keep:[{type:'siege',r:0,c:0}]},   // more of them when Pip or the Royal Tower is there (js/utils/skills.js)
     story:{where:'The edge of the sand. Three coins, half buried.',
       before:[['wren','Three Gold, sire. A coin in your hand is a pawn at your side.'],
               ['king','Then I am a King again. For three pawns, at least.']],
@@ -361,12 +361,12 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','It was a long night. You did not see the end of it.']]},
   },
   // Chapter 4, Take His Crown (2026-12-28): an enemy King with Gold of his own (`enemyGold`), played by the scripted AI
-  // (`enemy:'master'`, with one of its strategies: js/netai.js), and the upgrades, a few more on each stage
-  // (`upgrades` lists yours, `enemyUpgrades` lets him research too).
+  // (`enemy:'master'`, with one of its strategies: js/netai.js). Your upgrades are the skill tree's; `enemyUpgrades`
+  // lets him research his.
   {
-    id:21, name:'The Outer Isle', desc:'Research Attack +1 in Upgrades: one kind of piece hits harder.',
+    id:21, name:'The Outer Isle', desc:'He has a King, and Gold of his own. Bring him down.',
     cols:7, rows:7, theme:'ocean', enemy:'master', strategy:'balanced',
-    allowSpawn:true, gold:9, enemyGold:2, upgrades:['attack'],
+    allowSpawn:true, gold:9, enemyGold:2,
     par:26, turnLimit:60, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
     obstacles:[], tiles:[[4,3,'mine']],
     white:[{type:'king',r:6,c:3},{type:'rook',r:5,c:2},{type:'knight',r:5,c:4},{type:'bishop',r:6,c:4}],
@@ -379,23 +379,23 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','You could not beat my reflection. Think about that.']]},
   },
   {
-    id:22, name:'The Sea Wall', desc:'New: Health +1 for one kind of piece. The only gap in the wall is the middle.',
+    id:22, name:'The Sea Wall', desc:'The only gap in the wall is the middle. He is building towers behind it.',
     cols:7, rows:8, theme:'ocean', enemy:'master', strategy:'siegeworks',
-    allowSpawn:true, gold:8, enemyGold:2, upgrades:['attack','health'],
+    allowSpawn:true, gold:8, enemyGold:2,
     par:42, turnLimit:70, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
     obstacles:[[3,0],[3,1],[3,5],[3,6]], tiles:[[4,3,'mine']],
     white:[{type:'king',r:7,c:3},{type:'knight',r:6,c:2},{type:'rook',r:6,c:4},{type:'bishop',r:7,c:4}],
     black:[{type:'king',r:0,c:3},{type:'rook',r:1,c:3},{type:'pawn',r:1,c:2},{type:'pawn',r:1,c:4}],
     story:{where:'A wall across the shallows, with one gap in it.',
       before:[['king','He builds towers behind that wall. Give him time and he will have a Siege.'],
-              ['wren','Then spend early, sire. A stronger rook, or one that will not fall. Not both at once.']],
+              ['wren','Then go early, sire. Take the gap before he fills it.']],
       win:[['pip','The gap is ours, sire. So is the wall, I suppose.']],
       lose:[['mirror','A wall works from both sides. You only learned one.']]},
   },
   {
-    id:23, name:'The Tide', desc:'All five upgrades. He rushes in helmets: strip them, and make the mine pay.',
+    id:23, name:'The Tide', desc:'He rushes in helmets: strip them, and make the mine pay.',
     cols:8, rows:8, theme:'ocean', enemy:'master', strategy:'rush',
-    allowSpawn:true, gold:10, enemyGold:2, upgrades:true,
+    allowSpawn:true, gold:10, enemyGold:2,
     par:38, turnLimit:75, winType:'destroy_king', goal:'Destroy the enemy King', challenge:{type:'kingSafe'},
     obstacles:[], tiles:[[5,4,'mine'],[5,1,'spring']],
     white:[{type:'king',r:7,c:4},{type:'knight',r:6,c:3},{type:'bishop',r:6,c:5},{type:'bishop',r:7,c:5},{type:'rook',r:6,c:4}],
@@ -407,9 +407,9 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','The sea takes everything back. So do I.']]},
   },
   {
-    id:24, name:'The Mirror Citadel', desc:'Everything you have learned, against a King who has learned it too.',
+    id:24, name:'The Mirror Citadel', desc:'Everything you have learned, against a King who upgrades his pieces as he goes.',
     cols:9, rows:9, theme:'ocean', enemy:'master', strategy:'fortress',
-    allowSpawn:true, gold:12, enemyGold:8, upgrades:true, enemyUpgrades:true,
+    allowSpawn:true, gold:12, enemyGold:8, enemyUpgrades:true,
     par:50, turnLimit:90, winType:'destroy_king', goal:'Destroy the Mirror King', challenge:{type:'kingSafe'},
     obstacles:[[2,2],[2,6]], tiles:[[4,4,'mine'],[4,1,'spring'],[4,7,'spring']],
     white:[{type:'king',r:8,c:4},{type:'knight',r:7,c:3},{type:'knight',r:7,c:5},{type:'rook',r:8,c:3},{type:'bishop',r:8,c:5}],

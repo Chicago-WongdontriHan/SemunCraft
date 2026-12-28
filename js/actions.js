@@ -644,7 +644,7 @@ function setKingMode(ki,mode,pick){
   SFX.select();render();showKingChooser(ki,mode,pick||!!kingRecruit);
 }
 function closeKingChooser(){if(kingChooser){kingChooser.remove();kingChooser=null;}}
-function kingBuilds(){return upgradesAllowed()&&hasUpgrade(myColor(),'masonry');}   // Masonry (js/utils/upgrades.js)
+function kingBuilds(){return hasUpgrade(myColor(),'masonry');}   // Masonry (js/utils/upgrades.js)
 function showKingChooser(ki,mode,pick){
   closeKingChooser();
   if(!sqElAt(ki))return;

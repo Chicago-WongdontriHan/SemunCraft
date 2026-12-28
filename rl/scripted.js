@@ -146,7 +146,7 @@ function resolveProfile(p){return !p?BALANCED:typeof p==='string'?pickProfile(nu
 
 // what an upgrade (or its research, picked for `piece`) is worth to side c, before the strategy's lean
 function upgradeWorth(s,c,id,piece){
-  let v=UPGRADE_VALUE[id];
+  let v=UPGRADE_VALUE[id]||0;   // nought for what only the campaign's skill tree gives (Swift Strip, `attacks`)
   if(id==='longStride'){let n=0;for(const p of s.board)if(p&&p.color===c&&(p.type==='rook'||p.type==='bishop'||p.type==='queen'))n++;v*=.35+.25*Math.min(n,3);}   // nothing without pieces that slide
   if(id==='deepMine')v*=.35+.35*Math.min(E.heldTiles(s,c,'mine').length,2);   // nothing without mines to hold
   if(typeof piece==='string'){let n=0;for(const p of s.board)if(p&&p.color===c&&p.type===piece)n++;v*=.7+.15*Math.min(n,2);}

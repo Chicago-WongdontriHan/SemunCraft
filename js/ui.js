@@ -252,7 +252,7 @@ function renderResources(){
     // the board, not as income here — heldTiles/springs in js/state.js)
     const paying=heldTiles(color,'spring').filter(i=>!springs[i]||springs[i].stock>0).length;
     return '<div class="res-side">'+(both?'<span class="res-team">'+(color==='w'?'White':'Black')+'</span>':'')
-      +line('res-line-gold',RES_GOLD,'Gold',gold,noGold?'':'+'+goldRate(color).toFixed(2),boost)
+      +line('res-line-gold',RES_GOLD,'Gold',gold,noGold||(campaignLevel&&campaignLevel.spawnLimit)?'':'+'+goldRate(color).toFixed(2),boost)
       +line('res-line-elixir',RES_ELIXIR,'Elixir',goldText(elixirCount(color)),paying?'+'+goldText(paying*ELIXIR_RATE):'',!!paying)+'</div>';
   }).join('');
   fitResources();

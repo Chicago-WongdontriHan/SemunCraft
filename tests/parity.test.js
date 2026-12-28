@@ -323,7 +323,7 @@ const LAST_TURN=[
   {name:'a full volley that leaves one standing',want:'b',left:1,pieces:[['guardian','w',4,0],['pawn','b',3,0],['pawn','b',2,0],['pawn','b',1,0],['pawn','b',0,4]]},
 ];
 section('the last turn of a campaign level fires its whole volley',stats=>{
-  const level=10,last=LEVELS[level].turnLimit-1;
+  const level=4,last=LEVELS[level].turnLimit-1;
   for(const c of LAST_TURN){
     let s;
     const plant=st=>{

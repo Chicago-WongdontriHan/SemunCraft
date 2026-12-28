@@ -819,7 +819,7 @@ function doSpawn(){
   if(over||thinking||!isMyTurn())return;
   const mc=myColor();
   if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}
-  if(spawnRemaining()<1){setStatus('Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
+  if(spawnRemaining()<1){setStatus(campaignLevel&&campaignLevel.spawnLimit?'No Gold left on this level':'Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const bKi=pieces.findIndex(p=>p&&p.color!==mc&&p.type==='king');
   if(ki<0)return;

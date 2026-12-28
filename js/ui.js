@@ -291,7 +291,7 @@ function renderIntroMenu(){
       main='🏰 Campaign';sub='★ '+stars+' / '+3*CAMPAIGN_LEVELS.length;
     }else{
       main=progress.some(Boolean)?'▶ Continue Campaign':'▶ Start Campaign';
-      sub=(next+1)+' · '+CAMPAIGN_LEVELS[next].name;
+      sub=levelLabel(next)+' · '+CAMPAIGN_LEVELS[next].name;
     }
   }
   primary.innerHTML='<span class="intro-main">'+main+'</span><span class="intro-sub">'+sub+'</span>';

@@ -251,23 +251,28 @@ A map only ever fixes the obstacle layout and the theme; the mines and springs, 
 
 ## Campaign
 
-Twelve hand-built levels in four acts, unlocked in order. Progress is saved in the browser (localStorage), and on the account of a signed-in player (Online Multiplayer, below).
+Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `CAMPAIGN_CHAPTERS` in `js/utils/chapters.js`). They are built one at a time: **Chapter 1 is whole**; the others hold the older levels that will be part of them, and their menu says more stages are on the way.
 
-| # | Level | Board | Map | Objective |
-|---|-------|-------|-----|-----------|
-| 1 | Pawn Against Pawn | 5x3 | Forest | Defeat 4 pawns with one: a pawn, then two, then one that moves by Delay |
-| 2 | The Helmet | 5x3 | Forest | Destroy the fortified pawn with two pawns |
-| 3 | Horse and Mitre | 5x3 | Forest | Destroy the knight and the bishop with three pawns |
-| 4 | The Rook Gate | 5x3 | Forest | Destroy two rooks with a knight and two fortified pawns |
-| 5 | Horse and Tower | 5x5 | Desert | Destroy the queen and the bishop with a rook and a knight |
-| 6 | The Mint | 5x5 | Desert | Hold the Mint floor for 10 turns with a King and 3 Gold, against a queen and two rooks (the one level with spawning) |
-| 7 | Clash in the Dunes | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess, and pieces **move as in chess**) |
-| 8 | Twin Forts | 7x5 | Desert | Destroy every enemy piece — brings in the **Siege Tower** (two rooks, 1 Elixir) |
-| 9 | Green Silence | 5x5 | Jungle | Destroy every enemy piece (undergrowth hides them) — brings in the **Guardian** (rook and knight, 1 Elixir) |
-| 10 | The Spring | 5x5 | Jungle | Destroy every enemy piece — brings in the **Mage** (bishop and rook, 2 Elixir) |
-| 11 | Island Siege | 5x5 | Ocean | Destroy every enemy piece — brings in the **Paladin** (two knights, 3 Elixir) |
-| 12 | The Mirror Citadel | 7x7 | Ocean | Destroy the Mirror King, with 5 Elixir for the pieces learned on the way |
+| Stage | Level | Place | Board | Map | Objective |
+|---|-------|---|-------|-----|-----------|
+| **1** | **Small Fights** | | | | *No King, no Gold: win with the pieces you have, on 5x5 or smaller* |
+| 1-1 | Pawn Against Pawn | 0 | 5x3 | Forest | Defeat 4 pawns with one: a pawn, then two, then one that moves by Delay |
+| 1-2 | The Helmet | 1 | 5x3 | Forest | Destroy the fortified pawn with two pawns |
+| 1-3 | Horse and Mitre | 2 | 5x3 | Forest | Destroy the knight and the bishop with three pawns |
+| 1-4 | The Rook Gate | 3 | 5x3 | Forest | Destroy two rooks with a knight and two fortified pawns |
+| 1-5 | Horse and Tower | 4 | 5x5 | Forest | Destroy the queen and the bishop with a rook and a knight |
+| 1-6 | Green Silence | 8 | 5x5 | Forest | Destroy every enemy piece (undergrowth hides them) — brings in the **Guardian** (rook and knight, 1 Elixir) |
+| 1-7 | Wren's Fire (was The Spring) | 9 | 5x5 | Forest | Destroy every enemy piece — brings in the **Mage** (bishop and rook, 2 Elixir) |
+| 1-8 | The Last Wall (was Island Siege) | 10 | 5x5 | Forest | Destroy every enemy piece — brings in the **Paladin** (two knights, 3 Elixir) |
+| Bonus | Clash in the Dunes | 6 | 8x8 | Desert | Destroy the enemy King (no merging; armies set up as in chess, and pieces **move as in chess**) |
+| **2** | **The King Returns** | | | | *The King makes pawns. More to come* |
+| 2-1 | The Mint | 5 | 5x5 | Desert | Hold the Mint floor for 10 turns with a King and 3 Gold, against a queen and two rooks |
+| 2-2 | Twin Forts | 7 | 7x5 | Desert | Destroy every enemy piece — brings in the **Siege Tower** (two rooks, 1 Elixir) |
+| **3** | **Hold the Land** | | | | *Mines and springs, held against waves. To come* |
+| **4** | **Take His Crown** | | | | *Upgrades, and an enemy King. More to come* |
+| 4-1 | The Mirror Citadel | 11 | 7x7 | Ocean | Destroy the Mirror King, with 5 Elixir for the pieces learned on the way |
 
+- **Order and stars:** a level's *place* in `CAMPAIGN_LEVELS` is where its stars are kept, in the browser (localStorage) and on a signed-in player's account, so it never changes and a new level goes at the end of that list; the chapters say in what order they are played. Each level opens the next (`levelUnlocked`), a level once won stays open, and a chapter's **bonus** opens when the chapter is won and nothing waits for it. The menu shows one chapter open at a time, at first the one you are in.
 - **Objectives** (`checkCampaignWin` in campaign.js, mirrored by `campaignResult` in engine.js, both reading only the board and the turn count): `destroy_all`, `destroy_king`, `reach` (a piece — of `reachType`, if set — stands on one of the level's `squares`), `survive` (last `surviveTurns` turns out), `hold` (stand on a goal square once those turns are up), `defeat` (that many of the enemy have fallen, reinforcements included), plus `protect` (losing your last piece of that type loses the level). Goal squares glow gold on the board. A level can also place named ground with `tiles`, which is how the jungle levels grow their undergrowth.
 - **Enemy behaviour** (`enemy` on a level, in both `campaignAI`s): *hunter* (the default) walks at your King, or at your nearest piece if you have none; *raider* goes for your weakest piece (Green Silence). Two more are there for a level to use, though none does since 2026-12-28: *turtle* holds the ground it was given and only answers threats, and *net* hands Black to a trained network (on the finale's small board it played worse than the hunter). A Siege Tower of the enemy's never moves: it is a gun on a wall.
 - **Chess moves** (`chessMoves` on a level; `js/utils/chess-moves.js`, mirrored in engine.js; 2026-12-28): on Clash in the Dunes both armies move as in chess — rooks, bishops and queens any distance until something is in the way, pawns one square forward (two on their first move), never sideways or back — while every attack keeps its usual rule and range. No castling, no promotion, and nothing is taken by moving onto it. Black plays it with an AI of its own (`chessAI`), which weighs what a piece could hit from a square, what could hit it there, and the way to your King.
@@ -276,7 +281,7 @@ Twelve hand-built levels in four acts, unlocked in order. Progress is saved in t
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
-- A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): levels 8 to 11 each give exactly what their new piece costs, and the finale gives 5, for a Mage and a Paladin. `spawnLimit` fixes the Gold the same way: **The Mint** has 3.
+- A level can start White with Elixir (`elixir`, read by `setupLevel` and the engine's `newGame`): Twin Forts, Green Silence, Wren's Fire and The Last Wall each give exactly what their new piece costs, and the finale gives 5, for a Mage and a Paladin. `spawnLimit` fixes the Gold the same way: **The Mint** has 3.
 - **Three stars**, shown before the level and scored after it (`levelStars` in campaign.js): winning at all, winning inside `par` (well inside the deadline), and the level's own challenge — lose no piece, keep your King untouched, or beat a tighter turn count (`CHALLENGES`). The counters behind them (`campaignLost`, `campaignKingHit`) are in state.js.
 - **The briefing card** (`showBriefing`) is a level's front page: where you are, two lines of dialogue, the objective with its deadline, and the three stars. Choosing a level opens it instead of starting at once, so a finished level can be read again without replaying it. Defeat says what went wrong ("Out of turns", "Your King has fallen").
 
@@ -521,7 +526,7 @@ SemunCraft/
     tutorial.js         -- Learn to Play: TUT_LESSONS (six Basic, five Advanced, as level
                            data), tutLoadStage(), tutPoll(), tutCheckAction(), tutBlackTurn(),
                            tutLevelEnd(), Basic / Advanced (tutShowMenu), lists (tutShowList)
-    campaign.js         -- CAMPAIGN_LEVELS, level select, startCampaignLevel(),
+    campaign.js         -- CAMPAIGN_LEVELS, briefing, startCampaignLevel(),
                            checkCampaignWin(), handleCampaignEnd() (stars, saved progress)
     utils/turn-clock.js -- Online: the turn timer's countdown, the skip when time is up, a host's choice
     pvp.js              -- online multiplayer: myColor(), isMyTurn(), broadcastState(),
@@ -530,6 +535,7 @@ SemunCraft/
                            Host a Room form and room passwords / Invite a Friend / join by code)
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
+    utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign menu
     utils/upgrades.js   -- The four upgrades: their rules in the browser, and the Upgrades panel
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account
     utils/meteor.js     -- A meteor's fall and blast, and the turn waiting for it (landMeteors)
@@ -834,7 +840,7 @@ The scripts are loaded in a specific order in `SemunCraft.html` because later fi
 11. `actions.js` -- `executeDrop`, `handleClick` needed by drag handlers
 12. `ui.js` -- `syncUI`, `setStatus` needed by game/tutorial
 13. `tutorial.js` -- tutorial system (calls render, actions, UI)
-14. `campaign.js` -- level data and campaign flow (calls render, UI)
+14. `campaign.js` -- level data and campaign flow (calls render, UI); `utils/chapters.js` follows it (which level comes next, the menu)
 15. `training.js` -- the training ground's palette and its brush (calls render, UI; `trainingMode` itself lives in state.js so the rest of the game can see it)
 15. `pvp.js` -- `myColor`, `isMyTurn` needed by game/drag
 16. `ai.js` -- AI strategies (calls combat, movement, render)

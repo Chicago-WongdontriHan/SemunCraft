@@ -1,7 +1,9 @@
 // ── CAMPAIGN MODE ─────────────────────────────────────────────────────────────
 
+// A level's place in this list is where its stars are kept, so it never changes; which chapter plays it, and when, is
+// CAMPAIGN_CHAPTERS' (js/utils/chapters.js).
 const CAMPAIGN_LEVELS=[
-  // ── ACT I · THE DEEPWOOD ────────────────────────────────────────────────────
+  // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
   // whatever is left standing, and merging is the only way to grow.
   {
@@ -63,28 +65,26 @@ const CAMPAIGN_LEVELS=[
     story:{where:'The last gate out of the wood.',
       before:[['pip','I kept the helmet, sire, and found another. Those are two whole towers.'],
               ['king','A rook only hits in straight lines. So never stand in one.']],
-      win:[['king','The gate is open. The rest are already ahead of us, on the sand.']],
+      win:[['king','The gate is open. The wood goes on behind it, and so do they.']],
       lose:[['mirror','You stood in line. My rooks are fond of lines.']]},
   },
-  // ── ACT II · THE SAND AND THE MINT ──────────────────────────────────────────
-  // The Gold was struck under the dunes. The Mint is the one level fought with it: the King spawns there. From
-  // Twin Forts on, each level brings in one piece of the top tier, with the parts and the Elixir to make it.
   {
     id:4, name:'Horse and Tower', desc:'A rook and a knight against a queen and a bishop.',
-    cols:5, rows:5, theme:'desert',
+    cols:5, rows:5, theme:'forest',
     allowSpawn:false, par:18, turnLimit:40,
     winType:'destroy_all', goal:'Destroy the queen and the bishop', challenge:{type:'noLoss'},
     obstacles:[],
     // the rook above and the knight below: the other way round, skipping every turn wins
     white:[{type:'rook',r:1,c:0},{type:'knight',r:3,c:0}],
     black:[{type:'queen',r:2,c:4},{type:'bishop',r:0,c:4}],
-    story:{where:'The long flats, three days without water.',
-      before:[['wren','The Mint lies under the last dune. His queen is standing in front of it.'],
+    story:{where:'A long clearing, three days into the wood.',
+      before:[['wren','The way out is past this clearing. His queen is standing in the middle of it.'],
               ['king','Then the horse and the tower go. Strike together, and do not stand still for her.']],
-      win:[['wren','The gate. Older than both our courts, and they left it standing.']],
+      win:[['wren','She is gone. The leaves ahead are thicker, sire. Go quietly.']],
       lose:[['mirror','A horse and a tower, for a queen. I would not have taken that trade either.']]},
   },
   {
+    // The Gold was struck under the dunes (chapter 2): from here on the King spawns.
     id:5, name:'The Mint', desc:'Stand on the Mint floor while the presses wake. Gold returns: the King can spawn again.',
     cols:5, rows:5, theme:'desert',
     // the Gold is a fixed purse here (spawnLimit): three pawns, or fewer with helmets
@@ -136,12 +136,10 @@ const CAMPAIGN_LEVELS=[
       win:[['king','The road is ours. Wren says the Mirror Court runs green now — jungle.']],
       lose:[['mirror','You stacked two towers and called it a plan.']]},
   },
-  // ── ACT III · THE GREEN ─────────────────────────────────────────────────────
-  // Undergrowth hides whatever stands in it: this is where the Mirror Court stops marching at you
-  // and starts waiting for you.
+  // Chapter 1 again: each of the next three brings in one piece of the top tier, with the parts and the Elixir for it
   {
     id:8, enemy:'raider', name:'Green Silence', desc:'A rook and a knight make a Guardian, for 1 Elixir.',
-    cols:5, rows:5, theme:'jungle',
+    cols:5, rows:5, theme:'forest',
     allowSpawn:false, par:30, turnLimit:40, elixir:1,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'underTurns',n:22},
     obstacles:[],
@@ -150,38 +148,37 @@ const CAMPAIGN_LEVELS=[
     black:[{type:'knight',r:0,c:0},{type:'queen',r:0,c:2},{type:'knight',r:0,c:4}],
     story:{where:'Green light, and nothing moving.',
       before:[['pip','Sire. The leaves are wrong. They\'re in there and I can\'t count them.'],
-              ['king','Put the horse in the tower. A Guardian hits like both, and sees further than either.']],
-      win:[['wren','The spring is a day north. Keep me alive and I will show you what it does.']],
+              ['king','Wren carries one drop of Elixir. Put the horse in the tower, and it makes a Guardian.']],
+      win:[['wren','One drop, and look at him. I know where to find two more.']],
       lose:[['mirror','I was three paces from you the whole time.']]},
   },
   {
-    id:9, name:'The Spring', desc:'A bishop and a rook make a Mage, for 2 Elixir. Its fire burns a whole line.',
-    cols:5, rows:5, theme:'jungle',
+    id:9, name:'Wren\'s Fire', desc:'A bishop and a rook make a Mage, for 2 Elixir. Its fire burns a whole line.',
+    cols:5, rows:5, theme:'forest',
     allowSpawn:false, par:22, turnLimit:40, elixir:2,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'noLoss'},
     obstacles:[],
     white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:4,c:1},{type:'rook',r:4,c:3}],
     black:[{type:'knight',r:0,c:0},{type:'queen',r:0,c:2},{type:'knight',r:0,c:4}],
-    story:{where:'The spring, if the maps are honest.',
+    story:{where:'A burnt clearing, where Wren hid the last of it.',
       before:[['wren','Elixir is not Gold. It does not mint people. It changes the ones you have.'],
               ['king','Then change, Wren. The tower is yours. We will stand in front of you.']],
-      win:[['wren','It answers. Whatever the Mirror Court took, it did not take this.']],
+      win:[['wren','It answers. Somewhere there is a whole spring of this, sire.']],
       lose:[['mirror','Your healer, in a tower, on fire. Truly, we are the same king.']]},
   },
-  // ── ACT IV · THE MIRROR SEA ─────────────────────────────────────────────────
   {
-    id:10, name:'Island Siege', desc:'Two knights make a Paladin, for 3 Elixir. It strikes only where you aim it.',
-    cols:5, rows:5, theme:'ocean',
+    id:10, name:'The Last Wall', desc:'Two knights make a Paladin, for 3 Elixir. It strikes only where you aim it.',
+    cols:5, rows:5, theme:'forest',
     allowSpawn:false, par:22, turnLimit:40, elixir:3,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'noLoss'},
     obstacles:[[2,0],[2,4]],
     white:[{type:'pawn',r:3,c:2,fortified:true},{type:'knight',r:4,c:1},{type:'knight',r:4,c:3}],
     black:[{type:'siege',r:0,c:2},{type:'pawn',r:1,c:0,fortified:true},{type:'rook',r:1,c:2},{type:'pawn',r:1,c:4,fortified:true}],
-    story:{where:'The landing, under the sea wall.',
+    story:{where:'The edge of the wood, and a wall across it.',
       before:[['king','A Siege Tower on his wall, and two horses to take it with.'],
               ['pip','Two horses make a Paladin, sire. Point the lance, and whatever it hits is gone.']],
-      win:[['king','The wall is open. The citadel is inside, and so is he.']],
-      lose:[['mirror','You came across my water with two horses.']]},
+      win:[['king','The wall is open. Beyond it, sand. The Mint is under there, and our Gold.']],
+      lose:[['mirror','You came to my wall with two horses.']]},
   },
   {
     id:11, name:'The Mirror Citadel', desc:'His court, his walls, his face. End it.',
@@ -250,39 +247,7 @@ function saveCampaignProgress(progress){
   try{localStorage.setItem('semuncraft_campaign',JSON.stringify(progress));}catch(e){}
   if(typeof progressEarned==='function')progressEarned();   // onto the account, when signed in (js/utils/progress.js)
 }
-// the level the title screen's gold Continue button opens (renderIntroMenu in js/ui.js): the first one that is
-// unlocked and not yet won, or -1 once every level is
-function campaignNextLevel(){
-  const progress=loadCampaignProgress();
-  return CAMPAIGN_LEVELS.findIndex((lv,i)=>(i===0||progress[i-1])&&!progress[i]);
-}
-
-// ── LEVEL SELECT UI ──────────────────────────────────────────────────────────
-function showCampaignSelect(){
-  const overlay=document.getElementById('campaign-select');
-  if(!overlay)return;
-  const progress=loadCampaignProgress();
-  const list=document.getElementById('campaign-level-list');
-  list.innerHTML='';
-  CAMPAIGN_LEVELS.forEach((lv,i)=>{
-    const unlocked=i===0||progress[i-1]; // level 0 always unlocked, others need previous completed
-    const stars=progress[i]||0;
-    const btn=document.createElement('div');
-    btn.className='campaign-level-btn'+(unlocked?'':' locked');
-    btn.innerHTML='<div class="clb-num">'+(i+1)+'</div>'
-      +'<div class="clb-info"><div class="clb-name">'+lv.name+'</div>'
-      +'<div class="clb-size">'+lv.cols+'x'+lv.rows+' · '+lv.theme+' · '+levelGoal(lv).toLowerCase()+'</div>'
-      +'<div class="clb-stars">'+[1,2,3].map(n=>stars>=n?'★':'☆').join('')+'</div></div>';
-    if(unlocked)btn.onclick=()=>showBriefing(i);
-    list.appendChild(btn);
-  });
-  overlay.classList.add('show');
-}
-
-function hideCampaignSelect(){
-  const overlay=document.getElementById('campaign-select');
-  if(overlay)overlay.classList.remove('show');
-}
+// Which level comes next, and the campaign's menu, are in js/utils/chapters.js
 
 // ── BRIEFING CARD ────────────────────────────────────────────────────────────
 // A level's front page: where we are, what the King and Pip make of it, the objective, and the three
@@ -293,7 +258,7 @@ function showBriefing(i){
   briefingIdx=i;
   const st=lv.story||{},progress=loadCampaignProgress(),stars=progress[i]||0;
   mapTheme=lv.theme; // the portraits are drawn in the map's own piece set
-  document.getElementById('briefing-title').textContent=(i+1)+' · '+lv.name;
+  document.getElementById('briefing-title').textContent=levelLabel(i)+' · '+lv.name;
   const where=document.getElementById('briefing-where');
   where.textContent=st.where||'';where.style.display=st.where?'block':'none';
   document.getElementById('briefing-lines').innerHTML=storyLines(st.before);
@@ -503,7 +468,9 @@ function handleCampaignEnd(result){
     const stars=conds.filter(([,met])=>met).length;
     const progress=loadCampaignProgress();
     const prev=progress[campaignLevelId]||0;
+    const bonus=(CAMPAIGN_CHAPTERS[chapterOf(campaignLevelId)]||{}).bonus,shut=bonus!==undefined&&!levelUnlocked(bonus,progress);
     progress[campaignLevelId]=Math.max(prev,stars);
+    const bonusNow=shut&&levelUnlocked(bonus,progress);   // this win was the chapter's last
     saveCampaignProgress(progress);
     const el=document.getElementById('game-over');
     const title=document.getElementById('go-title');
@@ -512,16 +479,17 @@ function handleCampaignEnd(result){
     title.textContent='Victory!';
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+'</div>'
-      +'<div class="go-note">Won in '+whiteTurnCount+' turns</div>'
+      +'<div class="go-note">Won in '+whiteTurnCount+' turns'+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign
     const btns=document.getElementById('go-buttons');
     btns.innerHTML='';
-    if(campaignLevelId<CAMPAIGN_LEVELS.length-1){
+    const next=levelAfter(campaignLevelId),chapter=chapterOf(campaignLevelId);
+    if(next>=0){
       const nextBtn=document.createElement('button');
       nextBtn.className='go-btn primary';
-      nextBtn.textContent='Next Level →';
-      nextBtn.onclick=()=>{hideGameOver();startCampaignLevel(campaignLevelId+1);};
+      nextBtn.textContent=chapterOf(next)===chapter?'Next Level →':'Chapter '+(chapterOf(next)+1)+' →';
+      nextBtn.onclick=()=>{hideGameOver();startCampaignLevel(next);};
       btns.appendChild(nextBtn);
     }
     const retryBtn=document.createElement('button');

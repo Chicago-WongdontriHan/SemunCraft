@@ -1889,7 +1889,8 @@ function fromSnapshot(o){
     elixir:{w:(o.elixir&&o.elixir.w)||0,b:(o.elixir&&o.elixir.b)||0},
     mineTurns:{w:(o.mineTurns&&o.mineTurns.w)||0,b:(o.mineTurns&&o.mineTurns.b)||0},
     goldSpent:{w:(o.goldSpent&&o.goldSpent.w)||0,b:(o.goldSpent&&o.goldSpent.b)||0},
-    targets:{w:Object.assign({},o.targets.w),b:Object.assign({},o.targets.b)},moved:-1,
+    targets:{w:Object.assign({},o.targets.w),b:Object.assign({},o.targets.b)},
+    moved:o.moved===undefined?-1:o.moved,   // the piece that holds its fire this turn: a Knight's L-jump merge, and the side acts again
     scans:(o.scans||[]).map(sc=>({tiles:sc.tiles.slice(),turns:sc.turns,color:sc.color})),
     meteors:(o.meteors||[]).map(m=>({tiles:m.tiles.slice(),turns:m.turns,color:m.color})),
     flares:(o.flareTiles||o.flares||[]).map(f=>({tiles:f.tiles.slice(),turns:f.turns,color:f.color})),

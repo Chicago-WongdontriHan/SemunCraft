@@ -119,6 +119,16 @@ section('fromSnapshot rebuilds a state, and act() applies just the action',()=>{
   return checked+' actions, '+kept+' kept the turn';
 });
 
+section('fromSnapshot keeps the piece that holds its fire: a jump-merge, then a second action the same turn',()=>{
+  const g=E.newGame({seed:1,mode:'classic'});
+  const o={cols:g.cols,rows:g.rows,board:g.board,tiles:[],turn:'b',turnCount:g.turnCount,spawns:g.spawns,targets:g.targets};
+  if(E.fromSnapshot(o).moved!==-1)fail('nothing has moved unless the snapshot says so');
+  if(E.fromSnapshot({...o,moved:0}).moved!==0)fail('square 0 was lost');
+  const s=E.fromSnapshot({...o,moved:30});
+  E.act(s,E.legalActions(s).find(a=>a.type==='spawn'));
+  if(s.moved!==30)fail('a spawn after the merge made it forget: '+s.moved);
+});
+
 section('undergrowth hides a piece until it fights from it',()=>{
   // an empty jungle board with two patches of undergrowth, d5 and h5 (row 4, columns 3 and 7)
   const s=E.newGame({seed:1,theme:'jungle',mode:'pvp'});

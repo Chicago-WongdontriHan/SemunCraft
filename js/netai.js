@@ -105,6 +105,8 @@ function netAiSnapshot(){
   return SemunEngine.fromSnapshot({cols:COLS,rows:ROWS,theme:mapTheme,mode:'classic',board:pieces,tiles:tileData,turn:'b',
     level:campaignLevel||null,aiSight:{w:false,b:aiSightLimited('b')},   // Black's targets only what it sees (js/state.js)
     turnCount:{w:whiteTurnCount,b:blackTurnCount},spawns:{w:spawnHistory.length,b:blackSpawnHistory.length},
+    // what Black merged earlier this same turn still holds its fire, whatever it does next (until 2026-12-28 it was forgotten here, and fired)
+    moved:blackMovedThisTurn,
     targets:{w:whiteTargets,b:blackTargets},hitBy:blackHitBy,acted:[...blackActed],scans,meteors,
     elixir:{w:elixir.w,b:elixir.b},mineTurns:{w:mineTurns.w,b:mineTurns.b},goldSpent:{w:goldSpent.w,b:goldSpent.b},springs,
     upgradesOn:campaignLevel?{w:!!campaignLevel.upgrades,b:!!campaignLevel.enemyUpgrades}:upgradesAllowed(),upgrades,research,

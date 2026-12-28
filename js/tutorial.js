@@ -665,26 +665,44 @@ function tutHighlightPiece(i){
   hl.style.height=(rect.height+6)+'px';
 }
 
-// The card lies over the left panel (the piece cards), so it covers none of the board, which a lesson uses
-// right up to its corners; with no room there it sits at the top left, under the top bar (the logo stays clickable), and on a phone held upright
+// The card lies over the left panel's piece cards, under its Gold and Elixir, which the lessons talk about, so it
+// covers none of the board, which a lesson uses right up to its corners; with no room there it sits at the top
+// left, under the top bar and the Gold and Elixir (the logo stays clickable), and on a phone held upright
 // the CSS puts it at the bottom, under the buttons
 function tutPositionCard(){
   const card=document.getElementById('tut-card');
   if(!card)return;
   const s=card.style;
-  s.top=s.left=s.bottom=s.right=s.width=s.maxHeight=s.overflowY='';card.classList.remove('tut-docked');
+  s.top=s.left=s.bottom=s.right=s.width=s.minWidth=s.maxHeight=s.overflowY='';card.classList.remove('tut-docked');
+  card.querySelectorAll('p,.tut-hint').forEach(e=>e.style.fontSize='');
   const isMobilePortrait=window.innerWidth<=1024&&window.innerHeight>window.innerWidth;
   if(isMobilePortrait){   // never over the buttons: what doesn't fit under them scrolls
     s.maxHeight=Math.max(110,window.innerHeight-document.getElementById('right-panel').getBoundingClientRect().bottom-10)+'px';
     return;
   }
   const lp=document.getElementById('left-panel'),r=lp&&lp.getBoundingClientRect();
+  const under=Math.max(document.getElementById('top-bar').getBoundingClientRect().bottom,document.getElementById('resources').getBoundingClientRect().bottom)+6;
   if(r&&r.width>=200&&r.height>=300&&getComputedStyle(lp).visibility!=='hidden'){
-    s.left=r.left+'px';s.top=r.top+'px';s.width=r.width+'px';s.maxHeight=r.height+'px';s.overflowY='auto';
+    s.left=r.left+'px';s.top=under+'px';s.width=r.width+'px';s.maxHeight=(r.bottom-under)+'px';s.overflowY='auto';
+    card.classList.add('tut-docked');tutFitText(card);
+  }else{   // a phone on its side: beside the board where there is room for it
+    const room=document.getElementById('board-clip').getBoundingClientRect().left-18;
+    s.top=under+'px';s.left='12px';s.maxHeight=(window.innerHeight-under-6)+'px';s.overflowY='auto';
     card.classList.add('tut-docked');
-  }else{s.top=(document.getElementById('top-bar').getBoundingClientRect().bottom+6)+'px';s.left='12px';}
+    if(room>=150&&room<card.offsetWidth){s.width=s.minWidth=room+'px';}
+  }
 }
-window.addEventListener('resize',()=>{if(isTutorialActive())tutPositionCard();});
+// A long lesson on a big screen: the text shrinks until the card needs no scrolling. It starts each time from the
+// full size resizeBoard gave the card, so a shorter step gets its large text back.
+function tutFitText(card){
+  const full=parseFloat(card.style.fontSize)||13;
+  for(let k=1;k>=.5;k-=.05){
+    card.querySelectorAll('h3,p,.tut-hint,.tut-btn').forEach(e=>{
+      e.style.fontSize=Math.max(11,Math.round(full*k*(e.tagName==='H3'?1.24:1)*10)/10)+'px';});
+    if(card.scrollHeight<=card.clientHeight+1)break;
+  }
+}
+window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(isTutorialActive())tutPositionCard();}));   // after resizeBoard has laid the panels out
 
 // ── THE TUTORIAL'S MENU ──
 // Two steps in one box: Basic or Advanced (tutShowMenu: the title screen's Learn to Play and 📖 Tutorial), then

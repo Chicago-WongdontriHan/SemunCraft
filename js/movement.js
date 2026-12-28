@@ -92,7 +92,7 @@ function inCover(i,color){
 }
 // the sides people play: yours, both online, and in the training ground whichever the AI hasn't taken
 function playedByHand(color){
-  if(gameMode==='aivsai')return false;
+  if(watchOnly())return false;
   if(trainingMode)return !(typeof trainAI!=='undefined'&&trainAI&&trainAI[color]);
   return pvpActive||color===myColor();
 }
@@ -126,7 +126,7 @@ function isConcealedFrom(i,color){
 // shows half-transparent for as long as it stays on that square (the user, 2026-12-28). Seen so, it is still in
 // cover: nothing fires at it by itself. Where nobody is playing against it (AI vs AI, the training ground), always faint.
 function hiddenFromView(i,color){
-  return isConcealedFrom(i,color)&&pieces[i].exposedAt!==i&&gameMode!=='aivsai'&&!trainingMode;
+  return isConcealedFrom(i,color)&&pieces[i].exposedAt!==i&&!watchOnly()&&!trainingMode;
 }
 
 function pieceSpeed(p){

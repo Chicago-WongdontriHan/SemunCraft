@@ -165,6 +165,7 @@ function initGame(){
   document.getElementById('log').textContent='';
   if(!pvpActive && gameMode!=='pvp') pickStrategy();
   if(!bgmPaused&&!bgmPlaying) startBgm();
+  if(typeof replayBegin==='function')replayBegin();   // written down from here on (js/utils/replay-record.js)
   syncUI(); render();
   setStatus("White's turn");
 }

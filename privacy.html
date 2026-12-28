@@ -6,7 +6,7 @@
 <title>SemunCraft · Privacy</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <!-- what SemunCraft keeps about players, for the game's own Sign in with Google (js/account.js) and
-     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js and progress.js. -->
+     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js, progress.js and replays.js. -->
 <style>
   body{margin:0;background:#1c2a12;color:#efe6c8;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;}
   main{max-width:680px;margin:0 auto;padding:28px 20px 48px;}
@@ -29,7 +29,7 @@ device, and gives you a friends list.</p>
 
 <h2>Without signing in</h2>
 <ul>
-  <li>Your progress, settings, saved maps and the name you type in the Multiplayer lobby are kept in
+  <li>Your progress, settings, saved maps, the replays of your games and the name you type in the Multiplayer lobby are kept in
   your own browser's storage on your device. They are not sent anywhere, apart from the uses below.</li>
   <li>When the game offers sign-in (once on your first visit, and in the account and Multiplayer menus),
   your browser loads Google's sign-in code from Google's servers.</li>
@@ -50,7 +50,8 @@ device, and gives you a friends list.</p>
   list: who you are friends with, open or recently declined friend requests, and when each began. It also keeps
   your campaign and tutorial progress: the stars on each level, the lessons you passed, whether you have
   left the tutorial, and when that last changed. It does not keep your email address, your games or
-  anything else.</li>
+  anything else, except the replays you choose to share: one you share by a short link or send to a friend
+  is kept, with both players' names in it, so that anyone with the link can watch it. Only your newest 100 are kept.</li>
   <li>While you are signed in with the game open, your friends see that you are online, or in a match.
   This is never stored. The game signs you in again each time you open it, until you sign out.</li>
   <li>Your player name, and your icon if you picked one, are shown to other players: to your opponent in a game, and on the Open Rooms
@@ -61,7 +62,7 @@ device, and gives you a friends list.</p>
 
 <h2>Deleting your account</h2>
 <p>In the account menu on the title screen or the Multiplayer lobby, while signed in, choose <b>Delete account</b>. After you confirm with
-Google, the match server deletes your player name, icon, account ID, friends list and saved progress, and Firebase deletes your sign-in
+Google, the match server deletes your player name, icon, account ID, friends list, saved progress and shared replays, and Firebase deletes your sign-in
 account. Your name becomes free for anyone to take. To clear what is stored on your device, clear this
 site's data in your browser's settings.</p>
 

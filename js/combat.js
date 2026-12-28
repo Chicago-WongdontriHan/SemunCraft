@@ -567,6 +567,7 @@ function siegeSplash(attacker,target,color){
 }
 
 function applyActions(actions,color){
+  if(typeof replayShots==='function')replayShots(actions);   // js/utils/replay-record.js
   const msgs=[];
   actions.forEach(({attacker,target,action})=>{
     if(over)return;

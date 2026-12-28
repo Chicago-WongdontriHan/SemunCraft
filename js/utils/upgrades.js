@@ -70,7 +70,7 @@ function kingOf(color){return pieces.findIndex(p=>p&&p.color===color&&p.type==='
 function kingBusy(gold,need){
   const mc=myColor();
   if(over)return 'The game is over';
-  if(gameMode==='aivsai')return 'The AIs choose their own';
+  if(watchOnly())return gameMode==='replay'?'This is a replay':'The AIs choose their own';
   if(!isMyTurn()||thinking)return 'Wait for your turn';
   if(kingOf(mc)<0)return 'No King to order it';
   if(ordersOnly(mc))return HALF_TURN_MSG;
@@ -165,7 +165,7 @@ function upgradeState(color,id){
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
   const box=document.getElementById('upgrades-box'),el=document.getElementById('upgrades');if(!box||!el)return;
-  const on=upgradesAllowed(),ai=gameMode==='aivsai',mc=myColor();
+  const on=upgradesAllowed(),ai=watchOnly(),mc=myColor();
   box.style.display=on?'':'none';
   if(!on){closeUpgradeCard();return;}
   wireUpgrades(el);
@@ -230,7 +230,7 @@ function wireUpgrades(el){
 }
 // `saying` stands in for the reason it can't be researched, where only the card's size is wanted (upgradeCardStates)
 function upgradeCardHtml(id,pinned,pick,saying){
-  const t=UPGRADE_TEXT[id],ai=gameMode==='aivsai',mc=myColor(),s=ai?'':upgradeState(mc,id);
+  const t=UPGRADE_TEXT[id],ai=watchOnly(),mc=myColor(),s=ai?'':upgradeState(mc,id);
   const ids=UPGRADES[id+'2']?[id,id+'2']:[id];
   const offer=ai?id:ids.find(x=>!upgradeState(mc,x)&&(x===id||s==='ready')),list=offer&&researchPieces(offer);   // what can be researched next here
   const told=(x,st,p)=>'<div class="up-line">'+(st==='ready'?'\u2713 '+(p?p+': ready ':'Ready ')+'for the rest of the game':(p?p+': ready':'Ready')+' in '+st)+'</div>';
@@ -278,7 +278,7 @@ function upgradeCardStates(pinned){
 function fillUpgradeCard(){
   const id=upgradeCardId,html=upgradeCardHtml(id,upgradePinned,upgradePick);
   if(upgradeCard.dataset.html!==html){upgradeCard.dataset.html=html;upgradeCard.innerHTML=html;}
-  keepSize(upgradeCard,[upgradePinned,gameMode==='aivsai',myColor(),mapTheme].join(),()=>upgradeCardStates(upgradePinned),(c,x)=>{c.innerHTML=x;});
+  keepSize(upgradeCard,[upgradePinned,watchOnly(),myColor(),mapTheme].join(),()=>upgradeCardStates(upgradePinned),(c,x)=>{c.innerHTML=x;});
   // beside the panel where it is a column, above the buttons where it is a strip under the board (a phone)
   const btn=document.querySelector('.up-btn[data-up="'+id+'"]');if(!btn)return;
   const r=btn.getBoundingClientRect(),panel=document.getElementById('right-panel').getBoundingClientRect();

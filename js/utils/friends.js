@@ -62,6 +62,7 @@ document.addEventListener('visibilitychange',frWake);
 window.addEventListener('online',frWake);
 
 function frEvent(ev){
+  if(ev.event==='replay'||ev.event==='result'&&ev.action==='replay'){ replayFriendEvent(ev); return; }   // js/utils/replay-view.js
   if(ev.event==='friends'){
     const first=!frList;
     frList=ev; frTries=0;
@@ -156,6 +157,7 @@ function frRow(name,note,buttons,status){   // with the player's icon, if they p
 const FR_STATUS={online:['Online',0],playing:['In a match',1],offline:['Offline',2]};
 // the list, and the count on the lobby's 👥 Friends button
 function frRender(){
+  replayFriendsChanged();
   const button=document.getElementById('pvp-friends-btn');
   button.style.display=acctState==='off'?'none':'';
   const list=frList||{friends:[],incoming:[],outgoing:[]};

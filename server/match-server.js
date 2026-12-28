@@ -20,7 +20,10 @@
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
 //   POST /me/progress {stars, lessons, left, skills, skillsAt}: a device's campaign and tutorial progress in, the account's
 //                     whole progress out (utils/progress.js); {clear: true} erases it on the account
-//   POST /me/delete   forget the account's name, friends and progress ({deleted: true})
+//   POST /me/delete   forget the account's name, friends, progress and shared replays ({deleted: true})
+//   POST /me/replay   {data} in, {code} out: hold a replay under a short code (utils/replays.js)
+// anyone, signed in or not:
+//   GET  /replay/<CODE>  {data}: that replay
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
@@ -29,6 +32,7 @@ import { Players } from './utils/players.js';
 import { Room } from './utils/room.js';
 import { RoomList } from './utils/room-list.js';
 import { bearerToken, offeredProtocols, protocolToken, verifyIdToken } from './utils/auth.js';
+import { MAX_REPLAY, isReplayCode } from './utils/replays.js';
 import { PROTOCOL, isRoomCode, newRoomCode, originAllowed } from './utils/protocol.js';
 
 export { Matchmaker, Players, Room, RoomList };
@@ -99,7 +103,12 @@ async function account(request, env, url, origin) {
   const reply = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors },
   });
-  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
+  const shared = url.pathname.match(/^\/replay\/([^/]+)$/);
+  if (shared && request.method === 'GET') {
+    const data = isReplayCode(shared[1]) ? await players(env).replay(shared[1]) : null;
+    return data ? reply({ data }) : reply({ error: 'gone' }, 404);
+  }
+  const routes = { '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
   const method = routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
@@ -117,8 +126,9 @@ async function account(request, env, url, origin) {
   if (url.pathname === '/me/delete') return reply(await store.remove(claims.sub));
   let body = {};
   const sent = await request.text();
-  if (sent.length > 10000) return reply({ error: 'toolong' }, 413);
+  if (sent.length > (url.pathname === '/me/replay' ? MAX_REPLAY + 100 : 10000)) return reply({ error: 'toolong' }, 413);
   try { body = JSON.parse(sent) || {}; } catch (e) { /* no body: an empty name, refused as invalid */ }
+  if (url.pathname === '/me/replay') return reply(await store.shareReplay(claims.sub, body.data));
   if (url.pathname === '/me/progress') return reply(await store.progress(claims.sub, body));
   if (url.pathname === '/me/icon') return reply(await store.setIcon(claims.sub, body.icon === null ? null : String(body.icon)));
   // a name refused is an answer, not a failure: {error} with 200, so the page's console stays clean

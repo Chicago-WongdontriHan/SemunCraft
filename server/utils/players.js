@@ -3,8 +3,8 @@
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
 // unique, so no two accounts share a name), the icon they picked (cleanIcon) and when the row was made and last renamed; and beside it
 // the friends table (friends.js) and the campaign and tutorial progress (progress.js). Nothing else: no
-// email, no games, no ratings. Guests have no row. A player who deletes their account (js/account.js)
-// deletes their row, friendships and progress, and their name is free again.
+// email, no ratings, and no games but the replays a player chose to share (replays.js). Guests have no row. A player who deletes their account (js/account.js)
+// deletes their row, friendships, progress and shared replays, and their name is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
 // connection, claim, setIcon, progress and remove from the /me endpoints.
 //
@@ -15,11 +15,15 @@
 //   {type:'invite', name, code}            ask a friend into the room this page has just opened
 //   {type:'uninvite'}                      the room is gone (also when the line closes)
 //   {type:'answer', name, code, join}      an invited player's Join or Not now
+//   {type:'replay', name, code}            send a friend a replay this player has shared
+//   {type:'replay-drop', code}             take one a friend sent off this player's list
 // and is sent, as the server's events: 'friends' (the whole list, at first and at every change),
-// 'result' ({action, name, state | error}), 'invite' ({name, icon, code}) and 'uninvited' ({name, code}), 'declined' ({name}).
+// 'result' ({action, name, state | error}), 'invite' ({name, icon, code}) and 'uninvited' ({name, code}), 'declined' ({name}),
+// 'replay' ({name}: a friend just sent one). 'friends' carries the replays friends sent, too.
 import { DurableObject } from 'cloudflare:workers';
 import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
 import { createProgressTable, forgetProgress, mergeProgress } from './progress.js';
+import { createReplayTables, dropReplay, forgetReplays, readReplay, replayInbox, sendReplay, storeReplay } from './replays.js';
 import { acceptSocket, accountName, answerPings, cleanIcon, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
 
 // more pages of one player than anyone has open
@@ -37,6 +41,7 @@ export class Players extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'icon')) this.sql.exec('ALTER TABLE players ADD COLUMN icon TEXT');
     createFriendsTable(this.sql);
     createProgressTable(this.sql);
+    createReplayTables(this.sql);
     answerPings(ctx);
   }
 
@@ -81,6 +86,10 @@ export class Players extends DurableObject {
   // a device's campaign and tutorial progress in, the account's whole progress out; no name is needed
   progress(uid, sent) { return mergeProgress(this.sql, uid, sent); }
 
+  // a shared replay: in, by a player with a name, and out, by anyone with its code
+  shareReplay(uid, data) { return this.lookup(uid) === null ? { error: 'invalid' } : storeReplay(this.sql, uid, data); }
+  replay(code) { return readReplay(this.sql, code); }
+
   // forget the player (account deletion)
   remove(uid) {
     const listed = friendLists(this.sql, uid);
@@ -89,6 +98,7 @@ export class Players extends DurableObject {
     for (const ws of this.lines(uid)) this.lineGone(ws, 1000, 'deleted');
     forgetPlayer(this.sql, uid);
     forgetProgress(this.sql, uid);
+    forgetReplays(this.sql, uid);
     this.sql.exec('DELETE FROM players WHERE uid = ?', uid);
     for (const other of others) this.tell(other);
     return { deleted: true };
@@ -119,7 +129,7 @@ export class Players extends DurableObject {
     const lines = this.lines(uid);
     if (!lines.length) return;
     const { friends, incoming, outgoing, icons } = friendLists(this.sql, uid);
-    const list = { friends: friends.map(f => ({ name: f.name, status: this.status(f.uid) })), incoming, outgoing, icons };
+    const list = { friends: friends.map(f => ({ name: f.name, status: this.status(f.uid) })), incoming, outgoing, icons, replays: replayInbox(this.sql, uid) };
     for (const ws of lines) sendEvent(ws, 'friends', list);
   }
   // the player, and everyone whose list shows them online or not
@@ -142,15 +152,17 @@ export class Players extends DurableObject {
       return;
     }
     if (msg.type === 'uninvite') { this.withdraw(ws); return; }
-    if (!['add', 'accept', 'remove', 'invite', 'answer'].includes(msg.type)) return;
+    if (msg.type === 'replay-drop') { dropReplay(this.sql, uid, msg.code); this.tell(uid); return; }
+    if (!['add', 'accept', 'remove', 'invite', 'answer', 'replay'].includes(msg.type)) return;
 
     const other = playerNamed(this.sql, String(msg.name || ''));
     if (msg.type === 'answer') { if (other) this.answer(ws, uid, other.uid, msg); return; }
     const result = !other ? { error: 'unknown' }
       : msg.type === 'invite' ? this.invite(ws, uid, other.uid, msg.code)
+      : msg.type === 'replay' ? this.passReplay(uid, other.uid, msg.code)
       : { add: askFriend, accept: acceptFriend, remove: removeFriend }[msg.type](this.sql, uid, other.uid);
     sendEvent(ws, 'result', { action: msg.type, name: other ? other.name : String(msg.name || '').slice(0, 16), ...result });
-    if (msg.type !== 'invite' && other && !result.error) { this.tell(uid); this.tell(other.uid); }
+    if (!['invite', 'replay'].includes(msg.type) && other && !result.error) { this.tell(uid); this.tell(other.uid); }
   }
 
   // pass a room's code to a friend's open pages; the room itself is an ordinary one (room.js)
@@ -162,6 +174,15 @@ export class Players extends DurableObject {
     ws.serializeAttachment({ ...ws.deserializeAttachment(), invite: { to: friend, code } });
     for (const other of this.lines(friend)) sendEvent(other, 'invite', { ...this.profile(uid), code });
     return { state: 'invited' };
+  }
+  passReplay(uid, friend, code) {
+    if (!areFriends(this.sql, uid, friend)) return { error: 'notfriends' };
+    const result = sendReplay(this.sql, uid, friend, code);
+    if (!result.error) {
+      this.tell(friend);
+      for (const other of this.lines(friend)) sendEvent(other, 'replay', { name: this.lookup(uid) });
+    }
+    return result;
   }
   withdraw(ws) {
     const line = ws.deserializeAttachment();

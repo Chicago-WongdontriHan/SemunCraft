@@ -1,6 +1,6 @@
 // ── YOUR UNITS ───────────────────────────────────────────────────────────────
 // The left panel lists the pieces you have on the board, as they are now: where each stands, its Health, its mana,
-// and what it is doing (the user, 2026-12-28; it used to describe every kind of piece). AI vs AI lists both sides.
+// and what it is doing (the user, 2026-12-28; it used to describe every kind of piece). AI vs AI and a replay list both sides.
 // render() calls renderUnitList after everything that changes the board; the box keeps its size and scrolls.
 const UNIT_ORDER=['king','queen','guardian','mage','paladin','siege','rook','bishop','knight','pawn'];
 const UNIT_NAMES={siege:'Siege Tower'};
@@ -35,7 +35,7 @@ function unitRow({p,i}){
 function renderUnitList(){
   const wrap=document.getElementById('unit-list');
   if(!wrap||trainingMode||!wrap.offsetParent)return;   // an upright phone has no room for it, and the training ground has its palette there
-  const both=gameMode==='aivsai',sides=both?['w','b']:[myColor()],lists=sides.map(unitsOf);
+  const both=watchOnly(),sides=both?['w','b']:[myColor()],lists=sides.map(unitsOf);
   const html=lists.map((list,k)=>(both?'<div class="unit-side">'+(k?'Black':'White')+' · '+list.length+'</div>':'')+list.map(unitRow).join('')).join('');
   if(wrap.dataset.html!==html){wrap.innerHTML=html;wrap.dataset.html=html;}
   const label=document.getElementById('units-label'),n=both?'':' · '+lists[0].length;

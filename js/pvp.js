@@ -17,9 +17,10 @@ const MATCH_SERVER='wss://semuncraft-match.semuncraft.workers.dev';
 
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; return pvpRole==='host'?'w':'b'; }
 function isMyTurn(){ return turn===myColor(); }
-function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined})); sharedLog=[]; meteorFell=null; }
+function broadcastState(winner){ if(!pvpActive||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined,rp:typeof replayToSend==='function'?replayToSend():undefined})); sharedLog=[]; meteorFell=null; }
 
 function onPeerData(raw){
+  if(typeof replayLeave==='function')replayLeave();   // the last game's replay gives way to a rematch
   const msg=JSON.parse(raw);
   // guest pressed Rematch: the host deals a fresh board
   if(msg.type==='rematch'){ if(pvpRole==='host'){hideGameOver();initGame();broadcastState(null);} return; }
@@ -37,8 +38,15 @@ function takeState(msg){
   if(msg.up)upgrades=msg.up; if(msg.rs)research=msg.rs;
   if(msg.tiles)tileData=msg.tiles.slice();
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}
+  if(typeof replayReceived==='function')replayReceived(msg.rp,wasOver&&!over);   // the other's turn, for the replay (js/utils/replay-record.js)
   // only the fighting comes across (sharedLog): where the other player moved, spawned or merged stays theirs
-  if(wasOver&&!over){logLines=[];scans=[];}   // a fresh board: nothing left lit from the last game
+  if(wasOver&&!over){   // a fresh board (a rematch): nothing is left of the last game
+    logLines=[];scans=[];exploredTiles=new Set();movedThisTurn=-1;
+    // nor its turns and spawns, which this page's Gold is counted from: until 2026-12-28 Black began a rematch with
+    // the last game's Gold
+    whiteTurnCount=blackTurnCount=0;spawnHistory=[];blackSpawnHistory=[];
+    const tc=document.getElementById('turn-counter');if(tc)tc.textContent='Turn '+turnCountText();
+  }
   if(!over&&!wasOver)tellPicks(foe,upBefore,rsBefore);
   if(msg.log)msg.log.forEach(line=>addLog(line));
   if(over){
@@ -491,6 +499,7 @@ function pvpBegin(role,opponent,opponentAccount,opponentIcon){
 }
 // the other player went, or the line did: the match is over
 function pvpInGame(ev){
+  if(typeof replayHold==='function'&&replayHold(()=>pvpInGame(ev)))return;   // while the last game's replay is watched
   if(!pvpActive)return;
   if(ev.event==='left')pvpMatchEnded((pvpOpponent||'Your opponent')+' left the game.',true);
   else if(ev.event==='closed')pvpMatchEnded('The connection to the match server was lost.',false);

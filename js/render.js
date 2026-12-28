@@ -5,6 +5,7 @@ const STRIP_BADGE_SVG='<svg viewBox="0 0 24 24" width="100%" height="100%">'
   +'<path d="M2.8 15 H21.2" stroke="#241c10" stroke-width="2.2" stroke-linecap="round"/>'
   +'<path d="M12.6 4.9 L10.6 8.6 L13.4 10.6 L11.2 15" fill="none" stroke="#e0402e" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 function render(){
+  replayCapture();   // a change on the board is written down for the replay (js/utils/replay-record.js)
   dropStaleDelay();
   clampViewport();
   updateExploredTiles();
@@ -36,7 +37,7 @@ function render(){
   const waves=waveMarks();   // a campaign wave about to land (js/utils/waves.js)
   const orderMarks=new Map();
   // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Delay: seeing them is the lesson)
-  for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay)||!q.order)continue;
+  for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay&&gameMode!=='replay')||!q.order)continue;
     const was=orderMarks.get(q.order.to);      // two orders on one square: the one arriving first is the one drawn
     if(!was||q.order.turns<was.turns)orderMarks.set(q.order.to,{piece:q,turns:q.order.turns,from:k});}
   // scrying: every square out of sight the bishop can light, drawn over the fog (scryArea in actions.js)

@@ -163,7 +163,8 @@ window.addEventListener('load',()=>{
   fillUiIcons();
   resizeBoard();resizeBoard();
   pvpJoinFromLink();   // an invite link (?room=CODE) opens Multiplayer and joins that game (js/pvp.js)
-  acctResume(); acctWelcome(); frFromLink();   // signed in last time; a friend's link (?friend=NAME) (js/account.js, js/utils/friends.js)
+  const replayLink=replayFromLink();   // a shared replay (js/utils/replay-view.js): watched at once, without asking to sign in
+  acctResume(); if(!replayLink)acctWelcome(); frFromLink();   // signed in last time; a friend's link (?friend=NAME) (js/account.js, js/utils/friends.js)
   renderUnitList();   // js/utils/unit-list.js
   // the game's font can arrive after this and make the top bar taller: lay the board out again under it
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{resizeBoard();resizeBoard();});

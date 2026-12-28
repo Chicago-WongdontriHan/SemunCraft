@@ -79,6 +79,9 @@ const ENCY_RULES=()=>[
     ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning with few skills or none, and gives no point.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],
   ]],
+  ['Replays',[
+    ['Watching a game again','next','Every game against the AI or online is saved when it ends: '+REPLAY_RECENT+' of the latest, and up to '+REPLAY_KEPT+' you mark to keep. Watch and share them from Replays on the main menu.'],
+  ]],
   ['Online',[
     ['Turn clock','delay','In Find Match you have 45 seconds a turn. If time runs out your turn is skipped, and 3 in a row lose the game. In your own room you choose the limit, or none.'],
   ]],

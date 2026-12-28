@@ -44,6 +44,7 @@ for(const c of ['w','b']){
   const T=twoPages();T.lay(piece(40,'bishop','b',3,2));
   T.act('w','doSkip()');T.act('b','castScry(40,24)');T.act('w','over=true;broadcastState("w")');
   T.act('b','conn.send(JSON.stringify({type:"rematch"}))');
+  same('a rematch starts Black’s Gold afresh',[T.G.b.run('spawnRemaining()'),T.G.b.get('whiteTurnCount')],[8,0]);
   same('after a rematch',[T.G.b.get('scans'),T.G.b.get('over'),T.G.b.get('turn')],[[],false,'w']);
 }
 for(const c of ['w','b']){

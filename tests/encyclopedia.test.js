@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
 const game=require('./original-game.js').loadOriginalGame?require('./original-game.js').loadOriginalGame():require('./original-game.js')();
 const src=fs.readFileSync(path.join(__dirname,'..','js/utils/encyclopedia.js'),'utf8');
 const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
-game.run('var UI_LINE="<svg>";');
+game.run('var UI_LINE="<svg>",REPLAY_RECENT=50,REPLAY_KEPT=100;');
 game.run(src.replace(/^const |^let /gm,'var '));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
 const P=J('ENCY_PIECES.map(e=>({...e,more:encySay(e.more),how:encyHow(e)}))');

@@ -486,6 +486,16 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 - **One action a turn**: from the moment an action is given until the turn passes, volleys included, the board and buttons take no input (`lockTurn` in `js/state.js`).
 - **Mobile**: In portrait, the resource counters become a strip above the board, kept to one line (two in AI vs AI would push the board down; AI vs AI's own White/Black AI picker is the one row it adds under the strip), and the status line is clipped to one line for the same reason and the buttons wrap into finger-sized rows below it (unit cards, minimap and hint are hidden). The status line wraps, and the board keeps its full size when zoomed in: the pan arrows are hidden (drag the board instead) and the small map in the button strip below shows where the view is. A double tap never zooms the page (the board has its own pinch zoom). On short landscape screens the side panels shrink and the layout is centered. Touch devices get touch wording (tap a siege tower twice instead of right-clicking).
 
+### Replays
+
+(2026-12-28, the user's request.) Every regular game (Play vs AI and Multiplayer) is saved on the device when it ends. The result card has **Watch replay**, **Keep replay** and **Share replay**, and **🎞 Replays** on the title screen lists them: the latest **50** by themselves, and up to **100** marked ☆ to keep, which stay until deleted. A game left half way is not saved.
+
+- **What is recorded** (`js/utils/replay-record.js`): not the moves but the whole board as each change left it, both sides', only the differences, with the shots of each volley, Gold, Elixir and upgrades. So a replay plays the same after a rule changes. `render()` calls `replayCapture`. Online each page knows only its own Gold and sees the other's turn only as it ended, so the mover's frames travel with the board (`rp` in `broadcastState`), and both players get the same replay. An older page sends none; that side's turns are then one step each.
+- **Watching** (`js/utils/replay-view.js`): `gameMode` is `'replay'` and the recorded boards are put on the real one, without fog. Play, step, a slider, three speeds. Leaving puts back everything as it was, so the result card is still there; an online opponent's rematch closes the replay.
+- **Sharing**: a link that carries the whole packed game after its `#` (about 2,000 to 5,000 letters), or a file, opened with Replays → Open a file. No server is needed and nobody has to sign in. Whatever comes in is rebuilt by `replayCheck` from only what belongs in a replay.
+- **With the match server** (`server/utils/replays.js`): signed-in players get a short link (`?replay=CODE`) and can send a replay straight to a friend, who finds it under Replays → From friends. The page shows this only when the server's friends list says it holds `replays`, so it appears once the server is deployed. The newest 100 shared per player are held; deleting the account deletes them.
+- `tests/replays.test.js` plays games against the AI and online and holds the replay against what was on screen.
+
 ### Encyclopedia
 
 **Settings → Encyclopedia** (2026-12-28, the user's request; `js/utils/encyclopedia.js`) explains every piece, upgrade, skill and rule of the board, a tab for each. Each piece has a little board of the squares it moves to and attacks, asked of the movement code itself (`encyReach`). HP and prices come from the constants, upgrades from `UPGRADES` / `UPGRADE_TEXT` and skills from `SKILL_TREE`, so only the words about pieces and rules are written there: **change them when a rule changes**. `tests/encyclopedia.test.js` checks that no piece is missing and that the recipes and Elixir costs are the game's own.
@@ -574,6 +584,9 @@ SemunCraft/
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
     utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign's page
+    utils/replay-record.js -- replays: writes a regular game down, and checks one that comes in
+    utils/replay-store.js  -- replays: the ones on this device, packing, links
+    utils/replay-view.js   -- replays: the list, the viewer, the share box
     utils/encyclopedia.js -- Settings → Encyclopedia: every piece, upgrade, skill and rule
     utils/special-star.js -- the campaign's fourth star, for winning with few skills
     utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
@@ -623,6 +636,7 @@ SemunCraft/
     utils/players.js    -- Players: signed-in players' names, one each, unique; the
                            friends' line (who is online, invites)
     utils/progress.js   -- the progress table: a device's progress put together with the account's
+    utils/replays.js    -- replays shared by a short code or sent to a friend
     utils/friends.js    -- the friends table: asking, accepting, declining, removing
     utils/auth.js       -- checks a Firebase ID token (Google's keys, this project)
     utils/protocol.js   -- room codes, players' and accounts' names, room titles and

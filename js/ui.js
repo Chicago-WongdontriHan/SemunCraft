@@ -53,7 +53,7 @@ function fillUiIcons(){
 function setStatus(t){
   syncTurnBanner();
   // the banner says whose turn it is; the line beside it says what to do with it
-  if((t==="White's turn"||t==='Your turn')&&!over&&!trainingMode&&gameMode!=='aivsai')t='Tap one of your pieces';
+  if((t==="White's turn"||t==='Your turn')&&!over&&!trainingMode&&!watchOnly())t='Tap one of your pieces';
   document.getElementById('status').textContent=t;
 }
 // Whose turn it is, large in the middle of the top bar, with the turns played so far (#turn-counter) after it. "Your turn" or the enemy's wherever one side is
@@ -62,7 +62,7 @@ function syncTurnBanner(){
   const el=document.getElementById('turn-banner'),who=document.getElementById('turn-who');if(!el||!who)return;
   let text,cls;
   if(over){text='Game over';cls='ended';}
-  else if(trainingMode||gameMode==='aivsai'){
+  else if(trainingMode||watchOnly()){
     text=turn==='w'?"White's turn":"Black's turn";cls=turn==='w'?'white':'black';
   }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
   else{text=pvpActive?"Opponent's turn":"Enemy's turn";cls='enemy';}
@@ -105,7 +105,7 @@ function syncPieceButtons(){
   const show=(id,on)=>{const b=document.getElementById(id);if(b)b.style.display=on?'':'none';return on?b:null;};  // a hidden button is handed back as null: there is nothing left to set on it
   renderUpgrades();
   // in an AI vs AI match the panel belongs to the match controls
-  if(gameMode==='aivsai'){PIECE_BTNS.forEach(id=>show(id,false));return;}
+  if(watchOnly()){PIECE_BTNS.forEach(id=>show(id,false));return;}
   // Spawn is the King's, and comes out only while the King is the piece in hand. Playing on after the
   // King has fallen there is nobody left to mint a pawn, and some campaign levels give you no pawns at all.
   const hasKing=pieces.some(q=>q&&q.color===myColor()&&q.type==='king');
@@ -183,6 +183,7 @@ const RES_ELIXIR='<svg viewBox="0 0 24 24"><path d="M12 2.4 C16.6 8 19 11.1 19 1
 
 // the engine's own numbers while two networks play each other, the game's otherwise
 function goldCount(color){
+  if(gameMode==='replay')return replayWatch.states[replayWatch.at].g[color==='w'?0:1];
   if(gameMode==='aivsai'&&aiVsAi&&typeof SemunEngine!=='undefined')return SemunEngine.spawnRemaining(aiVsAi.s,color);
   // the training ground keeps both sides' books, so either colour can be asked for directly
   if(trainingMode){
@@ -212,7 +213,7 @@ function fitResources(){
 function renderResources(){
   const el=document.getElementById('resources');if(!el)return;
   const noGold=campaignLevel&&campaignLevel.allowSpawn===false;
-  const both=(gameMode==='aivsai'&&aiVsAi)||trainingMode;   // both sides are yours in the sandbox
+  const both=(gameMode==='aivsai'&&aiVsAi)||gameMode==='replay'||trainingMode;   // both sides are yours in the sandbox
   const sides=both?['w','b']:[myColor()];
   // a line per resource: icon, name, count, and this turn's income beside each — Gold's grows, and lights
   // up, with every mine a pawn holds; Elixir's shows, lit, with every spring. The desktop panel stacks
@@ -291,11 +292,13 @@ function showGameOver(result){
   if(result==='win'){title.textContent='You Win!';title.classList.add('win');sub.textContent='Victory — your kingdom prevails';}
   else if(result==='lose'){title.textContent='You Lose';title.classList.add('lose');sub.textContent='Defeat — your king has fallen';}
   else{title.textContent='Draw';title.classList.add('draw');sub.textContent='';}
+  replayAfterGame(result);   // its replay: watch, keep, share (js/utils/replay-view.js)
   el.classList.add('show');
 }
 
 function hideGameOver(){
   const el=document.getElementById('game-over');
+  if(!replayWatching())document.getElementById('go-replay').classList.remove('show');
   if(el)el.classList.remove('show');
 }
 
@@ -311,6 +314,7 @@ function doRematch(){
 }
 
 function goIntro(){
+  replayLeave();replayDrop();   // a replay being watched, and the recording of a game being left
   hideGameOver();
   if(typeof isTutorialActive==='function'&&isTutorialActive())tutEnd();   // Menu in the tutorial ends it
   if(trainingMode)leaveTraining();
@@ -340,7 +344,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','icon-box','skill-tree','tut-clear','encyclopedia'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','icon-box','skill-tree','tut-clear','encyclopedia','replays','replay-share'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='skill-tree')hideSkillTree();
@@ -358,7 +362,7 @@ MENUS.forEach(id=>{
 // ── LEAVING A GAME ──────────────────────────────────────────────────────────
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
-function gameToLose(){return !over&&!trainingMode&&gameMode!=='aivsai'&&!isTutorialActive();}
+function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive();}
 const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
 function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js
 function leaveToMenu(){

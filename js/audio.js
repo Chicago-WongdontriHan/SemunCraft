@@ -92,6 +92,8 @@ const SFX={
   hit:    ()=>{playNoise(.08,.8);playTone(150,.08,'square',.4);},
   kill:   ()=>{playNoise(.18,1);for(let i=0;i<3;i++)setTimeout(()=>playTone(120-i*20,.1,'sawtooth',.5),i*60);},
   merge:  ()=>{[440,550,660].forEach((f,i)=>setTimeout(()=>playTone(f,.15,'sine',.6),i*70));},
+  // the last seconds of your turn online (js/utils/turn-clock.js)
+  tick:   ()=>playTone(1150,.035,'square',.12),
   // an order written down: two soft ticks, like a clock being set
   order:  ()=>{const t=getAudioCtx().currentTime+.01;
     [0,.11].forEach((o,k)=>{sfxTone({type:'triangle',f:k?1320:990,t:t+o,d:.06,vol:.3});

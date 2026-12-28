@@ -3,7 +3,7 @@
 // come in (match-server.js):
 //   /rooms                                   a player looking: sent the list at once, and again
 //                                            whenever a room opens or goes
-//   /rooms/host?code=&name=&theme=&map=&blocked=&title=&locked=1
+//   /rooms/host?code=&name=&theme=&map=&blocked=&title=&locked=1&timer=
 //                                            a host showing their room: listed while this line is
 //                                            open, under its title, with its map (cleanMap) and a lock if it has a password
 //                                            (the password itself goes only to the Room, room.js);
@@ -13,6 +13,7 @@
 // host's page closes the line the moment its game starts (js/pvp.js); if two players pick the same
 // room at once, the Room (room.js) seats the first and tells the other it is full.
 import { DurableObject } from 'cloudflare:workers';
+import { turnSeconds } from './turn-clock.js';
 import { THEMES, acceptSocket, answerPings, cleanMap, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
 
 // more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
@@ -51,6 +52,7 @@ export class RoomList extends DurableObject {
       account: url.searchParams.get('acct') === '1',
       title: cleanTitle(url.searchParams.get('title'), url.searchParams.get('name')),
       locked: url.searchParams.get('locked') === '1',
+      timer: url.searchParams.has('timer') ? turnSeconds(url.searchParams.get('timer')) : null,   // an older page says none
       theme: THEMES.includes(theme) ? theme : THEMES[0],
       ...cleanMap(url.searchParams.get('map'), url.searchParams.get('blocked')),
       since: Date.now(),
@@ -69,7 +71,7 @@ export class RoomList extends DurableObject {
       .sort((a, b) => a.since - b.since)
       .map(r => ({
         code: r.code, name: r.name, account: !!r.account, title: r.title, locked: !!r.locked, theme: r.theme,
-        map: r.map || '', blocked: r.blocked || null,
+        timer: r.timer ?? null, map: r.map || '', blocked: r.blocked || null,
         waited: Math.max(0, Math.round((now - r.since) / 1000)),
       }));
   }

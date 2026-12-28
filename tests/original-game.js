@@ -26,6 +26,7 @@ function isTutorialActive(){return false;} function tutCheckAction(){} function 
 function tutBlackTurn(){} function tutWhiteTurn(){} function tutLevelEnd(){}
 var boxSelecting=false,boxMouseDownOnEmpty=false; function clearBoxSelect(){}
 function resizeBoard(){}
+var turnClock=null,turnClockNote='';function turnClockActed(){} function turnClockEvent(){return false;}
 `;
 
 // animations only decide *when* callbacks run; keep that timing on the virtual clock

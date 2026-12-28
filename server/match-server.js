@@ -5,6 +5,7 @@
 //   /match           Find Match: wait in the Matchmaker until someone else is searching
 //   /room/new        Invite a Friend: a fresh room code, with this player as its host
 //   /room/<CODE>     join a room: ?role=guest from a code or link; Find Match's pair add &wait=1
+//                    (&timer= is the turn clock's seconds, room.js)
 //   /rooms           Open Rooms: the public rooms, kept up to date (RoomList)
 //   /rooms/host      a host's room on that list (title, map, a lock), for as long as this line stays open
 // Any of the /room paths may carry &name=, the player's name their opponent sees, and &pw=, a hosted

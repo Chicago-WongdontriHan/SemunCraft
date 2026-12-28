@@ -3,6 +3,7 @@
 // Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names, checked
 // tokens, guests marked as guests), progress kept on the account, friends and their invites, the keep-alive ping, and the check that only the game's pages may
 // connect.
+// The turn clock is tested in full only against `wrangler dev --var TEST_TIMERS:1` (turnClock).
 // Run: node tests/match-server.test.js [server]   (default ws://127.0.0.1:8787, from `wrangler dev`)
 // Sign-in is tested in full only against `wrangler dev`, which (server/.dev.vars) trusts the test key
 // in tests/fixtures/auth-test-key.json; a deployed server must refuse every token signed with it.
@@ -345,6 +346,73 @@ async function friends(){
   for(const p of [a,b])await account('POST','/me/delete',p.token);
 }
 
+// the turn clock: short turns are only given by `wrangler dev --var TEST_TIMERS:1`; elsewhere this checks
+// the choice and the first countdown
+async function turnClock(){
+  const seat=async(hostQuery,guestQuery)=>{
+    const host=connect('/room/new?'+hostQuery),{code}=await host.event('joined');
+    const guest=connect('/room/'+code+'?role=guest'+guestQuery);
+    const [hs,gs]=await Promise.all([host.event('start'),guest.event('start')]);
+    check(hs.timer===gs.timer,'both are told the same timer');
+    return {host,guest,timer:hs.timer,send:(p,m)=>p.ws.send(JSON.stringify(m)),end:()=>{host.ws.close();guest.ws.close();}};
+  };
+  const state=(turn,over)=>({type:'state',turn,over:!!over});
+  const choices=async()=>{
+    for(const [q,g,want,what] of [['clock=1&timer=90','&clock=1',90,'a host picks 90'],['clock=1','&clock=1',45,'45 unless the host says'],
+      ['clock=1&timer=0','&clock=1',0,'a host may turn it off'],['clock=1&timer=7777','&clock=1',45,'an odd number gets 45'],
+      ['clock=1&timer=45','',0,'none with an older page'],['timer=45','&clock=1',0,'none for an older host']]){
+      const m=await seat(q,g);check(m.timer===want,what+': '+m.timer);
+      m.send(m.host,state('w'));await m.guest.next(x=>x.type==='state');
+      if(want){const c=await m.guest.event('clock');check(c.turn==='w'&&c.left>(want-2)*1000&&c.left<=want*1000,'White is timed first, in full: '+c.left);}
+      else{await quiet(200);check(!m.guest.inbox.some(x=>x.event==='clock'),'no timer, no countdown');}
+      m.end();
+    }
+  };
+  const probe=await seat('clock=1&timer=1','&clock=1'),short=probe.timer===1;probe.end();
+  const plays=async()=>{   // turns pass, a played turn stops the clock, a decided game too, a rematch starts it
+    const m=await seat('clock=1&timer=2','&clock=1');
+    m.send(m.host,state('w'));await m.host.event('clock');
+    m.send(m.guest,{type:'acted'});await quiet(200);
+    check(!m.host.inbox.some(x=>x.event==='clock'),'the player waiting can\'t stop the clock');
+    m.send(m.host,{type:'acted'});
+    const stopped=await m.guest.next(x=>x.event==='clock'&&x.left===null);
+    check(stopped.turn==='w'&&stopped.left===null,'a played turn stops the clock');
+    check(!m.guest.inbox.some(x=>x.type==='acted'),'that is not passed on to the other player');
+    await quiet(4200);
+    check(!m.host.inbox.concat(m.guest.inbox).some(x=>x.event==='timeup'),'a long volley is not a miss');
+    m.send(m.host,state('b'));
+    const up=await m.guest.event('timeup');
+    check(up.turn==='b'&&up.missed===1&&up.of===3,'Black runs out of time: '+JSON.stringify(up));
+    m.send(m.guest,{type:'acted',skipped:true});m.send(m.guest,state('w'));
+    await quiet(100);m.send(m.host,{type:'acted'});m.send(m.host,state('b'));
+    check((await m.guest.event('timeup')).missed===2,'a second miss in a row counts on');
+    m.send(m.guest,{type:'acted',skipped:true});m.send(m.guest,state('w'));
+    await quiet(100);m.send(m.host,{type:'acted'});m.send(m.host,state('b'));
+    await quiet(100);m.send(m.guest,{type:'acted'});m.send(m.guest,state('w'));   // plays in time
+    await quiet(100);m.send(m.host,{type:'acted'});m.send(m.host,state('b'));
+    check((await m.guest.event('timeup')).missed===1,'a turn played in time clears the misses');
+    m.send(m.guest,state('w',true));await quiet(4000);
+    check(!m.host.inbox.some(x=>x.event==='timeup'&&x.turn==='w'),'a decided game is not timed');
+    m.host.inbox.length=0;m.send(m.host,state('w'));
+    check((await m.host.event('clock')).turn==='w','a rematch is timed again');
+    m.end();
+  };
+  const asleep=async()=>{  // a page that never answers loses; then a rematch counts from nothing
+    const m=await seat('clock=1&timer=1','&clock=1');
+    m.send(m.host,state('w'));
+    const [a,b]=await Promise.all([m.host.event('forfeit',12000),m.guest.event('forfeit',12000)]);
+    check(a.loser==='w'&&b.loser==='w','three misses in a row lose the game');
+    check(m.guest.inbox.filter(x=>x.event==='timeup').length===2,'after two warnings');
+    m.host.inbox.length=0;m.send(m.host,state('w'));
+    check((await m.host.event('timeup')).missed===1,'a rematch starts with no misses');
+    m.guest.ws.close();await m.host.event('left');m.host.inbox.length=0;await quiet(3000);
+    check(!m.host.inbox.some(x=>x.event==='timeup'),'the clock goes when a player leaves');
+    m.host.ws.close();
+  };
+  await Promise.all([choices(),...(short?[plays(),asleep()]:[])]);
+  if(!short)console.log('(short turns not tested: the server was not started with TEST_TIMERS)');
+}
+
 // only the game's pages may connect: the browser's Origin header says which page asks
 function upgradeStatus(origin){
   const u=new URL(SERVER.replace(/^ws/,'http')+'/match');
@@ -364,7 +432,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

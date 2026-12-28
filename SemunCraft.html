@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228h" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228i" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228h) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228i) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228h) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228h);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228i) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228i);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -138,6 +138,9 @@ body:has(#intro.hidden) #top-bar{padding-right:12px;}
 #turn-banner.black{background:#1B1512;color:#F4EFDF;border-color:var(--gold);}
 #turn-banner.ended{background:var(--inset);color:var(--parch-dim);border-color:var(--parch-dim);}
 #turn-banner.pop{animation:turnPop .35s ease-out;}
+/* online: the seconds left (js/utils/turn-clock.js), in figures that don't shift as they count, on red when few are left */
+#turn-clock{display:inline-block;margin-left:.45em;padding:0 .35em;border-radius:6px;background:rgba(0,0,0,.18);font-size:.78em;font-variant-numeric:tabular-nums;}
+#turn-clock.low{background:#C0281C;color:#fff;box-shadow:0 0 0 2px #FFD9CF;}
 @keyframes turnPop{0%{transform:scale(.88);}55%{transform:scale(1.07);}100%{transform:scale(1);}}
 @media (prefers-reduced-motion:reduce){#turn-banner.pop{animation:none;}}
 
@@ -467,6 +470,11 @@ body.aivsai #aivsai-pick{display:flex;}
 .pvp-acct-link:hover{filter:brightness(1.25);}
 /* Open Rooms: one row a room, its host's name over its map and wait, Play at the right */
 #pvp-friends-title,#pvp-rooms-title,#pvp-host-title,#pvp-map-title,#pvp-pass-title{font-family:var(--ui-font);font-size:var(--f-big);color:var(--gold-lit);text-align:center;overflow-wrap:anywhere;}
+/* the turn timer's choice (js/utils/turn-clock.js) */
+.turn-clock-row{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;}
+.turn-clock-row .pvp-lbl{margin:0;}
+.turn-clock-pick{display:flex;gap:6px;}
+.turn-clock-pick .pvp-lobby-btn{padding:7px 12px;letter-spacing:.02em;white-space:nowrap;}
 /* ＋ Host a Room's form and the password box (js/pvp.js) */
 .pvp-field{display:flex;flex-direction:column;gap:4px;}
 .pvp-field .pvp-lbl{margin:0;}
@@ -845,6 +853,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   .tb-side{display:contents;}
   #top-bar h1{font-size:14px !important;}
   #turn-banner{flex:1 1 auto;font-size:21px !important;padding-left:.3em;padding-right:.3em;}
+  #turn-banner.timed #turn-counter{display:none;}   /* the clock takes the turn count's place */
   #api-key{font-size:16px;} /* smaller, and an iPhone zooms in on it */
   /* status keeps to one line: a second line would push the board down mid-game (the level's own text
      is on its briefing card, and the log keeps the rest) */
@@ -1082,7 +1091,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
         </div>
         <div id="pvp-acct-note"></div>
       </div>
-      <button class="pvp-lobby-btn gold pvp-big" onclick="pvpFindMatch()">⚔ Find Match<span class="pvp-sub">Play whoever else is searching</span></button>
+      <button class="pvp-lobby-btn gold pvp-big" onclick="pvpFindMatch()">⚔ Find Match<span class="pvp-sub">Play whoever else is searching · 45 s a turn</span></button>
       <button class="pvp-lobby-btn pvp-big" onclick="pvpOpenRooms()">🏛 Open Rooms<span class="pvp-sub">Pick who to play, or host a room</span></button>
       <button class="pvp-lobby-btn pvp-big" onclick="pvpInvite()">🔗 Invite a Friend<span class="pvp-sub">Get a link to send them</span></button>
       <button id="pvp-friends-btn" class="pvp-lobby-btn pvp-big" style="display:none" onclick="frOpen()">👥 Friends<span class="pvp-sub" id="pvp-friends-sub"></span></button>
@@ -1093,6 +1102,8 @@ body.theme-ocean{--tile-frame:#1e3c74;}
       </div>
       <!-- the map a game you host is played on (pvpSelectMap); a guest gets the host's -->
       <button class="pvp-lobby-btn pvp-big" onclick="pvpPickMap()"><span>🗺 Your map: <span class="pvp-map-now"></span></span><span class="pvp-sub">Used when you play White · tap to change</span></button>
+      <!-- a turn's limit in a game you host (js/utils/turn-clock.js); Find Match's is always 45 seconds -->
+      <div class="turn-clock-row"><span class="pvp-lbl">⏱ Turn timer for invites</span><div class="turn-clock-pick"></div></div>
     </div>
     <!-- Open Rooms (pvpOpenRooms): the public rooms, kept up to date, each its title with a lock
          (🔒 needs a password, 🔓 open to anyone); ＋ Host a Room opens the form for yours -->
@@ -1123,6 +1134,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
         <label class="pvp-lbl" for="pvp-pass-input">Password <span class="pvp-opt">(optional)</span></label>
         <input id="pvp-pass-input" maxlength="16" placeholder="None: anyone can join" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" oninput="pvpShowLock()" onkeydown="if(event.key==='Enter')pvpHostRoom()">
       </div>
+      <div class="turn-clock-row"><span class="pvp-lbl">⏱ Turn timer</span><div class="turn-clock-pick"></div></div>
       <div class="pvp-lbl">Map: <span class="pvp-map-now"></span></div>
       <div class="pvp-map-list map-tiles"></div>
       <button class="pvp-lobby-btn gold pvp-big" onclick="pvpHostRoom()">🏛 Open the Room<span class="pvp-sub" id="pvp-host-lock"></span></button>
@@ -1254,7 +1266,7 @@ body.theme-ocean{--tile-frame:#1e3c74;}
   </div>
   <!-- whose turn it is, large and in the middle (syncTurnBanner in js/ui.js); never empty, so the bar is
        already its full height when resizeBoard measures it -->
-  <div id="turn-banner" class="mine" role="status" aria-live="polite"><span id="turn-who">Your turn</span><span id="turn-counter">Turn 0</span></div>
+  <div id="turn-banner" class="mine" role="status" aria-live="polite"><span id="turn-who">Your turn</span><span id="turn-counter">Turn 0</span><span id="turn-clock" aria-hidden="true" style="display:none"></span></div>
   <div class="tb-side tb-right">
     <div id="status">—</div>
   </div>
@@ -1389,42 +1401,43 @@ body.theme-ocean{--tile-frame:#1e3c74;}
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228h"></script>
-<script src="js/state.js?v=20261228h"></script>
-<script src="js/utils/upgrades.js?v=20261228h"></script>
-<script src="js/audio.js?v=20261228h"></script>
-<script src="js/music.js?v=20261228h"></script>
-<script src="pieces/pieces.js?v=20261228h"></script>
-<script src="pieces/forest.js?v=20261228h"></script>
-<script src="pieces/jungle.js?v=20261228h"></script>
-<script src="pieces/desert.js?v=20261228h"></script>
-<script src="pieces/ocean.js?v=20261228h"></script>
-<script src="pieces/units-art.js?v=20261228h"></script>
-<script src="js/movement.js?v=20261228h"></script>
-<script src="js/themes.js?v=20261228h"></script>
-<script src="js/maps.js?v=20261228h"></script>
-<script src="js/utils/map-tiles.js?v=20261228h"></script>
-<script src="js/scenery.js?v=20261228h"></script>
-<script src="js/render.js?v=20261228h"></script>
-<script src="js/combat.js?v=20261228h"></script>
-<script src="js/utils/meteor.js?v=20261228h"></script>
-<script src="js/animals.js?v=20261228h"></script>
-<script src="js/actions.js?v=20261228h"></script>
-<script src="js/ui.js?v=20261228h"></script>
-<script src="js/tutorial.js?v=20261228h"></script>
-<script src="js/campaign.js?v=20261228h"></script>
-<script src="js/training.js?v=20261228h"></script>
-<script src="js/pvp.js?v=20261228h"></script>
-<script src="js/account.js?v=20261228h"></script>
-<script src="js/utils/friends.js?v=20261228h"></script>
-<script src="js/utils/progress.js?v=20261228h"></script>
-<script src="js/ai.js?v=20261228h"></script>
-<script src="js/game.js?v=20261228h"></script>
-<script src="js/drag.js?v=20261228h"></script>
-<script src="js/resize.js?v=20261228h"></script>
+<script src="js/constants.js?v=20261228i"></script>
+<script src="js/state.js?v=20261228i"></script>
+<script src="js/utils/upgrades.js?v=20261228i"></script>
+<script src="js/audio.js?v=20261228i"></script>
+<script src="js/music.js?v=20261228i"></script>
+<script src="pieces/pieces.js?v=20261228i"></script>
+<script src="pieces/forest.js?v=20261228i"></script>
+<script src="pieces/jungle.js?v=20261228i"></script>
+<script src="pieces/desert.js?v=20261228i"></script>
+<script src="pieces/ocean.js?v=20261228i"></script>
+<script src="pieces/units-art.js?v=20261228i"></script>
+<script src="js/movement.js?v=20261228i"></script>
+<script src="js/themes.js?v=20261228i"></script>
+<script src="js/maps.js?v=20261228i"></script>
+<script src="js/utils/map-tiles.js?v=20261228i"></script>
+<script src="js/scenery.js?v=20261228i"></script>
+<script src="js/render.js?v=20261228i"></script>
+<script src="js/combat.js?v=20261228i"></script>
+<script src="js/utils/meteor.js?v=20261228i"></script>
+<script src="js/animals.js?v=20261228i"></script>
+<script src="js/actions.js?v=20261228i"></script>
+<script src="js/ui.js?v=20261228i"></script>
+<script src="js/tutorial.js?v=20261228i"></script>
+<script src="js/campaign.js?v=20261228i"></script>
+<script src="js/training.js?v=20261228i"></script>
+<script src="js/utils/turn-clock.js?v=20261228i"></script>
+<script src="js/pvp.js?v=20261228i"></script>
+<script src="js/account.js?v=20261228i"></script>
+<script src="js/utils/friends.js?v=20261228i"></script>
+<script src="js/utils/progress.js?v=20261228i"></script>
+<script src="js/ai.js?v=20261228i"></script>
+<script src="js/game.js?v=20261228i"></script>
+<script src="js/drag.js?v=20261228i"></script>
+<script src="js/resize.js?v=20261228i"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228h"></script>
-<script src="js/aivsai.js?v=20261228h"></script>
-<script src="js/update.js?v=20261228h"></script>
+<script src="js/netai.js?v=20261228i"></script>
+<script src="js/aivsai.js?v=20261228i"></script>
+<script src="js/update.js?v=20261228i"></script>
 </body>
 </html>

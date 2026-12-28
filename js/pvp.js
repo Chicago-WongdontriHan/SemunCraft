@@ -51,11 +51,11 @@ function takeState(msg){
   // you lit), so the page passing the turn, which ticks for the side taking over, has none of yours to tick
   if(isMyTurn()){tickScans(turn);turnUpkeep();}
   render(); syncUI();
-  setStatus(isMyTurn()?'Your turn':pvpWaitText());
+  setStatus(isMyTurn()?(turnClockNote||'Your turn'):pvpWaitText());
 }
 // the status line while the other player moves: their name, once the server has told it
 let pvpOpponent='';
-function pvpWaitText(){ return pvpOpponent?pvpOpponent+'’s turn…':'Opponent turn...'; }
+function pvpWaitText(){ return (turnClockNote?turnClockNote+' · ':'')+(pvpOpponent?pvpOpponent+'’s turn…':'Opponent turn...'); }
 
 // ── CONNECTION ───────────────────────────────────────────────────────────────
 // one WebSocket at a time: to the Matchmaker while searching, then to the game's Room. Messages
@@ -72,6 +72,8 @@ function onlineOpen(path,onEvent){
 }
 function onlineConnect(path,onEvent,protocols){
   let ws;
+  if(path.startsWith('/room/'))path+='&clock=1';   // this page knows the turn clock (js/utils/turn-clock.js)
+  turnClock=null;turnClockNote='';
   try{ ws=new WebSocket(onlineServer()+path,protocols); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
   onlineWs=ws;
   let opened=false;
@@ -79,7 +81,7 @@ function onlineConnect(path,onEvent,protocols){
   ws.onmessage=e=>{
     if(ws!==onlineWs||e.data==='pong')return;
     let msg; try{ msg=JSON.parse(e.data); }catch(err){ return; }
-    if(msg.type==='srv')onEvent(msg);else onPeerData(e.data);
+    if(msg.type==='srv'){ if(!turnClockEvent(msg))onEvent(msg); }else onPeerData(e.data);
   };
   ws.onclose=()=>{ if(ws!==onlineWs)return; clearInterval(onlinePing); onlineWs=null; onEvent({type:'srv',event:'closed',opened}); };
 }
@@ -126,6 +128,7 @@ function showPvpLobby(){
   frWanted=false;
   acctToLobby();
   pvpSelectMap(pvpMapId);
+  turnClockChoices();
   pvpShowHome();
   document.getElementById('pvp-lobby').classList.add('show');
 }
@@ -245,7 +248,7 @@ function pvpRenderRooms(){
     const map=pvpRoomMap(r);
     if(map){ const pic=mapPicture(map); pic.classList.add('pvp-room-map'); row.append(pic); }
     row.append(name);
-    for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+(map?pvpMapLabel(map):pvpThemeLabel(r.theme))+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
+    for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+(map?pvpMapLabel(map):pvpThemeLabel(r.theme))+turnClockLabel(r.timer)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
       const span=document.createElement('span'); span.className=cls; span.textContent=text; row.append(span);
     }
     row.onclick=()=>{ if(r.locked)pvpAskPassword(r.code,'rooms',r.name,title);else pvpJoinCode(r.code,'rooms',r.name,'',title); };
@@ -295,9 +298,9 @@ function pvpHostRoom(){
   try{ if(PVP_TITLE_EXAMPLES.includes(title))localStorage.removeItem(PVP_TITLE_STORE);else localStorage.setItem(PVP_TITLE_STORE,title); }catch(e){}
   const password=pvpCleanPassword(document.getElementById('pvp-pass-input').value);
   pvpShowWait((password?'🔒 ':'🔓 ')+title,false,'host');
-  onlineOpen('/room/new?'+nameQuery+(password?'&pw='+encodeURIComponent(password):''),ev=>{
+  onlineOpen('/room/new?'+nameQuery+turnClockQuery()+(password?'&pw='+encodeURIComponent(password):''),ev=>{
     if(ev.event==='joined'){
-      pvpList(ev.code,nameQuery+'&title='+encodeURIComponent(title)+(password?'&locked=1':''));
+      pvpList(ev.code,nameQuery+turnClockQuery()+'&title='+encodeURIComponent(title)+(password?'&locked=1':''));
       setPvpLobbyStatus('Your room is on Open Rooms, hosted by '+name+' on '+pvpMapLabel(findMapById(pvpMapId))+' (code '+ev.code+'). '
         +(password?'Only players you tell the password “'+password+'” can join. ':'Anyone can join. ')+'Waiting for someone to pick it… Keep this screen open.');
     }else if(ev.event==='taken')pvpHostRoom();   // a code already in use: draw another
@@ -372,7 +375,7 @@ function pvpInvite(friend){
   pvpShowWait(friend?'Inviting '+friend.name:'Invite a friend',!friend||!friend.online,friend?'friends':'home');
   document.getElementById('pvp-code').textContent='·····';
   document.getElementById('pvp-link').textContent='';
-  onlineOpen('/room/new?'+pvpNameQuery(),ev=>{
+  onlineOpen('/room/new?'+pvpNameQuery()+turnClockQuery(),ev=>{
     if(ev.event==='joined'){
       pvpInviteCode=ev.code;
       document.getElementById('pvp-code').textContent=ev.code;

@@ -360,6 +360,7 @@ function campaignCheckpoint(){
 
 function endTurn(){
   if(over)return;
+  if(pvpActive)turnClockActed();
   // the piece that moved or healed this turn does not fire at the end of it; the engine's finishTurn
   // takes the same note at the same moment, before the orders go off
   const justMoved=movedThisTurn;

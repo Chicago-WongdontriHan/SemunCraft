@@ -107,3 +107,16 @@ function renderCampaignSelect(){
   });
   if(ch.more){const p=document.createElement('p');p.className='chapter-more';p.textContent='More stages are on the way.';list.appendChild(p);}
 }
+
+// The stage's objective, above the resources in the left panel (the user, 2026-12-28), in the briefing's own
+// words. A lesson of the tutorial borrows campaignLevel, and has its own card for what to do. Called by
+// renderResources; the words are the stage's, not the turn's, so the box keeps its size.
+function renderStageGoal(){
+  const box=document.getElementById('stage-goal');if(!box)return;
+  const lv=isTutorialActive()?null:campaignLevel;
+  box.hidden=!lv;
+  if(!lv)return;
+  const text=document.getElementById('stage-goal-text');
+  text.innerHTML=levelGoal(lv)+(levelTurnLimit(lv)&&!lv.waves?' <small>within '+levelTurnLimit(lv)+' turns</small>':'');
+  text.style.fontSize=Math.max(10,Math.min(17,Math.floor((window.lastPf||10)*1.05)))+'px';
+}

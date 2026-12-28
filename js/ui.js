@@ -261,6 +261,7 @@ function renderResources(){
       +line('res-line-elixir',RES_ELIXIR,'Elixir',goldText(elixirCount(color)),paying?'+'+goldText(paying*ELIXIR_RATE):'',!!paying)+'</div>';
   }).join('');
   fitResources();
+  if(typeof renderStageGoal==='function')renderStageGoal();
 }
 
 function pcPage(dir){

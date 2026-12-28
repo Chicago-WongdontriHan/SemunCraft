@@ -203,6 +203,11 @@ body.training #pc-cards-wrap,body.training #pc-prev,body.training #pc-next,body.
 .pc-cost{display:inline-flex;align-items:center;gap:.1em;margin-left:.35em;color:#7BE495;}
 .pc-cost svg{width:1em;height:1em;display:block;}
 .pc-stats{font-size:7.5px;color:var(--parch-dim);font-family:var(--ui-font);text-align:center;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* a campaign stage's objective, above the resources: the same words all stage long, so the box never changes size */
+#stage-goal{flex-shrink:0;display:flex;flex-direction:column;gap:4px;}
+#stage-goal[hidden]{display:none;}
+#stage-goal-text{font-family:var(--ui-font);font-size:13px;line-height:1.3;color:var(--gold-lit);text-align:center;padding:2px 6px;text-wrap:balance;}
+#stage-goal-text small{display:block;font-size:.8em;color:var(--parch-dim);}
 #resources{font-size:13px;color:var(--parch);text-align:center;font-family:var(--ui-font);letter-spacing:.04em;
   display:flex;flex-direction:column;align-items:center;gap:3px;}
 /* a line each for Gold and Elixir, icons lined up; AI vs AI puts the two sides side by side */
@@ -1024,6 +1029,11 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   #left-panel #resources .res-name{display:none;}
   #left-panel #resources.two-sides .res-side{gap:5px;font-size:1em;}
   #left-panel .panel-label{display:none;}
+  /* the objective is one line of its own above the Gold and Elixir */
+  #left-panel:has(#stage-goal:not([hidden])){flex-wrap:wrap;row-gap:0;}
+  #stage-goal{flex:1 1 100%;min-width:0;}
+  #stage-goal-text{font-size:13px !important;line-height:1.1;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #stage-goal-text small{display:inline;font-size:.88em;margin-left:.5em;}
   #left-panel .tier-divider{display:none;}
   #pc-cards-wrap{display:none !important;} /* hide unit cards in portrait */
   #pc-prev,#pc-next{display:none;}
@@ -1117,6 +1127,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   /* shrink panels to minimum */
   #left-panel{max-width:80px !important;padding:3px 2px;}
   #left-panel #resources{font-size:9px;line-height:1.5;}
+  #stage-goal-text{padding:1px 0;line-height:1.2;}
   /* a lesson's card goes under the Gold and Elixir (tutPositionCard), so those go to the top */
   body:has(#tutorial-overlay.show) #left-panel{justify-content:flex-start !important;}
   #tut-card{font-size:11px;}#tut-card h3{font-size:13px !important;}#tut-card p{font-size:11px !important;line-height:1.35;margin-bottom:6px;}#tut-card .tut-hint{font-size:10px !important;margin-bottom:6px;}
@@ -1476,6 +1487,8 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 
 <div id="main">
   <div id="left-panel">
+    <!-- a campaign stage only: what wins it (renderStageGoal in js/utils/chapters.js) -->
+    <div id="stage-goal" hidden><div class="panel-label">Objective</div><div id="stage-goal-text"></div></div>
     <div class="panel-label">Resources</div>
     <div id="resources"><!-- filled by renderResources(): Gold and Elixir --></div>
     <!-- AI vs AI only: each side's AI, under that side's resources (aiVsAiPick in js/aivsai.js) -->

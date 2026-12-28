@@ -373,7 +373,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','acct-box','skill-tree'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','acct-box','skill-tree','tut-clear'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='skill-tree')hideSkillTree();

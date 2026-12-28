@@ -202,6 +202,8 @@ boardInput.addEventListener('pointerup',e=>{
   if(dragging){
     const dropI=sqIdxFromPoint(e.clientX,e.clientY),src=dragSrc,dests=dragDests;
     endDrag();
+    // an enemy straight beside the pawn: say why not, and keep the turn (aiming at it would spend it on no shot)
+    if(dropI>=0&&pawnBlocked(src).includes(dropI)&&!(orderTurns>0&&orderTargets(src).has(dropI))){render();setStatus(PAWN_BLOCKED_MSG);return;}
     if(dropI>=0&&dropI!==src)executeDrop(src,dropI,dests);else render();
     return;
   }

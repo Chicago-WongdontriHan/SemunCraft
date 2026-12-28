@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228t" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228u" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228t) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228u) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228t) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228t);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228u) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228u);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -269,6 +269,10 @@ body.aivsai #aivsai-pick{display:flex;}
 .guide-piece{position:relative;display:flex;}
 .guide-move .guide-piece,.guide-spawn .guide-piece{animation:guideGhost 1.6s ease-in-out infinite;}
 .guide-merge .guide-piece,.guide-merge-heal .guide-piece{opacity:.8;}
+.guide-blocked .guide-mark{inset:10%;width:80%;height:80%;opacity:.9;}
+/* a pawn can't attack the enemy straight beside it: on the edge the two share (js/render.js) */
+.pawn-block{position:absolute;z-index:8;transform:translate(-50%,-50%);pointer-events:none;display:block;}
+.pawn-block svg{display:block;}
 .guide-attack .guide-mark{opacity:.9;animation:guideBeat 1.1s ease-in-out infinite;}
 .sq.guide-merge-tile>.piece{opacity:.3;}
 @keyframes guideGhost{0%,100%{opacity:.34}50%{opacity:.58}}
@@ -710,6 +714,19 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 #set-acct{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-right:0;margin-top:4px;font-family:var(--ui-font);font-size:14px;color:var(--parch);}
 #set-acct-text{overflow-wrap:anywhere;}
 #set-acct .ui-btn{padding:6px 16px;font-size:13px;white-space:nowrap;}
+#tut-clear{display:none;position:fixed;inset:0;z-index:645;background:rgba(0,0,0,.55);align-items:center;justify-content:center;}
+#tut-clear.show{display:flex;}
+#tut-clear-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:22px 24px 20px;width:min(90vw,400px);max-height:90vh;overflow-y:auto;box-sizing:border-box;text-align:center;font-family:var(--ui-font);box-shadow:0 12px 40px rgba(0,0,0,.9);}
+#tut-clear-box h2{font-size:28px;font-weight:400;color:var(--gold-lit);letter-spacing:.04em;font-family:var(--ui-font);}
+#tut-clear-stage{font-size:14px;color:var(--parch-dim);margin:4px 0 12px;}
+#tut-clear-text{font-size:15px;line-height:1.45;color:var(--parch);margin-bottom:16px;}
+#tut-clear-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+#tut-clear-btns .go-btn{margin:0;padding:10px 8px;font-size:16px;}
+#tut-clear-next,#tut-clear-campaign{grid-column:1/-1;}
+#tut-clear.lost h2{color:#FF8A6A;}
+#tut-clear.lost #tut-clear-again{display:none;}
+#tut-clear.lost #tut-clear-btns{grid-template-columns:1fr;}
+.tut-clear-hint{display:block;margin-top:10px;color:var(--gold-lit);}
 #leave-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
 #leave-ask.show{display:flex;}
 #leave-box{position:relative;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:26px 24px 22px;width:min(90vw,400px);text-align:center;font-family:var(--ui-font);}
@@ -1098,6 +1115,7 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
     <div id="tut-hint" class="tut-hint"></div>
     <div class="tut-btns">
       <button class="tut-btn" id="tut-next" onclick="tutPrimary()">Skip step ›</button>
+      <button class="tut-btn tut-primary" id="tut-campaign" style="display:none" onclick="tutToCampaign()">▶ Campaign</button>
       <button class="tut-btn" onclick="tutRedo()">↺ Restart</button>
       <button class="tut-btn" onclick="tutShowList()">☰ Lessons</button>
       <button class="tut-btn" onclick="tutLeave()">✕ Leave</button>
@@ -1282,6 +1300,21 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
     <p id="acct-why"></p>
     <div id="acct-slot"></div>
     <button class="go-btn secondary" id="acct-guest" onclick="closeMenu('acct-box')">Play as a guest</button>
+  </div>
+</div>
+
+<!-- ── A TUTORIAL STAGE CLEARED OR FAILED: next, again or the menu (tutShowResult in js/tutorial.js) ── -->
+<div id="tut-clear" role="dialog" aria-modal="true" aria-labelledby="tut-clear-title">
+  <div id="tut-clear-box">
+    <h2 id="tut-clear-title">Stage cleared!</h2>
+    <div id="tut-clear-stage"></div>
+    <p id="tut-clear-text"></p>
+    <div id="tut-clear-btns">
+      <button class="go-btn primary" id="tut-clear-next" onclick="tutClearedPick('next')">Next stage ›</button>
+      <button class="go-btn primary" id="tut-clear-campaign" style="display:none" onclick="tutClearedPick('campaign')">▶ Campaign</button>
+      <button class="go-btn secondary" id="tut-clear-again" onclick="tutClearedPick('again')">↺ Restart</button>
+      <button class="go-btn secondary" onclick="tutClearedPick('menu')">☰ Main menu</button>
+    </div>
   </div>
 </div>
 
@@ -1473,47 +1506,47 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228t"></script>
-<script src="js/state.js?v=20261228t"></script>
-<script src="js/utils/upgrades.js?v=20261228t"></script>
-<script src="js/audio.js?v=20261228t"></script>
-<script src="js/music.js?v=20261228t"></script>
-<script src="pieces/pieces.js?v=20261228t"></script>
-<script src="pieces/forest.js?v=20261228t"></script>
-<script src="pieces/jungle.js?v=20261228t"></script>
-<script src="pieces/desert.js?v=20261228t"></script>
-<script src="pieces/ocean.js?v=20261228t"></script>
-<script src="pieces/units-art.js?v=20261228t"></script>
-<script src="js/movement.js?v=20261228t"></script>
-<script src="js/utils/chess-moves.js?v=20261228t"></script>
-<script src="js/themes.js?v=20261228t"></script>
-<script src="js/maps.js?v=20261228t"></script>
-<script src="js/utils/map-tiles.js?v=20261228t"></script>
-<script src="js/scenery.js?v=20261228t"></script>
-<script src="js/render.js?v=20261228t"></script>
-<script src="js/combat.js?v=20261228t"></script>
-<script src="js/utils/meteor.js?v=20261228t"></script>
-<script src="js/animals.js?v=20261228t"></script>
-<script src="js/actions.js?v=20261228t"></script>
-<script src="js/ui.js?v=20261228t"></script>
-<script src="js/tutorial.js?v=20261228t"></script>
-<script src="js/campaign.js?v=20261228t"></script>
-<script src="js/utils/chapters.js?v=20261228t"></script>
-<script src="js/utils/waves.js?v=20261228t"></script>
-<script src="js/utils/skills.js?v=20261228t"></script>
-<script src="js/training.js?v=20261228t"></script>
-<script src="js/utils/turn-clock.js?v=20261228t"></script>
-<script src="js/pvp.js?v=20261228t"></script>
-<script src="js/account.js?v=20261228t"></script>
-<script src="js/utils/friends.js?v=20261228t"></script>
-<script src="js/utils/progress.js?v=20261228t"></script>
-<script src="js/ai.js?v=20261228t"></script>
-<script src="js/game.js?v=20261228t"></script>
-<script src="js/drag.js?v=20261228t"></script>
-<script src="js/resize.js?v=20261228t"></script>
+<script src="js/constants.js?v=20261228u"></script>
+<script src="js/state.js?v=20261228u"></script>
+<script src="js/utils/upgrades.js?v=20261228u"></script>
+<script src="js/audio.js?v=20261228u"></script>
+<script src="js/music.js?v=20261228u"></script>
+<script src="pieces/pieces.js?v=20261228u"></script>
+<script src="pieces/forest.js?v=20261228u"></script>
+<script src="pieces/jungle.js?v=20261228u"></script>
+<script src="pieces/desert.js?v=20261228u"></script>
+<script src="pieces/ocean.js?v=20261228u"></script>
+<script src="pieces/units-art.js?v=20261228u"></script>
+<script src="js/movement.js?v=20261228u"></script>
+<script src="js/utils/chess-moves.js?v=20261228u"></script>
+<script src="js/themes.js?v=20261228u"></script>
+<script src="js/maps.js?v=20261228u"></script>
+<script src="js/utils/map-tiles.js?v=20261228u"></script>
+<script src="js/scenery.js?v=20261228u"></script>
+<script src="js/render.js?v=20261228u"></script>
+<script src="js/combat.js?v=20261228u"></script>
+<script src="js/utils/meteor.js?v=20261228u"></script>
+<script src="js/animals.js?v=20261228u"></script>
+<script src="js/actions.js?v=20261228u"></script>
+<script src="js/ui.js?v=20261228u"></script>
+<script src="js/tutorial.js?v=20261228u"></script>
+<script src="js/campaign.js?v=20261228u"></script>
+<script src="js/utils/chapters.js?v=20261228u"></script>
+<script src="js/utils/waves.js?v=20261228u"></script>
+<script src="js/utils/skills.js?v=20261228u"></script>
+<script src="js/training.js?v=20261228u"></script>
+<script src="js/utils/turn-clock.js?v=20261228u"></script>
+<script src="js/pvp.js?v=20261228u"></script>
+<script src="js/account.js?v=20261228u"></script>
+<script src="js/utils/friends.js?v=20261228u"></script>
+<script src="js/utils/progress.js?v=20261228u"></script>
+<script src="js/ai.js?v=20261228u"></script>
+<script src="js/game.js?v=20261228u"></script>
+<script src="js/drag.js?v=20261228u"></script>
+<script src="js/resize.js?v=20261228u"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228t"></script>
-<script src="js/aivsai.js?v=20261228t"></script>
-<script src="js/update.js?v=20261228t"></script>
+<script src="js/netai.js?v=20261228u"></script>
+<script src="js/aivsai.js?v=20261228u"></script>
+<script src="js/update.js?v=20261228u"></script>
 </body>
 </html>

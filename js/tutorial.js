@@ -172,14 +172,14 @@ const TUT_LESSONS=[
        focus:()=>tAt(4,4),done:c=>elixir.w>=1&&c.ready},
      ],
      outro:'A spring holds 3 Elixir (the X/3 badge) and drips 1 back every 5 turns it is left alone. Only <b>plain pawns</b> work mines and springs. Elixir buys the top tier: <b>Siege Tower 1, Guardian 1, Mage 2, Paladin 3</b>.'},
-    {title:'Check: Buy a Siege',board:{cols:7,rows:7,tiles:[[3,5,'spring']],obstacles:[[5,1],[5,2],[5,3],[5,4]]},
+    {title:'Check: Buy a Siege',board:{cols:7,rows:7,elixir:0.5,tiles:[[3,5,'spring']],obstacles:[[5,1],[5,2],[5,3],[5,4]]},
      white:[{type:'rook',r:6,c:2},{type:'rook',r:6,c:3},{type:'pawn',r:4,c:4,first:false}],
      black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:2,c:3,...DUMMY},{type:'pawn',r:1,c:3,...DUMMY}],
      check:{turnLimit:6,judge:tNoLoss('The shell\'s splash hit your own pawn.'),
-      text:'The trees block your Rooks. Bank 1 Elixir from the spring, merge the Rooks into a <b>Siege Tower</b> (1 Elixir), and shell the three targets within <b>6 turns</b>, losing nothing. A Siege shoots 2 to 4 squares straight, over everything: 2 damage, and <b>1 on all 8 squares around</b>, yours too.',
-      hint:'Walk the pawn onto the spring and wait a turn there. At 1 Elixir drag one Rook onto the other; the tower holds its fire the turn it is built, then shells. Keep the pawn away from the targets.'}},
+      text:'The trees block your Rooks. You have half an Elixir: one turn on the spring makes it 1. Then merge the Rooks into a <b>Siege Tower</b> (1 Elixir), and shell the three targets within <b>6 turns</b>, losing nothing. A Siege shoots 2 to 4 squares straight, over everything: 2 damage, and <b>1 on all 8 squares around</b>, yours too.',
+      hint:'Walk the pawn onto the spring: it pays 0.5 at the end of that turn. Next turn drag one Rook onto the other; the tower holds its fire the turn it is built, then shells. Keep the pawn away from the targets.'}},
    ],
-   end:'You know enough to play. The <b>Campaign</b> is the place to start; the <b>Advanced</b> lessons (in 📖 Tutorial) teach delayed orders, Strip, the top-tier pieces and the <b>upgrades</b> when you want them.'},
+   end:'You know enough to play. The <b>Advanced</b> lessons go on from here: delayed orders, Strip, the top-tier pieces and the <b>upgrades</b>. Or start the <b>Campaign</b> now; they stay in 📖 Tutorial.'},
 
   // ── ADVANCED 1 ──
   {id:'orders',title:'Delayed orders',sub:'Orders, one a turn, holding fire',
@@ -384,6 +384,7 @@ function tutStartLesson(id){
 // can't say (wounds, helmets, mana, the scripted enemy) and resets the turn's own state
 function tutLoadStage(){
   const st=tutStageDef();if(!st)return;
+  tutHideCleared();
   const b=st.board||{},ck=st.check||null;
   const lv={name:tutLesson.title,desc:st.title,cols:b.cols||5,rows:b.rows||5,theme:b.theme||'forest',
     obstacles:b.obstacles||[],tiles:b.tiles||[],white:st.white||[],black:st.black||[],
@@ -466,6 +467,7 @@ function tutRenderCard(){
     hint.textContent='Step '+(tutPrompt+1)+' of '+st.prompts.length;
     next.textContent='Skip step ›';lit(false);
   }
+  document.getElementById('tut-campaign').style.display=tutBasicDone()?'':'none';
   requestAnimationFrame(()=>tutPositionCard());
 }
 function tutTurnLine(){
@@ -475,7 +477,7 @@ function tutTurnLine(){
 function tutNextLabel(){
   const list=tutLesson.core?TUT_CORE:TUT_ADVANCED,i=list.indexOf(tutLesson);
   if(tutStage<tutLesson.stages.length-1)return 'Next ›';
-  if(tutLesson.core)return i<list.length-1?'Next lesson ›':'▶ Campaign';
+  if(tutLesson.core)return i<list.length-1?'Next lesson ›':'Advanced lessons ›';
   return i<list.length-1?'Next lesson ›':'☰ Lessons';
 }
 
@@ -487,13 +489,16 @@ function tutPrimary(){tutWhenIdle(()=>{
   if(!last){tutStage++;tutFails=0;tutLoadStage();return;}
   const list=tutLesson.core?TUT_CORE:TUT_ADVANCED,i=list.indexOf(tutLesson);
   if(i<list.length-1){tutStartLesson(list[i+1].id);return;}
-  if(tutLesson.core){   // the core path is done: on to the campaign's next level
-    goIntro();
-    const nx=campaignNextLevel();
-    if(nx<0)showCampaignSelect();else showBriefing(nx);
-    return;
-  }
+  // the Basic lessons are done: on to the Advanced ones, or the campaign by the button beside (tutToCampaign)
+  if(tutLesson.core){tutStartLesson(TUT_ADVANCED[0].id);return;}
   tutShowList();
+});}
+// the last Basic lesson has been passed: the campaign is offered beside the Advanced lessons
+function tutBasicDone(){return !!tutLesson&&!!tutLesson.core&&tutState==='won'&&tutLesson===TUT_CORE[TUT_CORE.length-1]&&tutStage===tutLesson.stages.length-1;}
+function tutToCampaign(){tutWhenIdle(()=>{
+  goIntro();
+  const nx=campaignNextLevel();
+  if(nx<0)showCampaignSelect();else showBriefing(nx);
 });}
 function tutRedo(){tutWhenIdle(()=>{if(tutLesson)tutLoadStage();});}
 
@@ -524,6 +529,7 @@ function tutPoll(){
       tutPrompt++;tutPromptFrom=tutEvents.length;tutPromptTurn=whiteTurnCount;
       if(tutPrompt>=st.prompts.length)tutState='done';
       tutRenderCard();
+      if(tutState==='done')tutShowResult();
     }
   }else if(tutState==='play'&&st.check&&!tutFails){
     const h=document.getElementById('tut-hint'),t=tutTurnLine();if(h&&h.textContent!==t)h.textContent=t;
@@ -562,6 +568,35 @@ function tutLevelEnd(result){
     if(st.check)tutFails++;
   }
   syncUI();render();tutRenderCard();
+  tutShowResult();
+}
+
+// ── A STAGE CLEARED OR FAILED ────────────────────────────────────────────────
+// A box asks what is next: the next stage (or lesson), this one again, or the main menu; after a failed stage it
+// gives the reason and the hint, to try again or leave. It waits a moment, so the last shot is seen. ✕ closes it onto the finished board, where the card's buttons do the same things.
+let tutClearTimer=null;
+function tutShowResult(){
+  clearTimeout(tutClearTimer);
+  tutClearTimer=setTimeout(()=>{
+    const st=tutStageDef();
+    if(!st||tutState==='play'||document.getElementById('tut-select').classList.contains('show'))return;
+    const last=tutStage===tutLesson.stages.length-1,lost=tutState==='lost';
+    document.getElementById('tut-clear-title').textContent=lost?'Stage failed':last?'Lesson complete!':'Stage cleared!';
+    document.getElementById('tut-clear-stage').textContent=tutLesson.title+' · '+(tutStage+1)+' of '+tutLesson.stages.length;
+    const text=document.getElementById('tut-clear-text');
+    text.innerHTML=lost?(campaignDefeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':'')
+      :(st.check?last&&tutLesson.end:st.outro)||'';text.style.display=text.innerHTML?'':'none';
+    document.getElementById('tut-clear-next').textContent=lost?'↺ Try again':last?tutNextLabel():'Next stage ›';
+    document.getElementById('tut-clear').classList.toggle('lost',lost);
+    document.getElementById('tut-clear-campaign').style.display=tutBasicDone()?'':'none';
+    document.getElementById('tut-clear').classList.add('show');
+    document.getElementById('tut-clear-next').focus({preventScroll:true});
+  },900);
+}
+function tutHideCleared(){clearTimeout(tutClearTimer);document.getElementById('tut-clear').classList.remove('show');}
+function tutClearedPick(what){
+  tutHideCleared();
+  if(what==='next')tutPrimary();else if(what==='campaign')tutToCampaign();else if(what==='again')tutRedo();else tutLeave();
 }
 
 // ── BLACK'S TURN IN A LESSON ─────────────────────────────────────────────────
@@ -695,7 +730,7 @@ function tutEnd(){
   try{localStorage.setItem(TUTORIAL_DONE_STORE,'1');}catch(e){}
   if(typeof progressEarned==='function')progressEarned();
   document.getElementById('tutorial-overlay').classList.remove('show');
-  tutHideList();
+  tutHideList();tutHideCleared();
   tutHighlightPiece(-1);
   if(tutTimer){clearInterval(tutTimer);tutTimer=null;}
   if(tutQueued){clearInterval(tutQueued);tutQueued=null;}

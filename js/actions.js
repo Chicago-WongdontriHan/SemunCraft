@@ -369,6 +369,7 @@ function handleClick(i,additive,pt){
         executeDrop(srcI,i,dests);
         return;
       }
+      if(pawnBlocked(srcI).includes(i)){setStatus(PAWN_BLOCKED_MSG);return;}   // the pawn stays in hand
     }
   }
   if(p&&p.color===mc&&p.type==='siege'){

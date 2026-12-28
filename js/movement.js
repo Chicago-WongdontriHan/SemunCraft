@@ -43,6 +43,14 @@ function queenRange(i){
 function pawnRange(i){
   return adj8(i).filter(j=>ROW(j)!==ROW(i)&&COL(j)!==COL(i));
 }
+// the enemies a player sees straight beside the pawn on i, ahead, behind or to a side, which it can't strike:
+// the board marks them (pawnBlockMark in js/render.js) and a tap on one says why (handleClick in js/actions.js)
+function pawnBlocked(i){
+  const p=pieces[i];
+  if(!p||p.type!=='pawn')return [];
+  return adj8(i).filter(j=>(ROW(j)===ROW(i)||COL(j)===COL(i))&&pieces[j]&&pieces[j].color!==p.color&&squareSeen(j)&&!isConcealedFrom(j,p.color));
+}
+const PAWN_BLOCKED_MSG='This pawn can’t hit it: pawns attack only diagonally';
 // the free square beside a pawn from which it could strike `goal`, or -1: how the built-in AIs bring a pawn
 // to bear, since a step straight at an enemy leaves it with nothing to hit (pawnStrikeStep in js/engine.js)
 function pawnStrikeStep(i,goal){

@@ -18,6 +18,10 @@ function render(){
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i))):new Set();
   const targets=mc==='w'?whiteTargets:blackTargets;
+  // enemies straight beside a pawn of yours, which it can't attack: {enemy: [pawns]}
+  const pawnBlocks=new Map();
+  pieces.forEach((q,k)=>{if(q&&q.color===mc&&q.type==='pawn')pawnBlocked(k).forEach(j=>pawnBlocks.set(j,[...(pawnBlocks.get(j)||[]),k]));});
+  const pawnUp=dragging?dragSrc:selectedPieces.size===1&&!kingSelected&&!targetMode?[...selectedPieces][0]:-1;   // the piece in hand
   // compute range highlight for single selected piece
   let selDests=null;
   if(selectedPieces.size===1&&!dragging&&!kingSelected&&!targetMode){
@@ -230,6 +234,11 @@ function render(){
         }
         sq.appendChild(div);
       }
+      // straight beside a pawn of yours: a small mark on the edge they share, a large one while that pawn is in hand
+      if(p&&pawnBlocks.has(i))for(const k of pawnBlocks.get(i)){
+        if(k!==pawnUp)sq.appendChild(pawnBlockMark(k,i));
+        else if(!guide)guide='blocked';
+      }
       if(guide){
         if(guide==='merge'||guide==='merge-heal')sq.classList.add('guide-merge-tile');
         sq.appendChild(guideEl(guide,guide==='spawn'?ki:guideSrc,i));
@@ -312,6 +321,22 @@ const GUIDE_SPAWN_BADGE='<svg class="guide-badge guide-badge-r" viewBox="-20 -20
   +'<path d="M-8 0 H8 M0 -8 V8" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>';
 const GUIDE_HEAL_BADGE='<svg class="guide-badge guide-badge-r" viewBox="-20 -20 40 40"><circle r="16" fill="#2FBF5A" stroke="#0E3A1A" stroke-width="3.5"/>'
   +'<path d="M0 9 C-14 -1 -9 -13 0 -6 C9 -13 14 -1 0 9 Z" fill="#fff"/></svg>';
+// a sword struck through: this pawn can't attack this enemy (pawnBlocked in js/movement.js)
+const NO_ATTACK_ART='<circle cx="50" cy="50" r="42" fill="rgba(24,18,12,.82)" stroke="#F4EBD0" stroke-width="6"/>'
+  +'<g fill="none" stroke-linecap="round"><path d="M68 30 L38 62" stroke="#F4EBD0" stroke-width="11"/><path d="M29 52 L48 71" stroke="#F4EBD0" stroke-width="8"/>'
+  +'<path d="M21 21 L79 79" stroke="#181208" stroke-width="18"/><path d="M21 21 L79 79" stroke="#FF4A36" stroke-width="10"/></g>';
+// (the large one is a red ring and bar only, so the enemy under it stays in sight)
+const GUIDE_NO_ATTACK='<svg class="guide-mark" viewBox="0 0 100 100"><g fill="none" stroke-linecap="round">'
+  +'<g stroke="rgba(24,18,12,.6)" stroke-width="14"><circle cx="50" cy="50" r="40"/><path d="M22 22 L78 78"/></g>'
+  +'<g stroke="#FF4A36" stroke-width="7"><circle cx="50" cy="50" r="40"/><path d="M22 22 L78 78"/></g></g></svg>';
+// on the edge between the pawn on k and the enemy on i, drawn in the enemy's square
+function pawnBlockMark(k,i){
+  const b=document.createElement('span'),size=Math.max(15,Math.round(sqPx*.34));
+  b.className='pawn-block';b.style.width=b.style.height=size+'px';
+  b.style.left=50+50*(COL(k)-COL(i))+'%';b.style.top=50+50*(ROW(k)-ROW(i))+'%';
+  b.innerHTML='<svg viewBox="0 0 100 100" width="100%" height="100%">'+NO_ATTACK_ART+'</svg>';
+  return b;
+}
 function guideEl(kind,src,i){
   const el=document.createElement('div');el.className='guide guide-'+kind;
   const sp=pieces[src];if(!sp)return el;
@@ -323,6 +348,8 @@ function guideEl(kind,src,i){
     el.innerHTML='<div class="guide-piece">'+pieceSVG(kingRecruit||'pawn',sp.color,mapTheme,size)+'</div>'+GUIDE_SPAWN_BADGE;
   }else if(kind==='attack'){
     el.innerHTML=GUIDE_TARGET;
+  }else if(kind==='blocked'){
+    el.innerHTML=GUIDE_NO_ATTACK;
   }else if(kind==='heal'){
     el.innerHTML=GUIDE_RING('rgba(67,211,107,.16)','#43D36B')+GUIDE_HEAL_BADGE;
   }else{

@@ -143,26 +143,41 @@ PIECE_SHAPES.fortified=Object.assign({},PIECE_SHAPES.pawn,{
 PIECE_TINTS.w.fortified=PIECE_TINTS.w.pawn;
 PIECE_TINTS.b.fortified=PIECE_TINTS.b.pawn;
 
-// Pip, the campaign's hero: the same pawn in a red scarf, with whatever his skills have given him so far — a blue
-// shield with a star for the buckler (s), a longer golden sword (w), a captain's plumed hat (c). heroArt names
-// the drawing: pip, pip-s, pip-w, pip-sw, pip-swc
-const PIP_SCARF='<path d="M37 65 C43 71 57 71 63 65 L64 71 C56 77 44 77 36 71 Z" fill="#E8432F" stroke="{line}" stroke-width="2.6" stroke-linejoin="round"/>'
-  +'<path d="M57 72 L65 84 L58 86 L52 74 Z" fill="#E8432F" stroke="{line}" stroke-width="2.6" stroke-linejoin="round"/>';
-const PIP_SHIELD='<path d="M17 62 H43 V72 C43 81 38 86 30 90 C22 86 17 81 17 72 Z" fill="#3F7FDB" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
-  +'<path d="M30 65.5 L32.7 71.3 L39 72 L34.3 76.3 L35.6 82.5 L30 79.4 L24.4 82.5 L25.7 76.3 L21 72 L27.3 71.3 Z" fill="#FFD84D" stroke="{line}" stroke-width="1.6" stroke-linejoin="round"/>';
-const PIP_SWORD=pieceStroke('M80 69 V81','{wood}',5)
-  +'<circle cx="80" cy="84" r="4.4" fill="#E4533D" stroke="{line}" stroke-width="2.6"/>'
-  +'<path d="M80 12 L87 24 L85.5 64 L74.5 64 L73 24 Z" fill="#FFDD66" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
-  +'<path d="M80 22 V60" stroke="#FFF6CF" stroke-width="2.6" stroke-linecap="round"/>'+pieceStroke('M69 67 H91','#F0B429',5);
-const PIP_HAT_D='M30 45 C36 41 38 41 38.5 38 C40 28 60 28 61.5 38 C62 41 64 41 70 45 C58 49 42 49 30 45 Z';
-const PIP_HAT='<path d="M58 32 C62 16 76 10 84 16 C80 18 80 22 76 24 C72 28 66 29 62 36 Z" fill="#E8432F" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>'
-  +'<path d="'+PIP_HAT_D+'" fill="#3F7FDB" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
-  +'<path d="M39 39.5 C45 42 55 42 61 39.5" fill="none" stroke="#FFD84D" stroke-width="3"/>';
+// Pip, the campaign's hero: the same pawn dressed as the King's squire (the user, 2026-12-28: medieval, like the other
+// pieces), in a red hood whose point flops to one side and a shoulder cape with a dagged hem, with whatever his skills
+// have given him so far: a red heater shield bearing the King's crown for the buckler (s), a knight's longsword in steel
+// (w), a captain's plumed helm, open at the face, over the hood (c). heroArt names the drawing: pip, pip-s, pip-w,
+// pip-sw, pip-swc
+const PIP_RED='#C8372D',PIP_DARK='#962820',PIP_STEEL='#C9D2DB';
+// hood and cape in one outline; under the helm the point is tucked away
+const pipHoodD=tip=>(tip?'M45 36.4 C43 29 33 25.5 25.5 31 C31 32 34.5 36.5 35.5 43':'M50 35.5 C43 35.5 37.5 39 35.5 43')
+  +' C33.6 46 33 50 33 54 C33 59 34 62.5 36 65.5 C31 68.5 29 73 28.5 79 L34.5 75.5 L39 81.5 L44.5 76.5 L50 82.5 L55.5 76.5 L61 81.5 L65.5 75.5 L71.5 79 C71 73 69 68.5 64 65.5'
+  +' C66 62.5 67 59 67 54 C67 43 60 35.5 50 35.5'+(tip?' C48.2 35.5 46.5 35.8 45 36.4':'')+' Z';
+const pipHood=tip=>'<path d="'+pipHoodD(tip)+' M50 45.5 C43.5 45.5 39 49.5 39 54.5 C39 60 44 63.5 50 63.5 C56 63.5 61 60 61 54.5 C61 49.5 56.5 45.5 50 45.5 Z" fill-rule="evenodd" fill="'+PIP_RED+'" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M37 67 C40 69.5 44 71 47 71 M53 71 C56 71 60 69.5 63 67" fill="none" stroke="'+PIP_DARK+'" stroke-width="2.4" stroke-linecap="round"/>'
+  +(tip?'<path d="M37.5 44.5 C36.8 39 34 34.5 31 32" fill="none" stroke="'+PIP_DARK+'" stroke-width="2.4" stroke-linecap="round"/>'
+    +'<path d="M55 39.5 C59.5 41 62.3 45 63 50" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>':'')
+  +'<circle cx="50" cy="71" r="3" fill="{metal}" stroke="{line}" stroke-width="2"/>';
+const PIP_SHIELD='<path d="M16.5 61 H43.5 V71.5 C43.5 81 38.5 87 30 91 C21.5 87 16.5 81 16.5 71.5 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M20 64.4 H40 V71.8 C40 79 36.4 83.7 30 87 C23.6 83.7 20 79 20 71.8 Z" fill="none" stroke="{metal}" stroke-width="2" stroke-linejoin="round"/>'
+  +'<path d="M24 79 L23 69.5 L27 73 L30 67.5 L33 73 L37 69.5 L36 79 Z" fill="{metal}" stroke="{line}" stroke-width="1.8" stroke-linejoin="round"/>';
+const PIP_SWORD=pieceStroke('M80 68 V79','{wood}',5)
+  +'<circle cx="80" cy="83" r="4.2" fill="{metal}" stroke="{line}" stroke-width="2.6"/>'
+  +'<path d="M80 12 L85.5 21 L85 63 L75 63 L74.5 21 Z" fill="'+PIP_STEEL+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M80 24 V56" stroke="#8E99A6" stroke-width="2.4" stroke-linecap="round"/>'
+  +pieceStroke('M69 68 C73 65 87 65 91 68','{metal}',4.5);
+const PIP_HELM_D='M33.5 53 C32.5 40 39 30.5 50 26 C61 30.5 67.5 40 66.5 53 L60.5 51 C57 46.5 43 46.5 39.5 51 Z';
+const PIP_HELM='<path d="M50 27 C51 14 41 5.5 27 9 C30.5 11.5 28.5 14 23.5 15.5 C28 17 27.5 20.5 24 23.5 C32 21.5 40 22.5 46 28.5 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>'
+  +'<path d="'+PIP_HELM_D+'" fill="'+PIP_STEEL+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M50 28 V44" stroke="{line}" stroke-width="2.2" opacity=".4"/>'
+  +'<path d="M38.5 43 C39.5 38.5 42 35 45 33" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>'
+  +pieceStroke('M37 49 C43 44 57 44 63 49','{metal}',2.8)
+  +'<circle cx="50" cy="27" r="3" fill="{metal}" stroke="{line}" stroke-width="2.2"/>';
 for(const k of ['','s','w','sw','swc']){
-  const pawn=PIECE_SHAPES.pawn,name='pip'+(k?'-'+k:'');
+  const pawn=PIECE_SHAPES.pawn,name='pip'+(k?'-'+k:''),cap=k.includes('c');
   PIECE_SHAPES[name]=Object.assign({},pawn,{back:k.includes('w')?PIP_SWORD:pawn.back,
-    detail:PIP_SCARF+(k.includes('s')?PIP_SHIELD:pawn.detail)},
-    k.includes('c')?{crown:PIP_HAT,halo:pawn.body+'<path d="'+PIP_HAT_D+'"/>'}:{});
+    detail:pipHood(!cap)+(k.includes('s')?PIP_SHIELD:pawn.detail),
+    halo:pawn.body+'<path d="'+pipHoodD(!cap)+'"/>'+(cap?'<path d="'+PIP_HELM_D+'"/>':'')},cap?{crown:PIP_HELM}:{});
   PIECE_TINTS.w[name]=PIECE_TINTS.w.pawn;PIECE_TINTS.b[name]=PIECE_TINTS.b.pawn;
 }
 function heroArt(h){const k=(h.shield?'s':'')+(h.sword?'w':'')+(h.captain?'c':'');return 'pip'+(k?'-'+k:'');}

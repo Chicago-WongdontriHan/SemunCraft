@@ -387,6 +387,12 @@ function computeActions(color){
   for(let i=0;i<ROWS*COLS;i++){
     const p=pieces[i];if(!p||p.color!==color)continue;
     if(p.dummy)continue;   // a tutorial target (js/tutorial.js): it stands there and never fires
+    // aimed at a bush by hand: that is its shot, whoever is in there or nobody (bushAims in js/movement.js)
+    if(targets[i]!==undefined&&bushAims(i).includes(targets[i])){
+      targeted.add(targets[i]);
+      actions.push({attacker:i,target:targets[i],action:'attack'});
+      continue;
+    }
     if(p.type==='bishop'){
       const bRange=bishopRange(i);
       const tgt=targets[i];
@@ -484,7 +490,7 @@ function executeActions(actions,color,cb){
   animActions.forEach(({attacker,target,action})=>{
     const ap=pieces[attacker];
     // (a Scarecrow never falls, so there is no square to leap to: the lance simply strikes it, below)
-    if(action==='attack'&&ap&&ap.type==='paladin'&&!(pieces[target]&&pieces[target].type==='scarecrow')){
+    if(action==='attack'&&ap&&ap.type==='paladin'&&pieces[target]&&!(pieces[target]&&pieces[target].type==='scarecrow')){
       // its lance always lands: the leap plays out over the strike, and both finish together
       setTimeout(()=>attackAnim(attacker,target,'paladin',()=>{}),80);
       setTimeout(()=>paladinLeapAnim(attacker,target,ap.color,done),80);
@@ -571,7 +577,7 @@ function applyActions(actions,color){
       if(squareSeen(target))msgs.push('healed '+t.type+'@'+sqName(target)+' '+t.hp+'HP');
     }else{
       const t=pieces[target];
-      if(!t){return;}
+      if(!t){if(tileData[target]==='undergrowth')msgs.push('nobody in the bush at '+sqName(target));return;}
       if(!isFoe(t,color))return;
       // siege tower deals 2 damage per hit, all other pieces deal 1 — except the Paladin, whose
       // lance always finishes the kill outright, whatever the target's remaining HP, and the type

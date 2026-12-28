@@ -68,6 +68,11 @@ function applyOriginal(a,s){
     const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(want));
     if(!btn)throw new Error('no '+want+' button in the bishop popup');
     btn.onclick();
+  }else if((a.type==='target'||a.type==='move')&&E.bushAims(s,a.from).includes(a.to)){   // the bush chooser (tests/parity.test.js)
+    const n=game.created.length;
+    game.run(drop);
+    const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(a.type==='move'?'Move in':'Attack the bush'));
+    if(btn)btn.onclick();
   }else game.run(drop);
   game.flush();
 }
@@ -88,7 +93,7 @@ for(let n=-LEVEL_GAMES;n<GAMES;n++){
     // the "network" counts as loaded, so Black moves without loading anything (Master has none to load)
     +'if(NETAI_LEVELS['+q(difficulty)+'].model)netAiNets[NETAI_LEVELS['+q(difficulty)+'].model]={};');
   game.set('mapCheat',!fog);
-  const s=n<0?E.newGame({seed,level:LEVELS[level]}):E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,aiSight:{w:false,b:true},upgrades:true});   // Black's attacks reach only what it sees (aiSightLimited)
+  const s=n<0?E.newGame({seed,level:LEVELS[level],byHand:{w:true}}):E.newGame({seed,theme,difficulty:difficulty==='easy'?'easy':'hard',fog,byHand:{w:true},aiSight:{w:false,b:true},upgrades:true});   // Black's attacks reach only what it sees (aiSightLimited)
   const pick=E.makeRandom(seed*7919+13);
   for(let k=0;k<MAX_ACTIONS&&!s.over;k++){
     const a=choose(E.legalActions(s),pick);

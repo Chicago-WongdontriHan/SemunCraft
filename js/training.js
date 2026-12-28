@@ -427,7 +427,7 @@ function trainEngineState(side){
   const sw=o=>flip?{w:o.b,b:o.w}:{w:o.w,b:o.b};
   const board=pieces.map(p=>{if(!p)return null;const q=Object.assign({},p);if(flip&&q.color!==NEUTRAL)q.color=q.color==='w'?'b':'w';return q;});
   return SemunEngine.fromSnapshot({cols:COLS,rows:ROWS,theme:mapTheme,mode:'classic',difficulty:'hard',
-    board,tiles:tileData,turn:'b',fog:false,
+    board,tiles:tileData,turn:'b',fog:false,byHand:{w:playedByHand(flip?'b':'w')},
     turnCount:sw({w:whiteTurnCount,b:blackTurnCount}),
     spawns:sw({w:spawnHistory.length,b:blackSpawnHistory.length}),
     targets:{w:{},b:{}},

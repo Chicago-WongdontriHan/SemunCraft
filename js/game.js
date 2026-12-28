@@ -385,7 +385,7 @@ function endTurn(){
     // PvP: the player who just acted fires their own side's auto-attacks, then passes the turn
     // Training: the same hand-over, with both sides in the same seat
     const mover=turn;
-    const actions=computeActions(mover).filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker));
+    const actions=computeActions(mover).filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker)); dropBushAims(mover);   // an aim at a bush is one shot
     const passTurn=()=>{
       thinking=false;turnPlaying=false;
       // the training ground has nothing to win: a king falling is just one more thing to watch
@@ -416,7 +416,7 @@ function endTurn(){
       passTurn();
     }
   }else{
-    const wActions=computeActions('w').filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker));
+    const wActions=computeActions('w').filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker)); dropBushAims('w');   // an aim at a bush is one shot
     // Black used to fire here too, reactively, before it had even chosen its own move — so nothing was
     // ever excluded from that pass, and whatever Black went on to do (move, spawn, let an order land)
     // got a free shot no White piece ever gets. Fixed by giving Black the exact same one-shot-per-own-

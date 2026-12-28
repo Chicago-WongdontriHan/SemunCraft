@@ -77,7 +77,9 @@ function handleTargetClick(i){
   if(!p){targetSrc=-1;targetMode=false;syncUI();render();return;}
   const mc=myColor();
   const tgts=mc==='w'?whiteTargets:blackTargets;
-  if(p.type==='bishop'){
+  if(bushAims(targetSrc).includes(i)){
+    tgts[targetSrc]=i; addLog(p.type+' will attack the bush at '+sqName(i));
+  }else if(p.type==='bishop'){
     if(pieces[i]&&pieces[i].color===mc&&i!==targetSrc){
       tgts[targetSrc]=i; addLog(p.type+' will heal '+sqName(i));
     }
@@ -195,6 +197,22 @@ function executeDrop(from,to,dests){
     }
   }
 
+  // a bush you can't see into: aim at it, whoever is or isn't there; where the piece could also walk in, ask
+  if(bushAims(from).includes(to)){
+    const aim=note=>{
+      tgts[from]=to;
+      addLog(p.type+(note||' attacks')+' the bush at '+sqName(to)+' (fires at turn end)');
+      setStatus(p.type+' aims at the bush — attack fires at end of turn.');
+      SFX.select();render();endTurn();
+    };
+    if(!bushWalkable(from,to)){aim();return;}
+    showDropChoice(to,[
+      ['attackUp','Attack the bush',()=>aim()],
+      // someone hidden there bars the way: the piece strikes instead, as a delayed order does
+      ['next','Move in',()=>{if(pieces[to])aim(' runs into someone and attacks');else dropMove(from,to);}],
+    ]);
+    render();return;
+  }
   // bishop dragged onto a friendly knight (or, with the Elixir, a rook): ask Merge or Heal, on the same
   // on-board chooser as the King's and the pieces' (a tap anywhere else puts it away)
   if(p.type==='bishop'&&dests.merge.has(to)&&pieces[to]&&(pieces[to].type==='knight'||pieces[to].type==='rook')){
@@ -321,21 +339,22 @@ function executeDrop(from,to,dests){
     SFX.select();
     render();endTurn();return;
   }
-  if(dests.move.has(to)){
-    delete tgts[from];
-    addLog(p.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
-    const _mv=pieces[from];
-    if(_mv.type==='pawn')_mv.firstMove=false;
-    movedThisTurn=from;
-    lockTurn();
-    render();
-    animatePieceMove(from,to,pieceArt(_mv),_mv.color,false,()=>{
-      pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; render(); endTurn();
-    },_mv.type==='knight'?260:180);
-    return;
-  }
+  if(dests.move.has(to)){dropMove(from,to);return;}
 
   render();
+}
+// the plain move of one piece to an empty square, which is the turn
+function dropMove(from,to){
+  const _mv=pieces[from];
+  delete (myColor()==='w'?whiteTargets:blackTargets)[from];
+  addLog(_mv.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
+  if(_mv.type==='pawn')_mv.firstMove=false;
+  movedThisTurn=from;
+  lockTurn();
+  render();
+  animatePieceMove(from,to,pieceArt(_mv),_mv.color,false,()=>{
+    pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; render(); endTurn();
+  },_mv.type==='knight'?260:180);
 }
 
 function handleClick(i,additive,pt){
@@ -365,7 +384,7 @@ function handleClick(i,additive,pt){
       // in a level without merging, tapping an ally the piece could merge with just selects that ally
       const refused=campaignLevel&&campaignLevel.noMerge&&dests.merge.has(i);
       const orderable=orderTurns>0&&sp.type==='pawn'&&orderTargets(srcI).has(i);
-      if(!refused&&(orderable||dests.move.has(i)||dests.attack.has(i)||dests.merge.has(i)||dests.heal.has(i))){
+      if(!refused&&(orderable||bushAims(srcI).includes(i)||dests.move.has(i)||dests.attack.has(i)||dests.merge.has(i)||dests.heal.has(i))){
         selectedPieces=new Set();
         executeDrop(srcI,i,dests);
         return;

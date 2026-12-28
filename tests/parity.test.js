@@ -88,6 +88,7 @@ function choose(acts,pick){
   return pool[Math.floor(pick()*pool.length)];
 }
 
+const stats2={};   // how often a bush was aimed at or walked into
 // play an engine action through the original game's input handlers, then run its timers
 function applyOriginal(a,s){
   const p=a.from!==undefined?s.board[a.from]:null;
@@ -109,6 +110,14 @@ function applyOriginal(a,s){
     const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(want));
     if(!btn)throw new Error('no '+want+' button in the bishop popup');
     btn.onclick();
+  }else if((a.type==='target'||a.type==='move')&&E.bushAims(s,a.from).includes(a.to)){
+    // a bush in range: aimed at outright, or asked about where the piece could also walk in
+    const n=game.created.length;
+    stats2.bush=(stats2.bush||0)+1;
+    game.run(drop);
+    const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(a.type==='move'?'Move in':'Attack the bush'));
+    if(btn)btn.onclick();
+    else if(a.type==='move')throw new Error('no Move in button for a bush');
   }else game.run(drop);
   game.flush();
 }
@@ -154,14 +163,14 @@ function playClassic(opts,label,stats){
   let s;
   if(opts.level!==undefined){
     game.run('pvpActive=false;pvpRole=null;startCampaignLevel('+opts.level+');');
-    s=E.newGame({seed:opts.seed,level:game.get('campaignLevel')});   // the level as the skills start it (js/utils/skills.js)
+    s=E.newGame({seed:opts.seed,level:game.get('campaignLevel'),byHand:{w:true}});   // the level as the skills start it (js/utils/skills.js)
     game.set('mapCheat',!s.fog);
   }else{
     game.run('pvpActive=false;pvpRole=null;campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(opts.theme)+';'
       +'gameMode='+q(opts.difficulty)+';difficulty='+q(opts.difficulty)+';initGame();'
       // the engine doesn't simulate animals yet (a move onto an animal's tile attacks it instead)
       +'animals=[];');
-    s=E.newGame({seed:opts.seed,theme:opts.theme,difficulty:opts.difficulty,fog:opts.fog,aiSight:{w:false,b:true},upgrades:opts.upgrades});   // Black is the AI: normal sight (aiSightLimited in js/state.js)
+    s=E.newGame({seed:opts.seed,theme:opts.theme,difficulty:opts.difficulty,fog:opts.fog,byHand:{w:true},aiSight:{w:false,b:true},upgrades:opts.upgrades});   // Black is the AI: normal sight (aiSightLimited in js/state.js)
     game.set('mapCheat',!opts.fog);
   }
   // a fresh page starts with these empty; initGame doesn't clear them between games
@@ -198,7 +207,7 @@ function playPvp(opts,label,stats){
   game.run('campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(opts.theme)+';'
     +'gameMode="pvp";difficulty="pvp";pvpActive=true;pvpRole="host";initGame();');
   game.set('mapCheat',!opts.fog);
-  const s=E.newGame({seed:opts.seed,theme:opts.theme,mode:'pvp',fog:opts.fog,upgrades:opts.upgrades});
+  const s=E.newGame({seed:opts.seed,theme:opts.theme,mode:'pvp',fog:opts.fog,byHand:true,upgrades:opts.upgrades});
   if(opts.scatter)scatter(s,opts.seed);
   if(opts.plant)opts.plant(s);
   if(opts.upgrades)grant(s,opts.seed);
@@ -357,4 +366,5 @@ section('the last turn of a campaign level fires its whole volley',stats=>{
 });
 
 console.log('\n'+(checks-failures)+'/'+checks+' checks passed');
+console.log('bushes aimed at or walked into: '+(stats2.bush||0));
 process.exit(failures?1:0);

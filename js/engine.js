@@ -85,6 +85,9 @@ const sqName=(s,i)=>FILES[colOf(s,i)]+(s.rows-rowOf(s,i));
 //                   AI is assumed to have the normal sight of Map Cheat off, which is what makes a
 //                   Bishop's Scry worth casting). Reading where the enemy stands is not the same as
 //                   seeing it. Default: off, the way the browser game's Black AI plays today.
+//   byHand:         {w,b}: the sides a person plays. Undergrowth hides an enemy from them for good, and they may
+//                   aim at the bush itself (bushAims); an AI's side instead goes on seeing a piece that gave itself
+//                   away there. Default: neither.
 //   maxTurns:       draw once both sides together have taken this many turns (0 = no limit)
 //   upgrades:       true, or {w,b}: the sides that may research the five upgrades (UPGRADES, below) and,
 //                   once they have Masonry, recruit. Off by default (the campaign, the tutorial, training runs);
@@ -109,7 +112,7 @@ function newGame(o){
                 // (js/state.js's flareTiles): [{tiles, turns, color}]
     hitBy:[],   // classic: Black pieces White hit this round, for the reactive AI
     acted:[],   // classic: Black pieces that auto-attacked this round
-    level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),aiSight:sightSides(o.aiSight||(lv&&lv.enemy==='master'?{b:true}:0)),
+    level:lv,fog:o.fog!==undefined?!!o.fog:(lv?lv.mapCheatDefault===false:false),byHand:sightSides(o.byHand),aiSight:sightSides(o.aiSight||(lv&&lv.enemy==='master'?{b:true}:0)),
     maxTurns:o.maxTurns||0,strategy:null,animals:[],rng:o.seed|0,
     entered:0,wave:0,   // Black pieces, and waves of them, a level's `reinforce` has sent in so far (reinforce)
     upgradesOn:o.upgrades?sightSides(o.upgrades):levelUpgrades(lv),   // who may research (UPGRADES)
@@ -596,8 +599,10 @@ function sightSides(v){return v&&typeof v==='object'?{w:!!v.w,b:!!v.b}:{w:!!v,b:
 // whether `color`'s attacks and heals reach only what it can see: fog for a person playing the side, and
 // always for a side an AI plays (aiSight). fogFor alone still decides what its observation hides.
 function sightLimited(s,color){return !!fogFor(s,color)||!!(s.aiSight&&s.aiSight[color]);}
-// Undergrowth (jungle): whatever stands in it is hidden from a side, even a piece right next to it,
-// until it fights from there — attacking out of cover, or taking a hit while in it, reveals it from
+// Undergrowth (jungle): whatever stands in it is hidden from a side, even a piece right next to it. From a
+// person (byHand) it stays hidden for as long as it stands there, whatever it does (the user, 2026-12-28): no piece
+// of theirs fires at it by itself, but any can be aimed at the bush by hand, whoever is or isn't in it (bushAims).
+// An AI aims for itself, so for its side a piece gives itself away by fighting from there — attacking out of cover, or taking a hit while in it, reveals it from
 // that turn on, for as long as it stays on that same square (exposedAt, stamped in applyAttacks /
 // runOrders and stale-checked in upkeep). Moving to a different tile judges it fresh there. Unlike
 // fog this holds for both sides, with or without fog.
@@ -606,7 +611,26 @@ function inCover(s,i,color){
   const B=s.board,p=B[i];
   if(p&&p.color===color)return false;
   if(s.scans.some(sc=>sc.color===color&&sc.tiles.includes(i)))return false;   // a scry sees into it too
-  return !(p&&p.exposedAt===i);
+  return !(p&&p.exposedAt===i&&!(s.byHand&&s.byHand[color]));
+}
+// the squares the piece on i can fire at
+function fireRange(s,i){
+  const g=geo(s),t=s.board[i].type;
+  return t==='queen'?g.qr[i]:t==='mage'?mageRange(s,i):t==='siege'?siegeLine(s,i):t==='rook'?lineRange(s,i,CARD,3)
+    :t==='guardian'?guardianRange(s,i):(t==='knight'||t==='paladin')?g.kj[i]:t==='bishop'?bishopRange(s,i):t==='pawn'?pawnRange(s,i):g.adj8[i];
+}
+// the bushes in its range a person can aim it at: any they can't see into, empty or not, so the choice itself
+// gives nothing away. The aim is good for one volley (dropBushAims). (bushAims in js/movement.js)
+function bushAims(s,i){
+  const p=s.board[i];
+  if(!p||!(s.byHand&&s.byHand[p.color])||!s.tiles.includes('undergrowth'))return [];
+  const fog=sightLimited(s,p.color)&&p.type!=='mage';
+  return fireRange(s,i).filter(j=>inCover(s,j,p.color)&&(!fog||visible(s,j,p.color)));
+}
+function dropBushAims(s,color){
+  if(!(s.byHand&&s.byHand[color]))return;
+  const t=s.targets[color];
+  for(const i in t)if(s.tiles[t[i]]==='undergrowth'&&!(s.board[t[i]]&&s.board[t[i]].color===color))delete t[i];
 }
 // an enemy of `color` hidden in undergrowth: it can't be targeted or attacked, though it can attack out
 function concealed(s,i,color){const p=s.board[i];return !!p&&p.color!==color&&inCover(s,i,color);}
@@ -887,6 +911,7 @@ function legalActions(s,opts){
     if(opts.anyTarget){
       for(let j=0;j<B.length;j++)if(B[j]&&B[j].color!==color&&!concealed(s,j,color)&&(!blindTo||visible(s,j,color)))out.push({type:'target',from:i,to:j});
     }else d.attack.forEach(j=>out.push({type:'target',from:i,to:j}));
+    bushAims(s,i).forEach(j=>out.push({type:'target',from:i,to:j}));   // (byHand sides only)
   }
   // An order reserves a square for the start of the side's next turn. It takes the whole turn
   // (applyAction). The square
@@ -939,6 +964,12 @@ function computeActions(s,color){
   const acts=[],targeted=new Set();
   for(let i=0;i<B.length;i++){
     const p=B[i];if(!p||p.color!==color)continue;
+    // aimed at a bush by hand: that is its shot, whoever is in there or nobody
+    if(targets[i]!==undefined&&bushAims(s,i).includes(targets[i])){
+      targeted.add(targets[i]);
+      acts.push({attacker:i,target:targets[i],action:'attack'});
+      continue;
+    }
     if(p.type==='bishop'){
       const bRange=bishopRange(s,i),tgt=targets[i];
       let healI=-1;
@@ -956,7 +987,7 @@ function computeActions(s,color){
         }
       }
     }else{
-      const range=p.type==='queen'?g.qr[i]:p.type==='mage'?mageRange(s,i):p.type==='siege'?siegeLine(s,i):p.type==='rook'?lineRange(s,i,CARD,3):p.type==='guardian'?guardianRange(s,i):(p.type==='knight'||p.type==='paladin')?g.kj[i]:p.type==='pawn'?pawnRange(s,i):g.adj8[i];
+      const range=fireRange(s,i);
       let foes=range.filter(j=>isFoe(B[j],color));
       // fog of war, except the Mage's own fire trajectory, which its own flame lights up
       if(fog&&p.type!=='mage')foes=foes.filter(j=>visible(s,j,color));
@@ -1237,6 +1268,12 @@ function applyAction(s,a,events){
 function holdsFire(p){return !!(p&&(p.rolled||(p.order&&p.order.turns===1)));}
 
 // end of a turn (endTurn / finishBlackTurn in game.js)
+// the shots a side's turn ends with: not from the piece that moved, nor one holding its fire
+function volley(s,color,justMoved){
+  const acts=computeActions(s,color).filter(a=>a.attacker!==justMoved&&!holdsFire(s.board[a.attacker]));
+  dropBushAims(s,color);
+  return acts;
+}
 function finishTurn(s,color,events){
   const B=s.board;
   const justMoved=s.moved;
@@ -1249,7 +1286,7 @@ function finishTurn(s,color,events){
   if(!s.over)autoStrip(s,color,events);
   if(s.mode==='pvp'){
     // the side that acted fires, except the piece that moved or healed; then the other side starts
-    applyAttacks(s,computeActions(s,color).filter(a=>a.attacker!==justMoved&&!holdsFire(B[a.attacker])),color,events);
+    applyAttacks(s,volley(s,color,justMoved),color,events);
     if(!s.over){s.turn=other(color);tickScans(s,s.turn);tickFlares(s,s.turn);runMeteors(s,s.turn,events);upkeep(s,s.turn,events);}
   }else if(color==='w'){
     // White fires (except the mover); then Black's turn begins. Black used to fire here too, reactively,
@@ -1258,11 +1295,11 @@ function finishTurn(s,color,events){
     // by giving Black the exact same one-shot-per-own-turn treatment as White, in the branch below,
     // instead of a second, earlier pass of its own.
     s.hitBy=[];
-    applyAttacks(s,computeActions(s,'w').filter(a=>a.attacker!==justMoved&&!holdsFire(B[a.attacker])),'w',events);
+    applyAttacks(s,volley(s,'w',justMoved),'w',events);
     if(!s.over){s.turn='b';tickScans(s,'b');tickFlares(s,'b');runMeteors(s,'b',events);upkeep(s,'b',events);}
   }else if(!s.over){
     // Black fires (except the mover), mirroring White's own turn exactly — see the note above
-    const bActs=computeActions(s,'b').filter(a=>a.attacker!==justMoved&&!holdsFire(B[a.attacker]));
+    const bActs=volley(s,'b',justMoved);
     s.acted=bActs.map(a=>a.attacker);
     applyAttacks(s,bActs,'b',events);
     if(!s.over){s.turn='w';tickScans(s,'w');tickFlares(s,'w');runMeteors(s,'w',events);upkeep(s,'w',events);}
@@ -1894,7 +1931,7 @@ function fromSnapshot(o){
     meteors:(o.meteors||[]).map(m=>({tiles:m.tiles.slice(),turns:m.turns,color:m.color})),
     flares:(o.flareTiles||o.flares||[]).map(f=>({tiles:f.tiles.slice(),turns:f.turns,color:f.color})),
     hitBy:(o.hitBy||[]).map(h=>({target:h.target,attacker:h.attacker})),acted:(o.acted||[]).slice(),
-    level:o.level||null,fog:!!o.fog,aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0,wave:o.wave||0,
+    level:o.level||null,fog:!!o.fog,byHand:sightSides(o.byHand),aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0,wave:o.wave||0,
     // the sides that may research, what each has, and what is under way (UPGRADES); off unless the snapshot says so
     upgradesOn:o.upgradesOn?sightSides(o.upgradesOn):null,
     upgrades:{w:Object.assign({},o.upgrades&&o.upgrades.w),b:Object.assign({},o.upgrades&&o.upgrades.b)},
@@ -1926,7 +1963,7 @@ const SemunEngine={
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries
-  getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,campaignResult,sangTrajectories,sangLineFor,mageRange,
+  getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
   UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,mineRate,
   // helpers and data

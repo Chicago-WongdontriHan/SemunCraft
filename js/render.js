@@ -60,6 +60,7 @@ function render(){
   const flareMark=(sq,i)=>{if(flareLit(i))sq.classList.add('flare-lit');};
   // the piece the action guide is for: the one being dragged, else the one selected
   const guideSrc=dragging&&dragDests?dragSrc:selDests?[...selectedPieces][0]:-1;
+  const bushes=new Set(guideSrc>=0?bushAims(guideSrc):targetMode&&targetSrc>=0?bushAims(targetSrc):[]);   // to be aimed at blind
   const pipW=Math.max(2,Math.floor(sqPx*.10))+'px';
   const pipH=Math.max(2,Math.floor(sqPx*.07))+'px';
 
@@ -171,19 +172,20 @@ function render(){
       let guide=null;
       if(dragging&&dragDests){
         if(i===dragSrc)sq.style.opacity='0.28';
-        else guide=guideAt(dragDests,i);
+        else guide=bushes.has(i)?'attack':guideAt(dragDests,i);
       }else if(targetMode&&targetSrc>=0&&pieces[targetSrc]){
         const p=pieces[targetSrc];
         if(p.type==='bishop'){
           if(pieces[i]&&pieces[i].color===mc&&i!==targetSrc)sq.classList.add('drop-heal');
+          if(bushes.has(i))sq.classList.add('drop-atk');
         }else{
-          const atk=new Set(fireRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc));
-          if(atk.has(i))sq.classList.add('drop-atk');
+          const atk=new Set(fireRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc&&!isConcealedFrom(j,mc)));
+          if(atk.has(i)||bushes.has(i))sq.classList.add('drop-atk');
         }
       }else{
         if(kingSelected&&i===ki)sq.classList.add('sel');
         else if(selectedPieces.has(i))sq.classList.add('sel');
-        if(selDests)guide=guideAt(selDests,i);
+        if(selDests)guide=bushes.has(i)?'attack':guideAt(selDests,i);
         if(!dragging&&i===blackLastFrom)sq.classList.add('last-from');
         if(!dragging&&i===blackLastTo&&!isConcealedFrom(i,mc))sq.classList.add('last-to');
       }
@@ -194,7 +196,7 @@ function render(){
       const isAtkTarget=Object.entries(targets).some(([s,t])=>parseInt(t)===i&&pieces[parseInt(s)]&&pieces[parseInt(s)].color===mc&&pieces[parseInt(s)].type!=='bishop');
       const isHealTarget=Object.entries(targets).some(([s,t])=>parseInt(t)===i&&pieces[parseInt(s)]&&pieces[parseInt(s)].color===mc&&pieces[parseInt(s)].type==='bishop');
       const hasTarget=targets[i]!==undefined&&pieces[i]&&pieces[i].color===mc;
-      if(isAtkTarget&&!concealedHere)sq.classList.add('atk-target');
+      if(isAtkTarget)sq.classList.add('atk-target');
       if(isHealTarget)sq.classList.add('heal-target');
       if(hasTarget)sq.classList.add('has-target');
 

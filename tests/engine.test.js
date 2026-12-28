@@ -175,6 +175,39 @@ section('undergrowth hides a piece until it fights from it',()=>{
   if(E.concealed(s,movedTo,'w'))fail('an order that strikes a hidden enemy should reveal it');
 });
 
+section('undergrowth hides a piece from a person for good, who may aim at the bush by hand',()=>{
+  const s=E.newGame({seed:1,theme:'jungle',mode:'pvp',byHand:{w:true}});
+  const at=(r,c)=>r*s.cols+c,put=(r,c,type,color,x)=>{s.board[at(r,c)]=Object.assign({type,color,hp:E.STATS[type].hp,maxHp:E.STATS[type].maxHp},x);};
+  s.board.fill(null);s.tiles.fill('');s.blocked.fill(false);s.targets={w:{},b:{}};
+  const bush=at(4,3),empty=at(6,1),wRook=at(4,1);
+  s.tiles[bush]=s.tiles[empty]='undergrowth';
+  put(8,8,'king','w');put(0,8,'king','b');put(4,1,'rook','w');put(4,3,'rook','b',{exposedAt:bush});
+  if(!E.concealed(s,bush,'w'))fail('a piece that has fought from a bush should stay hidden from a person');
+  if(E.computeActions(s,'w').length)fail('nothing should fire at a bush by itself');
+  if(JSON.stringify(E.bushAims(s,wRook).sort((a,b)=>a-b))!==JSON.stringify([bush,empty]))fail('both bushes in range can be aimed at, the empty one too');
+  if(E.bushAims(s,at(8,8)).length)fail('a bush out of range can be aimed at');
+  const a={type:'target',from:wRook,to:bush};
+  if(!E.isLegal(s,a))fail('aiming at a bush should be legal');
+  const c=E.clone(s);E.step(c,a);
+  if(c.board[bush].hp!==s.board[bush].hp-1)fail('the aimed shot should land on whoever hides there');
+  if(!E.concealed(c,bush,'w'))fail('being hit should not give the piece away');
+  if(Object.keys(c.targets.w).length)fail('an aim at a bush should last one volley');
+  const hp=c.board[bush].hp;c.turn='w';E.step(c,{type:'skip'});
+  if(c.board[bush].hp!==hp)fail('the piece fired again without being told to');
+  // at an empty bush: the shot is spent there, not on an enemy in plain sight
+  put(3,1,'pawn','b');const e=E.clone(s);E.step(e,{type:'target',from:wRook,to:empty});
+  if(!e.board[at(3,1)])fail('a piece aimed at an empty bush should not fire elsewhere as well');
+  // a bishop and a Paladin too, and a Paladin leaps in; an AI's side has no such aim
+  for(const[r,cc,type]of [[6,5,'bishop'],[2,2,'paladin']]){
+    const k=E.clone(s);k.board[wRook]=null;k.board[at(r,cc)]={type,color:'w',hp:3,maxHp:3,mana:1};
+    E.step(k,{type:'target',from:at(r,cc),to:bush});
+    if(type==='bishop'?k.board[bush].hp!==s.board[bush].hp-1:!(k.board[bush]&&k.board[bush].type==='paladin'))fail('a '+type+' aimed at a bush should strike it');
+  }
+  s.byHand={w:false,b:false};
+  if(E.bushAims(s,wRook).length)fail('an AI side should not aim blind');
+  if(E.concealed(s,bush,'w'))fail('to an AI the piece gave itself away');
+});
+
 section("a pawn's first move can also push two squares sideways along its own rank, not just dead ahead",()=>{
   const s=E.newGame({seed:1,mode:'pvp',theme:'forest'});
   s.board.fill(null);s.tiles.fill('');s.blocked.fill(false);s.targets={w:{},b:{}};

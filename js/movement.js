@@ -75,8 +75,10 @@ function isTileBlocked(i){
   return !!(info&&info.block);
 }
 
-// Undergrowth (jungle): whatever stands in it is hidden from a side, even a piece right next to it,
-// until it fights from there — attacking out of cover, or taking a hit while in it, reveals it from
+// Undergrowth (jungle): whatever stands in it is hidden from a side, even a piece right next to it. From a
+// person (playedByHand) it stays hidden for as long as it stands there, whatever it does (the user, 2026-12-28): no
+// piece of theirs fires at it by itself, but any can be aimed at the bush by hand, whoever is or isn't in it (bushAims).
+// An AI aims for itself, so for its side a piece gives itself away by fighting from there — attacking out of cover, or taking a hit while in it, reveals it from
 // that turn on, for as long as it stays on that same square (exposedAt, stamped in applyActions /
 // runOrders and stale-checked in turnUpkeep). Moving to a different tile judges it fresh there: hidden
 // again if that tile is undergrowth too, plainly visible otherwise. Unlike fog this holds for both
@@ -86,7 +88,33 @@ function inCover(i,color){
   const p=pieces[i];
   if(p&&p.color===color)return false;
   if(scryLit(i,color))return false;   // a bishop's scry sees into the undergrowth too
-  return !(p&&p.exposedAt===i);
+  return !(p&&p.exposedAt===i&&!playedByHand(color));
+}
+// the sides people play: yours, both online, and in the training ground whichever the AI hasn't taken
+function playedByHand(color){
+  if(gameMode==='aivsai')return false;
+  if(trainingMode)return !(typeof trainAI!=='undefined'&&trainAI&&trainAI[color]);
+  return pvpActive||color===myColor();
+}
+// the bushes in its range the piece on i can be aimed at by hand: any its player can't see into, empty or not,
+// so the red mark itself gives nothing away. The aim is good for one volley (dropBushAims). (bushAims in js/engine.js)
+function bushAims(i){
+  const p=pieces[i];
+  if(!p||!playedByHand(p.color)||!tileData.includes('undergrowth'))return [];
+  const fogged=p.type!=='mage'&&p.color===myColor()&&!mapCheat;
+  return fireRange(i).filter(j=>inCover(j,p.color)&&(!fogged||isTileVisible(j)));
+}
+function dropBushAims(color){
+  if(!playedByHand(color))return;
+  const t=color==='w'?whiteTargets:blackTargets;
+  for(const i in t)if(tileData[t[i]]==='undergrowth'&&!(pieces[t[i]]&&pieces[t[i]].color===color))delete t[i];
+}
+// could the piece on i walk into bush j, for all its player knows? Whoever hides there is left out of it.
+function bushWalkable(i,j){
+  const was=pieces[j];pieces[j]=null;
+  const ok=getDragDests(i).move.has(j);
+  pieces[j]=was;
+  return ok;
 }
 // an enemy of `color` hidden in undergrowth: it can't be seen, targeted or attacked, though it can attack out
 function isConcealedFrom(i,color){

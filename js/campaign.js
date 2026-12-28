@@ -31,7 +31,9 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:false, par:14, turnLimit:24,
     winType:'destroy_all', goal:'Destroy the fortified pawn', challenge:{type:'noLoss'},
     obstacles:[],
-    white:[{type:'pawn',r:0,c:0},{type:'pawn',r:2,c:0}],
+    // not both in the corners (the helmet walks in between them, and skipping every turn wins), nor side by side (they
+    // merge at once, and a lone Knight chases it until the turns run out)
+    white:[{type:'pawn',r:0,c:0},{type:'pawn',r:2,c:1}],
     black:[{type:'pawn',r:1,c:4,fortified:true}],
     story:{where:'The pass under Grey Ridge.',
       before:[['king','That one found a helmet. It takes three hits to bring it down.'],

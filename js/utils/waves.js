@@ -5,6 +5,7 @@
 // his already in range still fire. The engine's twin is waveIn in js/engine.js. White sees a wave coming for the
 // WAVE_NOTICE turns before it: each piece's shape where it will land, and how many turns are left.
 const WAVE_NOTICE=2;
+function waveNotice(){return WAVE_NOTICE+(campaignLevel.notice||0);}   // sooner with the Long View skill (js/utils/skills.js)
 
 function waveSquare(r,c){
   const at=idx(r,c),far=j=>(ROW(j)-r)**2+(COL(j)-c)**2;
@@ -49,12 +50,12 @@ function waveStatus(){
   const w=nextWave(),left=(campaignLevel.surviveTurns||0)-whiteTurnCount;
   if(!w)return 'That was the last wave. Hold '+left+' more turn'+(left===1?'':'s');
   const t=waveTurnsLeft(w);
-  return t>WAVE_NOTICE?'Next wave in '+t+' turns':cap1(waveNames(w))+(t===1?' landing after this turn':' landing in '+t+' turns');
+  return t>waveNotice()?'Next wave in '+t+' turns':cap1(waveNames(w))+(t===1?' landing after this turn':' landing in '+t+' turns');
 }
 // square -> {piece, turns} for the wave in sight, drawn by js/render.js
 function waveMarks(){
   const marks=new Map(),w=nextWave();
-  if(!w||over||waveTurnsLeft(w)>WAVE_NOTICE)return marks;
+  if(!w||over||waveTurnsLeft(w)>waveNotice())return marks;
   for(const[type,r,c,helmet]of w.units)marks.set(idx(r,c),{piece:{type,color:'b',fortified:!!helmet},turns:waveTurnsLeft(w)});
   return marks;
 }

@@ -1,0 +1,152 @@
+// ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
+// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in three branches,
+// each skill opening the next one in its branch; Reset gives every point back, as often as you like. A skill changes
+// what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
+// level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
+// are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE); the points are counted from the stars each time.
+const SKILLS_STORE='semuncraft_skills';
+const SKILL_COST=[2,4,6,8];   // the first to the last of a branch: 60 points for everything, of 69 stars
+const SKILL_TREE=[
+  {name:'Treasury',skills:[
+    {id:'purse',name:'Pocket Gold',art:'pawn',icon:'coin',text:'Start with 1 more Gold.',line:'+1 Gold'},
+    {id:'flask',name:'Elixir Flask',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
+    {id:'vault',name:'Royal Purse',art:'fortified',icon:'coin',text:'Another 2 Gold at the start, 3 with Pocket Gold.',line:'+2 Gold'},
+    {id:'cellar',name:'Deep Flask',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start, 3 with the first flask: enough for a Paladin.',line:'+2 Elixir'}]},
+  {name:'Army',skills:[
+    {id:'crown',name:'Thick Crown',art:'king',icon:'healthUp',text:'Your King has 2 more Health.',line:'King +2 Health'},
+    {id:'shields',name:'Sturdy Pawns',art:'pawn',icon:'healthUp',text:'The pawns you start a stage with have 1 more Health.',line:'starting pawns +1 Health'},
+    {id:'veterans',name:'Veterans',art:'bishop',icon:'healthUp',text:'The other pieces you start with, all but the King, have 1 more Health.',line:'starting pieces +1 Health'},
+    {id:'guard',name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'}]},
+  {name:'Tactics',skills:[
+    {id:'view',name:'Long View',art:'mage',icon:'delay',text:'5 more turns on every stage that has to be won in time, and waves show 1 turn sooner.',line:'+5 turns, waves seen sooner'},
+    {id:'strip',name:'Swift Strip',art:'bishop',icon:'swiftStrip',text:'Your Bishops strip two helmets a turn instead of one, 1 mana each.',line:'Swift Strip'},
+    {id:'towers',name:'Stone Towers',art:'rook',icon:'healthUp',text:'Your Rooks have 1 more Health, those you make later too. In Chapter 4 this is your Health +1.',line:'Rooks +1 Health'},
+    {id:'lances',name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights hit for 2, those you make later too. In Chapter 4 this is your Attack +1.',line:'Knights hit for 2'}]},
+];
+
+// ── points and picks ─────────────────────────────────────────────────────────
+// (stars on levels no longer in the campaign don't count: they are no longer shown either)
+function skillPoints(){
+  const progress=loadCampaignProgress();
+  return CAMPAIGN_CHAPTERS.reduce((n,ch)=>n+[...ch.levels,ch.bonus].reduce((m,i)=>m+(progress[i]||0),0),0);
+}
+// what is learned, in tree order: nothing without the one before it, or past the points there are (another
+// account's stars can take the place of these: js/utils/progress.js)
+function skillsLearned(){
+  let picks;
+  try{picks=JSON.parse(localStorage.getItem(SKILLS_STORE)||'[]');}catch(e){picks=[];}
+  if(!Array.isArray(picks))return [];
+  const out=[];let left=skillPoints();
+  for(const b of SKILL_TREE)for(let k=0;k<b.skills.length&&picks.includes(b.skills[k].id)&&SKILL_COST[k]<=left;k++){out.push(b.skills[k].id);left-=SKILL_COST[k];}
+  return out;
+}
+function skillsSpent(have){
+  return SKILL_TREE.reduce((n,b)=>n+b.skills.reduce((m,s,k)=>m+(have.includes(s.id)?SKILL_COST[k]:0),0),0);
+}
+function skillPointsLeft(){return skillPoints()-skillsSpent(skillsLearned());}
+function saveSkills(list){try{localStorage.setItem(SKILLS_STORE,JSON.stringify(list));}catch(e){}}
+
+// ── what they do ─────────────────────────────────────────────────────────────
+// The level as these skills start it: the level itself when there are none, or a copy with more Gold, Elixir and
+// turns, `plus` health on pieces, a Knight more, and upgrades already made (`startUpgrades`), all read by setupLevel
+// (js/campaign.js) and newGame (js/engine.js) alike
+function withSkills(lv,have){
+  have=have||skillsLearned();
+  const king=(lv.white||[]).find(p=>p.type==='king');
+  if(!have.length||!king)return lv;
+  const has=id=>have.includes(id),out=Object.assign({},lv);
+  const gold=has('purse')+2*has('vault'),elixir=has('flask')+2*has('cellar');
+  if(lv.allowSpawn&&gold){
+    if(lv.spawnLimit)out.spawnLimit=lv.spawnLimit+gold;
+    else out.gold=(lv.gold!=null?lv.gold:GOLD_START)+gold;
+  }
+  if(elixir)out.elixir=(lv.elixir||0)+elixir;
+  out.white=(lv.white||[]).map(p=>{
+    const plus=p.type==='king'?2*has('crown'):p.type==='pawn'?+has('shields'):+has('veterans');
+    return plus?Object.assign({},p,{plus}):p;
+  });
+  if(has('guard')){
+    const at=guardSquare(lv,king);
+    if(at)out.white=out.white.concat(Object.assign({type:'knight'},at,has('veterans')?{plus:1}:{}));
+  }
+  if(has('view')){
+    if(lv.turnLimit&&!lv.waves)out.turnLimit=lv.turnLimit+5;
+    out.notice=1;
+  }
+  const up={};
+  if(has('strip'))up.swiftStrip=true;
+  if(has('towers'))up.health='rook';
+  if(has('lances'))up.attack='knight';
+  if(Object.keys(up).length)out.startUpgrades=up;
+  return out;
+}
+// the free square nearest the King, behind him first; never a mine, a spring or a goal
+function guardSquare(lv,king){
+  const taken=new Set([...lv.white,...(lv.black||[])].map(p=>p.r+','+p.c)
+    .concat((lv.obstacles||[]).map(o=>o[0]+','+o[1]),(lv.tiles||[]).map(t=>t[0]+','+t[1]),(lv.squares||[]).map(s=>s[0]+','+s[1])));
+  let best=null,bd=Infinity;
+  for(let r=lv.rows-1;r>=0;r--)for(let c=0;c<lv.cols;c++){
+    if(taken.has(r+','+c))continue;
+    const d=(r-king.r)**2+(c-king.c)**2;
+    if(d<bd){bd=d;best={r,c};}
+  }
+  return bd<=8?best:null;
+}
+// 'King +2 Health · Knights hit for 2', for the briefing
+function skillsLine(lv){
+  const have=skillsLearned();
+  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
+  return SKILL_TREE.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>s.line).join(' · ');
+}
+
+// ── the menu ─────────────────────────────────────────────────────────────────
+// Opened from the campaign's menu: three branches side by side, the first skill at the top. A tap on a skill shows
+// it in the card below, where it is learned, so a tap to read never spends a point.
+let skillShown=null;
+function showSkillTree(){
+  skillShown=null;
+  renderSkillTree();
+  document.getElementById('skill-tree').classList.add('show');
+}
+function hideSkillTree(){
+  document.getElementById('skill-tree').classList.remove('show');
+  if(document.getElementById('campaign-select').classList.contains('show'))renderCampaignSelect();   // its points
+}
+// where a skill stands: 'learned', '' when it can be learned now, or what it still needs
+function skillBlock(b,k){
+  const have=skillsLearned(),s=b.skills[k],left=skillPointsLeft();
+  if(have.includes(s.id))return 'learned';
+  if(k&&!have.includes(b.skills[k-1].id))return 'Learn '+b.skills[k-1].name+' first';
+  const short=SKILL_COST[k]-left;
+  return short>0?short+' more point'+(short===1?'':'s')+' needed':'';
+}
+function pointsText(n){return n+' point'+(n===1?'':'s');}
+function renderSkillTree(){
+  const left=skillPointsLeft(),have=skillsLearned();
+  document.getElementById('skill-points').innerHTML='<b>★ '+left+'</b> '+(left===1?'point':'points')+' to spend <span>· '+skillPoints()+' earned</span>';
+  document.getElementById('skill-branches').innerHTML=SKILL_TREE.map((b,n)=>'<div class="skill-branch"><h3>'+b.name+'</h3>'
+    +b.skills.map((s,k)=>{
+      const why=skillBlock(b,k),cls=why==='learned'?' learned':why?' shut':' open';
+      return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" onclick="pickSkill(\''+s.id+'\')" aria-label="'+s.name+'">'
+        +'<span class="skill-art">'+pieceSVG(s.art,'w','forest',44,true)+'<i>'+uiLabel(s.icon,'')+'</i></span>'
+        +'<span class="skill-name">'+s.name+'</span><span class="skill-cost">'+(why==='learned'?'✓':'★ '+SKILL_COST[k])+'</span></button>';
+    }).join('')+'</div>').join('');
+  const card=document.getElementById('skill-card'),b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===skillShown));
+  if(!b)card.innerHTML='<p>Every star you win on a stage is a point. Skills work from Chapter 2 on, and on the bonus stage: wherever you have a King. Tap one to see what it does.</p>';
+  else{
+    const k=b.skills.findIndex(s=>s.id===skillShown),s=b.skills[k],why=skillBlock(b,k);
+    card.innerHTML='<p><b>'+s.name+'</b> '+s.text+'</p>'
+      +(why==='learned'?'<span class="skill-state">✓ Learned</span>'
+        :'<button type="button" class="go-btn primary" onclick="learnSkill(\''+s.id+'\')"'+(why?' disabled':'')+'>'+(why||'Learn · '+pointsText(SKILL_COST[k]))+'</button>');
+  }
+  document.getElementById('skill-reset').disabled=!have.length;
+}
+function pickSkill(id){skillShown=id;renderSkillTree();}
+function learnSkill(id){
+  const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
+  if(!b||skillBlock(b,b.skills.findIndex(s=>s.id===id)))return;
+  saveSkills([...skillsLearned(),id]);
+  SFX.extract();
+  renderSkillTree();
+}
+function resetSkills(){saveSkills([]);renderSkillTree();}

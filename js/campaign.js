@@ -481,7 +481,8 @@ function saveCampaignProgress(progress){
 // stars. It is also where a finished level is read again, so replaying for a star isn't a reading task.
 let briefingIdx=-1;
 function showBriefing(i){
-  const lv=CAMPAIGN_LEVELS[i];if(!lv)return;
+  if(!CAMPAIGN_LEVELS[i])return;
+  const lv=withSkills(CAMPAIGN_LEVELS[i]);
   briefingIdx=i;
   const st=lv.story||{},progress=loadCampaignProgress(),stars=progress[i]||0;
   mapTheme=lv.theme; // the portraits are drawn in the map's own piece set
@@ -493,6 +494,8 @@ function showBriefing(i){
     +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
   document.getElementById('briefing-stars').innerHTML=levelStars(lv,false)
     .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('');
+  const skills=skillsLine(lv),sk=document.getElementById('briefing-skills');
+  sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
   document.getElementById('campaign-select').classList.remove('show');
   document.getElementById('briefing').classList.add('show');
 }
@@ -507,8 +510,8 @@ function briefingBegin(){
 
 // ── START CAMPAIGN LEVEL ─────────────────────────────────────────────────────
 function startCampaignLevel(levelIdx){
-  const lv=CAMPAIGN_LEVELS[levelIdx];
-  if(!lv)return;
+  if(!CAMPAIGN_LEVELS[levelIdx])return;
+  const lv=withSkills(CAMPAIGN_LEVELS[levelIdx]);   // with what the skill tree adds (js/utils/skills.js)
   campaignLevel=lv;
   campaignLevelId=levelIdx;
   setupLevel(lv);
@@ -532,6 +535,7 @@ function setupLevel(lv){
   gameMode='campaign';
   difficulty='campaign';
   campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignWave=0;campaignHint='';campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  if(lv.startUpgrades)upgrades.w=Object.assign({},lv.startUpgrades);
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
   // place obstacles
@@ -544,11 +548,11 @@ function setupLevel(lv){
   // place white pieces
   (lv.white||[]).forEach(pd=>{
     const i=idx(pd.r,pd.c);
-    const st=STATS[pd.type];
-    pieces[i]={type:pd.type,color:'w',hp:st.hp,maxHp:st.maxHp};
+    pieces[i]=freshPiece(pd.type,'w');
     if(pd.type==='bishop')pieces[i].mana=2;
     if(pd.type==='pawn')pieces[i].firstMove=true;
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
+    if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}
   });
   // place black pieces
   (lv.black||[]).forEach(pd=>{
@@ -702,6 +706,7 @@ function handleCampaignEnd(result){
     progress[campaignLevelId]=Math.max(prev,stars);
     const bonusNow=shut&&levelUnlocked(bonus,progress);   // this win was the chapter's last
     saveCampaignProgress(progress);
+    const gained=progress[campaignLevelId]-prev;   // new stars are points for the skill tree
     const el=document.getElementById('game-over');
     const title=document.getElementById('go-title');
     const sub=document.getElementById('go-sub');
@@ -709,7 +714,7 @@ function handleCampaignEnd(result){
     title.textContent='Victory!';
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+'</div>'
-      +'<div class="go-note">Won in '+whiteTurnCount+' turns'+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
+      +'<div class="go-note">Won in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign
     const btns=document.getElementById('go-buttons');

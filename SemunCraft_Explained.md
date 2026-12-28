@@ -289,6 +289,16 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 - **Chess moves** (`chessMoves` on a level; `js/utils/chess-moves.js`, mirrored in engine.js; 2026-12-28): on Clash in the Dunes both armies move as in chess — rooks, bishops and queens any distance until something is in the way, pawns one square forward (two on their first move), never sideways or back — while every attack keeps its usual rule and range. No castling, no promotion, and nothing is taken by moving onto it. Black plays it with an AI of its own (`chessAI`), which weighs what a piece could hit from a square, what could hit it there, and the way to your King.
 - **Reinforcements** (`reinforce:[{type, at, delay, hint}]` on a level; `campaignReinforce` in campaign.js, `reinforce` in engine.js): once no enemy is left, Black's next turn brings in the next wave, one on each `at` square (or the nearest free square of that column); the last wave repeats until the level is decided. Coming in is the whole turn: they neither move nor fire until the next one. A wave's `hint` stands in the status line on your turns.
 - **Waves on set turns** (`waves:[{turn, units:[[type, r, c, helmet]]}]` on a level, Chapter 3; `js/utils/waves.js`, `waveIn` in engine.js): Black's turn after White's `turn`th brings the wave in, each piece on its square or the free one nearest it, and that is his whole turn (pieces already in range still fire). For the **2 turns** before it, the pieces' shapes stand in red where they will land with the turns left, the status line names them, and the turn counter reads "Turn 5 of 12". These levels are won by standing on the mine or the spring (`hold`, any piece) once the turns are up, with your King alive.
+- **The skill tree** (2026-12-28, the user's request; `js/utils/skills.js`; the campaign only): **every star won is a skill point**, counted from the stars each time, so stars won before it existed count too. The **Skill Tree** button at the top of the campaign's menu opens three branches of four skills, costing **2, 4, 6 and 8** points down each branch (60 for all twelve; there are 69 stars). A skill needs the one before it. **Reset skills** gives every point back, free. The picks are kept in the browser only (`semuncraft_skills`), not on the account.
+
+  | | Treasury | Army | Tactics |
+  |---|---|---|---|
+  | 2 | **Pocket Gold**: +1 Gold | **Thick Crown**: King +2 Health | **Long View**: +5 turns on the limit; waves show 1 turn sooner |
+  | 4 | **Elixir Flask**: +1 Elixir | **Sturdy Pawns**: starting pawns +1 Health | **Swift Strip**, ready made |
+  | 6 | **Royal Purse**: +2 Gold more | **Veterans**: other starting pieces +1 Health | **Stone Towers**: Rooks +1 Health (the Health upgrade) |
+  | 8 | **Deep Flask**: +2 Elixir more | **Royal Guard**: a Knight by the King | **Sharp Lances**: Knights hit for 2 (the Attack upgrade) |
+
+  A skill changes only what a level starts with: `withSkills` returns a copy of the level with more `gold`, `elixir` or `turnLimit`, `plus` health on pieces, one more Knight, and `startUpgrades`, which `setupLevel` and the engine's `newGame` both read; the rules are untouched. Skills work **only on levels with a King of yours** (Chapters 2 to 4 and the bonus): with a little more Health, skipping every turn won five of Chapter 1's fights.
 - **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
@@ -548,6 +558,7 @@ SemunCraft/
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
     utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign menu
+    utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
     utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board
     utils/upgrades.js   -- The four upgrades: their rules in the browser, and the Upgrades panel
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account

@@ -121,14 +121,17 @@ function newGame(o){
   s.tiles=new Array(n).fill('');
   s.blocked=new Array(n).fill(false);
   if(lv){
+    // the campaign's skills (js/utils/skills.js): upgrades already made, and `plus` health on a piece
+    if(lv.startUpgrades)s.upgrades.w=Object.assign({},lv.startUpgrades);
     const obs=((THEME_TILES[lv.theme]||THEME_TILES.forest).find(t=>t[2])||['tree'])[0];
     (lv.obstacles||[]).forEach(([r,c])=>{if(r>=0&&r<s.rows&&c>=0&&c<s.cols)setTile(s,r*s.cols+c,obs);});
     (lv.tiles||[]).forEach(([r,c,t])=>{if(r>=0&&r<s.rows&&c>=0&&c<s.cols)setTile(s,r*s.cols+c,t);});
     [['w',lv.white],['b',lv.black]].forEach(([color,list])=>(list||[]).forEach(pd=>{
-      const p=makePiece(pd.type,color);
+      const p=makePiece(pd.type,color,s);
       if(pd.type==='bishop')p.mana=2;
       if(pd.type==='pawn')p.firstMove=true;
       if(pd.fortified){p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;}
+      if(pd.plus){p.hp+=pd.plus;p.maxHp+=pd.plus;}
       s.board[pd.r*s.cols+pd.c]=p;
     }));
   }else{

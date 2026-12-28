@@ -154,7 +154,7 @@ function playClassic(opts,label,stats){
   let s;
   if(opts.level!==undefined){
     game.run('pvpActive=false;pvpRole=null;startCampaignLevel('+opts.level+');');
-    s=E.newGame({seed:opts.seed,level:LEVELS[opts.level]});
+    s=E.newGame({seed:opts.seed,level:game.get('campaignLevel')});   // the level as the skills start it (js/utils/skills.js)
     game.set('mapCheat',!s.fog);
   }else{
     game.run('pvpActive=false;pvpRole=null;campaignLevel=null;COLS=9;ROWS=9;titleTileData=null;mapTheme='+q(opts.theme)+';'
@@ -294,6 +294,13 @@ section('campaign levels vs the campaign AI',stats=>{
     const enemy=LEVELS[level].enemy;
     if(enemy==='master')LEVELS[level].enemy='hunter';
     for(let seed=1;seed<=SEEDS;seed++)playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
+    // again with the skills of each branch, and with all of them
+    const tree=game.get('SKILL_TREE').map(b=>b.skills.map(x=>x.id));
+    [...tree,tree.flat()].forEach((have,k)=>{
+      game.run('skillsLearned=()=>'+q(have)+';');
+      for(let seed=1;seed<=Math.ceil(SEEDS/10);seed++)playClassic({seed:seed+100*k,level},'campaign level '+(level+1)+' with '+have.length+' skills, seed '+seed,stats);
+    });
+    game.run('skillsLearned=()=>[];');
     LEVELS[level].enemy=enemy;
   }
 });

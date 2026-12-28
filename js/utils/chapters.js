@@ -69,6 +69,10 @@ function renderCampaignSelect(){
     list.appendChild(b);
     return b;
   };
+  const pts=skillPointsLeft();
+  button('chapter-btn skill-open'+(pts>=2?' has-points':''),'<span class="chapter-art">'+pieceSVG('mage','w','forest',40,true)+'</span>'
+    +'<span class="clb-info"><span class="clb-name">Skill Tree</span><span class="clb-size">Every star is a point. Spend them on lasting bonuses.</span></span>'
+    +'<span class="chapter-side">★ '+pts+' to spend</span>',showSkillTree);
   CAMPAIGN_CHAPTERS.forEach((ch,c)=>{
     const all=ch.bonus===undefined?ch.levels:[...ch.levels,ch.bonus];
     const open=all.some(i=>levelUnlocked(i,progress)),got=all.reduce((n,i)=>n+(progress[i]||0),0);

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228r" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228s" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228r) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228s) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228r) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228r);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228s) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228s);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -117,7 +117,7 @@ h1{font-size:18px;font-weight:400;font-family:var(--ui-font);letter-spacing:.04e
 #logo-btn:hover,#logo-home:hover{filter:brightness(1.2);}
 /* a menu open on the title screen covers the big logo, so a small one stands in the corner meanwhile */
 #logo-home{display:none;position:fixed;top:6px;left:12px;z-index:700;font-size:18px;line-height:1.2;font-family:var(--ui-font);letter-spacing:.04em;color:var(--gold-lit);text-shadow:0 1px 0 #2A1706,1px 0 0 #2A1706,-1px 0 0 #2A1706,0 -1px 0 #2A1706;}
-body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#briefing.show,#tut-select.show,#pvp-lobby.show,#acct-box.show) #logo-home{display:block;}
+body:has(#intro:not(.hidden)):has(#sp-setup.show,#campaign-select.show,#skill-tree.show,#briefing.show,#tut-select.show,#pvp-lobby.show,#acct-box.show) #logo-home{display:block;}
 #logo-btn:focus-visible,#logo-home:focus-visible{outline:2px solid var(--gold-lit);outline-offset:3px;}
 #api-wrap{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;width:0;min-width:100%;font-family:var(--ui-font);}   /* in Settings; never widens the box */
 #api-wrap label{font-size:12px;color:var(--parch);white-space:nowrap;}
@@ -652,6 +652,40 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 .chapter-num{font-size:calc(var(--tw)*.029);color:var(--gold-lit);letter-spacing:.06em;}
 .chapter-side{flex-shrink:0;font-size:calc(var(--tw)*.034);color:var(--gold-lit);white-space:nowrap;}
 .chapter-more{margin:0 0 calc(var(--tw)*.01) calc(var(--tw)*.04);font-size:calc(var(--tw)*.031);color:var(--parch-dim);font-family:var(--ui-font);}
+.skill-open{background:linear-gradient(#3A3A6A,#23234A);border-color:#7D7DC0;margin-bottom:calc(var(--tw)*.01);}
+.skill-open.has-points .chapter-side{color:#9BEFA6;}
+/* the skill tree (js/utils/skills.js): three branches side by side, joined top to bottom, and a card for the one tapped */
+#skill-tree{display:none;position:fixed;inset:0;z-index:165;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
+#skill-tree.show{display:flex;}
+#skill-box{background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);padding:18px 16px 14px;width:min(94vw,560px);max-height:94vh;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-family:var(--ui-font);box-shadow:0 12px 40px rgba(0,0,0,.9);}
+#skill-box h2{font-size:26px;font-weight:400;color:var(--gold-lit);letter-spacing:.06em;text-align:center;font-family:var(--ui-font);}
+#skill-points{text-align:center;font-size:15px;color:var(--parch);}
+#skill-points b{font-size:20px;font-weight:400;color:var(--gold-lit);}
+#skill-points span{color:var(--parch-dim);}
+#skill-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.skill-branch{display:flex;flex-direction:column;align-items:stretch;}
+.skill-branch h3{font-size:15px;font-weight:400;text-align:center;color:var(--gold-lit);margin-bottom:6px;}
+.skill-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;background:#162208;border:2px solid #3a5820;border-radius:8px;color:var(--parch);font-family:var(--ui-font);cursor:pointer;touch-action:manipulation;}
+.skill-node+.skill-node{margin-top:14px;}
+.skill-node+.skill-node::before{content:'';position:absolute;top:-16px;left:50%;width:4px;height:14px;margin-left:-2px;background:#3a5820;}
+.skill-node.learned+.skill-node::before{background:var(--gold);}
+.skill-node.open{border-color:#8FC25A;}
+.skill-node.learned{border-color:var(--gold);background:linear-gradient(#4A3A14,#2C220A);}
+.skill-node.shut .skill-art,.skill-node.shut .skill-name{opacity:.45;}
+.skill-node.shown{outline:3px solid #FFF3C4;outline-offset:1px;}
+.skill-art{position:relative;display:block;width:44px;height:44px;}
+.skill-art i{position:absolute;right:-9px;bottom:-3px;width:20px;height:20px;padding:2px;box-sizing:border-box;border-radius:50%;background:var(--ink);color:var(--gold-lit);display:flex;}
+.skill-art i svg{width:100%;height:100%;}
+.skill-name{font-size:13px;line-height:1.15;text-align:center;}
+.skill-cost{font-size:12px;color:var(--gold-lit);}
+#skill-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:70px;padding:8px 12px;box-sizing:border-box;border:1px solid #6E8F3E;border-radius:6px;background:rgba(0,0,0,.28);}
+#skill-card p{flex:1;font-size:14px;line-height:1.35;color:var(--parch);}
+#skill-card b{display:block;font-weight:400;font-size:16px;color:var(--gold-lit);}
+#skill-card .go-btn{flex-shrink:0;max-width:44%;margin:0;padding:9px 12px;font-size:14px;}
+#skill-card .go-btn:disabled,#skill-reset:disabled{opacity:.5;cursor:default;}
+.skill-state{flex-shrink:0;color:#9BEFA6;font-size:15px;}
+#skill-btns{display:flex;justify-content:center;gap:10px;}
+#skill-btns .go-btn{margin:0;padding:8px 18px;font-size:15px;}
 .clb-num{font-size:calc(var(--tw)*.055);font-weight:700;color:var(--gold-lit);min-width:calc(var(--tw)*.07);text-align:center;}
 .clb-info{display:flex;flex-direction:column;gap:2px;}
 .clb-name{font-size:calc(var(--tw)*.042);color:var(--parch);letter-spacing:.05em;}
@@ -743,6 +777,8 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 #briefing-goal b{color:var(--gold-lit);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-right:6px;}
 #briefing-stars{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--parch-dim);}
 .briefing-star{letter-spacing:.04em;}
+#briefing-skills{font-size:12px;line-height:1.35;color:var(--parch-dim);}
+#briefing-skills b{color:#9BEFA6;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-right:6px;}
 #briefing-btns{display:flex;gap:10px;justify-content:center;margin-top:2px;}
 .go-stars{display:flex;flex-direction:column;gap:2px;font-size:clamp(12px,1.6vw,16px);}
 .go-star-on{color:var(--gold-lit);}
@@ -1223,6 +1259,20 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
   </div>
 </div>
 
+<!-- ── SKILL TREE, over the campaign's menu (js/utils/skills.js) ── -->
+<div id="skill-tree">
+  <div id="skill-box" role="dialog" aria-modal="true" aria-labelledby="skill-title">
+    <h2 id="skill-title">Skill Tree</h2>
+    <div id="skill-points"></div>
+    <div id="skill-branches"></div>
+    <div id="skill-card" aria-live="polite"></div>
+    <div id="skill-btns">
+      <button class="go-btn secondary" onclick="hideSkillTree()">↺ Back</button>
+      <button class="go-btn secondary" id="skill-reset" onclick="resetSkills()">Reset skills</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── TUTORIAL MENU: Basic or Advanced, then its lessons (js/tutorial.js) ── -->
 <!-- asked before Menu or the logo leaves a game being played (leaveToMenu in js/ui.js) -->
 <!-- ── ACCOUNT BOX: sign in, or play as a guest (js/account.js); the lobby's account row moves in ── -->
@@ -1263,6 +1313,7 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
     <div class="tier-divider"></div>
     <div id="briefing-goal"></div>
     <div id="briefing-stars"></div>
+    <div id="briefing-skills"></div>
     <div id="briefing-btns">
       <button class="go-btn secondary" onclick="hideBriefing()">↺ All Levels</button>
       <button class="go-btn primary" onclick="briefingBegin()">▶ Begin</button>
@@ -1422,46 +1473,47 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228r"></script>
-<script src="js/state.js?v=20261228r"></script>
-<script src="js/utils/upgrades.js?v=20261228r"></script>
-<script src="js/audio.js?v=20261228r"></script>
-<script src="js/music.js?v=20261228r"></script>
-<script src="pieces/pieces.js?v=20261228r"></script>
-<script src="pieces/forest.js?v=20261228r"></script>
-<script src="pieces/jungle.js?v=20261228r"></script>
-<script src="pieces/desert.js?v=20261228r"></script>
-<script src="pieces/ocean.js?v=20261228r"></script>
-<script src="pieces/units-art.js?v=20261228r"></script>
-<script src="js/movement.js?v=20261228r"></script>
-<script src="js/utils/chess-moves.js?v=20261228r"></script>
-<script src="js/themes.js?v=20261228r"></script>
-<script src="js/maps.js?v=20261228r"></script>
-<script src="js/utils/map-tiles.js?v=20261228r"></script>
-<script src="js/scenery.js?v=20261228r"></script>
-<script src="js/render.js?v=20261228r"></script>
-<script src="js/combat.js?v=20261228r"></script>
-<script src="js/utils/meteor.js?v=20261228r"></script>
-<script src="js/animals.js?v=20261228r"></script>
-<script src="js/actions.js?v=20261228r"></script>
-<script src="js/ui.js?v=20261228r"></script>
-<script src="js/tutorial.js?v=20261228r"></script>
-<script src="js/campaign.js?v=20261228r"></script>
-<script src="js/utils/chapters.js?v=20261228r"></script>
-<script src="js/utils/waves.js?v=20261228r"></script>
-<script src="js/training.js?v=20261228r"></script>
-<script src="js/utils/turn-clock.js?v=20261228r"></script>
-<script src="js/pvp.js?v=20261228r"></script>
-<script src="js/account.js?v=20261228r"></script>
-<script src="js/utils/friends.js?v=20261228r"></script>
-<script src="js/utils/progress.js?v=20261228r"></script>
-<script src="js/ai.js?v=20261228r"></script>
-<script src="js/game.js?v=20261228r"></script>
-<script src="js/drag.js?v=20261228r"></script>
-<script src="js/resize.js?v=20261228r"></script>
+<script src="js/constants.js?v=20261228s"></script>
+<script src="js/state.js?v=20261228s"></script>
+<script src="js/utils/upgrades.js?v=20261228s"></script>
+<script src="js/audio.js?v=20261228s"></script>
+<script src="js/music.js?v=20261228s"></script>
+<script src="pieces/pieces.js?v=20261228s"></script>
+<script src="pieces/forest.js?v=20261228s"></script>
+<script src="pieces/jungle.js?v=20261228s"></script>
+<script src="pieces/desert.js?v=20261228s"></script>
+<script src="pieces/ocean.js?v=20261228s"></script>
+<script src="pieces/units-art.js?v=20261228s"></script>
+<script src="js/movement.js?v=20261228s"></script>
+<script src="js/utils/chess-moves.js?v=20261228s"></script>
+<script src="js/themes.js?v=20261228s"></script>
+<script src="js/maps.js?v=20261228s"></script>
+<script src="js/utils/map-tiles.js?v=20261228s"></script>
+<script src="js/scenery.js?v=20261228s"></script>
+<script src="js/render.js?v=20261228s"></script>
+<script src="js/combat.js?v=20261228s"></script>
+<script src="js/utils/meteor.js?v=20261228s"></script>
+<script src="js/animals.js?v=20261228s"></script>
+<script src="js/actions.js?v=20261228s"></script>
+<script src="js/ui.js?v=20261228s"></script>
+<script src="js/tutorial.js?v=20261228s"></script>
+<script src="js/campaign.js?v=20261228s"></script>
+<script src="js/utils/chapters.js?v=20261228s"></script>
+<script src="js/utils/waves.js?v=20261228s"></script>
+<script src="js/utils/skills.js?v=20261228s"></script>
+<script src="js/training.js?v=20261228s"></script>
+<script src="js/utils/turn-clock.js?v=20261228s"></script>
+<script src="js/pvp.js?v=20261228s"></script>
+<script src="js/account.js?v=20261228s"></script>
+<script src="js/utils/friends.js?v=20261228s"></script>
+<script src="js/utils/progress.js?v=20261228s"></script>
+<script src="js/ai.js?v=20261228s"></script>
+<script src="js/game.js?v=20261228s"></script>
+<script src="js/drag.js?v=20261228s"></script>
+<script src="js/resize.js?v=20261228s"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228r"></script>
-<script src="js/aivsai.js?v=20261228r"></script>
-<script src="js/update.js?v=20261228r"></script>
+<script src="js/netai.js?v=20261228s"></script>
+<script src="js/aivsai.js?v=20261228s"></script>
+<script src="js/update.js?v=20261228s"></script>
 </body>
 </html>

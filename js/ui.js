@@ -31,6 +31,8 @@ const UI_ICONS={
   healthUp:'<path d="M12 20 C5 15 3.5 11.5 3.5 8.8 A4.3 4.3 0 0 1 12 7.4 A4.3 4.3 0 0 1 20.5 8.8 C20.5 11.5 19 15 12 20 Z"/><path d="M12 9.8v5.4M9.3 12.5h5.4"/>',
   masonry:'<path d="M3.5 6h17v12h-17z"/><path d="M3.5 12h17M12 6v6M8 12v6M16 12v6"/>',
   swiftStrip:'<path d="M8.5 15 C8.5 9.5 11 6 15 6 C19 6 21 9.5 21 15 Z"/><path d="M2.5 8h4M2 12h4M2.5 16h4"/>',
+  // a coin, on the skill tree's Gold skills (js/utils/skills.js)
+  coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.8 10.2h4.4M9.8 13.8h4.4"/>',
   prev:'<path d="M14.5 6l-6 6 6 6"/>',
   next:'<path d="M9.5 6l6 6-6 6"/>',
 };
@@ -371,10 +373,11 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','acct-box'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','acct-box','skill-tree'];
 function closeMenu(id){
   const el=document.getElementById(id);
-  if(id==='settings-modal')el.style.display='none';
+  if(id==='skill-tree')hideSkillTree();
+  else if(id==='settings-modal')el.style.display='none';
   else if(id!=='pvp-lobby')el.classList.remove('show');
   else if(el.classList.contains('show'))pvpLobbyClose();   // stops a search or a hosted room too
 }

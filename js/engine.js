@@ -113,8 +113,8 @@ function newGame(o){
     maxTurns:o.maxTurns||0,strategy:null,animals:[],rng:o.seed|0,
     entered:0,wave:0,   // Black pieces, and waves of them, a level's `reinforce` has sent in so far (reinforce)
     upgradesOn:o.upgrades?sightSides(o.upgrades):null,   // who may research (UPGRADES)
-    upgrades:{w:{},b:{}},       // finished research, {lance:true, ...}
-    research:{w:null,b:null},   // the one under way: {id, turns left}
+    upgrades:{w:{},b:{}},       // finished research, {masonry:true, attack:'knight', ...}
+    research:{w:null,b:null},   // the one under way: {id, turns left, piece (attack, health)}
   };
   const n=s.cols*s.rows;
   s.board=new Array(n).fill(null);
@@ -146,7 +146,7 @@ function newGame(o){
   return s;
 }
 
-function makePiece(type,color){return{type,color,hp:STATS[type].hp,maxHp:STATS[type].maxHp};}
+function makePiece(type,color,s){const hp=maxHpOf(s,type,color);return{type,color,hp,maxHp:hp};}   // with `s`, the Health upgrade counts
 
 // The training ground's Scarecrow, a target dummy: it takes every hit like any other piece, but the hit
 // that would floor it stands it straight back up at full health instead, and it keeps a running total
@@ -478,8 +478,9 @@ function pawnStrikeStep(s,i,goal){
   const j=geo(s).adj8[i].find(k=>!s.board[k]&&!s.blocked[k]&&pawnRange(s,k).includes(goal));
   return j===undefined?-1:j;
 }
+const BISHOP_REACH=3;   // along a diagonal: attack, heal and sight (2 until 2026-12-28); it moves 2
 function bishopRange(s,i){
-  const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[],reach=s.board[i]?bishopReach(s,s.board[i].color):2;
+  const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[],reach=BISHOP_REACH;
   for(const[dr,dc]of DIAG)for(let k=1;k<=reach;k++){
     const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
     const j=nr*s.cols+nc;if(s.blocked[j])break;
@@ -516,8 +517,8 @@ function visible(s,i,color){
   if(s.scans&&s.scans.some(sc=>sc.color===color&&sc.tiles.indexOf(i)>=0))return true; // a bishop is looking at it
   if(geo(s).r2[i].some(j=>B[j]&&B[j].color===color))return true;
   if(B.some((p,j)=>p&&p.color===color&&p.type==='guardian'&&cheb(s,i,j)<=3))return true;   // a farther watch
-  // Long Diagonal (UPGRADES): a bishop sees as far along its diagonals as it shoots
-  if(hasUpgrade(s,color,'longDiagonal')&&B.some((p,j)=>p&&p.color===color&&p.type==='bishop'&&cheb(s,i,j)===LONG_DIAGONAL&&bishopRange(s,j).includes(i)))return true;
+  // a bishop sees as far along its diagonals as it shoots
+  if(B.some((p,j)=>p&&p.color===color&&p.type==='bishop'&&cheb(s,i,j)===BISHOP_REACH&&bishopRange(s,j).includes(i)))return true;
   return B.some((p,j)=>p&&p.color===color&&p.type==='mage'&&mageRange(s,j).includes(i));   // its own fire lights the line
 }
 // the 3x3 a scry lights, and how far a bishop can throw its sight (scryBox in constants.js)
@@ -639,12 +640,12 @@ function getDests(s,i){
   }else if(p.type==='paladin'){
     g.kj[i].forEach(j=>{if(s.blocked[j])return;const t=B[j];if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
   }else if(p.type==='bishop'){
-    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=bishopReach(s,p.color),far=slideReach(s);
+    const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=BISHOP_REACH,far=slideReach(s);
     for(const[dr,dc]of DIAG)for(let k=1;k<=Math.max(reach,far);k++){
       const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
       const j=nr*s.cols+nc;if(s.blocked[j])break;
       const t=B[j];
-      if(!t){if(k<=far)move.add(j);}   // it moves 2 even with Long Diagonal's reach of 3
+      if(!t){if(k<=far)move.add(j);}   // it moves 2, though it reaches 3
       else{if(k>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
     }
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&mergeResultType(s,p,t))merge.add(j);});
@@ -761,34 +762,37 @@ function orderCost(type){return ORDER_COST[type]||1;}
 // (the user, 2026-12-06). Starting one takes the turn, as a spawn does (so never on top of a pawn's order);
 // one at a time; it counts down at the head of the side's own turns, as an order does, and is ready when it
 // reaches nought. The King keeps spawning while it runs.
-//   lance         Knights deal LANCE_DAMAGE to a helmeted pawn: in the volley, by a lock, by an order's strike
+//   attack        one type of piece the side picks (ATTACK_PIECES) deals 1 more to what it aims at: in the volley, by
+//                 a lock, by an order's strike. What its shot also catches (splash, fire line, flight path) takes 1 as ever
+//   health        one type the side picks (HEALTH_PIECES) has 1 more HP: those on the board, wounded or not, gain
+//                 it as the research comes due, and every one made later has it (maxHpOf)
+//                 (these two replaced Lance and Long Diagonal, 2026-12-28, at the user's word; a bishop has reached
+//                 3 along its diagonals without any upgrade since then: BISHOP_REACH)
 //   masonry       the King may also recruit a Knight or a Rook straight onto a free square beside him, for
 //                 RECRUIT_COST Gold (its parts and 1 more); the new piece holds its fire that turn, as a merge's does
 //   swiftStrip    a bishop strips two helmets a turn instead of one, 1 mana each (autoStrip). Until 2026-12-28, when a
 //                 Strip was an action and took the turn, this made it free
-//   longDiagonal  bishops attack (and heal) out to LONG_DIAGONAL along their diagonals, stopped as before by the
-//                 first piece or obstacle, and see along those diagonals as far; they still move 2
+const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
+const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
-  lance:{gold:2,elixir:0,turns:4},
+  attack:{gold:3,elixir:0,turns:4,pieces:ATTACK_PIECES},
+  health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},      // 2 Gold + 1 Elixir until 2026-12-08: dropped, it came too late
   swiftStrip:{gold:1,elixir:0,turns:4},   // 1 Gold + 1 Elixir until 2026-12-08, the same
-  longDiagonal:{gold:2,elixir:0,turns:4},
 };
 const UPGRADE_IDS=Object.keys(UPGRADES);
 const RECRUIT_COST={knight:3,rook:4};
-const LANCE_DAMAGE=2, LONG_DIAGONAL=3;
-function copyResearch(r){return r?{id:r.id,turns:r.turns}:null;}
+function copyResearch(r){return !r?null:r.piece?{id:r.id,turns:r.turns,piece:r.piece}:{id:r.id,turns:r.turns};}
 function hasUpgrade(s,color,id){return !!(s.upgrades&&s.upgrades[color]&&s.upgrades[color][id]);}
-// how far a bishop of this side reaches along a diagonal: 2, or 3 with Long Diagonal
-function bishopReach(s,color){return hasUpgrade(s,color,'longDiagonal')?LONG_DIAGONAL:2;}
-// the damage one hit (the volley, or an order's strike) does: a Siege 2, a Paladin all of it, a Knight with
-// Lance 2 on a helmet, anything else 1
+// the health a piece of this side is made with: 1 more for the type its Health upgrade names
+function maxHpOf(s,type,color){return STATS[type].maxHp+(s&&s.upgrades&&s.upgrades[color]&&s.upgrades[color].health===type?1:0);}
+// the damage one hit (the volley, or an order's strike) does: a Siege 2, a Paladin all of it, the type the
+// side's Attack upgrade names 2, anything else 1
 function hitDamage(s,ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
   if(ap.type==='paladin')return t.hp;
-  if(ap.type==='knight'&&t.type==='pawn'&&t.fortified&&hasUpgrade(s,color,'lance'))return LANCE_DAMAGE;
-  return 1;
+  return hasUpgrade(s,color,'attack')&&s.upgrades[color].attack===ap.type?2:1;
 }
 // research that comes due at the head of `own`'s turn (upkeep)
 function tickResearch(s,own,events){
@@ -796,8 +800,9 @@ function tickResearch(s,own,events){
   for(const c of own?[own]:['w','b']){
     const r=s.research[c];
     if(!r||--r.turns>0)continue;
-    s.upgrades[c][r.id]=true;s.research[c]=null;
-    if(events)events.push({type:'upgrade',color:c,upgrade:r.id});
+    s.upgrades[c][r.id]=r.piece||true;s.research[c]=null;
+    if(r.id==='health')for(const p of s.board)if(p&&p.color===c&&p.type===r.piece){p.maxHp++;p.hp++;}
+    if(events)events.push(r.piece?{type:'upgrade',color:c,upgrade:r.id,piece:r.piece}:{type:'upgrade',color:c,upgrade:r.id});
   }
 }
 
@@ -882,7 +887,9 @@ function legalActions(s,opts){
     const gold=spawnRemaining(s,color);
     if(!s.research[color])for(const id of UPGRADE_IDS){
       const u=UPGRADES[id];
-      if(!s.upgrades[color][id]&&gold>=u.gold&&s.elixir[color]>=u.elixir)out.push({type:'research',from:king,to:king,upgrade:id});
+      if(s.upgrades[color][id]||gold<u.gold||s.elixir[color]<u.elixir)continue;
+      if(u.pieces)for(const piece of u.pieces)out.push({type:'research',from:king,to:king,upgrade:id,piece});
+      else out.push({type:'research',from:king,to:king,upgrade:id});
     }
     if(s.upgrades[color].masonry)for(const piece of ['knight','rook'])if(gold>=RECRUIT_COST[piece])
       g.adj8[king].forEach(j=>{if(!B[j]&&!s.blocked[j])out.push({type:'recruit',from:king,to:j,piece});});
@@ -1094,10 +1101,10 @@ function applyAction(s,a,events){
       let np;
       if(p.type==='bishop'&&(t.type==='knight'||t.type==='rook')){
         // the bishop-onto-knight (or rook) popup's Merge keeps both pieces' target locks
-        np=makePiece(t.type==='rook'?'mage':'queen',p.color);
+        np=makePiece(t.type==='rook'?'mage':'queen',p.color,s);
       }else{
         delete tg[a.from];delete tg[a.to];
-        np=makePiece(mergeResultType(s,p,t),p.color);
+        np=makePiece(mergeResultType(s,p,t),p.color,s);
         if(np.type==='bishop')np.mana=1;
         if(np.type==='mage')np.mana=1;
         if(np.type==='siege')np.sieged=true;
@@ -1131,12 +1138,12 @@ function applyAction(s,a,events){
     case'research':{
       const u=UPGRADES[a.upgrade];
       s.goldSpent[color]+=u.gold;s.elixir[color]-=u.elixir;
-      s.research[color]={id:a.upgrade,turns:u.turns};
-      events.push({type:'research',from:a.from,upgrade:a.upgrade,turns:u.turns});
+      s.research[color]=copyResearch({id:a.upgrade,turns:u.turns,piece:u.pieces?a.piece:null});
+      events.push({type:'research',from:a.from,upgrade:a.upgrade,turns:u.turns,...(u.pieces?{piece:a.piece}:null)});
       return false;
     }
     case'recruit':{
-      const np=makePiece(a.piece,color);np.newborn=true;
+      const np=makePiece(a.piece,color,s);np.newborn=true;
       B[a.to]=np;s.goldSpent[color]+=RECRUIT_COST[a.piece];
       s.moved=a.to;                        // it holds its fire this turn, as a merge's new piece does
       events.push({type:'recruit',from:a.from,to:a.to,piece:a.piece});
@@ -1173,10 +1180,10 @@ function applyAction(s,a,events){
     case'unsiege':{
       const empties=geo(s).adj8[a.from].filter(j=>!B[j]&&!s.blocked[j]);
       const dest=empties.length?empties[0]:null;
-      const hp=Math.max(1,Math.min(STATS.rook.maxHp,p.hp));
-      B[a.from]={type:'rook',color:p.color,hp,maxHp:STATS.rook.maxHp};
+      const maxHp=maxHpOf(s,'rook',p.color),hp=Math.max(1,Math.min(maxHp,p.hp));
+      B[a.from]={type:'rook',color:p.color,hp,maxHp};
       // (unsiegePiece tests `if(dest)`, so a free tile at square 0 gets no second rook)
-      if(dest)B[dest]={type:'rook',color:p.color,hp,maxHp:STATS.rook.maxHp};
+      if(dest)B[dest]={type:'rook',color:p.color,hp,maxHp};
       events.push({type:'unsiege',from:a.from,to:dest});
       return false;
     }
@@ -1278,7 +1285,7 @@ function runOrders(s,own,events){
     // rawAttack, unlike attack, still holds a square hidden in undergrowth: the order walks right up
     // to it regardless, discovering whoever it finds there
     if(t&&t.color!==p.color&&d.rawAttack.has(to)){
-      const dmg=hitDamage(s,p,t,p.color);   // a Siege 2, a Knight with Lance 2 on a helmet, else 1
+      const dmg=hitDamage(s,p,t,p.color);   // a Siege 2, the Attack upgrade's type 2, else 1
       t.hp-=dmg;standUp(t,dmg);
       if(t.fortified)t.lastHitTurn=clock(s,p.color);
       p.exposedAt=i;t.exposedAt=to;
@@ -1392,7 +1399,7 @@ function bMerge(s,ft,tt,rt,limit,events){
     // the pair has to make this very piece: a helmet, or Elixir short for the top tier, and it doesn't
     if(mergeResultType(s,s.board[a],s.board[b])!==rt)continue;
     s.elixir.b-=elixirCost(rt);
-    const np=makePiece(rt,'b');
+    const np=makePiece(rt,'b',s);
     if(rt==='bishop')np.mana=1;
     s.board[a]=null;s.board[b]=np;
     s.moved=b;   // holds its fire this turn, same as any other move (finishTurn's justMoved)
@@ -1408,7 +1415,7 @@ function bMergeQueen(s,limit,events){
   if(bp.queens.length>=limit)return false;
   for(const k of bp.knights)for(const b of bp.bishops){
     if(k===b||!g.adj8[k].includes(b))continue;
-    s.board[k]=null;s.board[b]=makePiece('queen','b');
+    s.board[k]=null;s.board[b]=makePiece('queen','b',s);
     s.moved=b;   // holds its fire this turn, same as any other move (finishTurn's justMoved)
     events.push({type:'merge',from:k,to:b,piece:'queen'});
     return true;
@@ -1864,7 +1871,7 @@ const SemunEngine={
   // rule queries
   getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
-  UPGRADES,UPGRADE_IDS,RECRUIT_COST,LANCE_DAMAGE,LONG_DIAGONAL,hasUpgrade,
+  UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,
   // helpers and data
   generateMap,makeRandom,nextRandom,sqName,cheb,geo,STATS,STRATEGIES,THEME_TILES,
 };

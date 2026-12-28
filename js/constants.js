@@ -41,8 +41,9 @@ const scryBox = i=>{ const r=ROW(i),c=COL(i),res=[];
   }
   return res; };
 
-// Bishop attack range: diagonal sliding up to 2 squares, 3 with Long Diagonal (blocked by obstacles and pieces)
-const bishopRange = i=>{ const r=ROW(i),c=COL(i),res=[],reach=pieces[i]?bishopReach(pieces[i].color):2;
+// Bishop attack range: diagonal sliding up to 3 squares (2 until 2026-12-28; blocked by obstacles and pieces). It moves 2
+const BISHOP_REACH=3;
+const bishopRange = i=>{ const r=ROW(i),c=COL(i),res=[],reach=BISHOP_REACH;
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
     for(let s=1;s<=reach;s++){
       const nr=r+dr*s,nc=c+dc*s;if(!inB(nr,nc))break;

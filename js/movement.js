@@ -135,8 +135,8 @@ function getDragDests(i){
     });
   }else if(p.type==='bishop'){
     const hasMana=(p.mana||0)>0;
-    // diagonal: up to 2 squares, sliding (blocked by obstacles/pieces); with Long Diagonal it attacks and heals 3 out
-    const reach=bishopReach(p.color),far=slideReach();
+    // diagonal, sliding (blocked by obstacles/pieces): it moves up to 2 squares, and attacks and heals up to 3
+    const reach=BISHOP_REACH,far=slideReach();
     [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
       for(let s=1;s<=Math.max(reach,far);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;

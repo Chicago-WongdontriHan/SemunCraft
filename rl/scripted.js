@@ -60,9 +60,11 @@ const TOP=10;              // candidates that get the second, deeper look
 // the upgrades (js/engine.js's UPGRADES, newGame's `upgrades`): what one is worth to
 // the side that has it, in Gold, before its strategy's lean (`up`). Its price in Gold and Elixir is counted
 // already (GOLD, elixirWorth), so a research reads as a gain only where the lean makes it worth more than it
-// costs; research under way counts RESEARCHING of it. What it then does on the board (a Lance knight's 2, a
+// costs; research under way counts RESEARCHING of it. What it then does on the board (a hit of 2, a
 // recruited Rook) the search sees by itself, through the engine
-const UPGRADE_VALUE={lance:2.5,masonry:3.5,swiftStrip:1.5,longDiagonal:2.5};
+// Attack and Health are worth their full value to a side with two pieces of the kind it picked, less with fewer
+// (upgradeWorth); which kind is bestPick's: the one its line and its army lean on most
+const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,swiftStrip:1.5};
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
@@ -99,30 +101,30 @@ const isSide=p=>!!p&&(p.color==='w'||p.color==='b');   // not the training groun
 //   up        a multiplier on UPGRADE_VALUE, per upgrade: which research suits its line (only where the game
 //             offers upgrades at all). Below about .75 it never pays for that one
 const PROFILES={
-  balanced:  {label:'Balanced',threat:1.5,up:{masonry:1.3,lance:1,swiftStrip:.7,longDiagonal:.7}},
+  balanced:  {label:'Balanced',threat:1.5,up:{masonry:1.3,attack:1,swiftStrip:.7,health:1}},
   rush:      {label:'Rush',tech:{knight:1.3,fortified:.8},eco:.6,seek:.6,attack:1.6,threat:1.5,   // all forward, so it needs a sharper eye on home
-              up:{lance:1.3,masonry:1,swiftStrip:.6,longDiagonal:.6}},
+              up:{attack:1.3,masonry:1,swiftStrip:.6,health:.8}},
   // its springs held harder since orders stopped sharing a turn (2026-10-04): with one action a turn its
   // Knights won before the Elixir for a Paladin came in, in 7 games of 12
   knights:   {label:'Knights & Paladins',tech:{knight:1.5,paladin:1.7,fortified:.75,rook:.85,bishop:.9},only:['paladin'],
-              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28,up:{lance:1.6,masonry:1.2,swiftStrip:.5,longDiagonal:.5}},
+              eco:2.2,seek:2,onset:[25,50],early:.12,guard:.15,armyGoal:28,up:{attack:1.6,masonry:1.2,swiftStrip:.5,health:1.3}},
   arcane:    {label:'Bishops & Mages',tech:{knight:1.3,bishop:2,mage:2,fortified:.75,rook:.85},only:['mage'],
-              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30,up:{longDiagonal:1.5,swiftStrip:1.4,masonry:1.3,lance:.6}},
+              eco:2,seek:1.5,onset:[25,55],early:.12,guard:.15,armyGoal:30,up:{health:1.4,swiftStrip:1.4,masonry:1.3,attack:1.1}},
   royal:     {label:'Queens & Bishops',tech:{knight:1.25,bishop:1.55,queen:2.4,fortified:.75,rook:.75},only:['queen'],
-              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28,up:{longDiagonal:1.4,swiftStrip:1.2,lance:1,masonry:.6}},
+              eco:1.4,seek:1.2,onset:[20,45],early:.15,guard:.15,armyGoal:28,up:{health:1.4,swiftStrip:1.2,attack:1.3,masonry:.6}},
   siegeworks:{label:'Rooks & Sieges',tech:{fortified:1.15,rook:1.3,siege:1.6,knight:.85},only:['siege'],
-              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5,up:{masonry:1.7,lance:.7,swiftStrip:.5,longDiagonal:.5}},
+              eco:1.4,seek:1.2,onset:[30,55],early:.12,guard:.25,armyGoal:32,threat:1.5,up:{masonry:1.7,attack:.9,swiftStrip:.5,health:1.2}},
   battlemage:{label:'Rooks & Mages',tech:{knight:1.45,bishop:1.75,fortified:.9,rook:1.15,mage:2.2},only:['mage'],
-              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32,up:{masonry:1.5,longDiagonal:1.2,swiftStrip:1,lance:.8}},
+              eco:2,seek:1.5,onset:[30,55],early:.12,guard:.15,armyGoal:32,up:{masonry:1.5,health:1.2,swiftStrip:1,attack:1}},
   fortress:  {label:'Fortress',tech:{fortified:1.1,rook:1.1,guardian:1.6,paladin:1.5,mage:1.5,siege:1.5},
               only:['guardian','paladin','mage','siege'],
-              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6,up:{masonry:1.6,lance:1,swiftStrip:.8,longDiagonal:.8}},
+              eco:2.5,seek:2,onset:[70,110],early:.03,attack:1.5,armyGoal:48,guard:.45,threat:1.6,up:{masonry:1.6,attack:1,swiftStrip:.8,health:1.4}},
   // the answer to a march of helmeted pawns (the user's idea, 2026-10-03): bishops early, kept as bishops (no
   // top tier at all, so none becomes a Queen), held between its King and the enemy, and drawn to the
   // helmets that come at it, to strip them
   bishopguard:{label:'Bishop Guard',tech:{knight:1.3,bishop:2.4,fortified:.8,rook:.85},only:[],
               eco:1.4,seek:1.2,onset:[40,70],early:.15,guard:.35,armyGoal:30,threat:1.6,stripHunt:.4,
-              up:{swiftStrip:1.8,longDiagonal:1.5,lance:.6,masonry:.5}},
+              up:{swiftStrip:1.8,health:1.4,attack:1.2,masonry:.5}},
 };
 const TOP_TIER=new Set(['queen','paladin','guardian','mage','siege']);
 const PROFILE_DEFAULTS={tech:{},only:null,eco:1,seek:1,onset:[0,0],early:1,attack:1,armyGoal:Infinity,guard:0,threat:1,stripHunt:0,up:{}};
@@ -141,6 +143,26 @@ function pickProfile(rand,name){
 // whatever a caller passed as opts.profile: a picked strategy, a name, or nothing (balanced)
 const BALANCED=pickProfile(null,'balanced');
 function resolveProfile(p){return !p?BALANCED:typeof p==='string'?pickProfile(null,p):p;}
+
+// what an upgrade (or its research, picked for `piece`) is worth to side c, before the strategy's lean
+function upgradeWorth(s,c,id,piece){
+  let v=UPGRADE_VALUE[id];
+  if(typeof piece==='string'){let n=0;for(const p of s.board)if(p&&p.color===c&&p.type===piece)n++;v*=.7+.15*Math.min(n,2);}
+  return v;
+}
+// the kind of piece side c would pick for Attack or Health: by what it has of each, what each is worth and how its
+// strategy leans on it; one its strategy never makes only if it has some already
+function bestPick(s,c,id,P){
+  P=resolveProfile(P);
+  let best=null,top=-1;
+  for(const piece of E.UPGRADES[id].pieces){
+    let n=0;for(const p of s.board)if(p&&p.color===c&&p.type===piece)n++;
+    if(!n&&P.only&&TOP_TIER.has(piece)&&!P.only.includes(piece))continue;
+    const v=(n+.3)*(P.tech[piece]||1)*Math.sqrt(VALUE[piece]);
+    if(v>top){top=v;best=piece;}
+  }
+  return best;
+}
 
 // ── KING SAFETY ──────────────────────────────────────────────────────────────
 // What enemy pieces at my King cost. The search looks one move ahead and then lets the opponent pass, so a
@@ -192,9 +214,9 @@ function evaluate(s,me,P){
   score+=elixirWorth(s.elixir[me])-elixirWorth(s.elixir[you]);
   // the upgrades each side has, and the research it has under way (UPGRADE_VALUE; the enemy's judged plainly)
   if(s.upgradesOn)for(const[c,sign]of[[me,1],[you,-1]]){
-    const up=id=>UPGRADE_VALUE[id]*(c===me?((P.up&&P.up[id])||1):1);
-    for(const id in s.upgrades[c])score+=sign*up(id);
-    const r=s.research[c];if(r)score+=sign*RESEARCHING*up(r.id);
+    const up=(id,piece)=>upgradeWorth(s,c,id,piece)*(c===me?((P.up&&P.up[id])||1):1);
+    for(const id in s.upgrades[c])score+=sign*up(id,s.upgrades[c][id]);
+    const r=s.research[c];if(r)score+=sign*RESEARCHING*up(r.id,r.piece);
     // with Masonry, Gold in hand up to a Rook's price is worth a whole Gold: it buys a Rook at par, so it is
     // saved for one instead of going a Gold at a time on pawns (a search one move deep never saves up otherwise)
     if(s.upgrades[c].masonry)score+=sign*(1-GOLD)*Math.min(E.spawnRemaining(s,c),E.RECRUIT_COST.rook);
@@ -320,7 +342,7 @@ function evaluate(s,me,P){
 // the same choice every time for the same position, without touching the game's random stream
 const TYPE_CODE={move:1,merge:2,target:3,heal:4,spawn:5,fortify:6,meteor:7,skip:8,order:9,scry:10,strip:11,research:12,recruit:13};
 // (what a research or a recruit names, which no other action has: nought for those, so their noise is as before)
-const KIND_CODE={lance:1,masonry:2,swiftStrip:3,longDiagonal:4,knight:5,rook:6};
+const KIND_CODE={attack:1,masonry:2,swiftStrip:3,health:4,knight:5,rook:6};
 function noise(s,a){
   let h=((a.from|0)*73856093)^((a.to|0)*19349663)^(s.turnCount.w*83492791)^(s.turnCount.b*2654435)^((TYPE_CODE[a.type]||0)*40503)^((a.turns|0)*97)
     ^((KIND_CODE[a.upgrade||a.piece]||0)*1299709);
@@ -339,7 +361,7 @@ function noise(s,a){
 function candidates(s,opts){
   const out=[],me=s.turn,you=me==='w'?'b':'w',B=s.board,orders=!(opts&&opts.orders===false);
   const only=resolveProfile(opts&&opts.profile).only;   // the top tier this game's strategy builds (PROFILES)
-  const unseen=[];
+  const unseen=[],picks={};
   for(let j=0;j<B.length;j++)if(B[j]&&B[j].color===you&&!E.visible(s,j,me))unseen.push(j);
   const king=B.findIndex(p=>p&&p.color===me&&p.type==='king');
   const pressed=king>=0&&B.some((p,j)=>p&&p.color===you&&p.type!=='king'&&E.cheb(s,j,king)<=2);
@@ -355,7 +377,9 @@ function candidates(s,opts){
       }
       case'scry':if(!unseen.some(j=>E.cheb(s,j,a.to)<=1))continue;break;
       // opts.upgrades, a list: the only research it may start (a test that holds it to one upgrade)
-      case'research':if(opts&&opts.upgrades&&!opts.upgrades.includes(a.upgrade))continue;break;
+      // of the pieces an Attack or a Health could be picked for, only the best (bestPick)
+      case'research':if(opts&&opts.upgrades&&!opts.upgrades.includes(a.upgrade))continue;
+        if(a.piece&&a.piece!==(picks[a.upgrade]||(picks[a.upgrade]=bestPick(s,me,a.upgrade,opts&&opts.profile))))continue;break;
       case'order':{
         const p=B[a.from];
         if(!orders||a.turns!==1||p.order||B[a.to]||(p.type!=='pawn'&&p.type!=='siege'))continue;
@@ -421,7 +445,7 @@ function playTurn(s,opts){
   return events;
 }
 
-const SemunScripted={chooseAction,playTurn,evaluate,pickProfile,PROFILES,PROFILE_NAMES};
+const SemunScripted={chooseAction,playTurn,evaluate,pickProfile,bestPick,PROFILES,PROFILE_NAMES};
 if(typeof module!=='undefined'&&module.exports)module.exports=SemunScripted;
 else root.SemunScripted=SemunScripted;
 })(typeof globalThis!=='undefined'?globalThis:this);

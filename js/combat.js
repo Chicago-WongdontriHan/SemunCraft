@@ -574,8 +574,8 @@ function applyActions(actions,color){
       if(!t){return;}
       if(!isFoe(t,color))return;
       // siege tower deals 2 damage per hit, all other pieces deal 1 — except the Paladin, whose
-      // lance always finishes the kill outright, whatever the target's remaining HP, and a Knight with
-      // the Lance upgrade, 2 on a helmet (hitDamage in js/utils/upgrades.js)
+      // lance always finishes the kill outright, whatever the target's remaining HP, and the type
+      // of piece its side's Attack upgrade names, 2 (hitDamage in js/utils/upgrades.js)
       const ap=pieces[attacker];
       const dmg=hitDamage(ap,t,color);
       t.hp-=dmg;flashSq(target,'hit-flash');

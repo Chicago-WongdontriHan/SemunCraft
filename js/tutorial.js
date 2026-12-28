@@ -32,7 +32,7 @@ const tLinesBurned=()=>{const s=tW('mage')[0];return s==null?0:sangTrajectories(
 // ── THE LESSONS ──────────────────────────────────────────────────────────────
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (a purse that grows 1/6 a turn;
 // null = no Gold), elixir, scarecrows, upgrades (the ones that can be researched, true for all; without it
-// the Upgrades panel is away) and has (the ones already researched). A stage's `reach` names your piece whose range is marked. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
+// the Upgrades panel is away), upgradePick (the one piece an Attack or Health may be picked for) and has (the ones already researched; ['health','bishop'] for a picked piece). A stage's `reach` names your piece whose range is marked. Pieces: {type, r, c} plus hp, mana, fortified, first:false (no 2-square first
 // move), dummy, ai. A prompt: text, focus (the square to ring, or a CSS selector for a button), done(c) where c.ev(type) lists the events
 // since the prompt began, c.turns counts the turns since then and c.ready says your turn has settled.
 const TUT_LESSONS=[
@@ -98,7 +98,7 @@ const TUT_LESSONS=[
      prompts:[
       {text:'<b>Pawn + Knight</b> make a <b>Bishop</b>. A Knight can merge with a piece one L away, and that merge <b>doesn\'t use your turn</b>. Drag the Knight onto the pawn.',
        focus:()=>tAt(4,2),done:c=>tW('bishop').length>=1&&c.ready},
-      {text:'A Bishop moves and shoots diagonally, up to 2 squares. It also <b>heals</b>: drag it onto the wounded Knight. A heal costs 1 mana (the blue dots) and gives back 2 HP; mana refills 1 every 3 turns.',
+      {text:'A Bishop moves diagonally up to 2 squares, and shoots up to <b>3</b>. It also <b>heals</b>: drag it onto the wounded Knight. A heal costs 1 mana (the blue dots) and gives back 2 HP; mana refills 1 every 3 turns.',
        focus:()=>tW('bishop')[0],done:c=>tW('knight').every(i=>pieces[i].hp===pieces[i].maxHp)&&c.ready},
      ],
      outro:'A Bishop holds at most 2 mana. Standing next to a friend it could also merge with, it asks which you meant.'},
@@ -298,20 +298,20 @@ const TUT_LESSONS=[
       hint:'Tap the Mage, pick Meteor, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
   // ── ADVANCED 5 ──
-  {id:'upgrades',title:'Upgrades',sub:'Lance, Masonry, Swift Strip and Long Diagonal',
+  {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry and Swift Strip',
    stages:[
-    {title:'Lance',board:{cols:7,rows:7,gold:2,upgrades:['lance']},
+    {title:'Attack +1',board:{cols:7,rows:7,gold:3,upgrades:['attack'],upgradePick:'knight'},
      white:[{type:'king',r:6,c:1},{type:'knight',r:6,c:4}],
      black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
      prompts:[
-      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The four of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Lance</b>: its card says what it does. Then press <b>Research</b>.',
-       focus:()=>'.up-btn[data-up="lance"]',done:c=>(!!research.w||hasUpgrade('w','lance'))&&c.ready},
-      {text:'That cost <b>2 Gold</b> and your <b>whole turn</b>. The number on the picture is the turns left. In a game you play on while it runs, but you can only research one at a time. Here, press <b>Skip turn</b> until it shows a <b>tick</b>.',
-       focus:()=>'.up-btn[data-up="lance"]',done:c=>hasUpgrade('w','lance')&&c.ready},
-      {text:'Lance is ready: your Knights now deal <b>2 damage</b> to a pawn in a helmet, so its 3 HP last two shots, not three. Move the Knight to the ringed square, then press <b>Skip turn</b> until the pawn falls.',
+      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The four of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Attack +1</b>. It is for <b>one kind of piece</b>, and you pick which: tap <b>Knight</b>, then <b>Research</b>.',
+       focus:()=>'.up-btn[data-up="attack"]',done:c=>(!!research.w||hasUpgrade('w','attack'))&&c.ready},
+      {text:'That cost <b>3 Gold</b> and your <b>whole turn</b>. The number on the picture is the turns left. In a game you play on while it runs, but you can only research one at a time. Here, press <b>Skip turn</b> until it shows a <b>tick</b>.',
+       focus:()=>'.up-btn[data-up="attack"]',done:c=>hasUpgrade('w','attack')&&c.ready},
+      {text:'It is ready: every Knight of yours, now and later, deals <b>2 damage</b>. The 3 HP of this helmet last two shots, not three. Move the Knight to the ringed square, then press <b>Skip turn</b> until the pawn falls.',
        focus:()=>kJumps(tAt(2,4)).some(j=>pieces[j]&&pieces[j].type==='knight')?(tB()[0]??-1):tAt(4,3),done:c=>!tB().length&&c.ready},
      ],
-     outro:'Only a side with its <b>King</b> can research. Three more upgrades follow, already researched, so you can try each one.'},
+     outro:'The pick is <b>for good</b>, and your opponent is told what it was. Only a side with its <b>King</b> can research. Three more upgrades follow, already researched.'},
     {title:'Masonry',board:{cols:7,rows:7,gold:4,upgrades:[],has:['masonry']},
      white:[{type:'king',r:5,c:3}],black:[],
      prompts:[
@@ -329,20 +329,19 @@ const TUT_LESSONS=[
        focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
      ],
      outro:'Each helmet still costs 1 mana, so two take all a Bishop can hold.'},
-    {title:'Long Diagonal',board:{cols:6,rows:6,upgrades:[],has:['longDiagonal']},
-     white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:1}],
-     black:[{type:'pawn',r:1,c:4,...DUMMY}],
+    {title:'Health +1',board:{cols:6,rows:6,upgrades:[],has:[['health','bishop']]},
+     white:[{type:'king',r:5,c:0},{type:'bishop',r:3,c:1},{type:'knight',r:4,c:3},{type:'pawn',r:4,c:4}],black:[],
      prompts:[
-      {text:'With <b>Long Diagonal</b> (2 Gold, 4 turns) your Bishops attack, heal and see <b>3 squares</b> along their diagonals, not 2. This pawn is 3 away: press <b>Skip turn</b>.',
-       focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
+      {text:'<b>Health +1</b> (2 Gold, 4 turns) also asks for one kind of piece. Here it was the <b>Bishop</b>: the one you have shows <b>4</b> bars, not 3. New ones get it too. Make one: drag the Knight onto the pawn.',
+       focus:()=>tW('knight')[0]??-1,done:c=>tW('bishop').length>=2&&c.ready},
      ],
-     outro:'They still move 2 squares at most. Now pick the right upgrade yourself.'},
-    {title:'Check: The right upgrade',board:{cols:7,rows:7,gold:2,upgrades:true},
-     white:[{type:'king',r:6,c:0},{type:'bishop',r:5,c:1}],
-     black:[{type:'queen',r:2,c:4,hp:3}],
-     check:{turnLimit:8,winType:'destroy_all',judge:tNoLoss('The Queen shot one of your pieces down.'),
-      text:'This wounded Queen (3 HP) holds her square and hits anything within <b>2 squares</b>. You have 2 Gold: research the upgrade that beats her, and destroy her within <b>8 turns</b>, losing nothing.',
-      hint:'She is 3 squares from your Bishop along a diagonal. Research Long Diagonal on your first turn, then leave the Bishop where it is and press Skip turn: it can hit her, and she can\'t hit back.'}},
+     outro:'Pawns and the King can\'t be picked. Now pick the right upgrade yourself.'},
+    {title:'Check: The right upgrade',board:{cols:7,rows:7,gold:3,upgrades:true,obstacles:[[5,0],[5,1],[6,1],[5,5]]},
+     white:[{type:'king',r:6,c:0},{type:'knight',r:4,c:3},{type:'bishop',r:6,c:6}],
+     black:[{type:'rook',r:2,c:2,...DUMMY},{type:'rook',r:2,c:4,...DUMMY}],
+     check:{turnLimit:7,winType:'destroy_all',
+      text:'Destroy both Rooks (4 HP each) within <b>7 turns</b>. Your Knight reaches them both, but at 1 damage a turn that takes 8. You have 3 Gold: pick the right upgrade, for the right piece.',
+      hint:'Only the Knight does any shooting: the Bishop is walled in. Research Attack +1 for Knights on your first turn, then press Skip turn: the Knight fires every turn, even while the research runs.'}},
    ]},
 ];
 const TUT_CORE=TUT_LESSONS.filter(l=>l.core), TUT_ADVANCED=TUT_LESSONS.filter(l=>!l.core);
@@ -388,7 +387,7 @@ function tutLoadStage(){
   const b=st.board||{},ck=st.check||null;
   const lv={name:tutLesson.title,desc:st.title,cols:b.cols||5,rows:b.rows||5,theme:b.theme||'forest',
     obstacles:b.obstacles||[],tiles:b.tiles||[],white:st.white||[],black:st.black||[],
-    allowSpawn:b.gold!=null,gold:b.gold!=null?b.gold:null,elixir:b.elixir||0,upgrades:b.upgrades,mapCheatDefault:!b.fog,
+    allowSpawn:b.gold!=null,gold:b.gold!=null?b.gold:null,elixir:b.elixir||0,upgrades:b.upgrades,upgradePick:b.upgradePick,mapCheatDefault:!b.fog,
     winType:ck?(ck.winType||'destroy_all'):'guided',judge:ck?()=>tutJudge(ck):null};
   campaignLevel=lv;campaignLevelId=-1;
   over=true;thinking=false;
@@ -397,7 +396,11 @@ function tutLoadStage(){
   scryMode=false;meteorMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;
   setupLevel(lv);
   gameMode='tutorial';difficulty='tutorial';
-  (b.has||[]).forEach(id=>{upgrades.w[id]=true;});
+  (b.has||[]).forEach(h=>{
+    const[id,piece]=[].concat(h);
+    upgrades.w[id]=piece||true;
+    if(id==='health')pieces.forEach(p=>{if(p&&p.color==='w'&&p.type===piece){p.maxHp++;p.hp++;}});   // as tickResearch does
+  });
   orderTurns=0;movedGroup=[];blackActed=new Set();blackLastFrom=-1;blackLastTo=-1;
   [['w',lv.white],['b',lv.black]].forEach(([color,list])=>list.forEach(pd=>{
     const p=pieces[idx(pd.r,pd.c)];if(!p)return;

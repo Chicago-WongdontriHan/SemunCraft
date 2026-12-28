@@ -29,8 +29,8 @@ const RESOURCE_SQUARES=[[4,4,'mine'],[7,5,'mine'],[1,3,'mine'],[3,1,'spring'],[5
 let elixir={w:0,b:0};     // Elixir drawn from the springs
 let mineTurns={w:0,b:0};  // mine-turns: one for each mine a pawn of that side held at the end of a turn
 let goldSpent={w:0,b:0};  // Gold spent on anything but spawning: fortified pawns, research and recruits
-let upgrades={w:{},b:{}};       // what each side has researched, {lance:true, ...} (js/utils/upgrades.js)
-let research={w:null,b:null};   // and what it has under way: {id, turns left}
+let upgrades={w:{},b:{}};       // what each side has researched, {masonry:true, attack:'knight', ...} (js/utils/upgrades.js)
+let research={w:null,b:null};   // and what it has under way: {id, turns left, piece (attack, health)}
 let kingRecruit=null;           // the open King is placing a 'knight' or a 'rook' (Masonry) rather than a pawn
 // a spring is a well, not a tap: it holds SPRING_CAP Elixir of its own (full at the start of the game), pays
 // it out ELIXIR_RATE at a time to whoever holds it, and whenever it's below its cap it gains 1 back every
@@ -256,7 +256,7 @@ function tileVisibility(i){
 }
 
 // whether `color` can see tile i right now, Map Cheat or not: a bishop's scry is on it, or one of its
-// pieces is within 2 of it (3 for a Guardian, or for a bishop along its diagonals with Long Diagonal), or it lies along its Mage's own fire (visible in js/engine.js)
+// pieces is within 2 of it (3 for a Guardian, or for a bishop along its diagonals), or it lies along its Mage's own fire (visible in js/engine.js)
 function visibleTo(i,color){
   if(scryLit(i,color))return true; // a bishop is looking at it
   for(let j=0;j<ROWS*COLS;j++){
@@ -264,8 +264,8 @@ function visibleTo(i,color){
     if(!p||p.color!==color)continue;
     if(cheb(i,j)<=(p.type==='guardian'?3:2))return true;   // the Guardian keeps a farther watch
     if(p.type==='mage'&&mageRange(j).includes(i))return true;   // its own fire lights the line
-    // Long Diagonal: a bishop sees as far along its diagonals as it shoots
-    if(p.type==='bishop'&&hasUpgrade(color,'longDiagonal')&&cheb(i,j)===LONG_DIAGONAL&&bishopRange(j).includes(i))return true;
+    // a bishop sees as far along its diagonals as it shoots
+    if(p.type==='bishop'&&cheb(i,j)===BISHOP_REACH&&bishopRange(j).includes(i))return true;
   }
   return false;
 }
@@ -359,7 +359,7 @@ const PC_DATA=[
   {gw:'♙',gb:'♟',name:'Fortified',stats:'3HP · mends 1HP/5 turns · 1 Gold'},
   {gw:'♘',gb:'♞',name:'Knight', stats:'4HP · L-jump · atk L-dist',chess:'4HP · L-jump · atk L-dist'},
   {gw:'♘',gb:'♞',name:'Paladin',stats:'3HP · L-jump · lance always kills, then leaps in'},
-  {gw:'♗',gb:'♝',name:'Bishop', stats:'3HP · diagonal 2 · heals, strips helmets by itself (mana)',chess:'3HP · any diagonal · atk rng2 · heals (mana)'},
+  {gw:'♗',gb:'♝',name:'Bishop', stats:'3HP · diagonal: moves 2, shoots 3 · heals, strips helmets by itself (mana)',chess:'3HP · any diagonal · atk rng3 · heals (mana)'},
   {gw:'♖',gb:'♜',name:'Rook',   stats:'4HP · card2 · pierce rng3 · Fortified + Pawn',chess:'4HP · any straight line · pierce rng3'},
   {gw:'♖',gb:'♜',name:'Guardian',stats:'5HP · card2 · rook+knight range, hits the line'},
   {gw:'♛',gb:'♛',name:'Queen',  stats:'5HP · all dir rng2',chess:'5HP · any line · atk rng2'},

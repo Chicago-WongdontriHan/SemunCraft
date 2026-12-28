@@ -45,7 +45,7 @@ section('piece stats match constants.js',()=>{
 });
 
 section('the upgrades cost and do the same in js/utils/upgrades.js and engine.js',()=>{
-  for(const k of ['UPGRADES','RECRUIT_COST','LANCE_DAMAGE','LONG_DIAGONAL'])check(k,game.get(k),E[k]);
+  for(const k of ['UPGRADES','RECRUIT_COST','BISHOP_REACH'])check(k,game.get(k),E[k]);
 });
 
 section('map generation and strategy pick match themes.js / ai.js',()=>{
@@ -96,7 +96,7 @@ function applyOriginal(a,s){
   else if(a.type==='fortify')game.run('fortifyAt('+a.from+')');
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
-  else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+')');
+  else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+(a.piece?','+q(a.piece):'')+')');
   else if(a.type==='recruit')game.run('setKingMode('+a.from+','+q(a.piece)+');handleClick('+a.to+')');
   else if(a.type==='spawn')game.run('kingSelected=true;handleClick('+a.to+')');
   else if(a.type==='unsiege')game.run('unsiegePiece('+a.from+')');
@@ -143,7 +143,7 @@ function scatter(s,seed){
 
 // both sides given some of the upgrades already, so what they do is played as well as the research itself
 function grant(s,seed){
-  const pick=E.makeRandom(seed*17+3),give=()=>{const o={};for(const id of E.UPGRADE_IDS)if(pick()<0.6)o[id]=true;return o;};
+  const pick=E.makeRandom(seed*17+3),give=()=>{const o={};for(const id of E.UPGRADE_IDS)if(pick()<0.6){const l=E.UPGRADES[id].pieces;o[id]=l?l[Math.floor(pick()*l.length)]:true;}return o;};
   s.upgrades={w:give(),b:give()};
   game.set('upgrades',JSON.parse(JSON.stringify(s.upgrades)));
 }

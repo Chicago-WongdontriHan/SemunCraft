@@ -229,7 +229,7 @@ function aiVsAiDescribe(color,a,events,before){
     case'merge':{const m=events.find(e=>e.type==='merge');text='merge → '+(m?m.piece:'')+' '+sq(a.to);break;}
     case'spawn':text='spawn '+sq(a.to);break;
     case'recruit':text='recruits a '+a.piece+' '+sq(a.to);break;
-    case'research':text='researches '+UPGRADE_TEXT[a.upgrade].name;break;
+    case'research':text='researches '+upgradeName(a.upgrade,a.piece);break;
     case'target':text=p.type+' '+sq(a.from)+' targets '+sq(a.to);break;
     case'heal':case'healLock':text='bishop '+sq(a.from)+' heals '+sq(a.to);break;
     case'unsiege':text='unsiege '+sq(a.from);break;

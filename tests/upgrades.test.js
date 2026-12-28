@@ -1,5 +1,5 @@
-// The four upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Lance, Masonry,
-// Swift Strip and Long Diagonal, that all of it stays off unless a game asks for it, and random games with it on.
+// The four upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
+// Health +1, Masonry and Swift Strip, that all of it stays off unless a game asks for it, and random games with it on.
 // Run: node tests/upgrades.test.js [games]
 'use strict';
 const E=require('../js/engine.js');
@@ -24,7 +24,7 @@ section('upgrades are off unless a game asks for them, and offered only to the s
   const snap=E.fromSnapshot({cols:9,rows:9,board:E.newGame({seed:1}).board,tiles:[],turn:'w',turnCount:{w:0,b:0},spawns:{w:0,b:0},targets:{w:{},b:{}}});
   if(E.legalActions(snap).some(x=>x.type==='research'))fail('a state from fromSnapshot (the browser game) offered research');
   const s=E.newGame({seed:2,mode:'classic',upgrades:{w:true,b:false}});
-  const kinds=E.legalActions(s).filter(a=>a.type==='research').map(a=>a.upgrade).sort();
+  const kinds=[...new Set(E.legalActions(s).filter(a=>a.type==='research').map(a=>a.upgrade))].sort();
   // 8 Gold and no Elixir: everything is offered that costs no Elixir (since 2026-12-08, all four)
   const free=E.UPGRADE_IDS.filter(id=>!E.UPGRADES[id].elixir).sort();
   if(JSON.stringify(kinds)!==JSON.stringify(free))fail('White, with 8 Gold and no Elixir, was offered '+kinds+', not '+free);
@@ -55,8 +55,8 @@ section('research takes the turn, costs its price, runs one at a time and is rea
   if(s.turn!=='b')fail('starting research should take the turn');
   if(Math.abs(E.spawnRemaining(s,'w')-(gold0+1/6-price.gold))>1e-9)fail('Masonry should cost '+price.gold+' Gold: '+gold0+' -> '+E.spawnRemaining(s,'w'));
   if(s.elixir.w!==1-price.elixir)fail('Masonry should cost '+price.elixir+' Elixir, '+s.elixir.w+' of 1 left');
-  const c=E.clone(s);c.research.w.turns=1;c.upgrades.w.lance=true;
-  if(s.research.w.turns!==5||s.upgrades.w.lance)fail('clone shares research with the original');
+  const c=E.clone(s);c.research.w.turns=1;c.upgrades.w.attack='rook';
+  if(s.research.w.turns!==5||s.upgrades.w.attack)fail('clone shares research with the original');
   const skip=()=>E.step(s,{type:'skip'},{trusted:true});
   let readyAt=-1;
   for(let round=1;round<=6;round++){
@@ -84,28 +84,61 @@ function at(r,c){return r*9+c;}
 function skip(s){E.step(s,{type:'skip'},{trusted:true});}
 const helmet=()=>({type:'pawn',color:'b',hp:3,maxHp:3,fortified:true});
 
-section('Lance: a Knight hits a helmet for 2 in the volley and by an order, anything else for 1',()=>{
-  for(const lance of [false,true]){
-    const s=blank();s.upgrades.w.lance=lance;
+section('Attack +1: the picked piece hits its target for 2, by the volley and by an order; other pieces and side hits do 1',()=>{
+  for(const pick of [undefined,'knight','rook']){
+    const s=blank();if(pick)s.upgrades.w.attack=pick;
     s.board[at(6,4)]={type:'knight',color:'w',hp:4,maxHp:4};
     s.board[at(4,5)]=helmet();                       // an L-jump away
     skip(s);
-    const hp=s.board[at(4,5)]&&s.board[at(4,5)].hp;
-    if(hp!==(lance?1:2))fail('a Knight '+(lance?'with':'without')+' Lance left the helmet on '+hp+' HP');
+    const hp=s.board[at(4,5)].hp,want=pick==='knight'?1:2;
+    if(hp!==want)fail('with Attack for '+pick+' a Knight left the helmet on '+hp+' HP, not '+want);
   }
-  const s=blank();s.upgrades.w.lance=true;
-  s.board[at(6,4)]={type:'knight',color:'w',hp:4,maxHp:4};
-  s.board[at(4,5)]={type:'rook',color:'b',hp:4,maxHp:4};   // made of a helmet, but no helmet itself
-  skip(s);
-  if(s.board[at(4,5)].hp!==3)fail('Lance should not touch a Rook: it was left on '+s.board[at(4,5)].hp);
-  // an ordered strike on a helmet
-  const t=blank();t.upgrades.w.lance=true;
+  // the enemy's upgrade is not ours
+  const e=blank();e.upgrades.b.attack='knight';
+  e.board[at(6,4)]={type:'knight',color:'w',hp:4,maxHp:4};e.board[at(4,5)]=helmet();
+  skip(e);
+  if(e.board[at(4,5)].hp!==2)fail("Black's Attack upgrade made a White Knight stronger");
+  // an ordered strike
+  const t=blank();t.upgrades.w.attack='knight';
   t.board[at(6,4)]={type:'knight',color:'w',hp:4,maxHp:4,order:{to:at(4,5),turns:1}};
   t.board[at(4,5)]=helmet();
   skip(t);                                           // its moving turn: it holds its fire
   if(t.board[at(4,5)].hp!==3)fail('the Knight fired on its moving turn');
   skip(t);                                           // Black passes; the order comes due and strikes
-  if(t.board[at(4,5)].hp!==1)fail("a Lance Knight's ordered strike should take 2 off a helmet: "+t.board[at(4,5)].hp);
+  if(t.board[at(4,5)].hp!==1)fail("the picked Knight's ordered strike should take 2 off a helmet: "+t.board[at(4,5)].hp);
+  // a Guardian's shot: 2 on its target, 1 on what it flies through
+  const g=blank();g.upgrades.w.attack='guardian';
+  g.board[at(6,4)]={type:'guardian',color:'w',hp:4,maxHp:4};g.targets.w={[at(6,4)]:at(5,4)};
+  g.board[at(5,4)]=helmet();g.board[at(4,4)]=helmet();
+  skip(g);
+  if(g.board[at(5,4)].hp!==1||g.board[at(4,4)].hp!==2)fail('a picked Guardian left '+g.board[at(5,4)].hp+' and '+g.board[at(4,4)].hp+' HP, not 1 and 2');
+});
+
+section('Health +1: the picked piece gains 1 HP on the board and in every one made later',()=>{
+  const s=blank();s.board[at(4,4)]={type:'knight',color:'w',hp:2,maxHp:4};
+  s.board[at(1,1)]={type:'knight',color:'b',hp:4,maxHp:4};s.board[at(7,7)]={type:'rook',color:'w',hp:4,maxHp:4};
+  const k=at(8,0);
+  if(E.isLegal(s,{type:'research',from:k,to:k,upgrade:'health',piece:'pawn'}))fail('Health was offered for pawns');
+  if(E.isLegal(s,{type:'research',from:k,to:k,upgrade:'attack',piece:'siege'}))fail('Attack was offered for the Siege');
+  if(E.isLegal(s,{type:'research',from:k,to:k,upgrade:'health'}))fail('Health was offered without a piece');
+  E.step(s,{type:'research',from:k,to:k,upgrade:'health',piece:'knight'});
+  for(let i=0;i<8;i++)skip(s);
+  if(s.upgrades.w.health!=='knight')fail('Health for Knights is not ready after 4 turns: '+JSON.stringify(s.upgrades.w));
+  const p=s.board[at(4,4)];
+  if(p.hp!==3||p.maxHp!==5)fail('a wounded Knight went from 2/4 to '+p.hp+'/'+p.maxHp+', not 3/5');
+  if(s.board[at(1,1)].maxHp!==4||s.board[at(7,7)].maxHp!==4)fail('Health changed a piece it was not picked for');
+  // a merge, a recruit
+  s.board[at(6,6)]={type:'pawn',color:'w',hp:1,maxHp:1};s.board[at(6,7)]={type:'pawn',color:'w',hp:1,maxHp:1};
+  if(s.turn!=='w')skip(s);
+  E.step(s,{type:'merge',from:at(6,6),to:at(6,7)});
+  if(s.board[at(6,7)].type!=='knight'||s.board[at(6,7)].hp!==5)fail('a merged Knight has '+s.board[at(6,7)].hp+' HP, not 5');
+  skip(s);s.upgrades.w.masonry=true;
+  E.step(s,{type:'recruit',from:k,to:at(7,1),piece:'knight'});
+  if(!s.board[at(7,1)]||s.board[at(7,1)].hp!==5)fail('a recruited Knight should have 5 HP');
+  // a Siege split into Rooks picked for Health
+  const u=blank();u.upgrades.w.health='rook';u.board[at(4,4)]={type:'siege',color:'w',hp:4,maxHp:4,sieged:true};
+  E.step(u,{type:'unsiege',from:at(4,4),to:at(4,4)});
+  if(u.board[at(4,4)].hp!==4||u.board[at(4,4)].maxHp!==5)fail('an unsieged Rook is '+u.board[at(4,4)].hp+'/'+u.board[at(4,4)].maxHp+', not 4/5');
 });
 
 section('Masonry: the King recruits a Knight for 3 Gold or a Rook for 4; the recruit holds its fire that turn',()=>{
@@ -145,22 +178,22 @@ section('Swift Strip: a bishop strips two helmets a turn instead of one',()=>{
   }
 });
 
-section('Long Diagonal: bishops shoot, heal and see 3 along their diagonals, and still move 2',()=>{
-  for(const long of [false,true]){
-    const s=blank({w:true,b:false});s.upgrades.w.longDiagonal=long;
+section('bishops shoot, heal and see 3 along their diagonals without any upgrade, and move 2',()=>{
+  {
+    const s=blank({w:true,b:false});
     const bishop=at(6,4);
     s.board[bishop]={type:'bishop',color:'w',hp:3,maxHp:3,mana:2};
     s.board[at(3,7)]={type:'pawn',color:'b',hp:1,maxHp:1};        // 3 up the diagonal, out of normal sight
     s.board[at(3,1)]={type:'knight',color:'w',hp:1,maxHp:4};      // 3 up the other diagonal, wounded
     s.blocked[at(7,5)]=true;s.board[at(8,6)]={type:'pawn',color:'b',hp:1,maxHp:1};   // behind an obstacle
     const d=E.getDests(s,bishop);
-    if(d.attack.has(at(3,7))!==long)fail('Long Diagonal '+long+': attack 3 out is '+d.attack.has(at(3,7)));
-    if(d.heal.has(at(3,1))!==long)fail('Long Diagonal '+long+': heal 3 out is '+d.heal.has(at(3,1)));
-    if(E.visible(s,at(3,7),'w')!==long)fail('Long Diagonal '+long+': sight 3 out is '+E.visible(s,at(3,7),'w'));
+    if(!d.attack.has(at(3,7)))fail('no attack 3 out');
+    if(!d.heal.has(at(3,1)))fail('no heal 3 out');
+    if(!E.visible(s,at(3,7),'w'))fail('no sight 3 out');
     if(d.attack.has(at(8,6)))fail('the shot went through an obstacle');
     if([...d.move].some(j=>E.cheb(s,j,bishop)>2))fail('a bishop moved 3');
     skip(s);
-    if(!!s.board[at(3,7)]===long)fail('Long Diagonal '+long+': the pawn 3 out '+(long?'survived':'was shot'));
+    if(s.board[at(3,7)])fail('the pawn 3 out survived');
   }
 });
 
@@ -193,23 +226,24 @@ section('random games with the upgrades on: rules hold, every upgrade gets used,
 });
 
 section('Master researches and recruits by its strategy, and plays only legal moves',()=>{
-  const counts={};let games=0;
+  const counts={},picked={};let games=0;
   for(const name of ['knights','siegeworks','bishopguard']){
     const P=S.pickProfile(null,name);
     const s=E.newGame({seed:21,mode:'classic',maxTurns:120,aiSight:true,upgrades:true});
     while(!s.over){
       const a=S.chooseAction(s,{profile:P});
       if(!E.isLegal(s,a))fail(name+' chose an illegal action '+JSON.stringify(a));
-      if(a.type==='research')counts[name+':'+a.upgrade]=1;
+      if(a.type==='research'){counts[name+':'+a.upgrade]=1;if(a.piece)picked[name]=a.piece;}
       E.step(s,a);
     }
     games++;
   }
-  // each its own line's: Knights a Lance, Rooks & Sieges Masonry, Bishop Guard one of the bishop's two
-  for(const want of ['knights:lance','siegeworks:masonry'])
+  // each its own line's: Knights Attack for Knights, Rooks & Sieges Masonry, Bishop Guard Swift Strip or Health for Bishops
+  for(const want of ['knights:attack','siegeworks:masonry'])
     if(!counts[want])fail('Master '+want.replace(':',' never researched '));
-  if(!counts['bishopguard:swiftStrip']&&!counts['bishopguard:longDiagonal'])fail('Bishop Guard researched neither bishop upgrade');
-  return Object.keys(counts).join(' ');
+  if(!counts['bishopguard:swiftStrip']&&picked.bishopguard!=='bishop')fail('Bishop Guard researched nothing for its bishops');
+  if(picked.knights!=='knight')fail('Knights & Paladins picked '+picked.knights);
+  return Object.keys(counts).join(' ')+'; picks '+JSON.stringify(picked);
 });
 
 console.log(failures?'\n'+failures+' failures':'\nall upgrade tests passed');

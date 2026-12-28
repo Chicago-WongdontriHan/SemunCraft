@@ -29,7 +29,7 @@ function onPeerData(raw){
 // the other player's turn as it ended. A meteor either side has called goes with it (mm), since it is the player
 // whose turn ends that lands the other's; without it a meteor never came down online (until 2026-12-27)
 function takeState(msg){
-  const wasOver=over;
+  const wasOver=over,foe=myColor()==='w'?'b':'w',upBefore=upgrades[foe],rsBefore=research[foe];
   pieces=msg.pieces.map(p=>p?{...p}:null); turn=msg.turn; over=msg.over; whiteTargets=msg.wt||{}; blackTargets=msg.bt||{}; blackLastFrom=msg.blf||-1; blackLastTo=msg.blt||-1;
   // the host owns the map: adopt its terrain and theme
   if(msg.el)elixir=msg.el; if(msg.mt)mineTurns=msg.mt; if(msg.gs)goldSpent=msg.gs; if(msg.ol)orderLeft=msg.ol; if(msg.sp)springs=msg.sp;
@@ -39,6 +39,7 @@ function takeState(msg){
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}
   // only the fighting comes across (sharedLog): where the other player moved, spawned or merged stays theirs
   if(wasOver&&!over){logLines=[];scans=[];}   // a fresh board: nothing left lit from the last game
+  if(!over&&!wasOver)tellPicks(foe,upBefore,rsBefore);
   if(msg.log)msg.log.forEach(line=>addLog(line));
   if(over){
     render(); syncUI();

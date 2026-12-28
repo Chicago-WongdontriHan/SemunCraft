@@ -271,7 +271,7 @@ function runOrders(own){
     // rawAttack, unlike attack, still holds a square hidden in undergrowth: the order walks right up
     // to it regardless, discovering whoever it finds there
     if(t&&t.color!==p.color&&d.rawAttack.has(to)){
-      const dmg=hitDamage(p,t,p.color);   // a Siege 2, a Knight with Lance 2 on a helmet, else 1
+      const dmg=hitDamage(p,t,p.color);   // a Siege 2, the Attack upgrade's type 2, else 1
       t.hp-=dmg;
       const stood=standUp(t,dmg);   // the Scarecrow never falls
       if(t.fortified)t.lastHitTurn=whiteTurnCount;

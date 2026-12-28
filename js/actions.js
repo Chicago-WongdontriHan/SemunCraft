@@ -48,9 +48,9 @@ function unsiegePiece(i){
   const empties=adj8(i).filter(j=>!pieces[j]&&!isTileBlocked(j));
   const dest=empties.length?empties[0]:null;
   // both rooks keep the siege tower's current HP (clamped to rook max)
-  const sharedHp=Math.max(1,Math.min(STATS.rook.maxHp,p.hp));
-  pieces[i]={type:'rook',color:p.color,hp:sharedHp,maxHp:STATS.rook.maxHp};
-  if(dest)pieces[dest]={type:'rook',color:p.color,hp:sharedHp,maxHp:STATS.rook.maxHp};
+  const maxHp=maxHpOf('rook',p.color),sharedHp=Math.max(1,Math.min(maxHp,p.hp));
+  pieces[i]={type:'rook',color:p.color,hp:sharedHp,maxHp};
+  if(dest)pieces[dest]={type:'rook',color:p.color,hp:sharedHp,maxHp};
   addLog('Unsieged into '+(dest?'2 rooks':'1 rook'));SFX.arrive('rook');
   mergeFlash(i);if(dest)setTimeout(()=>spawnFlash(dest),120);
   tutCheckAction('unsiege');
@@ -208,7 +208,7 @@ function executeDrop(from,to,dests){
       }],
       ['merge','Merge \u2192 '+(nt==='mage'?'Mage':'Queen')+elixirTag(nt),()=>{
         elixir[p.color]-=elixirCost(nt);
-        pieces[from]=null;pieces[to]={type:nt,color:p.color,hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};
+        pieces[from]=null;pieces[to]=freshPiece(nt,p.color);
         addLog('Merged to '+nt+'@'+sqName(to)+(elixirCost(nt)?' for '+elixirCost(nt)+' Elixir':''));SFX.arrive(nt);tutCheckAction('merge');
         movedThisTurn=to;                 // the merge was the turn's move
         lockTurn();
@@ -246,7 +246,7 @@ function executeDrop(from,to,dests){
     const t=pieces[to],nt=mergeResultType(p,t);
     if(nt){
       delete tgts[from]; delete tgts[to];
-      const newPiece={type:nt,color:p.color,hp:STATS[nt].hp,maxHp:STATS[nt].maxHp};
+      const newPiece=freshPiece(nt,p.color);
       if(nt==='bishop')newPiece.mana=1;
       if(nt==='mage')newPiece.mana=1;
       if(nt==='siege')newPiece.sieged=true;

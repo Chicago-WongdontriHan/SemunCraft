@@ -250,8 +250,8 @@ function emptyBoard(opts){
     }
     // two bishops could Scry the same square: the one with nothing to shoot at casts it
     const {s,put}=emptyBoard();
-    const busy=put(6,2,'bishop','w',{mana:2}),idle=put(8,6,'bishop','w',{mana:2});
-    put(5,3,'pawn','b');   // on the busy bishop's diagonal
+    const busy=put(6,2,'bishop','w',{mana:2}),idle=put(8,7,'bishop','w',{mana:2});
+    put(5,3,'pawn','b');   // on the busy bishop's diagonal, and off the other's (they reach 3)
     const a=enc.legalMap(s).get(enc.actionIndex(s,{type:'scry',from:busy,to:4*9+4}));
     if(!a||a.from!==idle)fail('the Scry went to '+JSON.stringify(a)+', not the bishop with nothing to shoot');
   });

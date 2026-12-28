@@ -212,7 +212,7 @@ function netAiDescribe(a,p,events,leftSeen){
     case'merge':{const m=events.find(e=>e.type==='merge');return toSeen?'merges → '+(m?m.piece:'')+'@'+sqName(a.to):'';}
     case'spawn':return toSeen?'spawns@'+sqName(a.to):'';
     case'recruit':return toSeen?'recruits a '+a.piece+'@'+sqName(a.to):'';
-    case'research':return mapCheat?'researches '+UPGRADE_TEXT[a.upgrade].name:'';
+    case'research':return mapCheat||a.piece?'researches '+upgradeName(a.upgrade,a.piece):'';   // a picked piece is no secret
     case'target':return leftSeen?p.type+' targets '+sqName(a.to):'';
     case'heal':case'healLock':return toSeen?'bishop heals '+sqName(a.to):'';
     case'unsiege':return leftSeen?'unsieges@'+sqName(a.from):'';

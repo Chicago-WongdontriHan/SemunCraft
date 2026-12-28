@@ -485,7 +485,7 @@ function trainAiPlay(a){
     if(a.type==='scry'&&p.type==='bishop'&&(p.mana||0)>=2){castScry(from,a.to);return;}
     if(a.type==='order'&&canOrder(from)&&orderTargets(from).has(a.to)){placeOrder(from,a.to,a.turns||1);return;}
   }
-  if(a&&a.type==='research'&&!researchBlock(a.upgrade)){startResearch(a.upgrade);return;}
+  if(a&&a.type==='research'&&!researchBlock(a.upgrade,a.piece)){startResearch(a.upgrade,a.piece);return;}
   if(a&&a.type==='recruit'&&!recruitBlock(a.piece)&&!pieces[a.to]){recruitAt(a.to,a.piece);return;}
   if(a&&a.type==='spawn'&&a.to!==undefined&&!pieces[a.to]){
     // a pawn comes out beside its own king and nowhere else, as in any other game

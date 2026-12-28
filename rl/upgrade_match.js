@@ -8,7 +8,7 @@
 //       upgrade (researched the first turn it can pay for it, and no other), side B never researches. `none`
 //       is the control, neither researching. Each seed is played twice, A as White and A as Black, so
 //       --games 24 is 48 games a cell. Reports A's score (a win 1, a draw ½).
-//   node rl/upgrade_match.js rush [--games 12] [--variants none,free,lance,...] ...
+//   node rl/upgrade_match.js rush [--games 12] [--variants none,free,attack,...] ...
 //       Rush (encoding 3, temperature 0.5, as in the game; it can't research) against Master, each seed with
 //       Rush as White and as Black. Variants: `none` (no upgrades: today's game), `free` (Master researches
 //       whatever its strategy leans to, UPGRADE_VALUE × `up` in rl/scripted.js), or one upgrade Master opens with.
@@ -19,7 +19,7 @@
 //       Rush. Side A is given the upgrades free from turn 1: `all` of them, or the one named. Shows what the
 //       upgrades do in the hands of a network that already builds the units they help (Strip's bishops,
 //       Guardians' Rooks, Trained's knights). Reports side A's wins, draws and losses.
-//   --price masonry=2/0/5[,lance=3/0/4]   try other prices, gold/elixir/turns, without editing js/engine.js
+//   --price masonry=2/0/5[,attack=2/0/4]   try other prices, gold/elixir/turns, without editing js/engine.js
 //   --max-turns 300                       the draw: both sides' turns together, as the engine and training count
 //                                         them (300 = 150 turns a side, what AI vs AI and training use)
 'use strict';
@@ -103,12 +103,14 @@ function playGame(job){
   const forced=E.UPGRADE_IDS.includes(variant)?variant:null;
   const upgrades=variant==='none'?null:{[aColor]:true,[bColor]:false};
   const s=E.newGame({seed,mode:'classic',maxTurns,aiSight:true,upgrades});
-  if(variant==='all')for(const id of E.UPGRADE_IDS)s.upgrades[aColor][id]=true;   // the upper bound: everything, free, from turn 1
-  if(mode==='nets'&&forced)s.upgrades[aColor][forced]=true;                       // a network can't research: given
+  // (Attack and Health, given, are for the Knight: every line makes some)
+  const gift=id=>E.UPGRADES[id].pieces?'knight':true;
+  if(variant==='all')for(const id of E.UPGRADE_IDS)s.upgrades[aColor][id]=gift(id);   // the upper bound: everything, free, from turn 1
+  if(mode==='nets'&&forced)s.upgrades[aColor][forced]=gift(forced);                       // a network can't research: given
   const profile=mode==='nets'?null:S.pickProfile(E.makeRandom(seed*31+7),strategy);   // both Masters (mirror) play the same draw
   const random=E.makeRandom(seed*7+(aColor==='w'?1:2));
   const optsA={profile,upgrades:forced?[forced]:undefined},optsB={profile};
-  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,swiftStrips:0,top:{},lanceHits:0};
+  const stat={research:[],ready:[],recruits:{knight:0,rook:0},strips:0,swiftStrips:0,top:{},attackHits:0,picks:{}};
   const king=c=>s.board.findIndex(p=>p&&p.color===c&&p.type==='king');
   while(!s.over){
     const me=s.turn;
@@ -118,7 +120,7 @@ function playGame(job){
       // the forced opening: the upgrade under test, the first turn it can be paid for
       // (until it can, it saves up for it: no spawn, helmet, recruit or Elixir merge that would leave less in hand)
       const k=king(me),waiting=forced&&!s.upgrades[me][forced]&&!s.research[me];
-      const open=waiting&&s.orderLeft[me]>=E.ORDER_BUDGET?{type:'research',from:k,to:k,upgrade:forced}:null;
+      const open=waiting&&s.orderLeft[me]>=E.ORDER_BUDGET?{type:'research',from:k,to:k,upgrade:forced,...(E.UPGRADES[forced].pieces?{piece:S.bestPick(s,me,forced,profile)}:null)}:null;
       if(open&&E.isLegal(s,open))events=E.step(s,open,{trusted:true});
       else events=S.playTurn(s,waiting?{...optsA,reserve:E.UPGRADES[forced]}:optsA);
     }else if(mode==='mirror')events=S.playTurn(s,optsB);
@@ -136,11 +138,11 @@ function tally(s,me,aColor,events,stat){
   for(const e of events){
     if(e.type==='upgrade'&&e.color===aColor)stat.ready.push(e.upgrade+'@'+s.turnCount[aColor]);
     if(me!==aColor)continue;
-    if(e.type==='research')stat.research.push(e.upgrade+'@'+s.turnCount[aColor]);
+    if(e.type==='research'){stat.research.push(e.upgrade+'@'+s.turnCount[aColor]);if(e.piece){const k=e.upgrade+':'+e.piece;stat.picks[k]=(stat.picks[k]||0)+1;}}
     else if(e.type==='recruit')stat.recruits[e.piece]++;
     else if(e.type==='strip'){stat.strips++;if(s.upgrades&&s.upgrades[me].swiftStrip)stat.swiftStrips++;}
     else if(e.type==='merge'&&['queen','paladin','guardian','mage','siege'].includes(e.piece))stat.top[e.piece]=(stat.top[e.piece]||0)+1;
-    else if(e.type==='attack'&&e.damage===E.LANCE_DAMAGE&&s.board[e.from]&&s.board[e.from].type==='knight')stat.lanceHits++;
+    else if(e.type==='attack'&&e.damage===2&&s.board[e.from]&&s.upgrades&&s.board[e.from].type===s.upgrades[me].attack)stat.attackHits++;
   }
 }
 
@@ -155,7 +157,7 @@ function report(mode,results,strategies,variants,t0){
   console.log('strategy     '+variants.map(v=>v.padStart(mode==='mirror'?13:13)).join(''));
   for(const st of strategies)console.log(st.padEnd(13)+variants.map(v=>fmt(cell(st,v)).padStart(13)).join(''));
   console.log('all          '+variants.map(v=>fmt(results.filter(r=>r.variant===v)).padStart(13)).join(''));
-  // what the upgrades did, per variant: when they were ready, recruits, strips, Lance hits, the top tier, turns
+  // what the upgrades did, per variant: when they were ready, recruits, strips, hits of 2, the top tier, turns
   console.log('\nper game, side A (averages over every strategy):');
   for(const v of variants){
     const rs=results.filter(r=>r.variant===v),n=rs.length||1,avg=f=>(rs.reduce((a,r)=>a+f(r),0)/n);
@@ -164,13 +166,13 @@ function report(mode,results,strategies,variants,t0){
     const kinds={};rs.forEach(r=>r.ready.forEach(x=>{const k=x.split('@')[0];kinds[k]=(kinds[k]||0)+1;}));
     console.log('  '+v.padEnd(13)+'turns '+avg(r=>r.turns).toFixed(0).padStart(3)+'  upgrades ready '+(Object.entries(kinds).map(([k,c])=>k+' '+(c/n).toFixed(2)).join(', ')||'none')
       +' (turn '+readyAt+')  recruits K '+avg(r=>r.recruits.knight).toFixed(2)+' R '+avg(r=>r.recruits.rook).toFixed(2)
-      +'  strips '+avg(r=>r.strips).toFixed(2)+' (swift '+avg(r=>r.swiftStrips).toFixed(2)+')  Lance hits '+avg(r=>r.lanceHits).toFixed(2)
+      +'  strips '+avg(r=>r.strips).toFixed(2)+' (swift '+avg(r=>r.swiftStrips).toFixed(2)+')  hits of 2 '+avg(r=>r.attackHits).toFixed(2)
       +'  top tier '+avg(r=>Object.values(r.top).reduce((a,b)=>a+b,0)).toFixed(2));
   }
   console.log('\n'+results.length+' games in '+((Date.now()-t0)/1000).toFixed(0)+' s');
 }
 
-// --price masonry=2/0/5,lance=3/0/4 → {masonry:{gold:2,elixir:0,turns:5}, ...}
+// --price masonry=2/0/5,attack=2/0/4 → {masonry:{gold:2,elixir:0,turns:5}, ...}
 function parsePrices(text){
   const out={};
   if(!text)return out;

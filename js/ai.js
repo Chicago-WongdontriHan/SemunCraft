@@ -40,7 +40,7 @@ function bMergeQueen(limit){
   for(const k of bp.knights)for(const b of bp.bishops){
     if(k===b)continue;
     if(adj8(k).includes(b)){
-      const nq={type:'queen',color:'b',hp:STATS.queen.hp,maxHp:STATS.queen.maxHp};
+      const nq=freshPiece('queen','b');
       pieces[k]=null;pieces[b]=nq;addEnemyLog(b,'Black merges->queen');if(squareSeen(b))SFX.arrive('queen');render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
     }
   }
@@ -57,7 +57,7 @@ function bMerge(ft,tt,rt,limit){
     // the pair has to make this very piece: a helmet, or Elixir short for the top tier, and it doesn't (bMerge in engine.js)
     if(mergeResultType(pieces[a],pieces[b])!==rt)continue;
     elixir.b-=elixirCost(rt);
-    const nb3={type:rt,color:'b',hp:STATS[rt].hp,maxHp:STATS[rt].maxHp};if(rt==='bishop')nb3.mana=1;
+    const nb3=freshPiece(rt,'b');if(rt==='bishop')nb3.mana=1;
     pieces[a]=null;pieces[b]=nb3;addEnemyLog(b,'Black merges->'+rt+elixirTag(rt));if(squareSeen(b))SFX.arrive(rt);render();mergeFlash(b);blackMovedThisTurn=b;finishBlackTurn();return true;
   }
   return false;

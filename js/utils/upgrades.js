@@ -2,17 +2,20 @@
 // Four upgrades a side researches once, from its King, each for the whole side and the rest of the game. Starting
 // one takes the turn, as a spawn does (never on top of a pawn's order); one at a time; it counts down at the head
 // of the side's own turns and is ready when it reaches nought. The King keeps spawning while it runs. The same
-// rules are in js/engine.js (UPGRADES, hitDamage, bishopReach, tickResearch), and tests/parity.test.js holds the
+// rules are in js/engine.js (UPGRADES, hitDamage, maxHpOf, tickResearch), and tests/parity.test.js holds the
 // two together. The state itself, `upgrades` and `research`, is in js/state.js. Below the rules: the Upgrades
 // panel, between Actions and Map View.
+// Attack and Health are for one type of piece, which the side picks as it starts them: `upgrades[c].attack` is
+// that type (the others are just true), and so is `piece` on a research under way.
+const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
+const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
-  lance:{gold:2,elixir:0,turns:4},
+  attack:{gold:3,elixir:0,turns:4,pieces:ATTACK_PIECES},
+  health:{gold:2,elixir:0,turns:4,pieces:HEALTH_PIECES},
   masonry:{gold:2,elixir:0,turns:5},
   swiftStrip:{gold:1,elixir:0,turns:4},
-  longDiagonal:{gold:2,elixir:0,turns:4},
 };
 const RECRUIT_COST={knight:3,rook:4};   // Masonry: the piece's parts and 1 Gold more
-const LANCE_DAMAGE=2, LONG_DIAGONAL=3;
 
 // ── the rules ────────────────────────────────────────────────────────────────
 // every game but the campaign's levels and the tutorial's lessons, which are balanced without them, except the
@@ -20,25 +23,35 @@ const LANCE_DAMAGE=2, LONG_DIAGONAL=3;
 function upgradesAllowed(){return !campaignLevel||!!campaignLevel.upgrades;}
 function resetUpgrades(){upgrades={w:{},b:{}};research={w:null,b:null};kingRecruit=null;}
 function hasUpgrade(color,id){return !!(upgrades[color]&&upgrades[color][id]);}
-// how far a bishop of this side reaches along a diagonal: 2, or 3 with Long Diagonal (it still moves 2)
-function bishopReach(color){return hasUpgrade(color,'longDiagonal')?LONG_DIAGONAL:2;}
-// what one hit does: a Siege 2, a Paladin all of it, a Knight with Lance 2 on a helmet, anything else 1
+// the health a piece of this side is made with: 1 more for the type its Health upgrade names
+function maxHpOf(type,color){return STATS[type].maxHp+(upgrades[color]&&upgrades[color].health===type?1:0);}
+function freshPiece(type,color){const hp=maxHpOf(type,color);return{type,color,hp,maxHp:hp};}
+// what one hit does to its target: a Siege 2, a Paladin all of it, the type its side's Attack upgrade names 2,
+// anything else 1 (whatever else the shot catches takes 1: siegeSplash and the lines in js/combat.js)
 function hitDamage(ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
   if(ap.type==='paladin')return t.hp;
-  if(ap.type==='knight'&&t.type==='pawn'&&t.fortified&&hasUpgrade(color,'lance'))return LANCE_DAMAGE;
-  return 1;
+  return hasUpgrade(color,'attack')&&upgrades[color].attack===ap.type?2:1;
 }
 // research that comes due at the head of `own`'s turn (turnUpkeep); without one, both sides'
 function tickResearch(own){
   for(const c of own?[own]:['w','b']){
     const r=research[c];
     if(!r||--r.turns>0)continue;
-    upgrades[c][r.id]=true;research[c]=null;
-    if(c===viewColor()){addLog(UPGRADE_TEXT[r.id].name+' is ready');if(!fastPlay())SFX.extract();}
-    else if(mapCheat)addLog((c==='w'?'White':'Black')+' has '+UPGRADE_TEXT[r.id].name);
+    upgrades[c][r.id]=r.piece||true;research[c]=null;
+    // the pieces on the board gain theirs now, wounded or not; later ones are made with it (freshPiece)
+    if(r.id==='health')pieces.forEach(p=>{if(p&&p.color===c&&p.type===r.piece){p.maxHp++;p.hp++;}});
+    if(c===viewColor()){addLog(upgradeName(r.id,r.piece)+' is ready');if(!fastPlay())SFX.extract();}
+    else if(mapCheat||r.piece)addLog(sideName(c)+' has '+upgradeName(r.id,r.piece));   // a picked piece is no secret
   }
+}
+function sideName(c){return c==='w'?'White':'Black';}
+// online the other side's research arrives with its turn (takeState in js/pvp.js): what it picked is told
+function tellPicks(c,upBefore,rsBefore){
+  const r=research[c];
+  if(r&&r.piece&&!(rsBefore&&rsBefore.id===r.id))addLog(sideName(c)+' researches '+upgradeName(r.id,r.piece));
+  for(const id in upgrades[c])if(UPGRADES[id]&&UPGRADES[id].pieces&&!(upBefore&&upBefore[id]))addLog(sideName(c)+' has '+upgradeName(id,upgrades[c][id]));
 }
 function kingOf(color){return pieces.findIndex(p=>p&&p.color===color&&p.type==='king');}
 // why this seat can't start a research (or recruit, for `gold`) now, or '' when it can
@@ -53,21 +66,24 @@ function kingBusy(gold,need){
   if(need&&elixir[mc]<need)return 'Needs '+need+' Elixir';
   return '';
 }
-function researchBlock(id){
+function researchBlock(id,piece){
   const mc=myColor(),u=UPGRADES[id];
   if(!upgradesAllowed()||!u||hasUpgrade(mc,id))return 'Not available';
   if(campaignLevel&&Array.isArray(campaignLevel.upgrades)&&!campaignLevel.upgrades.includes(id))return 'Not in this step';
+  if(piece&&campaignLevel&&campaignLevel.upgradePick&&campaignLevel.upgradePick!==piece)return 'Pick the '+cap1(campaignLevel.upgradePick)+' in this step';
   if(research[mc])return research[mc].id===id?'Under way':UPGRADE_TEXT[research[mc].id].name+' is under way: one at a time';
   return kingBusy(u.gold,u.elixir);
 }
-function startResearch(id){
-  const why=researchBlock(id);
+function startResearch(id,piece){
+  const list=UPGRADES[id]&&UPGRADES[id].pieces;
+  if(!list)piece=undefined;
+  const why=researchBlock(id,piece)||(list&&!list.includes(piece)?'Pick a piece for it first':'');
   if(why){setStatus(why);return;}
   const mc=myColor(),u=UPGRADES[id];
   goldSpent[mc]+=u.gold;elixir[mc]-=u.elixir;
-  research[mc]={id,turns:u.turns};
+  research[mc]=piece?{id,turns:u.turns,piece}:{id,turns:u.turns};
   dropHand();
-  addLog('Researching '+UPGRADE_TEXT[id].name+': ready in '+u.turns+' turns');SFX.order();tutCheckAction('research',{id});
+  addLog('Researching '+upgradeName(id,piece)+': ready in '+u.turns+' turns');SFX.order();tutCheckAction('research',{id,piece});
   render();endTurn();
 }
 // Masonry: the King takes a Knight or a Rook straight onto a free square beside him
@@ -79,7 +95,7 @@ function recruitAt(to,piece){
   const mc=myColor(),ki=kingOf(mc),why=recruitBlock(piece);
   if(why){setStatus(why);return;}
   if(!adj8(ki).includes(to)||pieces[to]||isTileBlocked(to)){setStatus('Tap a free square beside the King');return;}
-  pieces[to]={type:piece,color:mc,hp:STATS[piece].hp,maxHp:STATS[piece].maxHp,newborn:true};
+  pieces[to]={...freshPiece(piece,mc),newborn:true};
   goldSpent[mc]+=RECRUIT_COST[piece];
   dropHand();
   movedThisTurn=to;   // it holds its fire this turn, as a merge's new piece does
@@ -94,11 +110,20 @@ function dropHand(){
 
 // ── the panel ────────────────────────────────────────────────────────────────
 const UPGRADE_TEXT={
-  lance:{name:'Lance',icon:'lance',art:'knight',text:'Your Knights deal 2 damage to a pawn in a helmet, instead of 1.'},
+  attack:{name:'Attack +1',icon:'attackUp',art:'knight',text:'Pick one kind of piece. Its shots do 1 more damage to the piece they aim at.'},
+  health:{name:'Health +1',icon:'healthUp',art:'guardian',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP.'},
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
   swiftStrip:{name:'Swift Strip',icon:'swiftStrip',art:'fortified',text:'Each Bishop strips two helmets a turn instead of one, 1 mana each.'},
-  longDiagonal:{name:'Long Diagonal',icon:'longDiagonal',art:'bishop',text:'Your Bishops attack, heal and see 3 squares along their diagonals. They still move 2.'},
 };
+const cap1=s=>s[0].toUpperCase()+s.slice(1);
+const pluralPiece=p=>cap1(p)+'s';
+// 'Masonry', or 'Attack +1 for Knights' once a piece is picked
+function upgradeName(id,piece){return UPGRADE_TEXT[id].name+(typeof piece==='string'?' for '+pluralPiece(piece):'');}
+// the piece a side picked for an upgrade it has or is researching, or ''
+function pickedPiece(color,id){
+  const u=upgrades[color][id],r=research[color];
+  return typeof u==='string'?u:r&&r.id===id&&r.piece||'';
+}
 function upgradePrice(id){const u=UPGRADES[id];return u.gold+' Gold'+(u.elixir?' + '+u.elixir+' Elixir':'');}
 function turnsText(n){return n+' turn'+(n===1?'':'s');}
 // where one side stands with an upgrade: 'ready', the turns left, or '' when it hasn't begun
@@ -119,14 +144,15 @@ function renderUpgrades(){
     const mark=c=>hasUpgrade(c,id)?'\u2713':research[c]&&research[c].id===id?String(research[c].turns):'';
     const w=ai?mark('w'):mark(mc),b=ai?mark('b'):'';   // both sides' in an AI match, since neither is yours
     const cls=w==='\u2713'||b==='\u2713'?' up-ready':w||b?' up-running':!ai&&researchBlock(id)?' up-wait':'';
-    return{id,w,b,cls};
+    const art=pickedPiece(ai?'w':mc,id)||(ai&&pickedPiece('b',id))||UPGRADE_TEXT[id].art;   // the piece it was picked for
+    return{id,w,b,cls,art};
   });
   // rebuilt only when something it shows changes, so a tap in progress survives a render
-  const key=mapTheme+ai+boxes.map(b=>b.w+'/'+b.b+b.cls).join('|');
+  const key=mapTheme+ai+boxes.map(b=>b.w+'/'+b.b+b.cls+b.art).join('|');
   if(el.dataset.key!==key){
     el.dataset.key=key;
-    el.innerHTML=boxes.map(({id,w,b,cls})=>'<button class="act-btn up-btn'+cls+'" data-up="'+id+'" aria-label="'+UPGRADE_TEXT[id].name+'">'
-      +pieceSVG(UPGRADE_TEXT[id].art,'w',mapTheme,40,true)
+    el.innerHTML=boxes.map(({id,w,b,cls,art})=>'<button class="act-btn up-btn'+cls+'" data-up="'+id+'" aria-label="'+UPGRADE_TEXT[id].name+'">'
+      +pieceSVG(art,'w',mapTheme,40,true)
       +'<span class="up-sign">'+uiLabel(UPGRADE_TEXT[id].icon,'')+'</span>'
       +(w?'<span class="up-mark">'+(ai?'W':'')+w+'</span>':'')+(b?'<span class="up-mark up-mark-b">B'+b+'</span>':'')+'</button>').join('');
   }
@@ -136,10 +162,11 @@ function renderUpgrades(){
 // stays there; a click or a quick tap pins it open with the button that starts the research, which takes a whole
 // turn, so one tap must not spend it.
 let upgradeCard=null,upgradeCardId=null,upgradePinned=false,upgradeHold=null,upgradeHeld=false;
+let upgradePick='';   // the piece tapped on the open card, before Research confirms it
 const UPGRADE_HOLD_MS=300;
 function closeUpgradeCard(){
   if(!upgradeCard)return;
-  upgradeCard.remove();upgradeCard=null;upgradeCardId=null;upgradePinned=false;
+  upgradeCard.remove();upgradeCard=null;upgradeCardId=null;upgradePinned=false;upgradePick='';
   document.removeEventListener('pointerdown',upgradeCardOutside,true);
 }
 function upgradeCardOutside(e){
@@ -172,18 +199,29 @@ function wireUpgrades(el){
   el.addEventListener('click',e=>{const id=at(e);if(upgradeHeld){upgradeHeld=false;return;}if(id)toggleUpgradeCard(id);});
 }
 function fillUpgradeCard(){
-  const id=upgradeCardId,t=UPGRADE_TEXT[id],s=gameMode==='aivsai'?'':upgradeState(myColor(),id);
+  const id=upgradeCardId,t=UPGRADE_TEXT[id],ai=gameMode==='aivsai',mc=myColor(),s=ai?'':upgradeState(mc,id);
+  const list=UPGRADES[id].pieces,mine=ai?'':pickedPiece(mc,id),his=mine?pluralPiece(mine)+': ':'';
   let foot='',why='';   // the buttons only on a pinned card: a peeking one can't be reached
   if(s==='ready'){
-    foot='<div class="up-line">\u2713 Ready for the rest of the game</div>';
+    foot='<div class="up-line">\u2713 '+(his||'Ready ')+(his?'ready ':'')+'for the rest of the game</div>';
     if(id==='masonry'&&upgradePinned)foot+='<div class="up-row">'+['knight','rook'].map(p=>{
       const w=recruitBlock(p);why=why||w;
       return '<button class="king-choice-btn" '+(w?'disabled ':'')+'onclick="pickRecruit(\''+p+'\')">'+(p==='knight'?'\u265E Knight':'\u265C Rook')+' ('+RECRUIT_COST[p]+')</button>';}).join('')+'</div>';
-  }else if(s)foot='<div class="up-line">Ready in '+s+'</div>';
+  }else if(s)foot='<div class="up-line">'+(his?his+'ready':'Ready')+' in '+s+'</div>';
   else{
     foot='<div class="up-line">'+upgradePrice(id)+' \u00B7 ready in '+turnsText(UPGRADES[id].turns)+' \u00B7 takes this turn</div>';
-    why=researchBlock(id);
-    if(gameMode!=='aivsai'&&upgradePinned)foot+='<div class="up-row"><button class="king-choice-btn on" '+(why?'disabled ':'')+'onclick="confirmResearch(\''+id+'\')">Research</button></div>';
+    why=researchBlock(id,upgradePick);
+    if(!ai&&upgradePinned){
+      if(list)foot+='<div class="up-picks">'+list.map(p=>'<button class="king-choice-btn up-pick'+(p===upgradePick?' on':'')+'" aria-pressed="'+(p===upgradePick)+'" onclick="pickUpgradePiece(\''+p+'\')">'
+        +pieceSVG(p,mc,mapTheme,32,true)+'<span>'+cap1(p)+'</span></button>').join('')+'</div>';
+      foot+='<div class="up-row"><button class="king-choice-btn on" '+(why||(list&&!upgradePick)?'disabled ':'')+'onclick="confirmResearch(\''+id+'\')">'
+        +(!list?'Research':upgradePick?'Research for '+pluralPiece(upgradePick):'Pick a piece')+'</button></div>';
+    }
+  }
+  // what the other side picked is no secret; in an AI match neither side is yours, so both are told
+  if(list)for(const c of ai?['w','b']:[mc==='w'?'b':'w']){
+    const p=pickedPiece(c,id);
+    if(p)foot+='<div class="up-line">'+sideName(c)+': '+pluralPiece(p)+(hasUpgrade(c,id)?'':', in '+upgradeState(c,id))+'</div>';
   }
   const html='<b>'+t.name+'</b><p>'+t.text+'</p>'+foot+(why?'<div class="up-why">'+why+'</div>':'');
   if(upgradeCard.dataset.html!==html){upgradeCard.dataset.html=html;upgradeCard.innerHTML=html;}
@@ -195,7 +233,8 @@ function fillUpgradeCard(){
   upgradeCard.style.left=Math.max(6,Math.min(left,innerWidth-w-6))+'px';
   upgradeCard.style.top=Math.max(6,Math.min(top,innerHeight-h-6))+'px';
 }
-function confirmResearch(id){closeUpgradeCard();startResearch(id);}
+function pickUpgradePiece(p){upgradePick=p;fillUpgradeCard();}
+function confirmResearch(id){const p=upgradePick;closeUpgradeCard();startResearch(id,p);}
 // the recruit is then placed on the board, as a spawned pawn is (setKingMode in js/actions.js)
 function pickRecruit(piece){
   const why=recruitBlock(piece);closeUpgradeCard();

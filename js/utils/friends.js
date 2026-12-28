@@ -91,7 +91,7 @@ function frOpen(msg,col){
     if(acctState==='unavailable'&&acctUser)acctChanged(acctUser);   // the server didn't answer before: ask again
     else acctRender(acctState==='loading'?'Checking sign-in… your friends open in a moment.'
       :acctState==='unavailable'?'Friends aren’t available right now.'
-      :acctState==='naming'?'One more step: type your player name and press Save. Your friends open after that.'
+      :acctState==='naming'?'One more step: type your ID and press Save. Your friends open after that.'
       :'Sign in with Google here first. Your friends open after that.',acctState!=='loading');
     document.getElementById('pvp-acct').scrollIntoView({block:'center'});
     if(acctState==='naming')document.getElementById('pvp-claim-input').focus({preventScroll:true});
@@ -109,7 +109,7 @@ function frOpen(msg,col){
 }
 // what an answer means, in words
 const FR_ERRORS={
-  unknown:n=>n?'No player is called '+n+'. Check the spelling; guests can’t be added.':'Type your friend’s player name.',
+  unknown:n=>n?'No player is called '+n+'. Check the spelling; guests can’t be added.':'Type your friend’s ID.',
   self:()=>'That’s you!',
   already:n=>n+' is already your friend.',
   wait:n=>n+' turned down your request. You can ask again in a week, or they can ask you.',
@@ -142,12 +142,14 @@ function frButton(text,onclick,cls,label){
   b.onclick=onclick; if(label){ b.title=label; b.setAttribute('aria-label',label); }
   return b;
 }
-function frRow(name,note,buttons,status){
+function frRow(name,note,buttons,status){   // with the player's icon, if they picked one
   const row=frEl('div','fr-row'),who=frEl('div','fr-who');
   const line=frEl('div','fr-name');
   if(status)line.append(frEl('span','fr-dot '+status));
   line.append(name);
   who.append(line,frEl('div','fr-note',note));
+  const icon=playerIcon(frList&&frList.icons&&frList.icons[name]);
+  if(icon)row.append(icon);
   row.append(who,...buttons);
   return row;
 }
@@ -158,7 +160,7 @@ function frRender(){
   button.style.display=acctState==='off'?'none':'';
   const list=frList||{friends:[],incoming:[],outgoing:[]};
   const online=list.friends.filter(f=>f.status!=='offline').length,asks=list.incoming.length;
-  document.getElementById('pvp-friends-sub').textContent=acctState==='naming'?'Save your player name to use it'
+  document.getElementById('pvp-friends-sub').textContent=acctState==='naming'?'Save your ID to use it'
     :!frOn()?'Sign in to keep a list and invite them'
     :[asks?asks+(asks>1?' new requests':' new request'):'',online+' online'].filter(Boolean).join(' · ');
   button.classList.toggle('fr-news',asks>0);
@@ -175,7 +177,7 @@ function frRender(){
     ...(f.status==='playing'?[]:[frButton(f.status==='online'?'Invite':'Send link',()=>frAsk(f.name),f.status==='online'?'gold':'')]),
     frButton('✕',()=>frRemove(f.name),'fr-x','Remove '+f.name)],f.status)));
   group('Sent',list.outgoing.map(n=>frRow(n,'hasn’t answered yet',[frButton('Cancel',()=>frDo('remove',n))])));
-  if(!box.children.length)box.append(frEl('div','pvp-room-empty','No friends here yet. Add one by their player name, or send them your friend link.'));
+  if(!box.children.length)box.append(frEl('div','pvp-room-empty','No friends here yet. Add one by their ID, or send them your friend link.'));
 }
 
 // your friend link: it opens this screen with your name filled in
@@ -187,7 +189,7 @@ function frShareLink(){
   const url=u.toString();
   if(navigator.share){ navigator.share({title:'SemunCraft',text:'Add me as a friend on SemunCraft: '+acctName,url}).catch(()=>{}); return; }
   const done=()=>setPvpLobbyStatus('Friend link copied. Paste it to your friend.','#90e040');
-  const manual=()=>setPvpLobbyStatus('Tell your friend your player name: '+acctName);
+  const manual=()=>setPvpLobbyStatus('Tell your friend your ID: '+acctName);
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done,manual);
   else manual();
 }
@@ -232,7 +234,7 @@ function frWithdraw(){ if(frAsked){ frAsked=null; frSend({type:'uninvite'}); } }
 function frShowInvite(ev){
   if(pvpActive)return;
   frInvite={name:ev.name,code:ev.code};
-  document.getElementById('fr-invite-text').textContent=ev.name+' invites you to play';
+  withIcon(document.getElementById('fr-invite-text'),ev.icon,ev.name+' invites you to play');
   const inGame=document.getElementById('intro').classList.contains('hidden')&&gameToLose();
   document.getElementById('fr-invite-note').textContent=inGame?'Joining ends the game you are playing.':'';
   document.getElementById('fr-invite').classList.add('show');

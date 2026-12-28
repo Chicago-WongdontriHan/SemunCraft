@@ -13,9 +13,10 @@
 //
 // Signed-in players (Google, through Firebase; js/account.js) send their token with the WebSocket
 // (auth.js). Their name is then the one their account holds (Players), whatever &name= says, and the
-// rooms mark it as an account's (&acct=1); everyone else plays as a guest under the name they typed.
+// rooms mark it as an account's (&acct=1, with its icon, &icon=); everyone else plays as a guest under the name they typed.
 // The account's own requests are plain HTTP with 'Authorization: Bearer <token>':
-//   GET  /me          {name}: the account's name, null until one is chosen
+//   GET  /me          {name, icon}: the account's name and icon, null until chosen
+//   POST /me/icon     {icon} in (one of PLAYER_ICONS, or null for none), {icon} or {error} out
 //   POST /me/name     {name} in, {name} or {error: 'invalid' | 'taken'} out: choose or change it
 //   POST /me/progress {stars, lessons, left, skills, skillsAt}: a device's campaign and tutorial progress in, the account's
 //                     whole progress out (utils/progress.js); {clear: true} erases it on the account
@@ -47,6 +48,7 @@ export default {
     const forward = new URL(request.url);
     forward.searchParams.delete('uid');
     forward.searchParams.delete('acct');
+    forward.searchParams.delete('icon');
     forward.searchParams.delete('proto');
     if (offeredProtocols(request).includes(PROTOCOL)) forward.searchParams.set('proto', PROTOCOL);
     if (url.pathname === '/me/live') {
@@ -59,10 +61,11 @@ export default {
     const named = url.pathname.startsWith('/room/') || url.pathname === '/rooms/host';
     const token = named ? protocolToken(request) : '';
     const claims = token ? await verifyIdToken(token, env) : null;
-    const name = claims ? await players(env).lookup(claims.sub) : null;
+    const { name, icon } = claims ? await players(env).profile(claims.sub) : {};
     if (name) {
       forward.searchParams.set('name', name);
       forward.searchParams.set('acct', '1');
+      if (icon) forward.searchParams.set('icon', icon);
     }
     // a token that doesn't check out (expired, another project's) plays as a guest
 
@@ -96,7 +99,7 @@ async function account(request, env, url, origin) {
   const reply = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors },
   });
-  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
+  const routes = { '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
   const method = routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
@@ -110,13 +113,14 @@ async function account(request, env, url, origin) {
   const claims = await verifyIdToken(bearerToken(request), env);
   if (!claims) return reply({ error: 'signin' }, 401);
   const store = players(env);
-  if (url.pathname === '/me') return reply({ name: await store.lookup(claims.sub) });
+  if (url.pathname === '/me') return reply(await store.profile(claims.sub));
   if (url.pathname === '/me/delete') return reply(await store.remove(claims.sub));
   let body = {};
   const sent = await request.text();
   if (sent.length > 10000) return reply({ error: 'toolong' }, 413);
   try { body = JSON.parse(sent) || {}; } catch (e) { /* no body: an empty name, refused as invalid */ }
   if (url.pathname === '/me/progress') return reply(await store.progress(claims.sub, body));
+  if (url.pathname === '/me/icon') return reply(await store.setIcon(claims.sub, body.icon === null ? null : String(body.icon)));
   // a name refused is an answer, not a failure: {error} with 200, so the page's console stays clean
   return reply(await store.claim(claims.sub, String(body.name || '')));
 }

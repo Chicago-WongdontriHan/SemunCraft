@@ -55,7 +55,7 @@ function takeState(msg){
   setStatus(isMyTurn()?(turnClockNote||'Your turn'):pvpWaitText());
 }
 // the status line while the other player moves: their name, once the server has told it
-let pvpOpponent='';
+let pvpOpponent='',pvpOpponentIcon=null;
 function pvpWaitText(){ return (turnClockNote?turnClockNote+' · ':'')+(pvpOpponent?pvpOpponent+'’s turn…':'Opponent turn...'); }
 
 // ── CONNECTION ───────────────────────────────────────────────────────────────
@@ -255,7 +255,7 @@ function pvpRenderRooms(){
     if(map){ const pic=mapPicture(map); pic.classList.add('pvp-room-map'); row.append(pic); }
     row.append(name);
     for(const [cls,text] of [['pvp-room-meta',pvpMarkedName(r.name,r.account)+' · '+(map?pvpMapLabel(map):pvpThemeLabel(r.theme))+turnClockLabel(r.timer)+' · '+(waited<60?'just opened':'waiting '+Math.floor(waited/60)+' min')],['pvp-room-go','Play ›']]){
-      const span=document.createElement('span'); span.className=cls; span.textContent=text; row.append(span);
+      const span=document.createElement('span'); span.className=cls; if(cls==='pvp-room-meta')withIcon(span,r.icon,text);else span.textContent=text; row.append(span);
     }
     row.onclick=()=>{ if(r.locked)pvpAskPassword(r.code,'rooms',r.name,title);else pvpJoinCode(r.code,'rooms',r.name,'',title); };
     box.append(row);
@@ -310,7 +310,7 @@ function pvpHostRoom(){
       setPvpLobbyStatus('Your room is on Open Rooms, hosted by '+name+' on '+pvpMapLabel(findMapById(pvpMapId))+' (code '+ev.code+'). '
         +(password?'Only players you tell the password “'+password+'” can join. ':'Anyone can join. ')+'Waiting for someone to pick it… Keep this screen open.');
     }else if(ev.event==='taken')pvpHostRoom();   // a code already in use: draw another
-    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount,ev.opponentIcon);
     else if(ev.event==='closed'&&!pvpActive){ pvpShowHostForm(true); setPvpLobbyStatus(pvpNoServerText(ev.opened),PVP_ERROR); }
     else pvpInGame(ev);
   });
@@ -366,7 +366,7 @@ function pvpFindMatch(){
 function pvpEnterRoom(code,role){
   pvpShowWait('Opponent found!',false);
   onlineOpen('/room/'+code+'?role='+role+'&wait=1&'+pvpNameQuery(),ev=>{
-    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount,ev.opponentIcon);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -389,7 +389,7 @@ function pvpInvite(friend){
       if(friend&&friend.online)frRoomReady(friend.name,ev.code);
       else setPvpLobbyStatus((friend?friend.name+' isn’t online: send them the link. ':'')+'Waiting for your friend to join… Keep this screen open.');
     }else if(ev.event==='taken')pvpInvite(friend);   // a code already in use: draw another
-    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
+    else if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount,ev.opponentIcon);
     else if(ev.event==='closed'&&!pvpActive)pvpNoServer(ev.opened);
     else pvpInGame(ev);
   });
@@ -435,7 +435,7 @@ function pvpJoinCode(raw,from,hostName,password,title){
   const nameQuery=pvpNameQuery();
   pvpShowWait(picked?'Joining '+(title?'“'+title+'”':hostName+'’s room')+'…':invited?'Joining '+hostName+'…':'Joining game '+code+'…',false,from);
   onlineOpen('/room/'+code+'?role=guest&'+nameQuery+(password?'&pw='+encodeURIComponent(password):''),ev=>{
-    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount);
+    if(ev.event==='start')pvpBegin(ev.role,ev.opponent,ev.opponentAccount,ev.opponentIcon);
     else if(ev.event==='password')pvpAskPassword(code,from,hostName,title,ev.wrong);
     else if(ev.event==='notfound')back(picked?'That room has just closed. Pick another.':invited?hostName+' has stopped waiting. Invite them back?':'No game is waiting with code '+code+'. Check it with your friend; their invite screen must stay open.');
     else if(ev.event==='full')back(picked?'Someone else just took that room. Pick another.':'Game '+code+' already has two players.');
@@ -476,10 +476,10 @@ function pvpJoinFromLink(){
 // ── THE MATCH ────────────────────────────────────────────────────────────────
 // both players are in: the host deals the board on its map and sends it; the guest waits for it. A
 // room on Open Rooms comes off the list now; the opponent's name is the server's (from 'start')
-function pvpBegin(role,opponent,opponentAccount){
+function pvpBegin(role,opponent,opponentAccount,opponentIcon){
   onlineTimers.forEach(clearTimeout); onlineTimers.forEach(clearInterval); onlineTimers=[];
   pvpUnlist();
-  pvpOpponent=opponent||'';
+  pvpOpponent=opponent||''; pvpOpponentIcon=opponentIcon||null;
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
   frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');

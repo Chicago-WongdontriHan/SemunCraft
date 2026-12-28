@@ -1,6 +1,6 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
-// Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names, checked
+// Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names and icons, checked
 // tokens, guests marked as guests), progress kept on the account, friends and their invites, the keep-alive ping, and the check that only the game's pages may
 // connect.
 // The turn clock is tested in full only against `wrangler dev --var TEST_TIMERS:1` (turnClock).
@@ -226,20 +226,29 @@ async function accounts(){
   check(twin.status===200&&twin.body.error==='taken','another account can\'t take it in other letters or spacing');
   for(const bad of ['x','Guest 7','PLAYER','<>'])check((await account('POST','/me/name',b,{name:bad})).body.error==='invalid','not a name an account may take: '+bad);
   check((await account('POST','/me/name',b,{name:'Yan '+run})).body.name==='Yan '+run,'a second account takes a name of its own');
+  // an icon from the pool, or none; it goes wherever the account's name does
+  const icon=(token,id)=>account('POST','/me/icon',token,{icon:id}).then(r=>r.body);
+  check((await account('GET','/me',a)).body.icon===null,'a new account has no icon');
+  check((await icon(null,'w-king')).error==='signin','an icon without a sign-in is refused');
+  check((await icon(idToken('test-n-'+run),'w-king')).error==='noname','an account without a name can\'t pick an icon');
+  for(const bad of ['w-dragon','<img>',7,undefined])check((await icon(a,bad)).error==='invalid','not an icon of the pool: '+bad);
+  check((await icon(a,'b-mage')).icon==='b-mage','an account picks an icon');
+  check((await account('GET','/me',a)).body.icon==='b-mage','and keeps it');
+  check((await icon(b,'w-pip')).icon==='w-pip'&&(await icon(b,null)).icon===null,'an icon can be taken off again');
   // in a room an account's name is the one shown, whatever the page typed; a guest is a guest
   const looker=connect('/rooms');
   await looker.event('rooms');
   const host=connect('/room/new?name=Impostor',['semuncraft','auth.'+a]);
   const {code}=await host.event('joined');
   check(host.ws.protocol==='semuncraft','a signed-in line gets the protocol back too');
-  const listing=connect('/rooms/host?code='+code+'&name=Impostor&acct=0',['semuncraft','auth.'+a]);
+  const listing=connect('/rooms/host?code='+code+'&name=Impostor&acct=0&icon=w-king',['semuncraft','auth.'+a]);
   await listing.event('listed');
   const shown=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code))).rooms.find(r=>r.code===code);
-  check(shown.name===nameA&&shown.account===true,'Open Rooms shows a signed-in host by their account\'s name, marked: '+JSON.stringify(shown));
-  const guest=connect('/room/'+code+'?role=guest&acct=1&name='+encodeURIComponent(nameA));
+  check(shown.name===nameA&&shown.account===true&&shown.icon==='b-mage','Open Rooms shows a signed-in host by their account\'s name, marked: '+JSON.stringify(shown));
+  const guest=connect('/room/'+code+'?role=guest&acct=1&icon=w-king&name='+encodeURIComponent(nameA));
   const [hs,gs]=await Promise.all([host.event('start'),guest.event('start')]);
-  check(gs.opponent===nameA&&gs.opponentAccount===true,'the guest is told the host\'s account name, marked as an account');
-  check(hs.opponent===nameA&&hs.opponentAccount===false,'a guest typing that name, and acct=1, is still told to the host as a guest');
+  check(gs.opponent===nameA&&gs.opponentAccount===true&&gs.opponentIcon==='b-mage','the guest is told the host\'s account name, marked as an account');
+  check(hs.opponent===nameA&&hs.opponentAccount===false&&hs.opponentIcon===null,'a guest typing that name, and acct=1, is still told to the host as a guest');
   for(const p of [looker,host,listing,guest])p.ws.close();
   // campaign and tutorial progress: the best of every device, whatever order it comes in, one account's own
   const syncAll=(token,p)=>account('POST','/me/progress',token,p).then(r=>r.body);
@@ -316,6 +325,8 @@ async function friends(){
   // accepting, and who is online
   check((await b.ask({type:'accept',name:a.name})).state==='friends','accepting makes friends');
   check((await a.list(m=>m.friends.length)).friends[0].status==='online','and each sees the other online');
+  await account('POST','/me/icon',a.token,{icon:'w-queen'});
+  check((await b.list(m=>m.icons[a.name])).icons[a.name]==='w-queen','a friend\'s new icon is shown at once');
   check((await a.ask({type:'add',name:b.name})).error==='already','a friend can\'t be asked again');
   b.send({type:'busy',busy:true});
   await a.list(m=>m.friends.some(f=>f.status==='playing'));
@@ -328,6 +339,7 @@ async function friends(){
   const b2=b.live();await b2.event('friends');   // a second page of the same player
   check((await a.ask({type:'invite',name:b.name,code})).state==='invited','a friend online is invited');
   const inv=await b.line.event('invite');
+  check(inv.icon==='w-queen','an invite carries the icon');
   check(inv.name===a.name&&inv.code===code&&(await b2.event('invite')).code===code,'on every page they have open, with who and the code');
   c.send({type:'answer',name:a.name,code,join:false});await quiet(200);
   check(!a.line.inbox.some(m=>m.event==='declined'),'nobody else can answer it');

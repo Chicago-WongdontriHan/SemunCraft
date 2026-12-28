@@ -68,6 +68,12 @@ export function nameKey(name) {
   return String(name || '').normalize('NFKC').toLowerCase().replace(/[\s._'-]+/g, '');
 }
 
+// the icons a signed-in player may show beside their name: the game's pieces, White's or Black's (the same pool as
+// PLAYER_ICONS in js/utils/player-icons.js); anything else is none (null)
+const ICON_PIECES = ['pawn', 'fortified', 'knight', 'paladin', 'bishop', 'rook', 'siege', 'guardian', 'queen', 'mage', 'king', 'pip'];
+export const PLAYER_ICONS = ['w', 'b'].flatMap(c => ICON_PIECES.map(p => c + '-' + p));
+export function cleanIcon(s) { return PLAYER_ICONS.includes(s) ? s : null; }
+
 // the grounds a host's map can be on (js/maps.js)
 export const THEMES = ['forest', 'jungle', 'desert', 'ocean'];
 

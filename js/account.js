@@ -87,13 +87,15 @@ function acctMenus(){
   if(acctWelcoming&&inNow)acctWelcoming=false;
   if(acctWelcoming&&free&&(acctState==='guest'||acctState==='naming')){ acctOpenBox(); return; }
   if(inNow&&acctAsking){ acctAsking=false; closeMenu('acct-box'); }
-  el('acct-title').textContent=inNow?'Your account':acctState==='naming'?'Choose your name':'Sign in';
-  el('acct-why').textContent=signed?'':'Keep your player name and your campaign and tutorial progress on every device, and a friends list to play with.';
+  el('acct-title').textContent=inNow?'Your account':acctState==='naming'?'Choose your ID':'Sign in';
+  el('acct-why').textContent=signed?'':'Get an ID of your own and keep your campaign and tutorial progress on every device, and a friends list to play with.';
   el('acct-guest').textContent=inNow?'Done':signed?'Later':'Play as a guest';
   const off=acctState==='off',busy=acctExpected&&acctState==='loading';
   el('intro-acct').style.display=el('set-acct').style.display=off?'none':'';
-  el('intro-acct').textContent=inNow?'✓ '+acctName:busy?'Signing in…':acctState==='naming'?'Choose your player name':'Playing as a guest · Sign in';
-  el('set-acct-text').textContent=inNow?'Signed in as '+acctName:busy?'Signing in…':signed?'Signed in, no player name yet':'Playing as a guest';
+  if(inNow)withIcon(el('intro-acct'),acctIcon,'✓ '+acctName);
+  else el('intro-acct').textContent=busy?'Signing in…':acctState==='naming'?'Choose your ID':'Playing as a guest · Sign in';
+  if(inNow)withIcon(el('set-acct-text'),acctIcon,'Signed in as '+acctName);
+  else el('set-acct-text').textContent=busy?'Signing in…':signed?'Signed in, no ID yet':'Playing as a guest';
   const out=signed||!!acctUser;
   el('set-signout').style.display=out?'':'none';
   el('set-signin').style.display=out||busy?'none':'';
@@ -103,14 +105,14 @@ function acctMenus(){
 // signed in or out (here or in another tab): ask the match server for the account's name, then open
 // or close the friends' line (frSync, js/utils/friends.js)
 async function acctChanged(user){
-  acctUser=user; acctName=null; acctRenaming=false; acctExpected=!!user;
+  acctUser=user; acctName=null; acctIcon=undefined; closeMenu('icon-box'); acctRenaming=false; acctExpected=!!user;
   try{ if(user)localStorage.setItem(ACCT_STORE,'1');else localStorage.removeItem(ACCT_STORE); }catch(e){}
   if(!user){ acctState='guest'; frSync(); acctRender(''); acctReadyResolve(); return; }
   acctState='loading'; frSync(); acctRender('');
   const res=await acctRequest('GET','/me');
   if(user!==acctUser)return;
   if(res&&res.ok){
-    acctName=res.body.name; acctState=acctName?'in':'naming';
+    acctName=res.body.name; acctIcon=res.body.icon; acctState=acctName?'in':'naming';
     progressSync();
     // a first name to keep or change: the one typed as a guest, or else the Google account's first name
     const guestName=pvpDeviceName(),google=pvpCleanName(String(user.displayName||'').split(' ')[0]);
@@ -180,12 +182,12 @@ function acctCancelRename(){ acctRenaming=false; acctRender(''); }
 async function acctSaveName(){
   const box=document.getElementById('pvp-claim-input');
   const typed=pvpCleanName(box.value);
-  if(typed.length<2){ acctRender('A name needs at least 2 letters or numbers.',true); return; }
+  if(typed.length<2){ acctRender('An ID needs at least 2 letters or numbers.',true); return; }
   acctRender('Saving…');
   const res=await acctRequest('POST','/me/name',{name:typed});
   if(!res){ acctRender('Couldn’t reach the match server. Try again.',true); return; }
-  if(res.body.error==='taken'){ acctRender('Someone already has the name '+typed+'. Pick another.',true); return; }
-  if(res.body.error){ acctRender('That name can’t be used: at least 2 letters or numbers, and not “Guest…” or “Player”.',true); return; }
+  if(res.body.error==='taken'){ acctRender('Someone already has the ID '+typed+'. Pick another.',true); return; }
+  if(res.body.error){ acctRender('That ID can’t be used: at least 2 letters or numbers, and not “Guest…” or “Player”.',true); return; }
   acctName=res.body.name; acctState='in'; acctRenaming=false;
   acctRender('You play as '+acctName+' on every device you sign in on.');
   frSync();
@@ -194,7 +196,7 @@ async function acctSaveName(){
 // the player to confirm in its window first (a recent sign-in, which Firebase needs to delete one).
 function acctDelete(){
   if(!acctFb||!acctUser)return;
-  if(!confirm('Delete your SemunCraft account?\n\nYour name ('+(acctName||'none yet')+') is freed for anyone to take, your friends list and saved progress are deleted, and you are signed out. The progress in this browser stays. You can sign in again later as a new player.'))return;
+  if(!confirm('Delete your SemunCraft account?\n\nYour ID ('+(acctName||'none yet')+') is freed for anyone to take, your friends list and saved progress are deleted, and you are signed out. The progress in this browser stays. You can sign in again later as a new player.'))return;
   const {mod}=acctFb,user=acctUser;
   acctRender('Confirm with Google to delete…');
   mod.reauthenticateWithPopup(user,new mod.GoogleAuthProvider()).then(async()=>{
@@ -219,17 +221,20 @@ function acctRender(note,err){
   show('pvp-claim-row',naming);
   show('pvp-signin',acctState==='guest');
   show('pvp-rename',acctState==='in'&&!acctRenaming);
+  show('pvp-icon',acctState==='in'&&!acctRenaming&&acctIcon!==undefined);   // hidden with a match server that knows no icons
+  document.getElementById('pvp-icon').textContent=acctIcon?'Change icon':'Pick an icon';
   show('pvp-rename-cancel',acctState==='in'&&acctRenaming);
   show('pvp-signout',signedIn||(acctState==='unavailable'&&!!acctUser));
   show('pvp-delete',signedIn);
   const text=acctState==='loading'?'Checking sign-in…'
-    :acctState==='guest'?'Playing as a guest. Sign in to keep your name and progress on every device.'
-    :acctState==='naming'&&!acctRenaming?'Signed in with Google. Choose the name others will see; it’s yours alone.'
+    :acctState==='guest'?'Playing as a guest. Sign in to keep an ID and your progress on every device.'
+    :acctState==='naming'&&!acctRenaming?'Signed in with Google. Choose the ID others will see; it’s yours alone.'
     :acctState==='in'?'✓ Signed in as '+acctName
     :acctState==='unavailable'?''
     :'';
   const line=document.getElementById('pvp-acct-text');
-  line.textContent=text; line.classList.toggle('in',acctState==='in'&&!acctRenaming);
+  if(acctState==='in')withIcon(line,acctIcon,text);else line.textContent=text;
+  line.classList.toggle('in',acctState==='in'&&!acctRenaming);
   if(note!==undefined){
     const n=document.getElementById('pvp-acct-note');
     n.textContent=note; n.style.color=err?PVP_ERROR:'';

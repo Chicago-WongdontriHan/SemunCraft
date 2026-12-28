@@ -1,12 +1,12 @@
 // ── PLAYERS: SIGNED-IN PLAYERS' NAMES, FRIENDS AND PROGRESS ──────────────────
 // One Durable Object holding a small table, one row per signed-in player: their account ID (the
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
-// unique, so no two accounts share a name) and when the row was made and last renamed; and beside it
+// unique, so no two accounts share a name), the icon they picked (cleanIcon) and when the row was made and last renamed; and beside it
 // the friends table (friends.js) and the campaign and tutorial progress (progress.js). Nothing else: no
 // email, no games, no ratings. Guests have no row. A player who deletes their account (js/account.js)
 // deletes their row, friendships and progress, and their name is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
-// connection, claim, progress and remove from the /me endpoints.
+// connection, claim, setIcon, progress and remove from the /me endpoints.
 //
 // The friends' line, /me/live (js/utils/friends.js): a signed-in player's page keeps one open while
 // the game is, which is what "online" means; who is online is never written down. The page sends
@@ -16,11 +16,11 @@
 //   {type:'uninvite'}                      the room is gone (also when the line closes)
 //   {type:'answer', name, code, join}      an invited player's Join or Not now
 // and is sent, as the server's events: 'friends' (the whole list, at first and at every change),
-// 'result' ({action, name, state | error}), 'invite' and 'uninvited' ({name, code}), 'declined' ({name}).
+// 'result' ({action, name, state | error}), 'invite' ({name, icon, code}) and 'uninvited' ({name, code}), 'declined' ({name}).
 import { DurableObject } from 'cloudflare:workers';
 import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
 import { createProgressTable, forgetProgress, mergeProgress } from './progress.js';
-import { acceptSocket, accountName, answerPings, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
+import { acceptSocket, accountName, answerPings, cleanIcon, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
 
 // more pages of one player than anyone has open
 const MAX_LINES = 10;
@@ -33,6 +33,8 @@ export class Players extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       uid TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE,
       created INTEGER NOT NULL, renamed INTEGER)`);
+    // icons came later (2026-12-28): a table from before has no column for them
+    if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'icon')) this.sql.exec('ALTER TABLE players ADD COLUMN icon TEXT');
     createFriendsTable(this.sql);
     createProgressTable(this.sql);
     answerPings(ctx);
@@ -42,6 +44,21 @@ export class Players extends DurableObject {
   lookup(uid) {
     const row = this.sql.exec('SELECT name FROM players WHERE uid = ?', uid).toArray()[0];
     return row ? row.name : null;
+  }
+
+  // what others see of the player: {name, icon}, each null until chosen
+  profile(uid) {
+    const row = this.sql.exec('SELECT name, icon FROM players WHERE uid = ?', uid).toArray()[0];
+    return row ? { name: row.name, icon: cleanIcon(row.icon) } : { name: null, icon: null };
+  }
+
+  // pick an icon from the pool, or null for none: {icon}, or {error: 'invalid' | 'noname'}
+  setIcon(uid, icon) {
+    if (icon !== null && cleanIcon(icon) === null) return { error: 'invalid' };
+    if (this.lookup(uid) === null) return { error: 'noname' };
+    this.sql.exec('UPDATE players SET icon = ? WHERE uid = ?', icon, uid);
+    this.tellAll(uid);   // friends see the new icon
+    return { icon };
   }
 
   // take a name (a first one, or a new one): {name} as tidied, or {error: 'invalid' | 'taken'}
@@ -101,8 +118,8 @@ export class Players extends DurableObject {
   tell(uid) {
     const lines = this.lines(uid);
     if (!lines.length) return;
-    const { friends, incoming, outgoing } = friendLists(this.sql, uid);
-    const list = { friends: friends.map(f => ({ name: f.name, status: this.status(f.uid) })), incoming, outgoing };
+    const { friends, incoming, outgoing, icons } = friendLists(this.sql, uid);
+    const list = { friends: friends.map(f => ({ name: f.name, status: this.status(f.uid) })), incoming, outgoing, icons };
     for (const ws of lines) sendEvent(ws, 'friends', list);
   }
   // the player, and everyone whose list shows them online or not
@@ -143,7 +160,7 @@ export class Players extends DurableObject {
     const status = this.status(friend);
     if (status !== 'online') return { error: status };
     ws.serializeAttachment({ ...ws.deserializeAttachment(), invite: { to: friend, code } });
-    for (const other of this.lines(friend)) sendEvent(other, 'invite', { name: this.lookup(uid), code });
+    for (const other of this.lines(friend)) sendEvent(other, 'invite', { ...this.profile(uid), code });
     return { state: 'invited' };
   }
   withdraw(ws) {

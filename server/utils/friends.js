@@ -4,7 +4,7 @@
 // down can't ask again at once). Rows hold account IDs, so a friend who changes their name stays a
 // friend; players only ever see and send names. These functions read and change the table; players.js
 // tells the players concerned.
-import { nameKey } from './protocol.js';
+import { cleanIcon, nameKey } from './protocol.js';
 
 export const MAX_FRIENDS = 100;
 export const MAX_REQUESTS = 50;      // waiting for an answer, sent or received
@@ -48,15 +48,17 @@ export function friendIds(sql, uid) {
     .toArray().map(r => (r.asker === uid ? r.asked : r.asker));
 }
 
-// uid's friends and open requests: {friends: [{uid, name}], incoming: [name], outgoing: [name]}
+// uid's friends and open requests: {friends: [{uid, name}], incoming: [name], outgoing: [name],
+// icons: {name: icon} of all of them that have one}
 export function friendLists(sql, uid) {
-  const rows = sql.exec(`SELECT f.asker, f.state, p.uid, p.name FROM friends f
+  const rows = sql.exec(`SELECT f.asker, f.state, p.uid, p.name, p.icon FROM friends f
     JOIN players p ON p.uid = CASE WHEN f.asker = ? THEN f.asked ELSE f.asker END
     WHERE (f.asker = ? OR f.asked = ?) AND f.state != 'declined' ORDER BY p.name_key`, uid, uid, uid).toArray();
   const pending = mine => rows.filter(r => r.state === 'pending' && (r.asker === uid) === mine).map(r => r.name);
   return {
     friends: rows.filter(r => r.state === 'friends').map(r => ({ uid: r.uid, name: r.name })),
     incoming: pending(false), outgoing: pending(true),
+    icons: Object.fromEntries(rows.filter(r => cleanIcon(r.icon)).map(r => [r.name, r.icon])),
   };
 }
 

@@ -12,6 +12,7 @@
 //   &name=...         the player's name, told to the other one in 'start' (as 'opponent')
 //   &acct=1           set by match-server.js, never the page: the name is a signed-in account's,
 //                     told to the other player in 'start' (as 'opponentAccount'); else a guest's
+//   &icon=...         also from match-server.js: the account's icon (as 'opponentIcon')
 //   &pw=...           a host's (with new=1): the room's password, from Open Rooms' ＋ Host a Room;
 //                     a guest's: the password they typed. A guest to a room with one is turned
 //                     away with 'password' until it matches ({wrong:true} once they gave one).
@@ -20,7 +21,7 @@
 //                     'start' tells both what it is (timer)
 import { DurableObject } from 'cloudflare:workers';
 import { TURN_DEFAULT, alarmAt, clockEvent, newClock, onActed, onAlarm, onState, turnSeconds } from './turn-clock.js';
-import { MAX_MESSAGE, acceptSocket, answerPings, cleanName, cleanPassword, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
+import { MAX_MESSAGE, acceptSocket, answerPings, cleanIcon, cleanName, cleanPassword, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
 
@@ -59,6 +60,7 @@ export class Room extends DurableObject {
     server.serializeAttachment({
       name: cleanName(url.searchParams.get('name')),
       account: url.searchParams.get('acct') === '1',
+      icon: cleanIcon(url.searchParams.get('icon')),
       lock: role === 'host' && fresh ? hash : null,
       clock: url.searchParams.get('clock') === '1',
       timer: role !== 'host' ? null : fresh ? turnSeconds(url.searchParams.get('timer'), this.env.TEST_TIMERS) : TURN_DEFAULT,
@@ -73,7 +75,7 @@ export class Room extends DurableObject {
       else await this.ctx.storage.delete('clock');
       for (const ws of seated) {
         const other = seated.find(o => o !== ws), them = other.deserializeAttachment() || {};
-        sendEvent(ws, 'start', { code, role: this.ctx.getTags(ws)[0], opponent: them.name || 'Player', opponentAccount: !!them.account, timer });
+        sendEvent(ws, 'start', { code, role: this.ctx.getTags(ws)[0], opponent: them.name || 'Player', opponentAccount: !!them.account, opponentIcon: them.icon || null, timer });
       }
     }
     return response;

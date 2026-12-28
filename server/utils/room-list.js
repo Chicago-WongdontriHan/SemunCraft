@@ -14,7 +14,7 @@
 // room at once, the Room (room.js) seats the first and tells the other it is full.
 import { DurableObject } from 'cloudflare:workers';
 import { turnSeconds } from './turn-clock.js';
-import { THEMES, acceptSocket, answerPings, cleanMap, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
+import { THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
 
 // more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
 const MAX_LISTED = 100;
@@ -50,6 +50,7 @@ export class RoomList extends DurableObject {
       code,
       name: cleanName(url.searchParams.get('name')),
       account: url.searchParams.get('acct') === '1',
+      icon: cleanIcon(url.searchParams.get('icon')),
       title: cleanTitle(url.searchParams.get('title'), url.searchParams.get('name')),
       locked: url.searchParams.get('locked') === '1',
       timer: url.searchParams.has('timer') ? turnSeconds(url.searchParams.get('timer')) : null,   // an older page says none
@@ -70,7 +71,7 @@ export class RoomList extends DurableObject {
       .filter(Boolean)
       .sort((a, b) => a.since - b.since)
       .map(r => ({
-        code: r.code, name: r.name, account: !!r.account, title: r.title, locked: !!r.locked, theme: r.theme,
+        code: r.code, name: r.name, account: !!r.account, icon: r.icon || null, title: r.title, locked: !!r.locked, theme: r.theme,
         timer: r.timer ?? null, map: r.map || '', blocked: r.blocked || null,
         waited: Math.max(0, Math.round((now - r.since) / 1000)),
       }));

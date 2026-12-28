@@ -66,8 +66,11 @@ function syncTurnBanner(){
     text=turn==='w'?"White's turn":"Black's turn";cls=turn==='w'?'white':'black';
   }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
   else{text=pvpActive?"Opponent's turn":"Enemy's turn";cls='enemy';}
-  if(who.textContent===text&&el.classList.contains(cls))return;
-  who.textContent=text;el.className=cls;
+  // online, the icon of whose turn it is (js/utils/player-icons.js), if they have one
+  const icon=!pvpActive||over?null:cls==='mine'?acctIcon||null:pvpOpponentIcon;
+  if(who.textContent===text&&el.classList.contains(cls)&&(who.dataset.icon||null)===icon)return;
+  withIcon(who,icon,text);if(icon)who.dataset.icon=icon;else delete who.dataset.icon;
+  el.className=cls;
   void el.offsetWidth;el.classList.add('pop');   // restarts the pop on every change of turn
 }
 // `shared`: the other player may read it too, in an online game (sharedLog in js/state.js)
@@ -337,7 +340,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','skill-tree','tut-clear','encyclopedia'];
+const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','icon-box','skill-tree','tut-clear','encyclopedia'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='skill-tree')hideSkillTree();

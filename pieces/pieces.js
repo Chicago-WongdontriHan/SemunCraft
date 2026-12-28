@@ -143,6 +143,30 @@ PIECE_SHAPES.fortified=Object.assign({},PIECE_SHAPES.pawn,{
 PIECE_TINTS.w.fortified=PIECE_TINTS.w.pawn;
 PIECE_TINTS.b.fortified=PIECE_TINTS.b.pawn;
 
+// Pip, the campaign's hero: the same pawn in a red scarf, with whatever his skills have given him so far — a blue
+// shield with a star for the buckler (s), a longer golden sword (w), a captain's plumed hat (c). heroArt names
+// the drawing: pip, pip-s, pip-w, pip-sw, pip-swc
+const PIP_SCARF='<path d="M37 65 C43 71 57 71 63 65 L64 71 C56 77 44 77 36 71 Z" fill="#E8432F" stroke="{line}" stroke-width="2.6" stroke-linejoin="round"/>'
+  +'<path d="M57 72 L65 84 L58 86 L52 74 Z" fill="#E8432F" stroke="{line}" stroke-width="2.6" stroke-linejoin="round"/>';
+const PIP_SHIELD='<path d="M17 62 H43 V72 C43 81 38 86 30 90 C22 86 17 81 17 72 Z" fill="#3F7FDB" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M30 65.5 L32.7 71.3 L39 72 L34.3 76.3 L35.6 82.5 L30 79.4 L24.4 82.5 L25.7 76.3 L21 72 L27.3 71.3 Z" fill="#FFD84D" stroke="{line}" stroke-width="1.6" stroke-linejoin="round"/>';
+const PIP_SWORD=pieceStroke('M80 69 V81','{wood}',5)
+  +'<circle cx="80" cy="84" r="4.4" fill="#E4533D" stroke="{line}" stroke-width="2.6"/>'
+  +'<path d="M80 12 L87 24 L85.5 64 L74.5 64 L73 24 Z" fill="#FFDD66" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M80 22 V60" stroke="#FFF6CF" stroke-width="2.6" stroke-linecap="round"/>'+pieceStroke('M69 67 H91','#F0B429',5);
+const PIP_HAT_D='M30 45 C36 41 38 41 38.5 38 C40 28 60 28 61.5 38 C62 41 64 41 70 45 C58 49 42 49 30 45 Z';
+const PIP_HAT='<path d="M58 32 C62 16 76 10 84 16 C80 18 80 22 76 24 C72 28 66 29 62 36 Z" fill="#E8432F" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>'
+  +'<path d="'+PIP_HAT_D+'" fill="#3F7FDB" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M39 39.5 C45 42 55 42 61 39.5" fill="none" stroke="#FFD84D" stroke-width="3"/>';
+for(const k of ['','s','w','sw','swc']){
+  const pawn=PIECE_SHAPES.pawn,name='pip'+(k?'-'+k:'');
+  PIECE_SHAPES[name]=Object.assign({},pawn,{back:k.includes('w')?PIP_SWORD:pawn.back,
+    detail:PIP_SCARF+(k.includes('s')?PIP_SHIELD:pawn.detail)},
+    k.includes('c')?{crown:PIP_HAT,halo:pawn.body+'<path d="'+PIP_HAT_D+'"/>'}:{});
+  PIECE_TINTS.w[name]=PIECE_TINTS.w.pawn;PIECE_TINTS.b[name]=PIECE_TINTS.b.pawn;
+}
+function heroArt(h){const k=(h.shield?'s':'')+(h.sword?'w':'')+(h.captain?'c':'');return 'pip'+(k?'-'+k:'');}
+
 // the training ground's target dummy: a burlap sack head with stitched X eyes under a straw hat banded
 // in the team's colour, a patched shirt with its arms out along the crossbar, straw sticking out of the
 // cuffs, the collar and the hem, and the pole it hangs on planted in the ground. It belongs to neither
@@ -177,7 +201,7 @@ PIECE_TEAMS.n={body:'#9DB3C4',shade:'#7F96A8',ring:'#A39E94',line:'#3A2614',halo
 PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 
 // what a piece on the board is drawn as: a fortified pawn keeps type 'pawn' and wears the helmet
-function pieceArt(p){return p.fortified?'fortified':p.type;}
+function pieceArt(p){return p.hero?heroArt(p.hero):p.fortified?'fortified':p.type;}
 
 // a piece's palette: the team's colours, tinted for its type, over the map set's metal, wood and gems
 function pieceColors(type,color,theme){

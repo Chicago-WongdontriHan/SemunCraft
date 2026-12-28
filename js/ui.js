@@ -113,7 +113,7 @@ function syncPieceButtons(){
     spawnBtn.innerHTML=uiLabel('spawn','Spawn');
   }
   // Fortify is a plain pawn's — not one whose helmet a bishop stripped, which stays bare for good
-  const fortBtn=show('btn-fortify',!!sel&&sel.type==='pawn'&&!sel.fortified&&!sel.stripped&&goldAllowed());
+  const fortBtn=show('btn-fortify',!!sel&&sel.type==='pawn'&&!sel.hero&&!sel.fortified&&!sel.stripped&&goldAllowed());
   if(fortBtn){
     fortBtn.disabled=locked||half||!canFortify(selIdx);
     fortBtn.innerHTML=uiLabel('fortify','Fortify');

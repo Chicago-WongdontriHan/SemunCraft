@@ -132,6 +132,7 @@ function newGame(o){
       if(pd.type==='pawn')p.firstMove=true;
       if(pd.fortified){p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;}
       if(pd.plus){p.hp+=pd.plus;p.maxHp+=pd.plus;}
+      if(pd.hero)makeHero(p,pd.hero);
       s.board[pd.r*s.cols+pd.c]=p;
     }));
   }else{
@@ -149,6 +150,10 @@ function newGame(o){
   return s;
 }
 
+// Pip, the campaign's hero (js/utils/skills.js): a pawn with more Health, who never merges and wears no helmet, and
+// whose skills are flags on `hero`: {shield, sword, captain} (makeHero in js/campaign.js)
+const HERO_HP=3;
+function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=HERO_HP+(hero.shield?2:0);}
 function makePiece(type,color,s){const hp=maxHpOf(s,type,color);return{type,color,hp,maxHp:hp};}   // with `s`, the Health upgrade counts
 
 // The training ground's Scarecrow, a target dummy: it takes every hit like any other piece, but the hit
@@ -474,8 +479,8 @@ function stripReach(s,i){
   }
   return out;
 }
-// a pawn strikes only the four squares diagonally beside it (pawnRange in js/movement.js)
-function pawnRange(s,i){const c=s.cols,r=Math.floor(i/c);return geo(s).adj8[i].filter(j=>Math.floor(j/c)!==r&&j%c!==i%c);}
+// a pawn strikes only the four squares diagonally beside it, Captain Pip all eight (pawnRange in js/movement.js)
+function pawnRange(s,i){const p=s.board[i];if(p&&p.hero&&p.hero.captain)return geo(s).adj8[i];const c=s.cols,r=Math.floor(i/c);return geo(s).adj8[i].filter(j=>Math.floor(j/c)!==r&&j%c!==i%c);}
 // the free square beside a pawn from which it could strike `goal`, or -1 (pawnStrikeStep in js/movement.js)
 function pawnStrikeStep(s,i,goal){
   const j=geo(s).adj8[i].find(k=>!s.board[k]&&!s.blocked[k]&&pawnRange(s,k).includes(goal));
@@ -695,6 +700,7 @@ function getDests(s,i){
 // Knight (two plain pawns) apart. The top tier is paid for in Elixir at the moment of merging, and
 // short of it the two don't combine.
 function mergeResultType(s,pa,pb){
+  if(pa.hero||pb.hero)return null;                           // Pip stays Pip
   const A=pa.type,B=pb.type,fa=!!pa.fortified,fb=!!pb.fortified;
   let t=null;
   if(A==='pawn'&&B==='pawn')t=(!fa&&!fb)?'knight':'rook';   // two helmets make a Rook too, a dearer one
@@ -808,6 +814,7 @@ function hitDamage(s,ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
   if(ap.type==='paladin')return t.hp;
+  if(ap.hero&&ap.hero.sword)return 2;
   return upgradeFor(s,color,'attack',ap.type)?2:1;
 }
 // research that comes due at the head of `own`'s turn (upkeep)
@@ -859,7 +866,7 @@ function legalActions(s,opts){
     d.heal.forEach(j=>{if(!d.merge.has(j))out.push({type:'heal',from:i,to:j});});
     // any plain pawn can be fortified for 1 Gold
     // (not one whose helmet a bishop has stripped: that one stays bare for good)
-    if(p.type==='pawn'&&!p.fortified&&!p.stripped&&goldAllowed&&spawnRemaining(s,color)>=1)out.push({type:'fortify',from:i,to:i});
+    if(p.type==='pawn'&&!p.hero&&!p.fortified&&!p.stripped&&goldAllowed&&spawnRemaining(s,color)>=1)out.push({type:'fortify',from:i,to:i});
     // a bishop with both its mana can light any 3x3 on the board, seen or not
     if(p.type==='bishop'&&(p.mana||0)>=2)
       for(let j=0;j<B.length;j++)out.push({type:'scry',from:i,to:j});

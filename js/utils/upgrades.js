@@ -40,6 +40,7 @@ function hitDamage(ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
   if(ap.type==='paladin')return t.hp;
+  if(ap.hero&&ap.hero.sword)return 2;   // Pip's Sword (js/utils/skills.js)
   return upgradeFor(color,'attack',ap.type)?2:1;
 }
 // research that comes due at the head of `own`'s turn (turnUpkeep); without one, both sides'

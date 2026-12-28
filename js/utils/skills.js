@@ -1,12 +1,12 @@
 // ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
-// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in three trees,
+// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in four trees,
 // the first skill opening the two below it, and those two together the last; Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
 // are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE) with the time they were made (SKILLS_AT), and
 // on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
-const SKILL_COST=[2,4,6,8];   // the first to the last of a tree: 60 points for everything, of 69 stars
+const SKILL_COST=[2,4,6,8];   // the first to the last of a tree: 80 points for everything, of 69 stars, so there is a choice to make
 const SKILL_NEEDS=[[],[0],[0],[1,2]];   // which skills of its tree each one needs: the first opens two, those two the last
 const SKILL_TREE=[
   {name:'Treasury',tint:'amber',skills:[
@@ -24,6 +24,12 @@ const SKILL_TREE=[
     {id:'strip',name:'Swift Strip',art:'bishop',icon:'swiftStrip',text:'Your Bishops strip two helmets a turn instead of one, 1 mana each.',line:'Swift Strip'},
     {id:'towers',name:'Stone Towers',art:'rook',icon:'healthUp',text:'Your Rooks have 1 more Health, those you make later too. In Chapter 4 this is your Health +1.',line:'Rooks +1 Health'},
     {id:'lances',name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights hit for 2, those you make later too. In Chapter 4 this is your Attack +1.',line:'Knights hit for 2'}]},
+  // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero
+  {name:'Hero',tint:'green',skills:[
+    {id:'pip',name:'Pip Joins',art:'pip',icon:'spawn',text:'Pip fights beside your King: a pawn with 3 Health who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
+    {id:'pipshield',name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has 2 more Health: 5 in all.',line:'Pip +2 Health'},
+    {id:'pipsword',name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
+    {id:'captain',name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'}]},
 ];
 
 // ── points and picks ─────────────────────────────────────────────────────────
@@ -87,8 +93,17 @@ function withSkills(lv,have){
     const plus=p.type==='king'?2*has('crown'):p.type==='pawn'?+has('shields'):+has('veterans');
     return plus?Object.assign({},p,{plus}):p;
   });
+  if(has('pip')&&!lv.chessMoves){   // not in Chapter 1's bonus, whose two courts are even
+    const at=guardSquare(out,king,true),more=lv.pipFoes;
+    // a stage he would win by standing still sends more of them when he is there (`pipFoes`)
+    if(at&&more){
+      if(more.black)out.black=lv.black.concat(more.black);
+      if(more.waves)out.waves=lv.waves.concat(more.waves).sort((a,b)=>a.turn-b.turn);
+    }
+    if(at)out.white=out.white.concat(Object.assign({type:'pawn'},at,{hero:{shield:has('pipshield'),sword:has('pipsword'),captain:has('captain')}}));
+  }
   if(has('guard')){
-    const at=guardSquare(lv,king);
+    const at=guardSquare(out,king);
     if(at)out.white=out.white.concat(Object.assign({type:'knight'},at,has('veterans')?{plus:1}:{}));
   }
   if(has('view')){
@@ -102,12 +117,18 @@ function withSkills(lv,have){
   if(Object.keys(up).length)out.startUpgrades=up;
   return out;
 }
-// the free square nearest the King, behind him first; never a mine, a spring or a goal
-function guardSquare(lv,king){
+// Pip's Health, and the flags his skills set on the piece; the rules read them (makeHero in js/engine.js, pawnRange,
+// hitDamage, mergeResultType)
+const HERO_HP=3;
+function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=HERO_HP+(hero.shield?2:0);}
+function heroText(h){return 'Pip: hits for '+(h.sword?2:1)+(h.captain?' in every direction':', diagonally')+', never merges';}
+// the free square nearest the King, behind him first, or in front of him first (`front`); never a mine, a spring or a goal
+function guardSquare(lv,king,front){
   const taken=new Set([...lv.white,...(lv.black||[])].map(p=>p.r+','+p.c)
     .concat((lv.obstacles||[]).map(o=>o[0]+','+o[1]),(lv.tiles||[]).map(t=>t[0]+','+t[1]),(lv.squares||[]).map(s=>s[0]+','+s[1])));
   let best=null,bd=Infinity;
-  for(let r=lv.rows-1;r>=0;r--)for(let c=0;c<lv.cols;c++){
+  for(let k=0;k<lv.rows;k++)for(let c=0;c<lv.cols;c++){
+    const r=front?k:lv.rows-1-k;
     if(taken.has(r+','+c))continue;
     const d=(r-king.r)**2+(c-king.c)**2;
     if(d<bd){bd=d;best={r,c};}
@@ -118,7 +139,10 @@ function guardSquare(lv,king){
 function skillsLine(lv){
   const have=skillsLearned();
   if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
-  return SKILL_TREE.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>s.line).join(' · ');
+  const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;
+  const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>s.line);
+  if(lv.pipFoes&&have.includes('pip'))lines.push('more enemies come for Pip');
+  return lines.join(' · ');
 }
 
 // ── the menu ─────────────────────────────────────────────────────────────────

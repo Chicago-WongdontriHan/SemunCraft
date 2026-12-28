@@ -41,13 +41,14 @@ function queenRange(i){
 // a pawn, helmeted or not, strikes only the four squares diagonally beside it (2026-12-27), though it still
 // moves and merges in all 8 directions (pawnRange in js/engine.js)
 function pawnRange(i){
+  if(pieces[i]&&pieces[i].hero&&pieces[i].hero.captain)return adj8(i);   // Captain Pip strikes all round
   return adj8(i).filter(j=>ROW(j)!==ROW(i)&&COL(j)!==COL(i));
 }
 // the enemies a player sees straight beside the pawn on i, ahead, behind or to a side, which it can't strike:
 // the board marks them (pawnBlockMark in js/render.js) and a tap on one says why (handleClick in js/actions.js)
 function pawnBlocked(i){
   const p=pieces[i];
-  if(!p||p.type!=='pawn')return [];
+  if(!p||p.type!=='pawn'||(p.hero&&p.hero.captain))return [];
   return adj8(i).filter(j=>(ROW(j)===ROW(i)||COL(j)===COL(i))&&pieces[j]&&pieces[j].color!==p.color&&squareSeen(j)&&!isConcealedFrom(j,p.color));
 }
 const PAWN_BLOCKED_MSG='This pawn can’t hit it: pawns attack only diagonally';

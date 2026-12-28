@@ -211,6 +211,7 @@ const CAMPAIGN_LEVELS=[
     obstacles:[],
     white:[{type:'king',r:4,c:2}],
     black:[{type:'pawn',r:0,c:1},{type:'knight',r:0,c:2},{type:'pawn',r:0,c:3}],
+    pipFoes:{black:[{type:'rook',r:0,c:4}]},   // more of them when Pip is there (js/utils/skills.js)
     story:{where:'The edge of the sand. Three coins, half buried.',
       before:[['wren','Three Gold, sire. A coin in your hand is a pawn at your side.'],
               ['king','Then I am a King again. For three pawns, at least.']],
@@ -275,6 +276,7 @@ const CAMPAIGN_LEVELS=[
     waves:[{turn:2,units:[['pawn',0,2],['pawn',0,4]]},
       {turn:5,units:[['knight',0,3],['pawn',0,5]]},
       {turn:8,units:[['knight',3,0],['knight',3,6]]}],
+    pipFoes:{waves:[{turn:4,units:[['rook',0,3]]}]},
     story:{where:'A clearing in the jungle, with a hole in the middle of it.',
       before:[['pip','Gold, sire! Right there in the ground. I can dig it, if I leave my helmet off.'],
               ['king','Then dig. They will come for you first, and we will be standing there.']],
@@ -293,6 +295,7 @@ const CAMPAIGN_LEVELS=[
       {turn:5,units:[['bishop',0,3],['pawn',0,5],['pawn',0,1]]},
       {turn:8,units:[['knight',3,6],['knight',4,6]]},
       {turn:11,units:[['rook',0,3],['bishop',0,5]]}],
+    pipFoes:{waves:[{turn:6,units:[['rook',3,0]]}]},
     story:{where:'The spring Wren has kept since before the crown.',
       before:[['wren','Here it is, sire. Three Elixir deep, and it fills again if you let it rest.'],
               ['king','Half a kingdom has been looking for this. Put a pawn on it.']],
@@ -312,6 +315,7 @@ const CAMPAIGN_LEVELS=[
       {turn:8,units:[['rook',2,0],['pawn',4,0]]},
       {turn:11,units:[['rook',2,6],['pawn',4,6]]},
       {turn:14,units:[['knight',2,0],['knight',2,6]]}],
+    pipFoes:{waves:[{turn:7,units:[['bishop',3,0]]}]},
     story:{where:'A fork in the jungle road.',
       before:[['pip','Gold on one side, Elixir on the other. Which one do we keep, sire?'],
               ['king','Both, if we can. One, if we must.']],
@@ -454,7 +458,7 @@ function levelStars(lv,won){
 // after, spoken by a small cast so the campaign has a voice rather than a briefing document.
 const SPEAKERS={
   king:{name:'King',type:'king',color:'w'},
-  pip:{name:'Pip',type:'pawn',color:'w'},
+  pip:{name:'Pip',type:'pip',color:'w'},
   wren:{name:'Wren',type:'bishop',color:'w'},
   mirror:{name:'Mirror King',type:'king',color:'b'},
 };
@@ -554,6 +558,7 @@ function setupLevel(lv){
     if(pd.type==='pawn')pieces[i].firstMove=true;
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
     if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}
+    if(pd.hero)makeHero(pieces[i],pd.hero);   // Pip (js/utils/skills.js)
   });
   // place black pieces
   (lv.black||[]).forEach(pd=>{

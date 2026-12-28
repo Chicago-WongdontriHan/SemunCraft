@@ -98,6 +98,7 @@ function handleTargetClick(i){
 // The top tier is paid for in Elixir at the moment of merging (ELIXIR_COST in js/state.js), and short
 // of it the two don't combine.
 function mergeResultType(pa,pb){
+  if(pa.hero||pb.hero)return null;                           // Pip stays Pip
   const A=pa.type,B=pb.type,fa=!!pa.fortified,fb=!!pb.fortified;
   let t=null;
   if(A==='pawn'&&B==='pawn')t=(!fa&&!fb)?'knight':'rook';   // a helmet and a plain pawn: a Rook (two helmets too, a dearer one)
@@ -420,7 +421,8 @@ function handleClick(i,additive,pt){
     render();
     const gSz=selectedPieces.size;
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
-    setStatus(gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
+    setStatus(hero?heroText(hero):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();
@@ -431,7 +433,7 @@ function handleClick(i,additive,pt){
 // the pawn's turn, as spawning takes the King's. ('fortify' in engine.js)
 function fortifyAt(i){
   const p=pieces[i];
-  if(!p||p.type!=='pawn'||p.fortified||p.stripped||ordersOnly(p.color)||!goldAllowed()||spawnRemaining()<1)return;
+  if(!p||p.type!=='pawn'||p.hero||p.fortified||p.stripped||ordersOnly(p.color)||!goldAllowed()||spawnRemaining()<1)return;
   p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;
   goldSpent[p.color]++;
   movedThisTurn=i;
@@ -444,6 +446,7 @@ function doFortify(){
   const i=selectedPieces.size===1?[...selectedPieces][0]:-1;
   const p=i<0?null:pieces[i];
   if(!p||p.color!==myColor()||p.type!=='pawn'){setStatus('Select one of your pawns to fortify it');return;}
+  if(p.hero){setStatus('Pip wears no helmet: he grows in the Skill Tree');return;}
   if(p.fortified){setStatus('That pawn is already fortified');return;}
   if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
   if(p.stripped){setStatus("A bishop stripped that pawn's helmet — it can't be fortified again");return;}
@@ -755,7 +758,7 @@ function pieceChoices(i){
   if(ordersOnly(p.color))return out;
   if(p.type==='pawn'){
     if(p.stripped)out.push(['strip','Helmet stripped',false,()=>{}]);   // says why there's no Fortify
-    else if(!p.fortified&&goldAllowed())out.push(['fortify','Fortify (1 Gold)',spawnRemaining()>=1,()=>fortifyAt(i)]);
+    else if(!p.hero&&!p.fortified&&goldAllowed())out.push(['fortify','Fortify (1 Gold)',spawnRemaining()>=1,()=>fortifyAt(i)]);
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);

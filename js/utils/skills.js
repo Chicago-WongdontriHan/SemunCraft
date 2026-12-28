@@ -14,7 +14,7 @@ const SKILL_COST=[2,4,4,8,10,12];
 const SKILL_NEEDS=[[],[0],[0],[1,2],[1,2],[3,4]];   // which skills of its tree each one needs
 const SKILL_TREE=[
   {name:'Treasury',tint:'amber',skills:[
-    {id:'purse',name:'Loose Change',art:'pawn',icon:'coin',text:'Start with ½ more Gold: your next pawn comes 3 turns sooner.',line:'+½ Gold'},
+    {id:'purse',name:'Loose Change',art:'pawn',icon:'coin',text:'Start with ½ more Gold. In Chapter 2, where Gold never grows, a whole one.',line:'+½ Gold',fixedLine:'+1 Gold'},
     {id:'pocket',name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start.',line:'+½ Gold'},
     {id:'flask',name:'Elixir Drop',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
     {id:'vault',name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
@@ -95,7 +95,8 @@ function withSkills(lv,have){
   const king=(lv.white||[]).find(p=>p.type==='king');
   if(!have.length||!king)return lv;
   const has=id=>have.includes(id),out=Object.assign({},lv);
-  const gold=(has('purse')+has('pocket'))/2+2*has('vault'),elixir=+has('flask');
+  // Loose Change is a whole Gold on a purse that never grows, where a half would buy nothing (the user, 2026-12-28)
+  const gold=has('purse')*(lv.spawnLimit?1:.5)+has('pocket')/2+2*has('vault'),elixir=+has('flask');
   if(lv.allowSpawn&&gold){
     if(lv.spawnLimit)out.spawnLimit=lv.spawnLimit+gold;
     else out.gold=(lv.gold!=null?lv.gold:GOLD_START)+gold;
@@ -151,7 +152,7 @@ function skillsLine(lv){
   const have=skillsLearned();
   if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;
-  const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>s.line);
+  const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');
   return [...new Set(lines)].map(x=>x+(lines.filter(y=>y===x).length>1?' ×2':'')).join(' · ');
 }

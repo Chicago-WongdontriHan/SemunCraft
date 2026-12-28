@@ -144,7 +144,7 @@ function resizeBoard(){
     const h1el=tb.querySelector('h1');if(h1el)h1el.style.fontSize=Math.max(13,Math.floor(pf*1.4))+'px';
     const stat=document.getElementById('status');if(stat)stat.style.fontSize=Math.max(10,Math.floor(pf*.85))+'px';
     const ban=document.getElementById('turn-banner');if(ban)ban.style.fontSize=Math.max(22,Math.floor(pf*1.7))+'px';
-    const bset=document.getElementById('btn-settings');if(bset)bset.style.fontSize=tbf+'px';
+    const bset=document.getElementById('btn-settings');if(bset)bset.style.fontSize=Math.max(15,tbf)+'px';   // on the title screen, where there is room
   }
 }
 window.addEventListener('resize',()=>{resizeBoard();if(!over||pieces.some(p=>p))render();resizeBoard();

@@ -1166,6 +1166,20 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   #ghost{transform:translate(-50%,-80%) scale(1.3) !important;}
 }
 
+/* Settings: its text the size of the other menus' (11 to 14px until 2026-12-28, too small for the user) */
+#settings-box{width:min(94vw,440px);max-height:94vh;overflow-y:auto;box-sizing:border-box;padding:0 26px 24px;display:flex;flex-direction:column;gap:20px;font-size:18px;}
+#settings-box .panel-label{margin:0 -26px;font-size:20px;flex-shrink:0;}
+#set-sound{display:flex;flex-direction:column;gap:16px;}
+.set-row{display:flex;align-items:center;gap:14px;font-family:var(--ui-font);color:var(--parch);}
+.set-row label{width:64px;}
+.set-row input{flex:1;min-width:0;height:24px;accent-color:var(--gold);}
+.set-row span{width:34px;text-align:right;color:var(--parch-dim);}
+#settings-box :is(#set-acct-text,#api-wrap label,#api-key){font-size:18px;}
+#settings-box #api-note{font-size:15px;line-height:1.4;}
+#settings-box .ui-btn:not(.menu-x){font-size:18px;padding:10px 18px;}
+#set-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;}
+@media (max-width:767px),(max-height:560px){#btn-settings{padding:7px 12px;}}   /* its text size: js/resize.js */
+@media (max-height:560px) and (orientation:landscape){#settings-box{width:min(94vw,520px);gap:9px;padding-bottom:12px;}#set-sound{gap:6px;}#settings-box .ui-btn:not(.menu-x){padding:6px 16px;}}
 </style>
 </head>
 <body>
@@ -1579,24 +1593,24 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 
 <!-- ── SETTINGS MODAL ── -->
 <div id="settings-modal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.7);align-items:center;justify-content:center;">
-  <div class="ui-panel" style="padding:20px 26px 24px;min-width:280px;display:flex;flex-direction:column;gap:14px;">
-    <div class="panel-label" style="margin:-20px -26px 0;font-size:12px;" data-icon="audio">Settings</div>
+  <div class="ui-panel" id="settings-box">
+    <div class="panel-label" data-icon="audio">Settings</div>
     <!-- the account (acctMenus in js/account.js) -->
     <div id="set-acct" style="display:none">
       <span id="set-acct-text"></span>
       <button class="ui-btn" id="set-signout" onclick="acctSignOut()">Sign out</button>
       <button class="ui-btn" id="set-signin" onclick="acctOpenBox()">Sign in</button>
     </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <label style="font-size:12px;color:var(--parch);font-family:var(--ui-font);white-space:nowrap;">Music</label>
-        <input type="range" id="bgm-vol" min="0" max="100" value="35" oninput="setBgmVol(this.value)" style="flex:1;accent-color:var(--gold);">
-        <span id="bgm-val" style="font-size:11px;color:var(--parch-dim);font-family:var(--ui-font);width:28px;text-align:right;">35</span>
+    <div id="set-sound">
+      <div class="set-row">
+        <label>Music</label>
+        <input type="range" id="bgm-vol" min="0" max="100" value="35" oninput="setBgmVol(this.value)">
+        <span id="bgm-val">35</span>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <label style="font-size:12px;color:var(--parch);font-family:var(--ui-font);white-space:nowrap;">Effects</label>
-        <input type="range" id="sfx-vol" min="0" max="100" value="70" oninput="setSfxVol(this.value)" style="flex:1;accent-color:var(--gold);">
-        <span id="sfx-val" style="font-size:11px;color:var(--parch-dim);font-family:var(--ui-font);width:28px;text-align:right;">70</span>
+      <div class="set-row">
+        <label>Effects</label>
+        <input type="range" id="sfx-vol" min="0" max="100" value="70" oninput="setSfxVol(this.value)">
+        <span id="sfx-val">70</span>
       </div>
     </div>
     <!-- optional: read by js/ai.js when Hard moves; never saved, so it is gone after a reload -->
@@ -1605,9 +1619,9 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
       <input type="password" id="api-key" placeholder="sk-ant-..." spellcheck="false" autocomplete="off">
       <span id="api-note">Optional. With an Anthropic key, Claude plays Black on Hard until you close or reload the game.</span>
     </div>
-    <div style="display:flex;gap:8px;justify-content:center;">
-      <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle" style="padding:6px 16px;font-size:12px;">⏸ Pause BGM</button>
-      <button class="ui-btn gold" onclick="toggleSettings()" style="padding:6px 16px;font-size:12px;">Close</button>
+    <div id="set-btns">
+      <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle">⏸ Pause BGM</button>
+      <button class="ui-btn gold" onclick="toggleSettings()">Close</button>
     </div>
   </div>
 </div>

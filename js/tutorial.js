@@ -10,6 +10,8 @@
 //
 // Black is played by tutBlackTurn below: a piece holds and fires (`hold`, the default), walks at your
 // nearest piece (`hunt`) or at your King (`march`), one piece a turn; a `dummy` is a target that never fires.
+// A `pace` pawn (PACER) only walks to and fro at the back, slowly, so that the enemy's turn can be seen passing.
+// A stage with an `intro` says it in a box before anything can be played (tutShowIntro).
 
 const TUTORIAL_DONE_STORE='semuncraft-tutorial-done';      // the title screen stops putting the tutorial first
 const TUTORIAL_PASSED_STORE='semuncraft-tutorial-passed';  // {lessonId: true} for every check passed
@@ -23,6 +25,8 @@ const tPawnAims=i=>pawnRange(i).some(j=>pieces[j]&&pieces[j].color==='w'&&pieces
 // the check's own verdicts, alongside the campaign's (destroy_all, destroy_king, the turn limit)
 const tNoLoss=msg=>()=>{if(campaignLost>0){campaignDefeat=msg;return 'lose';}return null;};
 const DUMMY={dummy:true};
+const PACER={dummy:true,ai:'pace'};
+const tFoes=()=>tB().filter(i=>pieces[i].tutAi!=='pace');   // the enemies that count: a pacing pawn is no target
 // a scarecrow board (board.scarecrows): the training ground's Scarecrow on every free square, belonging to
 // neither side. It never falls and shows each hit it takes, so a few shots show where a piece can reach.
 const tTaken=i=>{const p=pieces[i];return p&&p.type==='scarecrow'?(p.taken||0):0;};
@@ -186,21 +190,21 @@ const TUT_LESSONS=[
    stages:[
     {title:'Delayed orders',board:{cols:6,rows:6},
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
-     black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:1,c:5,...DUMMY}],
+     black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:1,c:5,...DUMMY},{type:'pawn',r:0,c:2,...PACER}],
      prompts:[
-      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (above its head, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. Nothing moves yet: a ghost shows where it will land, diagonally beside the target.',
+      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (above its head, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. It doesn\'t move yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does yours land.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1&&c.ready},
-      {text:'Giving an order takes your <b>whole turn</b>, so you can order one pawn a turn. The first pawn has landed. Now order the other pawn 2 squares up, with Delay on 1.',
+      {text:'The enemy moved, then your pawn <b>landed</b>: that was the delay of 1 turn. It hasn\'t fired. There is no attack button: your pieces fire <b>by themselves when you end your turn</b>. An order ends it too, so order the other pawn 2 squares up (Delay 1) and watch the first one fire.',
        focus:()=>tAt(4,4),done:c=>tutEvents.filter(e=>e.type==='order').length>=2&&c.ready},
-      {text:'An order goes off at the <b>start</b> of your next turn, and the piece fires from where it lands at the end of that same turn. On its moving turn, the turn before it goes, it holds its fire. Press <b>Skip turn</b> until the second pawn has landed and fired too.',
-       focus:()=>-1,done:c=>!tB().length&&c.ready},
+      {text:'The same again: the enemy moved, and your second pawn landed and is waiting. Press <b>Skip turn</b>: that ends your turn, and the pawn fires.',
+       focus:()=>-1,done:c=>!tFoes().length&&c.ready},
      ],
-     outro:'Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy diagonally beside the pawn strikes it; onto a friend, or an enemy straight ahead, it lapses.'},
+     outro:'Order, enemy\'s turn, landing, and it fires when you end that turn. While it waits to go, a pawn holds its fire. Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy diagonally beside the pawn strikes it; onto a friend, or an enemy straight ahead, it lapses.'},
     {title:'Check: The Duel, reversed',board:{cols:5,rows:5},
      white:[{type:'pawn',r:4,c:2}],
-     black:[{type:'pawn',r:1,c:1}],
-     check:{turnLimit:5,judge:tNoLoss('It walked in, couldn\'t fire, and the guard shot first.'),
-      text:'This enemy pawn guards its square and won\'t come to you. Destroy it <b>without losing your pawn</b>, within <b>5 turns</b>.',
+     black:[{type:'pawn',r:1,c:1},{type:'pawn',r:0,c:3,...PACER}],
+     check:{turnLimit:5,judge:()=>tNoLoss('It walked in, couldn\'t fire, and the guard shot first.')()||(tFoes().length?null:'win'),
+      text:'The enemy pawn <b>in front</b> guards its square and won\'t come to you; the one at the back only paces, and is harmless. Destroy the guard <b>without losing your pawn</b>, within <b>5 turns</b>.',
       hint:'A pawn that walks into reach can\'t fire that turn. Order it 2 squares up instead (Delay 1), diagonally beside the guard: it lands at the start of your turn and fires at the end of it, before the guard gets a shot.'}},
    ]},
   // ── ADVANCED 2 ──
@@ -228,15 +232,15 @@ const TUT_LESSONS=[
    stages:[
     {title:'The Siege Tower',board:{cols:7,rows:7,elixir:1},
      white:[{type:'rook',r:6,c:2},{type:'rook',r:6,c:3}],
-     black:[{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:3,c:3,...DUMMY}],
+     black:[{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:3,c:3,...DUMMY},{type:'pawn',r:0,c:5,...PACER}],
      prompts:[
       {text:'<b>Rook + Rook</b> make a <b>Siege Tower</b> for 1 Elixir (you have it). Drag one Rook onto the other.',
        focus:()=>tW('rook')[0],done:c=>tW('siege').length>=1&&c.ready},
       {text:'It shoots 2 to 4 squares straight, never the square beside it, lobbed over everything: <b>2 damage</b> where it lands and <b>1 on all 8 squares around</b>, yours included. A new piece holds its fire the turn it is made: press <b>Skip turn</b>.',
-       focus:()=>tW('siege')[0],done:c=>!tB().length&&c.ready},
-      {text:'It moves one square at a time, and only by order, a turn ahead: drag it to a square beside it. It rolls there at the start of your next turn, and fires from there at the end of it; this turn, with the order given, it holds its fire.',
+       focus:()=>tW('siege')[0],done:c=>!tFoes().length&&c.ready},
+      {text:'It moves one square at a time, and only by order, a turn ahead: drag it to a square beside it. It doesn\'t roll yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does your tower roll.',
        focus:()=>tW('siege')[0],done:c=>c.ev('order').length>0&&c.ready},
-      {text:'To get your Rooks back, <b>unsiege</b> it: right-click it, or tap it twice. Each Rook keeps the tower\'s HP.',
+      {text:'The enemy moved, then your tower <b>rolled</b>. With an enemy in reach it would fire when you end this turn; on the turn you give the order it holds its fire. To get your Rooks back, <b>unsiege</b> it: right-click it, or tap it twice. Each Rook keeps the tower\'s HP.',
        focus:()=>tW('siege')[0]??-1,done:c=>!tW('siege').length&&c.ready},
      ],
      outro:'The Rook family\'s other Elixir piece is the <b>Guardian</b>.'},
@@ -319,11 +323,13 @@ const TUT_LESSONS=[
        focus:()=>tW('king')[0]??-1,done:c=>tW('knight').length+tW('rook').length>0&&c.ready},
      ],
      outro:'A recruit costs <b>1 Gold more</b> than building the piece from pawns, but takes <b>one turn</b> instead of several. It holds its fire the turn it arrives.'},
-    {title:'Swift Strip',board:{cols:6,rows:6,upgrades:[],has:['swiftStrip']},
+    {title:'Swift Strip',
+     intro:'A Bishop takes the helmet off <b>one</b> enemy pawn at the end of your turn, by himself, for 1 mana.<br><br>With the <b>Swift Strip</b> upgrade (1 Gold, 4 turns to research) he takes off <b>two</b> in the same turn, for 1 mana each.<br><br>It is already researched here. Two helmeted pawns stand near your Bishop: see what one turn does.',
+     board:{cols:6,rows:6,upgrades:[],has:['swiftStrip']},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:4,c:2}],
      black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY},{type:'pawn',r:2,c:0,fortified:true,...DUMMY}],
      prompts:[
-      {text:'A Bishop strips one helmet at the end of your turn. With <b>Swift Strip</b> (1 Gold, 4 turns) he strips <b>two</b>. Press <b>Skip turn</b> and watch both come off.',
+      {text:'With <b>Swift Strip</b> your Bishop strips <b>two</b> helmets a turn, not one. He has 2 mana (the blue dots) and both pawns are within 2 squares. Press <b>Skip turn</b> and watch both helmets come off.',
        focus:()=>tW('bishop')[0]??-1,done:c=>c.ev('strip').length>=2&&c.ready},
       {text:'Both are bare, and the Bishop shoots one a turn. Press <b>Skip turn</b> until both are gone.',
        focus:()=>tB()[0]??-1,done:c=>!tB().length&&c.ready},
@@ -382,7 +388,7 @@ function tutStartLesson(id){
 
 // lays the current stage's board out through the campaign's loader, then gives the pieces what a level
 // can't say (wounds, helmets, mana, the scripted enemy) and resets the turn's own state
-function tutLoadStage(){
+function tutLoadStage(again){
   const st=tutStageDef();if(!st)return;
   tutHideCleared();
   const b=st.board||{},ck=st.check||null;
@@ -419,6 +425,7 @@ function tutLoadStage(){
   resetView();syncUI();render();resizeBoard();render();
   setStatus(ck?'Check — '+st.title.replace(/^Check: /,''):"White's turn");
   tutRenderCard();
+  if(st.intro&&!again)tutShowIntro(st);
 }
 
 // a check's own verdict, then its turn limit. The limit is kept off the level (its turnLimit) and read once
@@ -500,7 +507,7 @@ function tutToCampaign(){tutWhenIdle(()=>{
   const nx=campaignNextLevel();
   if(nx<0)showCampaignSelect();else showBriefing(nx);
 });}
-function tutRedo(){tutWhenIdle(()=>{if(tutLesson)tutLoadStage();});}
+function tutRedo(){tutWhenIdle(()=>{if(tutLesson)tutLoadStage(true);});}
 
 // While a turn is still being played out (the volley, Black's move, a merge's delayed end of turn), its
 // timers are still to run, so the board isn't swapped from under them: a button pressed then does its job
@@ -587,15 +594,29 @@ function tutShowResult(){
     text.innerHTML=lost?(campaignDefeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':'')
       :(st.check?last&&tutLesson.end:st.outro)||'';text.style.display=text.innerHTML?'':'none';
     document.getElementById('tut-clear-next').textContent=lost?'↺ Try again':last?tutNextLabel():'Next stage ›';
+    document.getElementById('tut-clear').classList.remove('intro');
     document.getElementById('tut-clear').classList.toggle('lost',lost);
     document.getElementById('tut-clear-campaign').style.display=tutBasicDone()?'':'none';
     document.getElementById('tut-clear').classList.add('show');
     document.getElementById('tut-clear-next').focus({preventScroll:true});
   },900);
 }
+// what a stage is about, read before it is played: the same box with one button
+function tutShowIntro(st){
+  const box=document.getElementById('tut-clear'),next=document.getElementById('tut-clear-next'),text=document.getElementById('tut-clear-text');
+  box.classList.remove('lost');box.classList.add('intro');
+  document.getElementById('tut-clear-title').textContent=st.title;
+  document.getElementById('tut-clear-stage').textContent=tutLesson.title+' · '+(tutStage+1)+' of '+tutLesson.stages.length;
+  text.innerHTML=st.intro;text.style.display='';
+  next.textContent='Show me ›';
+  document.getElementById('tut-clear-campaign').style.display='none';
+  box.classList.add('show');next.focus({preventScroll:true});
+}
 function tutHideCleared(){clearTimeout(tutClearTimer);document.getElementById('tut-clear').classList.remove('show');}
 function tutClearedPick(what){
+  const intro=document.getElementById('tut-clear').classList.contains('intro');
   tutHideCleared();
+  if(intro)return;   // read: now play it
   if(what==='next')tutPrimary();else if(what==='campaign')tutToCampaign();else if(what==='again')tutRedo();else tutLeave();
 }
 
@@ -603,6 +624,23 @@ function tutClearedPick(what){
 // One piece moves a turn: of the pieces that walk (`hunt` at your nearest piece, `march` at your King) and
 // have nothing of yours in reach, the one farthest from its goal steps a square nearer, so a line of them
 // arrives together. A piece with something to shoot stays and fires, as every other piece does.
+// a pacing pawn's step, from its first square to the next and back, slow enough to be seen: false with none to take
+function tutPace(){
+  const i=tB().find(k=>pieces[k].tutAi==='pace');if(i===undefined)return false;
+  const p=pieces[i];if(p.tutHome===undefined)p.tutHome=i;
+  const to=i===p.tutHome?i+1:p.tutHome;
+  if(pieces[to]||isTileBlocked(to))return false;
+  setStatus('Enemy’s turn: his pawn moves');
+  setTimeout(()=>{
+    if(pieces[i]!==p||!tutLesson)return;   // the board has been replaced
+    pieces[to]=p;pieces[i]=null;p.firstMove=false;
+    blackLastFrom=i;blackLastTo=to;blackMovedThisTurn=to;
+    render();
+    animatePieceMove(i,to,pieceArt(p),'b',true,()=>{},600);
+    setTimeout(()=>{if(tutLesson&&pieces[to]===p)finishBlackTurn();},1100);
+  },500);
+  return true;
+}
 function tutBlackTurn(){
   const movers=[];
   for(let i=0;i<ROWS*COLS;i++){
@@ -614,7 +652,7 @@ function tutBlackTurn(){
     const step=strike>=0?strike:tutStepToward(i,goal);if(step<0)continue;
     movers.push({i,step,d:cheb(i,goal)});
   }
-  if(!movers.length){setTimeout(finishBlackTurn,250);return;}
+  if(!movers.length){if(!tutPace())setTimeout(finishBlackTurn,250);return;}
   movers.sort((a,b)=>b.d-a.d||a.i-b.i);
   const{i,step}=movers[0],p=pieces[i];
   pieces[step]=p;pieces[i]=null;

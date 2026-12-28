@@ -723,6 +723,7 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
 #tut-clear-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 #tut-clear-btns .go-btn{margin:0;padding:10px 8px;font-size:16px;}
 #tut-clear-next,#tut-clear-campaign{grid-column:1/-1;}
+#tut-clear.intro :is(#tut-clear-again,#tut-clear-menu){display:none;}
 #tut-clear.lost h2{color:#FF8A6A;}
 #tut-clear.lost #tut-clear-again{display:none;}
 #tut-clear.lost #tut-clear-btns{grid-template-columns:1fr;}
@@ -1318,7 +1319,7 @@ button.campaign-level-btn,.chapter-btn{width:100%;text-align:left;color:var(--pa
       <button class="go-btn primary" id="tut-clear-next" onclick="tutClearedPick('next')">Next stage ›</button>
       <button class="go-btn primary" id="tut-clear-campaign" style="display:none" onclick="tutClearedPick('campaign')">▶ Campaign</button>
       <button class="go-btn secondary" id="tut-clear-again" onclick="tutClearedPick('again')">↺ Restart</button>
-      <button class="go-btn secondary" onclick="tutClearedPick('menu')">☰ Main menu</button>
+      <button class="go-btn secondary" id="tut-clear-menu" onclick="tutClearedPick('menu')">☰ Main menu</button>
     </div>
   </div>
 </div>

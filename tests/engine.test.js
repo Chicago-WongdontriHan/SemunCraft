@@ -447,7 +447,7 @@ section('Pip the hero',()=>{
   const board=(hero,foes,friends)=>E.newGame({seed:1,level:{cols:5,rows:5,theme:'forest',winType:'destroy_all',allowSpawn:true,gold:5,obstacles:[],
     white:[{type:'king',r:4,c:0},{type:'pawn',r:2,c:2,hero},...(friends||[])],black:foes.map(([r,c])=>({type:'rook',r,c}))}});
   const near=[[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]];
-  for(const[hero,hp,hit,reach]of[[{},3,1,4],[{shield:true},5,1,4],[{sword:true},3,2,4],[{shield:true,sword:true,captain:true},5,2,8]]){
+  for(const[hero,hp,hit,reach]of[[{hp:2},2,1,4],[{hp:6,shield:true},6,1,4],[{hp:4,sword:true},4,2,4],[{hp:6,shield:true,sword:true,captain:true},6,2,8]]){
     const s=board(hero,near),name=JSON.stringify(hero);
     if(s.board[12].hp!==hp||s.board[12].maxHp!==hp)fail(name+' health '+s.board[12].hp);
     if(E.getDests(s,12).attack.size!==reach)fail(name+' reaches '+E.getDests(s,12).attack.size);
@@ -455,7 +455,7 @@ section('Pip the hero',()=>{
     E.step(t,{type:'skip'});
     if(was-t.board[6].hp!==hit)fail(name+' hits for '+(was-t.board[6].hp));
   }
-  const s=board({},[[0,4]],[{type:'pawn',r:2,c:1},{type:'pawn',r:3,c:2}]);
+  const s=board({hp:2},[[0,4]],[{type:'pawn',r:2,c:1},{type:'pawn',r:3,c:2}]);
   if(E.legalActions(s).some(a=>a.type==='merge'&&(a.from===12||a.to===12)))fail('Pip can merge');
   if(E.legalActions(s).some(a=>a.type==='fortify'&&a.from===12))fail('Pip can be fortified');
   if(!E.legalActions(s).some(a=>a.type==='fortify'))fail('a plain pawn cannot be fortified');

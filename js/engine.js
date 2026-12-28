@@ -151,9 +151,8 @@ function newGame(o){
 }
 
 // Pip, the campaign's hero (js/utils/skills.js): a pawn with more Health, who never merges and wears no helmet, and
-// whose skills are flags on `hero`: {shield, sword, captain} (makeHero in js/campaign.js)
-const HERO_HP=3;
-function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=HERO_HP+(hero.shield?2:0);}
+// whose skills are on `hero`: {hp, shield, sword, captain} (makeHero in js/campaign.js)
+function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
 function makePiece(type,color,s){const hp=maxHpOf(s,type,color);return{type,color,hp,maxHp:hp};}   // with `s`, the Health upgrade counts
 
 // The training ground's Scarecrow, a target dummy: it takes every hit like any other piece, but the hit

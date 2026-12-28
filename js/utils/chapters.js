@@ -8,7 +8,7 @@
 const CAMPAIGN_CHAPTERS=[
   {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6},
   {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15]},
-  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave.',levels:[16,17,18,19,20]},
+  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,20]},
   {name:'Take His Crown',art:'queen',theme:'ocean',desc:'Upgrades, and a King of his own to bring down.',levels:[21,22,23,24]},
 ];
 // the levels in the order they are played, bonuses left out

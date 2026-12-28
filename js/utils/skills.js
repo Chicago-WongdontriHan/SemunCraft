@@ -15,7 +15,7 @@ const SKILL_NEEDS=[[],[0],[0],[1,2],[1,2],[3,4]];   // which skills of its tree 
 const SKILL_TREE=[
   {name:'Treasury',tint:'amber',skills:[
     {id:'purse',name:'Loose Change',art:'pawn',icon:'coin',text:'Start with ½ more Gold. In Chapter 2, where Gold never grows, a whole one.',line:'+½ Gold',fixedLine:'+1 Gold'},
-    {id:'pocket',name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start.',line:'+½ Gold'},
+    {id:'pocket',name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start, or a whole one in Chapter 2.',line:'+½ Gold',fixedLine:'+1 Gold'},
     {id:'flask',name:'Elixir Drop',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
     {id:'vault',name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
     {id:'mines',name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
@@ -95,8 +95,8 @@ function withSkills(lv,have){
   const king=(lv.white||[]).find(p=>p.type==='king');
   if(!have.length||!king)return lv;
   const has=id=>have.includes(id),out=Object.assign({},lv);
-  // Loose Change is a whole Gold on a purse that never grows, where a half would buy nothing (the user, 2026-12-28)
-  const gold=has('purse')*(lv.spawnLimit?1:.5)+has('pocket')/2+2*has('vault'),elixir=+has('flask');
+  // Loose Change and Pocket Gold are a whole Gold each on a purse that never grows, where a half would buy nothing (the user, 2026-12-28)
+  const gold=(has('purse')+has('pocket'))*(lv.spawnLimit?1:.5)+2*has('vault'),elixir=+has('flask');
   if(lv.allowSpawn&&gold){
     if(lv.spawnLimit)out.spawnLimit=lv.spawnLimit+gold;
     else out.gold=(lv.gold!=null?lv.gold:GOLD_START)+gold;

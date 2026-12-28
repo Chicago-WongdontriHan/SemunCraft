@@ -296,7 +296,7 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
   | | Treasury | Army | Tactics | Hero |
   |---|---|---|---|---|
   | 2 | **Loose Change**: +½ Gold (+1 in Chapter 2, where it never grows) | **Thick Crown**: King +1 Health | **Lookout**: waves show 1 turn sooner | **Pip Joins** |
-  | 4 | **Pocket Gold**: +½ Gold | **Sturdy Pawns**: starting pawns +1 Health | **Long View**: +5 turns on the limit | **Big Breakfast**: Pip +1 Health |
+  | 4 | **Pocket Gold**: +½ Gold (+1 in Chapter 2) | **Sturdy Pawns**: starting pawns +1 Health | **Long View**: +5 turns on the limit | **Big Breakfast**: Pip +1 Health |
   | 4 | **Elixir Drop**: +1 Elixir | **Veterans**: other starting pieces +1 Health | **Swift Strip**: Bishops strip two helmets a turn | **Stout Boots**: Pip +1 Health |
   | 8 | **Royal Purse**: +2 Gold | **Royal Guard**: a Knight by the King | **Long Stride** | **Pip's Shield**: Pip +2 Health |
   | 10 | **Deep Mine** | **Health +1** for every piece but pawns and the King | **Sharp Lances**: Attack +1 for Knights and Bishops | **Pip's Sword**: Pip hits for 2 |

@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zy" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zz" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -72,13 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zy) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zz) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228zy) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zy);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228zz) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zz);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -1213,6 +1213,40 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 @media (min-width:481px) and (min-height:561px){#skill-stone{width:min(100%,38vh);justify-self:center;}}   /* leaves the card its room on a short screen */
 @media (min-height:561px){#upgrade-card,#upgrade-card .up-row .king-choice-btn{font-size:var(--m-text);}}
 #sp-map-list{min-height:96px;}
+/* the encyclopedia (js/utils/encyclopedia.js): one fixed box, only its page scrolls */
+#encyclopedia{display:none;position:fixed;inset:0;z-index:205;background:rgba(0,0,0,.8);align-items:center;justify-content:center;}
+#encyclopedia.show{display:flex;}
+#ency-box{width:min(96vw,680px);height:min(94vh,780px);box-sizing:border-box;padding:14px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);box-shadow:0 0 50px #000;font-family:var(--ui-font);color:var(--parch);}
+#ency-box :is(h2,h3,h4,b){font-weight:400;margin:0;}
+#ency-box h2{font-size:var(--m-title);letter-spacing:.05em;line-height:1.15;text-align:center;color:var(--gold-lit);text-shadow:0 2px 0 #2A1706;}
+#ency-tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;}
+.ency-tab{padding:10px 2px;font:400 var(--m-text)/1 var(--ui-font);background:linear-gradient(var(--btn-a),var(--btn-b));border:2px solid #6E5A1C;border-radius:var(--ui-r);color:var(--parch-dim);cursor:pointer;touch-action:manipulation;}
+.ency-tab[aria-selected=true]{background:linear-gradient(#E3BE48,#B98F1E);border-color:var(--gold-lit);color:var(--ink);}
+#ency-box button:focus-visible{outline:2px solid #fff;outline-offset:1px;}
+#ency-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--inset);border:2px solid #6E5A1C;border-radius:var(--ui-r);padding:10px;scrollbar-color:var(--gold) var(--inset);font-size:var(--m-text);line-height:1.35;}
+#ency-page p{margin:0;}
+#ency-back{align-self:center;font-size:var(--m-text);}
+.ency-index{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;}
+.ency-index button{width:46px;height:46px;padding:3px;display:grid;place-items:center;background:linear-gradient(var(--btn-a),var(--btn-b));border:1px solid #6E5A1C;border-radius:var(--ui-r);cursor:pointer;touch-action:manipulation;}
+.ency-key{display:flex;justify-content:center;gap:20px;padding:9px 0 2px;color:var(--parch-dim);font-size:var(--m-small);}
+.ency-key span{display:flex;align-items:center;gap:7px;}.ency-key i{display:block;width:14px;height:14px;}
+.k-move{border-radius:50%;background:#A6F07A;}.k-hit{background:#A8402F;}
+.ency-card{display:flex;gap:14px;padding:13px 4px;border-bottom:1px solid rgba(143,194,90,.2);}
+.ency-art{flex:0 0 52px;}.ency-art > svg{width:52px;height:52px;display:block;}
+.ency-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
+.ency-words h3{font-size:var(--m-head);line-height:1.15;color:var(--gold-lit);}
+.ency-words h3 small{font-size:var(--m-small);color:#9BEFA6;margin-left:6px;white-space:nowrap;}
+.ency-words b{color:#9BEFA6;}
+.ency-head{font-size:var(--m-head);color:var(--ink);background:linear-gradient(#E3BE48,#B98F1E);border-radius:var(--ui-r);padding:5px 10px;margin:10px 0 0 !important;}.ency-head:first-child{margin-top:0 !important;}
+.ency-need,.ency-intro{color:var(--parch-dim);}.ency-cost{color:#9BEFA6;}
+.ency-sign{display:grid;place-items:center;width:52px;height:52px;box-sizing:border-box;border:1px solid #6E5A1C;border-radius:var(--ui-r);background:linear-gradient(var(--btn-a),var(--btn-b));color:var(--gold-lit);}
+.ency-sign svg{width:32px;height:32px;display:block;}
+.ency-pieces .ency-art{flex-basis:148px;}
+.ency-board{position:relative;width:148px;height:148px;border:1px solid #6E5A1C;}.ency-board > svg{width:100%;height:100%;display:block;}
+.ency-mid{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;}
+.ency-from{display:flex;align-items:center;gap:8px;color:var(--parch-dim);}.ency-from svg{flex-shrink:0;}
+@media (max-width:480px){#ency-box{padding:10px 8px;}.ency-tab{font-size:16px;}.ency-card{gap:10px;}.ency-pieces .ency-card{flex-direction:column;align-items:center;}.ency-pieces .ency-words{width:100%;}.ency-pieces .ency-art{flex-basis:auto;}}
+@media (max-height:560px) and (orientation:landscape){#ency-box{gap:5px;padding:7px 10px;}.ency-tab{padding:6px 2px;}#ency-back{padding:5px 14px;}}
 /* a phone on its side: the opponents on the left, the maps on the right */
 @media (max-height:560px) and (orientation:landscape){
   #sp-setup-box{width:min(96vw,680px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:4px 14px;padding:8px 14px 10px;}
@@ -1677,6 +1711,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
       </div>
     </div>
     <div id="set-btns">
+      <button class="ui-btn" id="set-ency" onclick="openEncyclopedia()">📖 Encyclopedia</button>
       <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle">⏸ Pause BGM</button>
       <button class="ui-btn" id="set-reset" onclick="resetAsk()">Reset progress</button>
       <button class="ui-btn gold" onclick="toggleSettings()">Close</button>
@@ -1684,53 +1719,64 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
   </div>
 </div>
 
+<!-- ── ENCYCLOPEDIA, over Settings (js/utils/encyclopedia.js) ── -->
+<div id="encyclopedia">
+  <div id="ency-box" role="dialog" aria-modal="true" aria-labelledby="ency-title">
+    <h2 id="ency-title">Encyclopedia</h2>
+    <div id="ency-tabs" role="tablist"></div>
+    <div id="ency-page"></div>
+    <button class="skill-btn" id="ency-back" onclick="closeMenu('encyclopedia')">↺ Back</button>
+  </div>
+</div>
+
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/constants.js?v=20261228zy"></script>
-<script src="js/state.js?v=20261228zy"></script>
-<script src="js/utils/fit-size.js?v=20261228zy"></script>
-<script src="js/utils/upgrades.js?v=20261228zy"></script>
-<script src="js/audio.js?v=20261228zy"></script>
-<script src="js/utils/voices.js?v=20261228zy"></script>
-<script src="js/music.js?v=20261228zy"></script>
-<script src="pieces/pieces.js?v=20261228zy"></script>
-<script src="pieces/forest.js?v=20261228zy"></script>
-<script src="pieces/jungle.js?v=20261228zy"></script>
-<script src="pieces/desert.js?v=20261228zy"></script>
-<script src="pieces/ocean.js?v=20261228zy"></script>
-<script src="pieces/units-art.js?v=20261228zy"></script>
-<script src="js/movement.js?v=20261228zy"></script>
-<script src="js/utils/chess-moves.js?v=20261228zy"></script>
-<script src="js/themes.js?v=20261228zy"></script>
-<script src="js/maps.js?v=20261228zy"></script>
-<script src="js/utils/map-tiles.js?v=20261228zy"></script>
-<script src="js/scenery.js?v=20261228zy"></script>
-<script src="js/render.js?v=20261228zy"></script>
-<script src="js/combat.js?v=20261228zy"></script>
-<script src="js/utils/meteor.js?v=20261228zy"></script>
-<script src="js/animals.js?v=20261228zy"></script>
-<script src="js/actions.js?v=20261228zy"></script>
-<script src="js/ui.js?v=20261228zy"></script>
-<script src="js/tutorial.js?v=20261228zy"></script>
-<script src="js/campaign.js?v=20261228zy"></script>
-<script src="js/utils/chapters.js?v=20261228zy"></script>
-<script src="js/utils/waves.js?v=20261228zy"></script>
-<script src="js/utils/skills.js?v=20261228zy"></script>
-<script src="js/utils/special-star.js?v=20261228zy"></script>
-<script src="js/training.js?v=20261228zy"></script>
-<script src="js/utils/turn-clock.js?v=20261228zy"></script>
-<script src="js/pvp.js?v=20261228zy"></script>
-<script src="js/account.js?v=20261228zy"></script>
-<script src="js/utils/friends.js?v=20261228zy"></script>
-<script src="js/utils/progress.js?v=20261228zy"></script>
-<script src="js/ai.js?v=20261228zy"></script>
-<script src="js/game.js?v=20261228zy"></script>
-<script src="js/drag.js?v=20261228zy"></script>
-<script src="js/resize.js?v=20261228zy"></script>
+<script src="js/constants.js?v=20261228zz"></script>
+<script src="js/state.js?v=20261228zz"></script>
+<script src="js/utils/fit-size.js?v=20261228zz"></script>
+<script src="js/utils/upgrades.js?v=20261228zz"></script>
+<script src="js/audio.js?v=20261228zz"></script>
+<script src="js/utils/voices.js?v=20261228zz"></script>
+<script src="js/music.js?v=20261228zz"></script>
+<script src="pieces/pieces.js?v=20261228zz"></script>
+<script src="pieces/forest.js?v=20261228zz"></script>
+<script src="pieces/jungle.js?v=20261228zz"></script>
+<script src="pieces/desert.js?v=20261228zz"></script>
+<script src="pieces/ocean.js?v=20261228zz"></script>
+<script src="pieces/units-art.js?v=20261228zz"></script>
+<script src="js/movement.js?v=20261228zz"></script>
+<script src="js/utils/chess-moves.js?v=20261228zz"></script>
+<script src="js/themes.js?v=20261228zz"></script>
+<script src="js/maps.js?v=20261228zz"></script>
+<script src="js/utils/map-tiles.js?v=20261228zz"></script>
+<script src="js/scenery.js?v=20261228zz"></script>
+<script src="js/render.js?v=20261228zz"></script>
+<script src="js/combat.js?v=20261228zz"></script>
+<script src="js/utils/meteor.js?v=20261228zz"></script>
+<script src="js/animals.js?v=20261228zz"></script>
+<script src="js/actions.js?v=20261228zz"></script>
+<script src="js/ui.js?v=20261228zz"></script>
+<script src="js/tutorial.js?v=20261228zz"></script>
+<script src="js/campaign.js?v=20261228zz"></script>
+<script src="js/utils/chapters.js?v=20261228zz"></script>
+<script src="js/utils/waves.js?v=20261228zz"></script>
+<script src="js/utils/skills.js?v=20261228zz"></script>
+<script src="js/utils/special-star.js?v=20261228zz"></script>
+<script src="js/training.js?v=20261228zz"></script>
+<script src="js/utils/turn-clock.js?v=20261228zz"></script>
+<script src="js/pvp.js?v=20261228zz"></script>
+<script src="js/account.js?v=20261228zz"></script>
+<script src="js/utils/friends.js?v=20261228zz"></script>
+<script src="js/utils/progress.js?v=20261228zz"></script>
+<script src="js/ai.js?v=20261228zz"></script>
+<script src="js/game.js?v=20261228zz"></script>
+<script src="js/drag.js?v=20261228zz"></script>
+<script src="js/resize.js?v=20261228zz"></script>
+<script src="js/utils/encyclopedia.js?v=20261228zz"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228zy"></script>
-<script src="js/aivsai.js?v=20261228zy"></script>
-<script src="js/update.js?v=20261228zy"></script>
+<script src="js/netai.js?v=20261228zz"></script>
+<script src="js/aivsai.js?v=20261228zz"></script>
+<script src="js/update.js?v=20261228zz"></script>
 </body>
 </html>

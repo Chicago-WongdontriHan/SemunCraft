@@ -485,6 +485,10 @@ The title screen's gold **📖 Learn to Play** (first visit) and the small **�
 - **One action a turn**: from the moment an action is given until the turn passes, volleys included, the board and buttons take no input (`lockTurn` in `js/state.js`).
 - **Mobile**: In portrait, the resource counters become a strip above the board, kept to one line (two in AI vs AI would push the board down; AI vs AI's own White/Black AI picker is the one row it adds under the strip), and the status line is clipped to one line for the same reason and the buttons wrap into finger-sized rows below it (unit cards, minimap and hint are hidden). The status line wraps, and the board keeps its full size when zoomed in: the pan arrows are hidden (drag the board instead) and the small map in the button strip below shows where the view is. A double tap never zooms the page (the board has its own pinch zoom). On short landscape screens the side panels shrink and the layout is centered. Touch devices get touch wording (tap a siege tower twice instead of right-clicking).
 
+### Encyclopedia
+
+**Settings → Encyclopedia** (2026-12-28, the user's request; `js/utils/encyclopedia.js`) explains every piece, upgrade, skill and rule of the board, a tab for each. Each piece has a little board of the squares it moves to and attacks, asked of the movement code itself (`encyReach`). HP and prices come from the constants, upgrades from `UPGRADES` / `UPGRADE_TEXT` and skills from `SKILL_TREE`, so only the words about pieces and rules are written there: **change them when a rule changes**. `tests/encyclopedia.test.js` checks that no piece is missing and that the recipes and Elixir costs are the game's own.
+
 ### Controls
 
 - Drag a piece onto a highlighted tile. On touch screens you can also tap a piece, then tap a tile.
@@ -569,6 +573,7 @@ SemunCraft/
     account.js          -- Sign in with Google (Firebase): the lobby's account row, the
                            account's name, its token for the match server
     utils/chapters.js   -- The campaign's four chapters: order, unlocking and the campaign's page
+    utils/encyclopedia.js -- Settings → Encyclopedia: every piece, upgrade, skill and rule
     utils/special-star.js -- the campaign's fourth star, for winning with few skills
     utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
     utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board

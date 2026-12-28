@@ -110,10 +110,22 @@ function dropHand(){
 
 // ── the panel ────────────────────────────────────────────────────────────────
 const UPGRADE_TEXT={
-  attack:{name:'Attack +1',icon:'attackUp',art:'knight',text:'Pick one kind of piece. Its shots do 1 more damage to the piece they aim at.'},
-  health:{name:'Health +1',icon:'healthUp',art:'guardian',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP.'},
+  attack:{name:'Attack +1',icon:'attackUp',text:'Pick one kind of piece. Its shots do 1 more damage to the piece they aim at.'},
+  health:{name:'Health +1',icon:'healthUp',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP.'},
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
-  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',art:'fortified',text:'Each Bishop strips two helmets a turn instead of one, 1 mana each.'},
+  swiftStrip:{name:'Swift Strip',icon:'swiftStrip',text:'Each Bishop strips two helmets a turn instead of one, 1 mana each.'},
+};
+// pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
+// and Swift Strip is about the helmet, cracked here and at speed. A box wears a piece only once one is picked for it.
+const UP_PLUS='<g fill="none" stroke-linecap="round"><path d="M37 30v12M31 36h12" stroke="#1d160c" stroke-width="8"/><path d="M37 30v12M31 36h12" stroke="#8FE39A" stroke-width="4"/></g>';
+const UPGRADE_ART={
+  attack:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M41 5 L39 15 L20 34 L13 27 L32 8 Z" fill="#E9EEF2"/><path d="M41 5 L16.5 30.5" fill="none" stroke="#9AA9B4" stroke-width="2"/>'
+    +'<path d="M8.5 25 L12 21.5 L26 35.5 L22.5 39 Z" fill="#F0B73A"/><path d="M13.5 30 L18 34.5 L10.5 42 L6 37.5 Z" fill="#8A5A2B"/></g>'+UP_PLUS,
+  health:'<path d="M24 42 C10 32 5 25 5 17.5 A9.6 9.6 0 0 1 24 14 A9.6 9.6 0 0 1 43 17.5 C43 25 38 32 24 42 Z" fill="#E5484D" stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"/>'
+    +'<path d="M11.5 17.5 A5 5 0 0 1 16 12.6" fill="none" stroke="#FFC9C4" stroke-width="3" stroke-linecap="round"/>'+UP_PLUS,
+  swiftStrip:'<path d="M2 14h9M1 22h7M2 30h6" fill="none" stroke="#FFE08A" stroke-width="3" stroke-linecap="round"/>'
+    +'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M14 31 C14 17 20 9 29 9 C38 9 43 17 43 31 Z" fill="#DDE3E7"/><rect x="9.5" y="30" width="37" height="7.5" rx="2" fill="#F0B73A"/></g>'
+    +'<path d="M31 8 L26 16 L33 22 L25.5 29 L30 39" fill="none" stroke="#1d160c" stroke-width="7" stroke-linejoin="miter"/><path d="M31 8 L26 16 L33 22 L25.5 29 L30 39" fill="none" stroke="#FF5A3C" stroke-width="2.6"/>',
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';
@@ -131,8 +143,8 @@ function upgradeState(color,id){
   if(hasUpgrade(color,id))return 'ready';
   const r=research[color];return r&&r.id===id?turnsText(r.turns):'';
 }
-// Four square picture boxes in one line (the user, 2026-12-27): the piece each one is for, with the upgrade's own
-// sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
+// Four square picture boxes in one line (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
+// it is for (Masonry's Rook, or the one picked) with the upgrade's sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
   const box=document.getElementById('upgrades-box'),el=document.getElementById('upgrades');if(!box||!el)return;
@@ -144,7 +156,7 @@ function renderUpgrades(){
     const mark=c=>hasUpgrade(c,id)?'\u2713':research[c]&&research[c].id===id?String(research[c].turns):'';
     const w=ai?mark('w'):mark(mc),b=ai?mark('b'):'';   // both sides' in an AI match, since neither is yours
     const cls=w==='\u2713'||b==='\u2713'?' up-ready':w||b?' up-running':!ai&&researchBlock(id)?' up-wait':'';
-    const art=pickedPiece(ai?'w':mc,id)||(ai&&pickedPiece('b',id))||UPGRADE_TEXT[id].art;   // the piece it was picked for
+    const art=pickedPiece(ai?'w':mc,id)||(ai&&pickedPiece('b',id))||UPGRADE_TEXT[id].art||'';   // the piece it was picked for
     return{id,w,b,cls,art};
   });
   // rebuilt only when something it shows changes, so a tap in progress survives a render
@@ -152,8 +164,8 @@ function renderUpgrades(){
   if(el.dataset.key!==key){
     el.dataset.key=key;
     el.innerHTML=boxes.map(({id,w,b,cls,art})=>'<button class="act-btn up-btn'+cls+'" data-up="'+id+'" aria-label="'+UPGRADE_TEXT[id].name+'">'
-      +pieceSVG(art,'w',mapTheme,40,true)
-      +'<span class="up-sign">'+uiLabel(UPGRADE_TEXT[id].icon,'')+'</span>'
+      +(art?pieceSVG(art,'w',mapTheme,40,true)+'<span class="up-sign">'+uiLabel(UPGRADE_TEXT[id].icon,'')+'</span>'
+        :'<svg viewBox="0 0 48 48">'+UPGRADE_ART[id]+'</svg>')
       +(w?'<span class="up-mark">'+(ai?'W':'')+w+'</span>':'')+(b?'<span class="up-mark up-mark-b">B'+b+'</span>':'')+'</button>').join('');
   }
   if(upgradeCard)fillUpgradeCard();

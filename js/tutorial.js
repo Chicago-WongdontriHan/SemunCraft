@@ -31,6 +31,10 @@ const tFoes=()=>tB().filter(i=>pieces[i].tutAi!=='pace');   // the enemies that 
 // neither side. It never falls and shows each hit it takes, so a few shots show where a piece can reach.
 const tTaken=i=>{const p=pieces[i];return p&&p.type==='scarecrow'?(p.taken||0):0;};
 // the Mage's lines (sangTrajectories in js/movement.js) burned end to end
+// the farthest scarecrow straight ahead that a piece of yours can hit
+const tFarthest=type=>{const s=tW(type)[0];if(s==null)return -1;
+  const on=fireRange(s).filter(j=>pieces[j]&&pieces[j].type==='scarecrow'),line=on.filter(j=>COL(j)===COL(s));
+  return (line.length?line:on).sort((a,b)=>cheb(b,s)-cheb(a,s))[0]??-1;};
 const tLinesBurned=()=>{const s=tW('mage')[0];return s==null?0:sangTrajectories(s).filter(l=>l.every(j=>tTaken(j)>0)).length;};
 
 // ── THE LESSONS ──────────────────────────────────────────────────────────────
@@ -244,15 +248,15 @@ const TUT_LESSONS=[
        focus:()=>tW('siege')[0]??-1,done:c=>!tW('siege').length&&c.ready},
      ],
      outro:'The Rook family\'s other Elixir piece is the <b>Guardian</b>.'},
-    {title:'The Guardian\'s reach',board:{cols:7,rows:7,scarecrows:true},reach:'guardian',
-     white:[{type:'guardian',r:3,c:3}],
+    {title:'The Guardian\'s reach',board:{cols:7,rows:7,elixir:1,scarecrows:4},reach:'guardian',
+     white:[{type:'rook',r:5,c:3},{type:'knight',r:6,c:2}],
      prompts:[
-      {text:'<b>Rook + Knight</b> make a <b>Guardian</b>, for 1 Elixir. Here is one among scarecrows: a scarecrow never falls, and shows every hit it takes. The <b>marked squares</b> are all it can hit: 3 squares straight each way, like a Rook, and the 8 jumps of a Knight. Press <b>Skip turn</b>.',
-       focus:()=>tW('guardian')[0]??-1,done:c=>c.turns>=1&&c.ready},
-      {text:'Its straight shot went on through <b>every scarecrow on the line</b>, 3 squares out. A Knight\'s-jump shot hits only the one: drag the Guardian onto the ringed scarecrow, a Knight\'s move away.',
-       focus:()=>tAt(1,4),done:c=>kJumps(tW('guardian')[0]??tAt(3,3)).some(j=>tTaken(j)>0)&&c.ready},
+      {text:'<b>Rook + Knight</b> make a <b>Guardian</b> for 1 Elixir (you have it). Drag the Knight onto the Rook.',
+       focus:()=>tW('knight')[0]??-1,done:c=>tW('guardian').length>=1&&c.ready},
+      {text:'The <b>marked squares</b> are all it can hit: <b>3 squares straight</b> each way, like a Rook, and the 8 jumps of a Knight. A scarecrow never falls, and shows every hit it takes. Aim as far as it goes: drag the Guardian onto the <b>ringed</b> scarecrow.',
+       focus:()=>tFarthest('guardian'),done:c=>{const f=tFarthest('guardian');return tTaken(f)>0&&[...c.ev('attack'),...c.ev('lock')].some(e=>e.info.to===f)&&c.ready;}},   // dragged, or aimed by right-click
      ],
-     outro:'Line enemies up and one straight shot hits them all. It also sees 3 squares, not 2.'},
+     outro:'It shot 3 squares away, and through <b>every scarecrow on the line</b>: line enemies up and one straight shot hits them all. A Knight\'s-jump shot hits only the one. It also sees 3 squares, not 2.'},
     {title:'Check: Guardian',board:{cols:7,rows:7,elixir:1},
      white:[{type:'rook',r:5,c:2},{type:'knight',r:6,c:1}],
      black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:4,c:2,...DUMMY}],
@@ -299,7 +303,7 @@ const TUT_LESSONS=[
      black:[{type:'knight',r:2,c:2,hp:2,...DUMMY},{type:'knight',r:2,c:3,hp:2,...DUMMY},{type:'knight',r:3,c:3,hp:2,...DUMMY}],
      check:{turnLimit:4,judge:tNoLoss('The meteor fell on your own pawn.'),
       text:'For 2 mana a Mage drops a <b>Meteor</b> on a 2x2 within 3 squares. It lands 2 of your turns later, for 2 damage to <b>everyone</b> on it. Destroy the three targets with one, and keep your pawn alive (<b>4 turns</b>).',
-      hint:'Tap the Mage, pick Meteor, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
+      hint:'Tap the Mage, press Meteor above its head, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
   // ── ADVANCED 5 ──
   {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry and Swift Strip',
@@ -418,7 +422,7 @@ function tutLoadStage(again){
     if(pd.dummy)p.dummy=true;
     if(pd.ai)p.tutAi=pd.ai;
   }));
-  if(b.scarecrows)for(let i=0;i<ROWS*COLS;i++)
+  if(b.scarecrows)for(let i=0;i<(b.scarecrows===true?ROWS:b.scarecrows)*COLS;i++)   // true: the whole board; a number: that many rows from the top
     if(!pieces[i]&&!isTileBlocked(i))pieces[i]={type:'scarecrow',color:NEUTRAL,hp:STATS.scarecrow.hp,maxHp:STATS.scarecrow.maxHp};
   tutState='play';tutPrompt=0;tutEvents=[];tutPromptFrom=0;tutPromptTurn=whiteTurnCount;
   tutTurnSeen=whiteTurnCount;tutLastAct=0;

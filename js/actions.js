@@ -734,7 +734,7 @@ function showDropChoice(at,choices){
 
 // ── THE PIECE CHOOSER: PAWNS AND BISHOPS ────────────────────────────────────
 // A selected pawn or bishop of yours gets the same kind of on-board chooser as the King. A pawn: Fortify
-// (1 Gold) while it is a plain pawn. A bishop: Scry, lit once it holds both its mana. The chooser sits
+// (1 Gold) while it is a plain pawn. A bishop: Scry, lit once it holds both its mana. (A Mage's Meteor is on its own square: syncDelayChip.) The chooser sits
 // past the piece's reach (the pawn's 3x3, the bishop's 5x5) on its own side of the board, so it never
 // covers a square it can act on.
 let pieceChooser=null;
@@ -751,9 +751,6 @@ function pieceChoices(i){
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);
-  }else if(p.type==='mage'){
-    const ready=(p.mana||0)>=METEOR_MANA;
-    out.push(['meteor',ready?'Meteor ('+METEOR_MANA+' mana)':'Meteor (needs '+METEOR_MANA+' mana)',ready,()=>{selectedPieces=new Set([i]);startMeteor();}]);
   }
   return out;
 }
@@ -761,25 +758,30 @@ function pieceChoices(i){
 // pawn's next move becomes an order for the next turn. It stays up while it is on, so it can always be turned
 // off again (bumpDelay). On a phone's small square it is the clock and the number alone, across the whole top of the
 // square so a finger can hit it, and the pawn stands a little smaller below it (.delay-room in SemunCraft.html).
+// A Mage's Meteor sits on the Mage's square the same way (the user, 2026-12-28): dimmed until the mana is there.
 let delayChip=null;
 function closeDelayChip(){document.querySelectorAll('.sq.delay-room').forEach(q=>q.classList.remove('delay-room'));if(delayChip){delayChip.remove();delayChip=null;}}
 function syncDelayChip(i){
-  const sq=i>=0&&canDelay(i)?sqElAt(i):null;
+  const p=i>=0?pieces[i]:null,meteor=!!p&&p.type==='mage'&&!ordersOnly(p.color);
+  const sq=p&&(meteor||canDelay(i))?sqElAt(i):null;
   if(!sq){closeDelayChip();return;}
   const r=sq.getBoundingClientRect(),clip=document.getElementById('board-clip').getBoundingClientRect();
   // zoomed in and panned away: nothing floats outside the board
   if(r.top<clip.top-2||r.left<clip.left-2||r.right>clip.right+2||r.top+r.height*.3>clip.bottom){closeDelayChip();return;}
   if(!delayChip){
     delayChip=document.createElement('button');delayChip.id='delay-chip';
-    delayChip.onclick=e=>{e.stopPropagation();bumpDelay();};
+    delayChip.onclick=e=>{e.stopPropagation();if(delayChip.dataset.kind==='meteor')startMeteor();else bumpDelay();};
     document.body.appendChild(delayChip);
   }
-  const small=r.width<64,text=(small?'':'Delay ')+orderTurns;
+  const small=r.width<64,mana=meteor?p.mana||0:0,ready=!meteor||mana>=METEOR_MANA;
+  const text=meteor?(small?(ready?'':mana+'/'+METEOR_MANA):ready?'Meteor':'Mana '+mana+'/'+METEOR_MANA):(small?'':'Delay ')+orderTurns;
   document.querySelectorAll('.sq.delay-room').forEach(q=>{if(q!==sq)q.classList.remove('delay-room');});
   sq.classList.toggle('delay-room',small);
-  if(delayChip.dataset.text!==text){delayChip.dataset.text=text;delayChip.innerHTML=uiLabel('delay',text);}
-  delayChip.classList.toggle('on',orderTurns>0);
-  delayChip.setAttribute('aria-label','Delay '+orderTurns);
+  const kind=meteor?'meteor':'delay';
+  if(delayChip.dataset.text!==text||delayChip.dataset.kind!==kind){delayChip.dataset.text=text;delayChip.dataset.kind=kind;delayChip.innerHTML=uiLabel(kind,text);}
+  delayChip.classList.toggle('on',!meteor&&orderTurns>0);
+  delayChip.disabled=!ready;
+  delayChip.setAttribute('aria-label',!meteor?'Delay '+orderTurns:ready?'Meteor, '+METEOR_MANA+' mana':'Meteor: '+mana+' of '+METEOR_MANA+' mana');
   const s=delayChip.style;
   s.left=(r.left+r.width/2)+'px';s.top=(r.top+r.height*(small?.03:.05))+'px';
   s.width=small?r.width*.94+'px':'';s.height=r.height*(small?.44:.28)+'px';s.fontSize=r.height*(small?.33:.16)+'px';

@@ -64,7 +64,7 @@ ok('Smash pushes, Crash hurts what can’t be pushed and what it hits, and a mon
   s=board({smash:true,crash:true},[[16,'king',9]],t=>{t.board[16].boss={kind:'mummy',phase:0,turns:3,marks:[],rise:[]};});
   volley(s);assert.deepStrictEqual(hp(s,16),[8]);
 });
-ok('Blink: to a square he sees, ready again 5 turns later or 3, and he holds his fire',()=>{
+ok('Blink: to a square in sight, ready again 5 turns later or 3, and he holds his fire',()=>{
   for(const[hero,rest]of [[{blink:true},5],[{blink:true,quick:true},3],[{blink:true,quick:true,swap:true},3]]){
     const s=board(hero,[[12,'rook',9]]),can=()=>E.legalActions(s).filter(a=>a.type==='blink').map(a=>a.to);   // the rook is up and to the right, out of his reach
     assert(can().includes(18)&&can().includes(8)&&!can().includes(12)&&!can().includes(2));   // 3 rows up is out of his sight
@@ -76,6 +76,12 @@ ok('Blink: to a square he sees, ready again 5 turns later or 3, and he holds his
       assert.strictEqual(can().length>0,k===rest,'after '+k+' turns');
     }
   }
+});
+ok('Blink: to any free square his side sees, not only his own two',()=>{
+  const can=extra=>E.legalActions(board({blink:true},[],extra)).filter(a=>a.type==='blink').map(a=>a.to);
+  assert(!can().includes(6)&&!can().includes(13));             // the top right corner, 3 away from him: nobody sees it
+  const far=can(t=>{t.board[20]={type:'rook',color:'w',hp:4,maxHp:4};});
+  assert(far.includes(6)&&far.includes(13)&&!far.includes(20)&&!far.includes(0));   // a rook over there does
 });
 ok('Trade Places: the King comes out and Pip stands in',()=>{
   const s=board({blink:true,swap:true},[],t=>{t.board[22]=t.board[42];t.board[42]=null;});

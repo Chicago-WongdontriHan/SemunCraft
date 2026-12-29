@@ -86,11 +86,11 @@ function powerLabel(icon,name,w){
   return w?'<b class="wait-turns" title="Ready in '+w+(w>1?' turns':' turn')+'">'+w+'</b><span>'+name+'</span>':uiLabel(icon,name);
 }
 
-// ── Blink: his move, to any square he sees ─────────────────────────────
+// ── Blink: his move, to any square his side sees ─────────────────────────────
 let blinkMode=false,blinkSrc=-1;
 function blinkWait(i){return SemunHero.blinkWait(pieces[i],whiteTurnCount);}
 function blinkTargets(i){
-  return SemunHero.blinkTo(bossView(),i,j=>tileData[j]==='undergrowth');
+  return SemunHero.blinkTo(bossView(),i,j=>tileData[j]==='undergrowth',j=>visibleTo(j,pieces[i].color));
 }
 function startBlink(){
   const i=[...selectedPieces][0],p=i===undefined?null:pieces[i];

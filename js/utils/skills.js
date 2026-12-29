@@ -62,7 +62,7 @@ const SKILL_TREE=[
     {id:'stance',at:[0,0],name:'Switch Stance',art:'pip-w',icon:'stancePlus',text:'A free button switches where Pip strikes: diagonally or straight. Captain Pip strikes all round and has no need of it.',line:'Pip changes stance'},
     {id:'cleave',at:[1,0],name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},
     {id:'pierce',at:[0,1],needs:['stance'],name:'Piercing Thrust',art:'pip-w',icon:'pierce',text:'Pip strikes 2 squares far, through anyone in the way. Every other enemy on that line takes 1 damage.',line:'Pip pierces 2 squares'},
-    {id:'blink',at:[2,1],name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square up to 2 away, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
+    {id:'blink',at:[2,1],name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square your team can see, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
     {id:'smash',at:[1,2],needs:['cleave'],name:'Smash',art:'pip-w',icon:'smash',text:'Pip’s hit pushes his target 1 square straight away from him, if that square is free. Monsters don’t budge.',line:'Pip pushes his target'},
     {id:'quick',at:[2,2],needs:['blink'],name:'Quick Blink',art:'pip',icon:'blink',text:'Blink is ready again after 3 turns, not 5.',line:'Blink every 3 turns'},
     {id:'far',at:[0,3],needs:['pierce','smash'],name:'Long Thrust',art:'pip-sw',icon:'pierce',text:'Piercing Thrust reaches 3 squares, as far as you can see.',line:'Pip pierces 3 squares'},

@@ -915,7 +915,7 @@ function tickResearch(s,own,events){
 //   scry      a bishop with both its mana lights a 3x3 it cannot see
 //   unsiege   siege tower splits back into rooks (from === to)
 //   stance    a hero with Switch Stance strikes straight instead of diagonally, or back; it costs nothing (from === to)
-//   blink     a hero with Blink is on another square at once, one he sees
+//   blink     a hero with Blink is on another square at once, one his side sees
 //   whirl     a hero with the Whirlwind strikes every enemy within 2 squares (from === to)
 //   skip      pass the turn
 // Not modelled yet: group moves, free right-click targeting, animals.
@@ -945,7 +945,7 @@ function legalActions(s,opts){
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push({type:'stance',from:i,to:i});
     if(p.hero&&!Hero.whirlWait(p,clock(s,color)))out.push({type:'whirl',from:i,to:i});
     if(p.hero&&!Hero.blinkWait(p,clock(s,color)))
-      Hero.blinkTo(bossView(s),i,j=>s.tiles[j]==='undergrowth').forEach(j=>out.push({type:'blink',from:i,to:j}));
+      Hero.blinkTo(bossView(s),i,j=>s.tiles[j]==='undergrowth',j=>visible(s,j,color)).forEach(j=>out.push({type:'blink',from:i,to:j}));
     // a bishop with both its mana can light any 3x3 on the board, seen or not
     if(p.type==='bishop'&&(p.mana||0)>=2)
       for(let j=0;j<B.length;j++)out.push({type:'scry',from:i,to:j});

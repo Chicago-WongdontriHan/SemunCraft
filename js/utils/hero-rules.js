@@ -57,15 +57,12 @@ function blinkWait(p,turn){
   if(!p||!p.hero||!p.hero.blink)return Infinity;
   return p.blinked===undefined?0:Math.max(0,p.blinked+(p.hero.quick?QUICK_REST:BLINK_REST)-turn);
 }
-// the squares he can Blink to: any free one within his own sight, over whatever is in the way, but not a bush, which
-// nobody sees into; with Trade Places also any square a friend stands on. (Anywhere his whole side sees was tried: he stood beside the enemy King by turn 3, and won
-// the last stages in 4 turns; so did a Blink he could strike on.)
-function blinkTo(v,i,bush){
-  const out=[],r=Math.floor(i/v.C),c=i%v.C,p=v.B[i],free=j=>!v.B[j]||(p.hero.swap&&j!==i&&v.B[j].color===p.color);
-  for(let dr=-SIGHT;dr<=SIGHT;dr++)for(let dc=-SIGHT;dc<=SIGHT;dc++){
-    const j=at(v,r+dr,c+dc);
-    if(j>=0&&free(j)&&!v.blocked(j)&&(v.B[j]||!bush(j)))out.push(j);
-  }
+// the squares he can Blink to: any free one his side sees now (`seen`; Map Cheat shows more but lets him go no
+// farther), over whatever is in the way, but not a bush, which nobody sees into; with Trade Places also any square a
+// friend stands on (the user, 2026-12-29: "blink anywhere within my team's sight reaches"; it was his own 2 squares)
+function blinkTo(v,i,bush,seen){
+  const out=[],p=v.B[i],free=j=>!v.B[j]||(p.hero.swap&&j!==i&&v.B[j].color===p.color);
+  for(let j=0;j<v.R*v.C;j++)if(free(j)&&!v.blocked(j)&&(v.B[j]||(!bush(j)&&seen(j))))out.push(j);
   return out;
 }
 

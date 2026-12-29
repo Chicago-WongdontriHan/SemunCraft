@@ -47,6 +47,10 @@ function nextWave(){return campaignLevel&&(campaignLevel.waves||[]).find(w=>wave
 // the status line on White's turns: what is coming, or how long is left to hold
 function waveStatus(){
   if(!campaignLevel||!campaignLevel.waves)return '';
+  const h=campaignLevel.swarm?pieces.findIndex(p=>p&&p.color==='w'&&p.hero&&p.hero.whirl):-1;
+  return (h<0?'':whirlWait(h)?whirlLabel(h)+' turn'+(whirlWait(h)>1?'s':'')+' · ':'Whirlwind ready · ')+waveWords();
+}
+function waveWords(){
   const w=nextWave(),left=(campaignLevel.surviveTurns||0)-whiteTurnCount;
   if(!w&&campaignLevel.winType==='defeat')return 'That was the last wave: '+(campaignLevel.defeat-campaignBeaten())+' left';
   if(!w)return 'That was the last wave. Hold '+left+' more turn'+(left===1?'':'s');

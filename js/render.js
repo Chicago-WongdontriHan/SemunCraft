@@ -235,6 +235,10 @@ function render(){
           const bs=Math.max(12,Math.floor(sqPx*.32))+'px';b.style.width=bs;b.style.height=bs;
           div.appendChild(b);
         }
+        if(p.hero&&p.color===mc&&(p.hero.whirl||p.hero.blink)){   // js/utils/hero-moves.js
+          const set=document.createElement('div');set.className='hero-readies';set.style.fontSize=Math.max(9,Math.floor(sqPx*.24))+'px';
+          set.innerHTML=heroBadges(i);div.appendChild(set);
+        }
         // mana pips for bishops
         if(p.type==='bishop'){
           const manaMax=2,mana=p.mana||0;

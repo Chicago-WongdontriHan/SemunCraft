@@ -69,6 +69,17 @@ function switchStance(i){
 }
 function stanceLabel(p){return p.cross?'Strike ✕':'Strike ＋';}   // what a press changes to
 
+// Under the panel's second button: Switch Stance, or the Whirlwind where he has that (a Captain, who has no need of a stance)
+function heroSecond(){const i=pieceInHand();if(i>=0&&pieces[i]&&pieces[i].hero&&pieces[i].hero.whirl)castWhirl(i);else switchStance(i);}
+// How long until each of his powers is ready, on Pip himself and always in sight (the user, 2026-12-29: "I can't see how
+// many turns left until whirlwind"): the power's own sign, gold when ready, dark with the turns left until then
+function heroBadges(i){
+  const h=pieces[i].hero,out=[];
+  if(h.whirl)out.push(['whirl','Whirlwind',whirlWait(i)]);
+  if(h.blink)out.push(['blink','Blink',blinkWait(i)]);
+  return out.map(([icon,name,w],k)=>'<div class="hero-ready'+(w?' resting':'')+'" style="'+(k?'left':'right')+':2%" title="'+name+(w?' in '+w:' ready')+'">'+(w?'<b>'+w+'</b>':uiLabel(icon,''))+'</div>').join('');
+}
+
 // ── Blink: his move, to any square he sees ─────────────────────────────
 let blinkMode=false,blinkSrc=-1;
 function blinkWait(i){return SemunHero.blinkWait(pieces[i],whiteTurnCount);}

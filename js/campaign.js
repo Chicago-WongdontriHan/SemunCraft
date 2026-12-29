@@ -542,15 +542,15 @@ const CAMPAIGN_LEVELS=[
       lose:[['wren','They took the crown, and the soup.']]},
   },
   // Pip alone against a swarm (the user, 2026-12-29), just before the end. The whole crowd moves at once
-  // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind, whatever was learned. Tuned by
-  // simulation. On its briefing the skills rest, as there is no King (withSkills).
+  // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind and Blink, whatever was learned; what else his two trees teach comes on top (swarmHero in js/utils/skills.js). Tuned by
+  // simulation.
   {
-    id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip, then Whirlwind: it hits everyone within 2 squares, and each that falls gives him 1 Health.',
+    id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip for his Whirlwind, which hits everyone within 2 squares and heals him 1 for each that falls, and Blink. His Hero and Powers skills work here too.',
     cols:7, rows:7, theme:'ocean', swarm:true,
     allowSpawn:false, par:24, turnLimit:40,
     winType:'defeat', defeat:35, goal:'Beat all 35 of the swarm', challenge:{type:'heroHealth',n:6},
     obstacles:[[2,1],[4,5]], tiles:[],
-    white:[{type:'pawn',r:3,c:3,hero:{hp:10,shield:true,sword:true,captain:true,whirl:true}}],
+    white:[{type:'pawn',r:3,c:3,hero:{hp:10,shield:true,sword:true,captain:true,whirl:true,blink:true}}],
     black:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:3},{type:'pawn',r:0,c:4}],
     waves:[{turn:2,units:[['pawn',6,2],['pawn',6,4],['knight',6,3]]},
       {turn:4,units:[['pawn',1,0],['pawn',3,0],['pawn',5,0],['pawn',1,6],['pawn',3,6],['pawn',5,6]]},

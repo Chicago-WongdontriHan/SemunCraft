@@ -484,7 +484,6 @@ function doSpecial(){
   const i=selectedPieces.size===1?[...selectedPieces][0]:-1;
   const p=i<0?null:pieces[i];
   if(p&&p.type==='mage'){startMeteor();return;}
-  if(p&&p.hero&&p.hero.whirl){castWhirl(i);return;}   // js/utils/swarm.js
   if(p&&p.hero){startBlink();return;}
   startScry();
 }

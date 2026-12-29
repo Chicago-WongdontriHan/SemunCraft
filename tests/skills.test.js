@@ -71,4 +71,10 @@ ok('a second quick tap learns a skill, one tap or a slow second one only shows i
   assert.deepStrictEqual(tap('kingsword',900),['crown']);
   assert.deepStrictEqual(tap('kingsword',100),['crown']);   // not without the ones before it
 });
+ok('where Pip stands alone, his Health and Powers come on top of what the stage gives him',()=>{
+  const at=J('CAMPAIGN_LEVELS.findIndex(l=>l.swarm)'),hero=have=>level(have,at).white[0].hero,bare=hero([]);
+  assert(bare.whirl&&bare.blink&&bare.captain&&bare.sword);
+  assert.deepStrictEqual(hero(['purse','lances']),bare);
+  assert.deepStrictEqual(hero(['pip','pipmeal','pipboots','pipshield','cleave','smash']),Object.assign({},bare,{hp:bare.hp+4,cleave:true,smash:true}));
+});
 console.log(n+'/'+n+' checks passed');

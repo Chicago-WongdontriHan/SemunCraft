@@ -128,6 +128,7 @@ function saveSkills(list){
 function withSkills(lv,have){
   have=have||skillsLearned();
   const king=(lv.white||[]).find(p=>p.type==='king');
+  if(lv.swarm&&have.length)return Object.assign({},lv,{white:lv.white.map(p=>p.hero?Object.assign({},p,{hero:swarmHero(p.hero,have)}):p)});
   if(!have.length||!king)return lv;
   const has=id=>have.includes(id),out=Object.assign({},lv);
   // Loose Change and Pocket Gold are a whole Gold each on a purse that never grows, where a half would buy nothing (the user, 2026-12-28)
@@ -173,6 +174,13 @@ function withSkills(lv,have){
   if(Object.keys(up).length)out.startUpgrades=up;
   return out;
 }
+// Pip where he stands alone (the user, 2026-12-29: "I expected more abilities by the hero ... even after I allocate skill
+// points"): what the stage gives him, and on top of it the Health of the Hero tree and everything the Powers teach
+const SWARM_HEALTH={pipmeal:1,pipboots:1,pipshield:2};
+function swarmHero(hero,have){
+  const powers=SKILL_TREE.find(b=>b.needs==='pip').skills.filter(s=>have.includes(s.id)).map(s=>[s.id,true]);
+  return {...hero,...Object.fromEntries(powers),hp:hero.hp+have.reduce((n,id)=>n+(SWARM_HEALTH[id]||0),0)};
+}
 // Pip's Health (`hero.hp`), and the flags his skills set on the piece; the rules read them (makeHero in js/engine.js, pawnRange,
 // hitDamage, mergeResultType)
 function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
@@ -193,10 +201,18 @@ function guardSquare(lv,king,front){
   }
   return bd<=8?best:null;
 }
+// the same where Pip stands alone: what he has there, his Health with the skills' own, and what they add
+function swarmLine(lv,have){
+  const adds=SKILL_TREE.find(b=>b.needs==='pip').skills.filter(s=>have.includes(s.id)&&!['stance','blink','swap'].includes(s.id)).map(s=>s.name);
+  return ['Pip has '+lv.white.find(p=>p.hero).hero.hp+' Health, hits for 2 all round, Whirlwind, Blink',...adds].join(' · ')+(adds.length?'':'. More from the Powers tab');
+}
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
   const have=skillsLearned();
-  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?lv.swarm?'rest here: Pip fights with what this stage gives him':'rest here: they work on stages with a King':'';
+  if(!(lv.white||[]).some(p=>p.type==='king')){
+    if(lv.swarm)return swarmLine(lv,have);
+    return have.length?'rest here: they work on stages with a King':'';
+  }
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'&&!b.needs):SKILL_TREE;
   const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');

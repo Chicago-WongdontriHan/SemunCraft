@@ -398,7 +398,7 @@ section('the swarm, and the Whirlwind',stats=>{
   const at=LEVELS.findIndex(l=>l.swarm);
   for(let seed=1;seed<=SEEDS*3;seed++)playClassic({seed,level:at,prefer:seed%2?'whirl':undefined},'swarm seed '+seed,stats);
   for(let seed=1;seed<=SEEDS*2;seed++)playClassic({seed,level:at,prefer:'whirl',plant:s=>{   // tough enough to meet every wave
-    s.board.forEach(p=>{if(p&&p.hero)p.hp=p.maxHp=60;});game.set('pieces',JSON.parse(JSON.stringify(s.board)));
+    s.board.forEach(p=>{if(p&&p.hero){p.hp=p.maxHp=60;p.hero=Object.assign({},p.hero,seed%2?{}:{pierce:true,far:true,cleave:true,smash:true,crash:true,quick:true});}});game.set('pieces',JSON.parse(JSON.stringify(s.board)));
   }},'swarm, long, seed '+seed,stats);
   if(!stats.whirl){console.log('     no Whirlwind');failures++;}
 });

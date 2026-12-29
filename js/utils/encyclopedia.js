@@ -161,7 +161,7 @@ const ENCY_PAGES={
         '<p class="ency-cost">'+upgradePrice(id)+' · ready in '+turnsText(u.turns)+'</p><p>'+t.text+'</p>'
         +(u.pieces?'<p>For: '+u.pieces.map(pluralPiece).join(', ')+'.</p>':'')+(again?'<p>The second kind costs '+upgradePrice(id+'2')+'.</p>':''));
     }).join(''),
-  skills:()=>'<p class="ency-intro">Campaign only. Every star you win is a point to spend in the skill tree, and Reset gives the points back. Skills work on stages where you have a King.</p>'
+  skills:()=>'<p class="ency-intro">Campaign only. Every star you win is a point to spend in the skill tree, and Reset gives the points back. Skills work on stages where you have a King, and Pip’s own work where he stands alone too.</p>'
     +SKILL_TREE.map(b=>encyHead(b.name)+b.skills.map((s,k)=>encyCard(s.up?'<svg viewBox="0 0 48 48">'+UPGRADE_ART[s.up]+'</svg>':pieceSVG(s.art,'w','forest',52,true),s.name,pointsText(skillCost(b,k)),
       '<p>'+s.text+'</p>'+(s.needs?'<p class="ency-need">Needs '+needsText(b,skillNeeds(b,k))+'</p>':''))).join('')).join(''),
   rules:()=>ENCY_RULES().map(([head,list])=>encyHead(head)+list.map(([name,icon,text])=>encyCard('<span class="ency-sign">'+encyIcon(icon)+'</span>',name,'','<p>'+text+'</p>')).join('')).join(''),

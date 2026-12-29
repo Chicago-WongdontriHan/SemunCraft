@@ -2,7 +2,7 @@
 // A move chosen before its player may move again goes by itself when they may (rtOrder in realtime.js). Until then it is
 // drawn on the board, with a small clock that ticks down to when it goes (the user, 2026-12-29: "it should show the queued
 // action and small clock ticking on top so that the user knows the action was received and they should wait"): a line from
-// the piece to a faint picture of what it will do there. Skip and research have no square: their button wears the clock.
+// the piece to a faint picture of what it will do there. The clock is on top of the piece; Skip's and research's is on the King.
 // Only this page draws it; nobody else is told. It lies over the board, so that render() needn't know of it, and lets
 // every tap through. rtQueueDraw is called with the ring (rtRing), ten times a second.
 const RT_SLOW=300;   // ms: a move sent at once is drawn too if it is still unanswered after this
@@ -53,38 +53,23 @@ function rtQueueLost(){
 const RT_CLOCK='<span class="rtq-face"><i></i></span><b></b>';
 let rtqDrawn='';     // what the overlay holds, to be drawn again only when that changes
 function rtQueueDraw(){
-  const box=document.getElementById('rt-queue'),frame=document.getElementById('rt-queue-btn');if(!box||!frame)return;
-  const q=rtQueued(),s=q&&q.show;
-  const btn=s&&(s.k==='skip'?document.getElementById('btn-skip'):s.k==='research'?document.querySelector('.up-btn[data-up="'+rtqBox(s)+'"]'):null);
-  const r=btn&&btn.offsetWidth?btn.getBoundingClientRect():null;
-  const key=!q?'':[s.id,!!r,sqPx,COLS,mapTheme].join();
-  if(key!==rtqDrawn){
-    rtqDrawn=key;
-    box.innerHTML=q&&!r?rtQueueArt(s):'';
-    frame.innerHTML=r?'<div class="rtq-clock">'+RT_CLOCK+'</div>':'';
-    frame.style.display=r?'':'none';
-  }
-  if(!q)return;
-  const clock=(r?frame:box).querySelector('.rtq-clock');if(!clock)return;
+  const box=document.getElementById('rt-queue');if(!box)return;
+  const q=rtQueued(),s=q&&q.show,key=q?[s.id,sqPx,COLS,mapTheme].join():'';
+  if(key!==rtqDrawn){rtqDrawn=key;box.innerHTML=q?rtQueueArt(s):'';}
+  const clock=q&&box.querySelector('.rtq-clock');if(!clock)return;
   // the hand steps on every half second, once round in the whole wait
   const step=secs=>Math.round(secs*2)/2,whole=(rt.sent?rt.pace*1000:rt.wait)/1000,gone=q.left===Infinity?0:1-Math.min(1,step(q.left/1000)/whole);
   clock.style.setProperty('--gone',(gone*360).toFixed(0)+'deg');
   const word=q.left===Infinity||q.left<=0?'…':String(Math.ceil(q.left/1000)),n=clock.lastChild;
   if(n.textContent!==word)n.textContent=word;
-  if(r){Object.assign(frame.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});return;}
-  // on top of the square it is about, but never out of the part of the board in view
-  const [x,y]=rtqPlace(s),w=clock.offsetWidth,h=clock.offsetHeight,keep=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  clock.style.left=keep(x*sqPx-w/2,2-boardPanX,boardFrameW()-boardPanX-w-2)+'px';
-  clock.style.top=keep(y*sqPx-h*.6,2-boardPanY,boardFrameH()-boardPanY-h-2)+'px';
+  // on top of the piece that was given the action, but never out of the part of the board in view
+  const i=rtqPiece(s),w=clock.offsetWidth,h=clock.offsetHeight,keep=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  clock.style.left=keep((COL(i)+.5)*sqPx-w/2,2-boardPanX,boardFrameW()-boardPanX-w-2)+'px';
+  clock.style.top=keep(ROW(i)*sqPx-h*.6,2-boardPanY,boardFrameH()-boardPanY-h-2)+'px';
 }
-// the box an upgrade is in: the second of a kind shares the first's
-function rtqBox(s){return UPGRADES[s.what].after||s.what;}
-// where the clock stands, in squares: over the middle of the square's top edge, or its lower one if the piece itself is right above
-function rtqPlace(s){
-  if(s.area)return [(Math.min(...s.area.map(COL))+Math.max(...s.area.map(COL))+1)/2,Math.min(...s.area.map(ROW))];
-  const i=s.to>=0?s.to:kingOf(myColor());   // Skip or research with its button put away: over the King
-  return [COL(i)+.5,ROW(i)+(s.from!==i&&s.from===i-COLS?1:0)];
-}
+// the piece an order is for (the user, 2026-12-29: the clock is "on top of the piece that the user just make an action");
+// Skip and research are no piece's own: the King's
+function rtqPiece(s){return s.from>=0?s.from:kingOf(myColor());}
 function rtQueueArt(s){
   const at=(i,cls,html,n=1)=>'<div class="'+cls+'" style="left:'+COL(i)*100/COLS+'%;top:'+ROW(i)*100/ROWS+'%;width:'+n*100/COLS+'%;height:'+n*100/ROWS+'%">'+html+'</div>';
   const icon=name=>'<span class="rtq-icon">'+uiLabel(name)+'</span>';
@@ -104,7 +89,7 @@ function rtQueueArt(s){
     // the picture in the middle: one square of Scry's, the corner where a meteor's four meet
     html+=s.k==='scry'?at(s.to,'rtq-to',icon('scry')):at(s.to,'rtq-to',icon('meteor'),2);
   }else if(!s.spots.length){
-    const i=s.to>=0?s.to:kingOf(myColor()),pic={fortify:'fortify',unsiege:'undo',skip:'skip'}[s.k]||(UPGRADE_TEXT[s.what]||{}).icon;
+    const i=rtqPiece(s),pic={fortify:'fortify',unsiege:'undo',skip:'skip'}[s.k]||(UPGRADE_TEXT[s.what]||{}).icon;
     if(i>=0)html+=at(i,'rtq-from','')+at(i,'rtq-to',icon(pic));
   }
   if(lines)html+='<svg class="rtq-line" viewBox="0 0 '+COLS+' '+ROWS+'"><g class="rtq-under">'+lines+'</g><g>'+lines+'</g></svg>';

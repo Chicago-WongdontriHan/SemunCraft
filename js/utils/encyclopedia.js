@@ -99,7 +99,7 @@ const ENCY_RULES=()=>[
   ]],
   ['Online',[
     ['Turn clock','delay','In Find Match you have 45 seconds a turn. If time runs out your turn is skipped, and 3 in a row lose the game. In your own room you choose the limit, or none.'],
-    ['Real time','skip','A room’s host can choose Real time instead of turns. Everyone moves whenever they like, then waits 4, 5 or 8 seconds before moving again; the ring at the top shows the wait. A move chosen early waits on the board under a small ticking clock, and goes by itself. Whoever reaches a square first has it. Your pieces fire right after your move. A turn is one such wait, for everyone at once. A minute without a move or a Skip and you are out.'],
+    ['Real time','skip','A room’s host can choose Real time instead of turns. Everyone moves whenever they like, then waits 4, 5 or 8 seconds before moving again; the ring at the top shows the wait. A move chosen early waits, with a small ticking clock on its piece, and goes by itself. Whoever reaches a square first has it. Your pieces fire right after your move. A turn is one such wait, for everyone at once. A minute without a move or a Skip and you are out.'],
   ]],
 ];
 // signs that no button has: a target, a star and a leaf

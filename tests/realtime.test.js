@@ -211,6 +211,7 @@ const SECS=+process.env.SECONDS||150;
   kind('research','startResearch("deepMine")',['research',-1,-1]);same('and which',q().show.what,'deepMine');
   kind('a group','selectedPieces=new Set(['+I(6,6)+','+I(6,7)+']);executeDrop('+I(6,6)+','+I(5,6)+',getDragDests('+I(6,6)+'))',['move',I(6,6),I(5,6)]);
   same('all of it',q().show.spots,[[I(6,6),I(5,6)],[I(6,7),I(5,7)]]);
+  same('the clock is on the piece, or on the King',['{from:5,to:7}','{from:-1,to:-1}'].map(s=>W.run('rtqPiece('+s+')')),[5,I(8,0)]);
   // a strike, and an enemy who isn't seen
   T.run(8000);put({[I(6,4)]:piece('rook','w'),[I(6,6)]:piece('rook','b')});wait();
   drop(I(6,4),I(6,6));same('a strike',brief()&&brief()[0],'attack');

@@ -120,7 +120,9 @@ function renderStageGoal(){
   const lv=isTutorialActive()?null:campaignLevel;
   box.hidden=!lv;
   if(!lv)return;
-  const text=document.getElementById('stage-goal-text');
-  text.innerHTML=countedGoal(lv)+(levelTurnLimit(lv)&&!(lv.waves&&lv.surviveTurns)?' <small>within '+levelTurnLimit(lv)+' turns</small>':'')+(lv.easy?' <small>· Easy</small>':lv.hard?' <small>· Hard</small>':'');
-  text.style.fontSize=Math.max(10,Math.min(17,Math.floor((window.lastPf||10)*1.05)))+'px';
+  // which stage this is, all game long (the user, 2026-12-29): '1-3 · Horse and Mitre', and how hard it is played
+  const name=document.getElementById('stage-name'),text=document.getElementById('stage-goal-text');
+  name.innerHTML='<b>'+levelLabel(lv.id)+'</b> '+lv.name+' <small>'+(lv.easy?'Easy':lv.hard?'Hard':'Normal')+'</small>';
+  text.innerHTML=countedGoal(lv)+(levelTurnLimit(lv)&&!(lv.waves&&lv.surviveTurns)?' <small>within '+levelTurnLimit(lv)+' turns</small>':'');
+  name.style.fontSize=text.style.fontSize=Math.max(10,Math.min(17,Math.floor((window.lastPf||10)*1.05)))+'px';
 }

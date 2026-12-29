@@ -418,7 +418,7 @@ function handleClick(i,additive,pt){
     // tapping the king again puts it down; otherwise it opens in spawn mode while pawns are left
     if(kingSelected||selectedPieces.has(i)){kingSelected=false;selectedPieces=new Set();render();setStatus('Your turn');return;}
     SFX.speak(p);
-    setKingMode(i,spawnRemaining()>=1?'spawn':'move');
+    setKingMode(i,goldAllowed()&&spawnRemaining()>=1?'spawn':'move');
     return;
   }
   if(!p&&kingSelected){
@@ -665,7 +665,7 @@ function closeKingChooser(){if(kingChooser){kingChooser.remove();kingChooser=nul
 function kingBuilds(){return hasUpgrade(myColor(),'masonry');}   // Masonry (js/utils/upgrades.js)
 function showKingChooser(ki,mode,pick){
   closeKingChooser();
-  if(!sqElAt(ki))return;
+  if(!sqElAt(ki)||!goldAllowed())return;   // on a stage with no spawning he only moves (he could spawn there until 2026-12-29)
   const box=document.createElement('div');box.id='king-choice';
   const left=Math.floor(spawnRemaining());
   if(pick)box.className='king-pick';
@@ -878,6 +878,7 @@ function doSpawn(){
   if(over||thinking||!isMyTurn())return;
   const mc=myColor();
   if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}
+  if(!goldAllowed()){setStatus('No spawning on this stage');return;}
   if(spawnRemaining()<1){setStatus(campaignLevel&&campaignLevel.spawnLimit?'No Gold left on this level':'Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const bKi=pieces.findIndex(p=>isFoe(p,mc)&&p.type==='king');

@@ -116,8 +116,12 @@ function saveSkills(list){
 // The level as these skills start it: the level itself when there are none, or a copy with more Gold, Elixir and
 // turns, `plus` health on pieces, a Knight more, and upgrades already made (`startUpgrades`), all read by setupLevel
 // (js/campaign.js) and newGame (js/engine.js) alike
+// Clash in the Dunes starts as chess does (the user, 2026-12-29: "should not start with additional pieces but just regular
+// chess"): no piece more, no Pip, no Masonry; only what makes the pieces already there stronger counts
+const CHESS_SKILLS=['armor','horses','kingsword','lances','blades','stones'];
+function skillsFor(lv,have){return lv.chessMoves?have.filter(id=>CHESS_SKILLS.includes(id)):have;}
 function withSkills(lv,have){
-  have=have||skillsLearned();
+  have=skillsFor(lv,have||skillsLearned());
   const king=(lv.white||[]).find(p=>p.type==='king');
   if(pipAlone(lv)&&have.length)return Object.assign({},lv,{white:lv.white.map(p=>p.hero?Object.assign({},p,{hero:swarmHero(p.hero,have)}):p)});
   if(!have.length||!king)return lv;
@@ -132,12 +136,11 @@ function withSkills(lv,have){
   if(has('armor'))out.white=lv.white.map(p=>p.type==='king'?Object.assign({},p,{plus:2}):p);
   // a stage that a skill would win by standing still sends more of them when you have it (`skillFoes`)
   for(const id in lv.skillFoes||{})if(has(id))out.black=out.black.concat(lv.skillFoes[id]);
-  if(has('pip')&&!lv.chessMoves){   // not in Chapter 1's bonus, whose two courts are even
+  if(has('pip')){
     const at=guardSquare(out,king,true);
     if(at)out.white=out.white.concat(Object.assign({type:'pawn'},at,{hero:{hp:2+2*has('pipmeal')+2*has('pipshield'),shield:has('pipshield'),sword:has('pipsword'),captain:has('captain'),...powerFlags(have)}}));
   }
-  const friends=[['guard','knight'],['keep','rook'],['squire','pawn'],['digger','pawn']];
-  if(!lv.chessMoves)friends.unshift(['wren','bishop'],['apprentice','bishop']);
+  const friends=[['wren','bishop'],['apprentice','bishop'],['guard','knight'],['keep','rook'],['squire','pawn'],['digger','pawn']];
   for(const[id,type]of friends){
     const at=has(id)&&guardSquare(out,king);
     if(!at)continue;
@@ -196,13 +199,12 @@ function swarmLine(lv,have){
 }
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
-  const have=skillsLearned();
+  const have=skillsFor(lv,skillsLearned());
   if(!(lv.white||[]).some(p=>p.type==='king')){
     if(pipAlone(lv))return swarmLine(lv,have);
     return have.length?'rest here: they work on stages with a King':'';
   }
-  const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;
-  const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
+  const lines=SKILL_TREE.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');
   return [...new Set(lines)].map(x=>x+(lines.filter(y=>y===x).length>1?' ×2':'')).join(' · ');
 }

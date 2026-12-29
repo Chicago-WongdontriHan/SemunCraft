@@ -105,7 +105,7 @@ function startResearch(id,piece){
 }
 // Masonry: the King takes a Knight or a Rook straight onto a free square beside him
 function recruitBlock(piece){
-  if(!hasUpgrade(myColor(),'masonry')||!RECRUIT_COST[piece])return 'Not available';
+  if(!goldAllowed()||!hasUpgrade(myColor(),'masonry')||!RECRUIT_COST[piece])return 'Not available';
   return kingBusy(RECRUIT_COST[piece],0);
 }
 function recruitAt(to,piece){

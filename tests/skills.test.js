@@ -96,6 +96,20 @@ ok('a second quick tap learns a skill, one tap or a slow second one only shows i
   assert.deepStrictEqual(tap('keep',900),['armor']);
   assert.deepStrictEqual(tap('keep',100),['armor']);   // not without the ones before it
 });
+ok('Clash in the Dunes starts as chess does, whatever is learned: no piece more, and no spawning or recruiting',()=>{
+  const i=J('CAMPAIGN_LEVELS.findIndex(l=>l.chessMoves)'),lv=J('CAMPAIGN_LEVELS['+i+']'),got=level(ids,i);
+  const where=l=>l.map(p=>[p.type,p.r,p.c,!!p.hero]);
+  assert.deepStrictEqual(where(got.white),where(lv.white));assert.deepStrictEqual(where(got.black),where(lv.black));
+  assert(!got.startUpgrades.masonry&&got.startUpgrades.healths&&got.startUpgrades.attacks);
+  const s=E.newGame({seed:1,level:got});s.upgrades.w.masonry=true;s.board[s.board.findIndex(p=>p&&p.color==='w'&&p.type==='pawn')]=null;
+  assert(!E.legalActions(s).some(a=>['spawn','recruit','fortify'].includes(a.type)));
+  // a tap on the King there offers his moves only, and neither a tap beside him nor Spawn makes a pawn
+  game.run('campaignLevel=CAMPAIGN_LEVELS['+i+'];setupLevel(campaignLevel);pieces[52]=null;handleClick(60)');
+  assert.deepStrictEqual(J('[kingSelected,kingChooser===null,selectedPieces.has(60)]'),[false,true,true]);
+  game.run('doSpawn()');assert.strictEqual(J('spawnHistory.length'),0);assert.strictEqual(J('pieces[52]'),null);
+  game.run('campaignLevel=null;selectedPieces=new Set()');
+  learned(['purse','digger','pip','armor'],87);assert.strictEqual(J('skillsLine(CAMPAIGN_LEVELS['+i+'])'),'King +2 Health');
+});
 ok('a learned skill goes back by a double tap or its button, with those that need it, and gives their points back',()=>{
   const points=60;learned(['pip','pipsword','cleave','captain','blink','purse'],points);
   const left=()=>J('skillPointsLeft()'),was=left();

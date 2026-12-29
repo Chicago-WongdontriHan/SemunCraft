@@ -1,6 +1,6 @@
 // Checks the match server (server/), local or deployed: plays both players of each way in over
 // real WebSockets: Invite a Friend and joining by code, a full room, a wrong code, Find Match,
-// Open Rooms and players' names, room titles and passwords, Google sign-in (accounts' names and icons, checked
+// Open Rooms and players' names, room titles and passwords, waiting rooms and observers, Google sign-in (accounts' names and icons, checked
 // tokens, guests marked as guests), progress kept on the account, friends and their invites, the keep-alive ping, and the check that only the game's pages may
 // connect.
 // The turn clock is tested in full only against `wrangler dev --var TEST_TIMERS:1` (turnClock).
@@ -175,6 +175,67 @@ async function lockedRooms(){
   const anyone=connect('/room/'+code2+'?role=guest&pw=whatever');
   check((await anyone.event('start')).opponent==='Ed','an open room takes anyone, password or not');
   for(const p of [looker,host,listing,right,open,anyone])p.ws.close();
+}
+
+// a hosted room is a waiting room: seats and observers, the host's start, and observers who come later
+async function waitingRoom(){
+  const say=(p,m)=>p.ws.send(JSON.stringify(m)),lobby=(p,fits)=>p.next(m=>m.event==='lobby'&&fits(m));
+  const seats=m=>m.members.map(x=>x.name+':'+x.seat).join(' ');
+  const host=connect('/room/new?lobby=1&clock=1&timer=0&name=Ana&title=Duel&theme=desert&map=Ironwall&blocked=27.29');
+  const j=await host.event('joined'),code=j.code;
+  check(j.lobby===true,'a host\'s page that knows it gets a waiting room');
+  const alone=await lobby(host,()=>true);
+  check(alone.title==='Duel'&&alone.map==='Ironwall'&&JSON.stringify(alone.blocked)==='[27,29]'&&seats(alone)==='Ana:w'&&alone.members[0].host&&alone.you===alone.members[0].id,'it shows the title, the map and the host as White: '+JSON.stringify(alone));
+  const join=(name,more='')=>connect('/room/'+code+'?role=guest&lobby=1&clock=1&name='+name+more);
+  check(!!(await connect('/room/'+code+'?role=guest&name=Old').event('full')),'a page from before waiting rooms is turned away');
+  const bo=join('Bo');check(seats(await lobby(bo,m=>m.members.length===2))==='Ana:w Bo:b','the second to come sits as Black');
+  const cy=join('Cy');check(seats(await lobby(cy,m=>m.members.length===3))==='Ana:w Bo:b Cy:watch','the third observes');
+  const di=join('Di','&watch=1');await lobby(di,m=>m.members.length===4);
+  await quiet(300);check(!host.inbox.some(m=>m.event==='start'),'nothing starts by itself');
+  // moving
+  say(cy,{type:'seat',seat:'b'});say(cy,{type:'seat',seat:'x'});await quiet(200);
+  say(bo,{type:'seat',seat:'watch'});await lobby(host,m=>/Bo:watch/.test(seats(m)));
+  say(host,{type:'start'});await quiet(300);check(!host.inbox.some(m=>m.event==='start'),'the host can\'t start with a seat empty');
+  say(cy,{type:'seat',seat:'b'});const full=await lobby(host,m=>/Cy:b/.test(seats(m)));
+  check(seats(full)==='Ana:w Bo:watch Cy:b Di:watch','an observer takes the seat left empty: '+seats(full));
+  say(bo,{type:'state',turn:'b'});say(cy,{type:'start'});await quiet(300);
+  check(!host.inbox.some(m=>m.type==='state'||m.event==='start'),'nobody but the host starts, and no board is passed on before');
+  // on Open Rooms, as the host's page says it stands
+  const looker=connect('/rooms');await looker.event('rooms');
+  const listing=connect('/rooms/host?code='+code+'&name=Ana&title=Duel');await listing.event('listed');
+  say(listing,{type:'status',players:2,watching:2,playing:true});
+  const row=(await looker.next(m=>m.event==='rooms'&&m.rooms.some(r=>r.code===code&&r.playing))).rooms.find(r=>r.code===code);
+  check(row.players===2&&row.seats===2&&row.watching===2,'Open Rooms shows a room being played: '+JSON.stringify(row));
+  looker.ws.close();listing.ws.close();
+  // starting
+  say(host,{type:'start'});
+  const [hs,cs,bs]=await Promise.all([host.event('start'),cy.event('start'),bo.event('start')]);
+  check(hs.role==='host'&&hs.opponent==='Cy'&&cs.role==='guest'&&cs.opponent==='Ana'&&bs.role==='watch','each is told their side or that they observe');
+  check(bs.sides.w.name==='Ana'&&bs.sides.b.name==='Cy'&&hs.map.theme==='desert'&&hs.map.blocked.length===2,'with the players and the map');
+  say(host,{type:'state',turn:'b',n:1});await Promise.all([cy,bo,di].map(p=>p.next(m=>m.n===1)));
+  say(cy,{type:'state',turn:'w',n:2});await Promise.all([host,bo,di].map(p=>p.next(m=>m.n===2)));
+  say(bo,{type:'state',turn:'b',n:9});say(bo,{type:'seat',seat:'w'});say(bo,{type:'rematch'});await quiet(300);
+  check(!host.inbox.concat(cy.inbox).some(m=>m.n===9||m.type==='rematch'),'nothing an observer sends reaches the players');
+  // coming late
+  const ed=join('Ed'),es=await ed.event('start');
+  check(es.role==='watch'&&es.sides.b.name==='Cy','whoever comes later observes');
+  const b1=await ed.next(m=>m.type==='state'),b2=await ed.next(m=>m.type==='state');
+  check(b1.n===1&&b2.n===2,'and is sent the game as it stands, each side\'s last board in order');
+  di.ws.close();await lobby(host,m=>m.members.length===4&&!/Di/.test(seats(m)));
+  check(!host.inbox.some(m=>m.event==='left'),'an observer who goes ends nothing');
+  say(cy,{type:'state',turn:'w',over:true,n:3});await ed.next(m=>m.n===3);
+  say(host,{type:'state',turn:'w',n:4});await ed.next(m=>m.n===4);
+  const flo=join('Flo');check((await flo.next(m=>m.type==='state')).n===4,'after a rematch only the new game is sent');
+  cy.ws.close();
+  const [l1,l2]=await Promise.all([host.event('left'),ed.event('left')]);
+  check(l1.name==='Cy'&&l1.seat==='b'&&l2.name==='Cy','everyone is told which player left');
+  for(const p of [host,bo,ed,flo])p.ws.close();
+  // the host leaving before the match closes the room
+  const h2=connect('/room/new?lobby=1&name=Hal&pw=key'),c2=(await h2.event('joined')).code;
+  check(!!(await connect('/room/'+c2+'?role=guest&lobby=1').event('password')),'a waiting room keeps its password');
+  const ivy=connect('/room/'+c2+'?role=guest&lobby=1&name=Ivy&pw=key');await lobby(ivy,m=>m.members.length===2&&m.locked&&!JSON.stringify(m).includes('key'));
+  h2.ws.close();check((await ivy.event('hostleft')).name==='Hal','the host leaving closes the room');
+  ivy.ws.close();
 }
 
 // ── SIGN-IN ──
@@ -495,7 +556,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

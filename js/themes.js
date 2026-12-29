@@ -67,7 +67,7 @@ function themeObstacle(theme){
 // AI's panel (aiVsAiCycleTheme, js/aivsai.js), Training's Map tab — so no two controls can disagree)
 
 // the body carries the map theme; the training ground's own class has to survive a theme change
-function setBodyTheme(theme){document.body.className='theme-'+theme+(trainingMode?' training':'')+(gameMode==='aivsai'?' aivsai':gameMode==='replay'?' replay':'');}
+function setBodyTheme(theme){document.body.className='theme-'+theme+(trainingMode?' training':'')+(gameMode==='aivsai'?' aivsai':gameMode==='replay'?' replay':'')+(pvpRole==='watch'?' watching':'');}
 function generateMap(){
   tileData=new Array(ROWS*COLS).fill('');
   neutralPieces={};

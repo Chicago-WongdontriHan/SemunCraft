@@ -42,6 +42,7 @@ function turnClockActed(){
 function turnClockUp(ev){
   if(!pvpActive||over)return;
   const count=' ('+ev.missed+' of '+ev.of+')';
+  if(pvpWatching()){ turnClockNote=wrName(ev.turn)+' ran out of time'+count; setStatus(pvpWaitText()); return; }
   if(ev.turn!==myColor()){
     turnClockNote=(pvpOpponent||'Your opponent')+' ran out of time'+count;
     if(!isMyTurn())setStatus(pvpWaitText());
@@ -67,6 +68,7 @@ function turnClockForfeit(loser){
   over=true;thinking=false;turnPlaying=false;turnClock=null;turnClockNote='';
   if(dragging)endDrag();
   dropHand();render();syncUI();
+  if(pvpWatching()){ const why=wrName(loser)+' ran out of time three turns in a row'; setStatus(why); wrGameOver(loser==='w'?'b':'w',why); return; }
   (won?SFX.win:SFX.lose)();
   const why=won?(pvpOpponent||'Your opponent')+' ran out of time three turns in a row':'You ran out of time three turns in a row';
   setStatus(why);showGameOver(won?'win':'lose');

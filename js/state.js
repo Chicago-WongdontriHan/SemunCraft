@@ -163,7 +163,7 @@ let sqPx=40;
 let gameMode='single',difficulty='easy';
 let trainingMode=false;   // the training ground: both sides in one seat, and a palette to build the board (js/training.js)
 let trainMouse='edit';    // in the training ground the mouse either builds the board or plays the game
-function watchOnly(){return gameMode==='aivsai'||gameMode==='replay';}   // nobody plays from this seat: both sides are shown (js/utils/replay-view.js)
+function watchOnly(){return gameMode==='aivsai'||gameMode==='replay'||pvpRole==='watch';}   // nobody plays from this seat: both sides are shown (js/utils/replay-view.js, js/utils/waiting-room.js)
 function trainEditing(){return trainingMode&&trainMouse==='edit';}
 // Past 2x the training ground plays its moves without animations or voices, as an AI vs AI match does:
 // at that speed a turn is over before its animation is, and the two tread on each other.

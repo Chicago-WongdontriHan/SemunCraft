@@ -1,8 +1,9 @@
 // ── YOUR UNITS ───────────────────────────────────────────────────────────────
 // The left panel counts the pieces you have on the board, one row for each kind (the user, 2026-12-29; it listed
 // every piece with its Health before, which the board shows already). A pawn in a helmet and Pip have rows of their
-// own. AI vs AI and a replay count both sides.
+// own. AI vs AI, a replay and an observer's view count both sides.
 // render() calls renderUnitList after everything that changes the board; the box keeps its size and scrolls.
+function escapeName(s){return s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');}
 const UNIT_ORDER=['king','queen','guardian','mage','paladin','siege','rook','bishop','knight','pip','helmet','pawn'];
 const UNIT_NAMES={siege:'Siege Tower',helmet:'Helmet pawn'};
 function unitKind(p){return p.hero?'pip':p.fortified?'helmet':p.type;}
@@ -25,7 +26,7 @@ function renderUnitList(){
   const wrap=document.getElementById('unit-list');
   if(!wrap||trainingMode||!wrap.offsetParent)return;   // an upright phone has no room for it, and the training ground has its palette there
   const both=watchOnly(),sides=both?['w','b']:[myColor()],lists=sides.map(unitCounts),total=list=>list.reduce((m,r)=>m+r.n,0);
-  const html=lists.map((list,k)=>(both?'<div class="unit-side">'+(k?'Black':'White')+' · '+total(list)+'</div>':'')+list.map(unitRow).join('')).join('');
+  const html=lists.map((list,k)=>(both?'<div class="unit-side">'+(k?'Black':'White')+(pvpWatching()&&wrSides?' · '+escapeName(wrName(sides[k])):'')+' · '+total(list)+'</div>':'')+list.map(unitRow).join('')).join('');
   if(wrap.dataset.html!==html){wrap.innerHTML=html;wrap.dataset.html=html;}
   const label=document.getElementById('units-label'),n=both?'':' · '+total(lists[0]);
   label.firstChild.nodeValue=both?'Units ':'Your units ';

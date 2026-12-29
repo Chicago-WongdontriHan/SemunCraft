@@ -67,7 +67,7 @@ function syncTurnBanner(){
   }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
   else{text=pvpActive?"Opponent's turn":"Enemy's turn";cls='enemy';}
   // online, the icon of whose turn it is (js/utils/player-icons.js), if they have one
-  const icon=!pvpActive||over?null:cls==='mine'?acctIcon||null:pvpOpponentIcon;
+  const icon=!pvpActive||over?null:pvpWatching()?(wrSides&&wrSides[turn].icon)||null:cls==='mine'?acctIcon||null:pvpOpponentIcon;
   if(who.textContent===text&&el.classList.contains(cls)&&(who.dataset.icon||null)===icon)return;
   withIcon(who,icon,text);if(icon)who.dataset.icon=icon;else delete who.dataset.icon;
   el.className=cls;
@@ -185,6 +185,7 @@ const RES_ELIXIR='<svg viewBox="0 0 24 24"><path d="M12 2.4 C16.6 8 19 11.1 19 1
 function goldCount(color){
   if(gameMode==='replay')return replayWatch.states[replayWatch.at].g[color==='w'?0:1];
   if(gameMode==='aivsai'&&aiVsAi&&typeof SemunEngine!=='undefined')return SemunEngine.spawnRemaining(aiVsAi.s,color);
+  if(pvpWatching())return wrGold[color]===null?GOLD_START:wrGold[color];
   // the training ground keeps both sides' books, so either colour can be asked for directly
   if(trainingMode){
     const used=(color==='w'?spawnHistory.length:blackSpawnHistory.length)+goldSpent[color];
@@ -213,7 +214,7 @@ function fitResources(){
 function renderResources(){
   const el=document.getElementById('resources');if(!el)return;
   const noGold=campaignLevel&&campaignLevel.allowSpawn===false;
-  const both=(gameMode==='aivsai'&&aiVsAi)||gameMode==='replay'||trainingMode;   // both sides are yours in the sandbox
+  const both=(gameMode==='aivsai'&&aiVsAi)||gameMode==='replay'||trainingMode||pvpWatching();   // both sides are yours in the sandbox
   const sides=both?['w','b']:[myColor()];
   // a line per resource: icon, name, count, and this turn's income beside each — Gold's grows, and lights
   // up, with every mine a pawn holds; Elixir's shows, lit, with every spring. The desktop panel stacks
@@ -321,6 +322,7 @@ function goIntro(){
   if(typeof stopAiVsAi==='function')stopAiVsAi();
   // leaving to the menu ends a multiplayer match
   if(pvpActive){pvpActive=false;try{if(conn)conn.close();}catch(e){}}
+  wrStopWatching();
   // reset board size if coming from campaign
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
@@ -361,7 +363,7 @@ MENUS.forEach(id=>{
 
 // ── LEAVING A GAME ──────────────────────────────────────────────────────────
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
-// played. The tutorial, the training ground, AI vs AI and a finished game have nothing to lose: straight out.
+// played. The tutorial, the training ground, AI vs AI, observing and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive();}
 const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
 function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js

@@ -53,8 +53,9 @@ function findMapById(id){
 // generateMap() as always; a fixed map lays its own obstacles down directly and shares generateMap's own
 // tail (placeResourcesAndExtras: mines, springs, the theme's roaming animals) so it looks and plays like
 // any other map beyond its obstacles.
-function loadMap(mapId){
-  const m=findMapById(mapId);
+// a map's id, or the map itself (a waiting room's, js/pvp.js)
+function loadMap(map){
+  const m=typeof map==='object'?map:findMapById(map);
   mapTheme=m.theme;
   if(m.blocked===null){generateMap();return;}
   tileData=new Array(ROWS*COLS).fill('');

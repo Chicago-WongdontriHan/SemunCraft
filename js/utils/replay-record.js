@@ -44,10 +44,10 @@ function replayBegin(){
 }
 function replayDrop(){replayRec=null;}
 const replayBoardKey=()=>mapTheme+COLS+'x'+ROWS+tileData.join();
-function replaySide(){return pvpActive?turn:thinking&&!turnPlaying?'b':'w';}   // against the AI `turn` stays White's
+function replaySide(){return rtOn()?rt.by:pvpActive?turn:thinking&&!turnPlaying?'b':'w';}   // against the AI `turn` stays White's
 function replayGold(){
   const mine=myColor(),known=replayRec.last.g?JSON.parse(replayRec.last.g):[GOLD_START,GOLD_START];
-  return ['w','b'].map((c,k)=>pvpActive&&c!==mine?known[k]:Math.round(goldCount(c)*100)/100);
+  return ['w','b'].map((c,k)=>pvpActive&&!rtOn()&&c!==mine?known[k]:Math.round(goldCount(c)*100)/100);
 }
 function replayCapture(){
   const rec=replayRec;
@@ -60,6 +60,7 @@ function replayCapture(){
   const side=over?rec.side:replaySide();   // a game that has ended is nobody's turn
   if(side!==rec.side){rec.side=side;if(side==='w')rec.round++;}
   const stock={};for(const i in springs)if(springs[i].stock!==SPRING_CAP)stock[i]=springs[i].stock;
+  if(rtOn())rec.round=whiteTurnCount+1;
   const now={n:rec.round,t:side,g:replayGold(),e:[elixir.w,elixir.b],s:stock,u:upgrades,r:research,
     m:meteors.map(m=>[m.color,m.turns,...m.tiles]),f:flareTiles.map(f=>[f.color,...f.tiles]),k:scans.map(s=>[s.color,...s.tiles])};
   const frame={},c=[];

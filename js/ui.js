@@ -72,6 +72,7 @@ function syncTurnBanner(){
   const el=document.getElementById('turn-banner'),who=document.getElementById('turn-who');if(!el||!who)return;
   let text,cls;
   if(over){text='Game over';cls='ended';}
+  else if(rtOn())[text,cls]=rtBanner();
   else if(trainingMode||watchOnly()){
     text=SIDE_NAMES[turn]+"'s turn";cls={w:'white',b:'black',r:'red',u:'blue'}[turn];
   }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
@@ -208,6 +209,7 @@ const RES_ELIXIR='<svg viewBox="0 0 24 24"><path d="M12 2.4 C16.6 8 19 11.1 19 1
 function goldCount(color){
   if(gameMode==='replay')return replayWatch.states[replayWatch.at].g[color==='w'?0:1];
   if(gameMode==='aivsai'&&aiVsAi&&typeof SemunEngine!=='undefined')return SemunEngine.spawnRemaining(aiVsAi.s,color);
+  if(rtOn())return rtGold(color);
   if(pvpWatching())return wrGold[color]==null?GOLD_START:wrGold[color];
   // the training ground keeps both sides' books, so either colour can be asked for directly
   if(trainingMode){
@@ -330,6 +332,7 @@ function doRematch(){
   hideGameOver();
   // PvP: the host deals the new board; a guest asks the host for one
   if(pvpActive){
+    if(rtOn()){rtRematch();return;}
     if(pvpRole==='host'){initGame();broadcastState(null);}
     else if(conn&&conn.open)conn.send(JSON.stringify({type:'rematch'}));
     return;

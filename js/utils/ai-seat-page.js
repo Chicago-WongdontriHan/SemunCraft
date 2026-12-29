@@ -15,7 +15,7 @@ function setStatus(){} function addLog(){} function syncUI(){} function showGame
 function showFloatingMessage(){} function renderMinimap(){} function updateViewportControls(){} function renderMergeGuide(){} function goIntro(){}
 function isTutorialActive(){return false;} function tutCheckAction(){} function tutHighlightPiece(){}
 function tutBlackTurn(){} function tutWhiteTurn(){} function tutLevelEnd(){}
-function clearBoxSelect(){} function resizeBoard(){} function endDrag(){dragging=false;}
+function syncTurnBanner(){} function replayReceived(){} function replayShots(){} function clearBoxSelect(){} function resizeBoard(){} function endDrag(){dragging=false;}
 function bossRoar(){} function renderBossBox(){} function bossStrikeFx(at,struck,cb){setTimeout(cb,300);}
 function frSyncBusy(){} function frWithdraw(){} function wrWatch(){} function wrTake(){} function wrGameOver(){}
 function wrName(c){return (wrSides&&wrSides[c]&&wrSides[c].name)||SIDE_NAMES[c];} function wrTurnText(){return '';}
@@ -35,13 +35,17 @@ function wrEvent(ev){
 let aiSeatDone=()=>{};
 function aiSeatPageEnd(){pvpActive=false;onlineClose();aiSeatDone();}
 
-// {code, seat, level, by, password, server}; `done` is called once this AI has left the room
-function aiSeatPageStart(cfg,done){
-  aiSeatDone=done;
-  // motion takes no time here but what the turn's own steps wait for
+// motion takes no time here but what the turn's own steps wait for
+function aiSeatStill(){
   sqCenter=()=>({x:0,y:0,sx:0,sy:0});attackAnim=(a,t,type,cb)=>setTimeout(cb,60);emojiAnim=(e,ax,ay,tx,ty,arc,dur,cb)=>setTimeout(cb,60);
   showDeath=()=>{};animatePieceMove=(from,to,type,color,isBlack,cb)=>setTimeout(cb,60);meteorFall=(boxes,cb)=>setTimeout(cb,60);
   renderUpgrades=closeUpgradeCard=dropHand=startAnimalLoop=stopAnimalLoop=renderAnimalOverlay=()=>{};
+  rtShow=rtRing=rtStatus=()=>{};
+}
+// {code, seat, level, by, password, server}; `done` is called once this AI has left the room
+function aiSeatPageStart(cfg,done){
+  aiSeatDone=done;
+  aiSeatStill();
   onlineServer=()=>cfg.server;
   // its network, or Master's code; if a network can't be loaded, Master plays instead
   let level=cfg.level,ready=false;
@@ -54,7 +58,14 @@ function aiSeatPageStart(cfg,done){
   });
   // its turn begins a moment after it comes, so that the board can be followed; one that stalls is passed
   let began=0,played=-1;
+  let soon=0;
   setInterval(()=>{
+    if(rtOn()){   // in real time: a moment after it may move again
+      if(!ready||over||!rtReady()||isOut(myColor())){soon=0;return;}
+      const t=Date.now();soon=soon||t+300+Math.random()*1500;
+      if(t>=soon){soon=0;if(rt.refused>1)doSkip();else aiSeatTurn(level);}
+      return;
+    }
     if(!pvpActive||over||!isMyTurn()||isOut(myColor())){began=0;played=-1;return;}
     if(thinking)return;
     const now=Date.now();began=began||now;

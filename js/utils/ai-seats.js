@@ -4,18 +4,29 @@
 // match server; it plays as long as the page that added it is open.
 const AI_SEAT_SCRIPTS=['js/utils/ai-seat-page.js','js/constants.js','js/utils/boss-rules.js','js/utils/press-goal.js','js/utils/hero-rules.js','js/utils/swarm-rules.js','js/state.js','js/utils/big-game.js','js/utils/upgrades.js',
   'js/movement.js','js/utils/chess-moves.js','js/themes.js','js/maps.js','js/combat.js','js/utils/meteor.js','js/animals.js','js/actions.js','js/campaign.js','js/utils/boss.js',
-  'js/utils/hero-moves.js','js/utils/swarm.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/utils/hard.js','js/utils/turn-clock.js',
+  'js/utils/hero-moves.js','js/utils/swarm.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/utils/hard.js','js/utils/turn-clock.js','js/utils/realtime.js',
   'js/pvp.js','js/ai.js','js/game.js','js/netai.js','js/utils/ai-seat.js'];
 let aiSeatFrames=[];     // the AIs this page holds
 let aiSeatPicking='';    // the empty seat whose AI is being chosen
 
+// a page with nothing to see, running these scripts (an AI's; the referee's in js/utils/realtime.js)
+// `start` is called with its window once all of them are there; if one could not be fetched, the page is loaded again
+function hiddenPage(title,scripts,start){
+  const frame=document.createElement('iframe'),v=NETAI_VERSION?'?v='+NETAI_VERSION:'';
+  frame.style.display='none';frame.title=title;frame.setAttribute('aria-hidden','true');
+  const page='<!DOCTYPE html><body>'+scripts.map(src=>'<script src="'+src+v+'" onerror="window.missing=true"><\/script>').join('')+'</body>';
+  let tries=0;
+  frame.onload=()=>{
+    if(!frame.contentWindow.missing)start(frame.contentWindow);
+    else if(++tries<5)setTimeout(()=>{if(frame.isConnected)frame.srcdoc=page;},500*tries);
+  };
+  frame.srcdoc=page;
+  return frame;
+}
 function aiSeatAdd(seat,level){
   aiSeatPicking='';
-  const frame=document.createElement('iframe'),v=NETAI_VERSION?'?v='+NETAI_VERSION:'';
-  frame.style.display='none';frame.title='AI player';frame.setAttribute('aria-hidden','true');
-  frame.srcdoc='<!DOCTYPE html><body>'+AI_SEAT_SCRIPTS.map(src=>'<script src="'+src+v+'"><\/script>').join('')+'</body>';
   const code=wrRoom.code,by=wrRoom.you,password=new URLSearchParams(onlinePath.split('?')[1]).get('pw')||'';
-  frame.onload=()=>frame.contentWindow.aiSeatPageStart({code,seat,level,by,password,server:onlineServer()},()=>setTimeout(()=>aiSeatDrop(frame),0));
+  const frame=hiddenPage('AI player',AI_SEAT_SCRIPTS,page=>page.aiSeatPageStart({code,seat,level,by,password,server:onlineServer()},()=>setTimeout(()=>aiSeatDrop(frame),0)));
   aiSeatFrames.push(frame);
   document.body.append(frame);
   wrShow();

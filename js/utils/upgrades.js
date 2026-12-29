@@ -71,7 +71,7 @@ function kingBusy(gold,need){
   const mc=myColor();
   if(over)return 'The game is over';
   if(watchOnly())return gameMode==='replay'?'This is a replay':'The AIs choose their own';
-  if(!isMyTurn()||thinking)return 'Wait for your turn';
+  if(!isMyTurn()||thinking)return rtOn()?'You are out':'Wait for your turn';
   if(kingOf(mc)<0)return 'No King to order it';
   if(ordersOnly(mc))return HALF_TURN_MSG;
   if(spawnRemaining()<gold)return 'Needs '+gold+' Gold';
@@ -94,6 +94,7 @@ function startResearch(id,piece){
   if(!list)piece=undefined;
   const why=researchBlock(id,piece)||(list&&!list.includes(piece)?'Pick a piece for it first':'');
   if(why){setStatus(why);return;}
+  if(rtOrder('research',id,piece))return;
   const mc=myColor(),u=UPGRADES[id];
   goldSpent[mc]+=u.gold;elixir[mc]-=u.elixir;
   research[mc]=piece?{id,turns:u.turns,piece}:{id,turns:u.turns};
@@ -110,6 +111,7 @@ function recruitAt(to,piece){
   const mc=myColor(),ki=kingOf(mc),why=recruitBlock(piece);
   if(why){setStatus(why);return;}
   if(!adj8(ki).includes(to)||pieces[to]||isTileBlocked(to)){setStatus('Tap a free square beside the King');return;}
+  if(rtOrder('recruit',to,piece))return;
   pieces[to]={...freshPiece(piece,mc),newborn:true};
   goldSpent[mc]+=RECRUIT_COST[piece];
   dropHand();

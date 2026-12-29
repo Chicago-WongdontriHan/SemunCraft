@@ -154,7 +154,7 @@ function initGame(){
     if(ANIMALS_ON){startAnimalLoop();setTimeout(()=>renderAnimalOverlay(),50);}
   }else if(bigGame){
     bigMap((pvpDealtMap||{}).theme);resizeBoard();   // White's is sent to the others
-  }else if(pvpActive&&pvpRole==='host'&&pvpDealsMap){
+  }else if(pvpActive&&(pvpRole==='host'||rtReferee())&&pvpDealsMap){
     loadMap(pvpDealtMap||pvpMapId);   // the map this host picked in the lobby (js/pvp.js); the guest is sent it
   }else{
     generateMap();

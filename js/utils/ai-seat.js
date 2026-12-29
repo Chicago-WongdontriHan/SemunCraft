@@ -70,6 +70,7 @@ function aiSeatPicture(whole){
 }
 // does an action in the picture on the real board; true if the turn goes on after it
 function aiSeatApply(pic,action){
+  if(rtAct(pic,action))return false;   // in real time it is an order like a player's
   const me=myColor(),{state:s,back,own}=pic,before=s.board.map(p=>p?JSON.stringify(p):''),spawned=s.spawns[own],scanned=s.scans.length,called=s.meteors.length;
   const {continues}=SemunEngine.act(s,action);
   s.board.forEach((p,k)=>{
@@ -96,10 +97,11 @@ function aiSeatTurn(level,step){
   if(over||thinking||!pvpActive||!isMyTurn()||isOut(myColor()))return;
   let more=false;
   try{
-    if(!whiteTurnCount&&!step)netAiResetProfile();   // a rematch: Master draws a new strategy
+    if(rtOn()?rtFirst():!whiteTurnCount&&!step)netAiResetProfile();   // a rematch: Master draws a new strategy
     const pic=aiSeatPicture(level==='master');
     more=aiSeatApply(pic,netAiChoose(pic.state,level));
   }catch(e){console.error('AI turn',e);doSkip();return;}
+  if(rtOn())return;
   render();
   if(more&&(step||0)<20)setTimeout(()=>aiSeatTurn(level,(step||0)+1),300);
   else endTurn();

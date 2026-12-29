@@ -45,6 +45,7 @@ function toggleTargetMode(){
 function unsiegePiece(i){
   const p=pieces[i];if(!p||p.type!=='siege'||p.color!==myColor())return;
   if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(rtOrder('unsiege',i))return;
   const empties=adj8(i).filter(j=>!pieces[j]&&!isTileBlocked(j));
   const dest=empties.length?empties[0]:null;
   // both rooks keep the siege tower's current HP (clamped to rook max)
@@ -75,6 +76,7 @@ function handleTargetClick(i){
   }
   const p=pieces[targetSrc];
   if(!p){targetSrc=-1;targetMode=false;syncUI();render();return;}
+  if(rtOrder('aim',targetSrc,i))return;
   const mc=myColor();
   const tgts=sideTargets(mc);
   if(bushAims(targetSrc).includes(i)){
@@ -116,6 +118,7 @@ function mergeResultType(pa,pb){
 
 function executeDrop(from,to,dests){
   if(!dests){render();return;}
+  if(rtDrop(from,to,dests))return;   // in real time it goes to the server first (js/utils/realtime.js), as every move below does
   if(pieces[from]&&pieces[from].type!=='pawn')orderTurns=0;   // a delay set for a pawn is no other piece's
   // part of the turn spent on a pawn's order (ordersOnly): a pawn with no order out may be ordered too, nothing else moves
   if(pieces[from]&&ordersOnly(pieces[from].color)){
@@ -422,6 +425,7 @@ function handleClick(i,additive,pt){
       const rs=spawnRemaining();
       if(rs<1){setStatus('Not enough Gold for a pawn');kingSelected=false;render();return;}
       if(isTileBlocked(i)){setStatus('Cannot spawn on obstacle');kingSelected=false;render();return;}
+      if(rtOrder('spawn',i))return;
       pieces[i]={type:'pawn',color:mc,hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,newborn:true,firstMove:true};
       spawnLedger().push(whiteTurnCount);
       addLog('Spawned pawn ('+goldText(spawnRemaining())+' Gold left)');spawnFlash(i);SFX.arrive('pawn');kingSelected=false;tutCheckAction('spawn');endTurn();}
@@ -460,6 +464,7 @@ function handleClick(i,additive,pt){
 function fortifyAt(i){
   const p=pieces[i];
   if(!p||p.type!=='pawn'||p.hero||p.fortified||p.stripped||ordersOnly(p.color)||!goldAllowed()||spawnRemaining()<1)return;
+  if(rtOrder('fortify',i))return;
   p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;
   goldSpent[p.color]++;
   movedThisTurn=i;
@@ -529,6 +534,7 @@ function scryCenterFor(i,t){
 function castScry(from,to){
   const p=pieces[from];
   if(!p||p.type!=='bishop'||(p.mana||0)<2)return;
+  if(rtOrder('scry',from,to))return;
   p.mana=Math.max(0,(p.mana||0)-2);
   p.lastHealTurn=whiteTurnCount;
   scans.push({tiles:scryBox(to),turns:SCRY_TURNS,color:p.color});
@@ -620,6 +626,7 @@ function cancelMeteor(){meteorMode=false;meteorSrc=-1;render();syncUI();}
 function castMeteor(from,anchor){
   const p=pieces[from];
   if(!p||p.type!=='mage'||(p.mana||0)<METEOR_MANA||!meteorReach(from,anchor))return;
+  if(rtOrder('meteor',from,anchor))return;
   p.mana=Math.max(0,(p.mana||0)-METEOR_MANA);
   p.lastHealTurn=whiteTurnCount;
   meteors.push({tiles:meteorBox(anchor),turns:METEOR_TURNS,color:p.color});
@@ -753,6 +760,7 @@ function placeOrder(from,to,turns){
 // A bishop dropped on a knight can merge or heal: the choice comes up on the same on-board chooser as
 // the King's and the pieces', under the square it was dropped on, and a tap anywhere else puts it away.
 function showDropChoice(at,choices){
+  choices=rtChoices(choices);
   const old=document.getElementById('bishop-choice');if(old)old.remove();
   const sq=sqElAt(at);if(!sq)return;
   const box=document.createElement('div');box.id='bishop-choice';
@@ -873,6 +881,7 @@ function doSpawn(){
   if(kingBuilds()){setKingMode(ki,'spawn',true);return;}   // with Masonry it asks what to spawn, as the King's own Spawn does
   const cands=adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i));if(!cands.length){setStatus('No empty squares near king!');return;}
   const best=bKi>=0?cands.reduce((a,b)=>cheb(a,bKi)<cheb(b,bKi)?a:b):cands[0];
+  if(rtOrder('spawn',best))return;
   pieces[best]={type:'pawn',color:mc,hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,newborn:true,firstMove:true};
   spawnLedger().push(whiteTurnCount);
   addLog('Spawned pawn ('+goldText(spawnRemaining())+' Gold left)');spawnFlash(best);SFX.arrive('pawn');tutCheckAction('spawn');endTurn();
@@ -911,6 +920,7 @@ function doMergeAll(){
 
 function doSkip(){
   if(over||thinking||!isMyTurn())return;
+  if(rtOrder('skip'))return;
   movedThisTurn=-1;
   addLog('Turn skipped');tutCheckAction('skip');
   SFX.move();

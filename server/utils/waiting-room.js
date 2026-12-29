@@ -5,6 +5,8 @@
 // The host picks how many players (`size`: 2, and with pages that know such games 3 or 4). With 3 or 4 `teams` says
 // who is with whom, {w:1, b:2, ...}: the host picks how many teams (2 up to a team each) and puts players in them,
 // and a player may change their own.
+import { allKnow } from './realtime.js';
+
 export const SEATS = ['w', 'b', 'r', 'u'];      // White, Black, Red, Blue
 export const seatsOf = game => SEATS.slice(0, game.size || 2);
 // A seat may be an AI's (js/utils/ai-seats.js): a member whose line is held by the page of the player who added it.
@@ -86,7 +88,7 @@ export function lobbyEvent(game, entries, me) {
   return {
     code: game.code, title: game.title, locked: game.locked, theme: game.theme, map: game.map, blocked: game.blocked,
     timer: game.timer, started: game.started, seats: seatsOf(game), you: me.id,
-    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), cheat: cheatOn(game), ais: true, ready: ready(game, entries) } : {}),
+    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), cheat: cheatOn(game), ais: true, ready: ready(game, entries), ...(allKnow(entries) || game.pace ? { pace: game.pace || 0 } : {}) } : {}),
     members: entries.map(e => ({ id: e.id, seat: e.seat, host: !!e.host, ...shown(e), ...(e.ai ? { ai: e.ai, by: e.by } : {}) })).sort((a, b) => a.id - b.id),
   };
 }

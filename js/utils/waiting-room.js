@@ -51,7 +51,7 @@ function wrShow(first){
   el('wr-code').textContent=r.code;
   const big=r.seats.length>2,map={theme:r.theme,name:big?'Random':r.map,blocked:big?null:r.blocked};   // 3 or 4 play on a larger map of their own (bigMap)
   el('wr-map').replaceChildren(mapPicture(map));
-  el('wr-about').textContent=pvpMapLabel(map)+(big?' · '+bigSize(r.seats.length)+'×'+bigSize(r.seats.length):'')+turnClockLabel(r.timer);
+  el('wr-about').textContent=pvpMapLabel(map)+(big?' · '+bigSize(r.seats.length)+'×'+bigSize(r.seats.length):'')+(r.pace?' · ⚡ '+r.pace+' s a move':turnClockLabel(r.timer));
   wrSetup();
   const move=(seat,text)=>{const b=frButton(text,()=>wrSend({type:'seat',seat}),'wr-move');return b;};
   el('wr-seats').replaceChildren(...r.seats.map(side=>{
@@ -90,6 +90,8 @@ function wrSetup(){
   const teams=[];for(let k=2;k<=n;k++)teams.push([k,k===n?'Free for all':String(k)]);
   box.replaceChildren(row('Players',[[2,'2'],[3,'3'],[4,'4']],n,k=>({type:'size',size:k})),
     ...(n>2?[row('Teams',teams,r.count,k=>({type:'teams',count:k}))]:[]),
+    ...(r.pace===undefined?[]:[row('Play',[[0,'In turns'],[r.pace||rtPaceChoice,'Real time']],r.pace,k=>(rtPick(k),{type:'pace',secs:k}))]),   // everyone's page has to know real time
+    ...(r.pace?[row('Each move',RT_PACES.map(s=>[s,s+' s']),r.pace,k=>(rtPick(k),{type:'pace',secs:k}))]:[]),
     ...(r.cheat===undefined?[]:[row('Map Cheat',[[true,'Allowed'],[false,'Off']],r.cheat,k=>({type:'cheat',on:k}))]));   // a server from before it says nothing
 }
 // a seat's team: a tap moves it on to the next one (the host any seat's, a player their own)

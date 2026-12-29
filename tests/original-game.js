@@ -10,7 +10,7 @@ const ROOT=path.join(__dirname,'..');
 // rule scripts, in SemunCraft.html order (audio, music, pieces, render, ui,
 // tutorial, drag and resize are presentation and replaced by PRELUDE)
 const SCRIPTS=['js/constants.js','js/utils/boss-rules.js','js/utils/press-goal.js','js/utils/hero-rules.js','js/utils/swarm-rules.js','js/state.js','js/utils/big-game.js','js/utils/upgrades.js','js/movement.js','js/utils/chess-moves.js','js/themes.js','js/combat.js','js/utils/meteor.js',
-  'js/animals.js','js/actions.js','js/campaign.js','js/utils/boss.js','js/utils/hero-moves.js','js/utils/swarm.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/utils/hard.js','js/pvp.js','js/ai.js','js/game.js'];
+  'js/animals.js','js/actions.js','js/campaign.js','js/utils/boss.js','js/utils/hero-moves.js','js/utils/swarm.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/utils/hard.js','js/utils/realtime.js','js/pvp.js','js/ai.js','js/game.js'];
 
 const PRELUDE=`
 var bgmPlaying=false,bgmPaused=true,bgmVol=0,sfxVol=0,audioCtx=null;
@@ -52,6 +52,8 @@ function fakeEl(tag){
     animate(){return{finished:Promise.resolve()};}};
 }
 
+function hiddenPageScripts(){return eval(fs.readFileSync(path.join(ROOT,'js/utils/ai-seats.js'),'utf8').match(/const AI_SEAT_SCRIPTS=(\[[\s\S]*?\]);/)[1]);}
+
 function loadOriginalGame(opts){
   opts=opts||{};
   // virtual clock: timers fire in deadline order, ties in scheduling order (like browsers)
@@ -79,9 +81,10 @@ function loadOriginalGame(opts){
   ctx.window=ctx;
   vm.createContext(ctx);
   const run=(code,filename)=>vm.runInContext(code,ctx,{filename:filename||'harness'});
-  run(PRELUDE,'prelude');
-  for(const f of SCRIPTS.concat(opts.extraScripts||[]))run(fs.readFileSync(path.join(ROOT,f),'utf8'),f);
-  run(POSTLUDE,'postlude');
+  // opts.page: a hidden page of the game's own (js/utils/ai-seats.js), with exactly the scripts it loads and nothing else
+  if(!opts.page)run(PRELUDE,'prelude');
+  for(const f of (opts.page?hiddenPageScripts():SCRIPTS).concat(opts.extraScripts||[]))run(fs.readFileSync(path.join(ROOT,f),'utf8'),f);
+  if(!opts.page)run(POSTLUDE,'postlude');
   const game={
     ctx,run,created,
     // run every pending timer, advancing the virtual clock

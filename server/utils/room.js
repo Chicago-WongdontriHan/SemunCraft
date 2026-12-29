@@ -28,11 +28,13 @@
 //                     a guest's: the password they typed. A guest to a room with one is turned
 //                     away with 'password' until it matches ({wrong:true} once they gave one).
 //   &clock=1          the page knows the turn clock; with an older page in the game there is none
+//   &rt=1            the page knows real time (realtime.js); an older one is told 'full' by a room set to it
 //   &timer=...        a host's (with new=1): seconds a turn, 0 for none. Find Match's is always 45.
 //                     'start' tells both what it is (timer)
 import { DurableObject } from 'cloudflare:workers';
 import { TURN_DEFAULT, alarmAt, clockEvent, newClock, onActed, onAlarm, onState, turnSeconds } from './turn-clock.js';
 import { MAX_MEMBERS, SEATS, aiLevel, aiName, cheatOn, freeSeat, lobbyEvent, mayRemove, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
+import { pickReferee, setPace } from './realtime.js';
 import { MAX_MESSAGE, THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanPassword, cleanTitle, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
@@ -61,7 +63,7 @@ export class Room extends DurableObject {
     const lock = host && entryOf(host).lock;
     let refusal = !ROLES.includes(role) ? 'error'
       : fresh && others.length ? 'taken'
-      : game ? (url.searchParams.get('lobby') !== '1' || (game.big && url.searchParams.get('big') !== '1') || others.length >= MAX_MEMBERS ? 'full' : role === 'host' ? 'error' : null)
+      : game ? (url.searchParams.get('lobby') !== '1' || (game.big && url.searchParams.get('big') !== '1') || (game.pace && url.searchParams.get('rt') !== '1') || others.length >= MAX_MEMBERS ? 'full' : role === 'host' ? 'error' : null)
       : others.length >= 2 || others.some(ws => entryOf(ws).host === (role === 'host')) ? 'full'
       : role === 'guest' && !url.searchParams.get('wait') && !others.length ? 'notfound'
       : null;
@@ -89,6 +91,7 @@ export class Room extends DurableObject {
       icon: cleanIcon(url.searchParams.get('icon')),
       lock: role === 'host' && fresh ? hash : null,
       clock: url.searchParams.get('clock') === '1',
+      rt: url.searchParams.get('rt') === '1',
       timer: role !== 'host' ? null : fresh ? turnSeconds(url.searchParams.get('timer'), this.env.TEST_TIMERS) : TURN_DEFAULT,
     });
     sendEvent(server, 'joined', { code, role, lobby: waitingRoom });
@@ -147,7 +150,7 @@ export class Room extends DurableObject {
     } else if (msg.type === 'seat' && moveMember(members.map(entryOf), me, msg.seat, seatsOf(game))) {
       ws.serializeAttachment({ ...me, seat: msg.seat });
       await this.tellLobby();
-    } else if (game.big && setGame(game, me, msg)) {
+    } else if (game.big && (msg.type === 'pace' ? setPace(game, me, msg, members.map(entryOf)) : setGame(game, me, msg))) {
       await this.ctx.storage.put('game', game);
       // fewer seats: whoever sat in one that is gone takes another, or observes
       for (const other of members) {
@@ -160,8 +163,9 @@ export class Room extends DurableObject {
       if (!ready(game, entries)) return;
       game.started = true;
       game.sides = namesOf(entries, seatsOf(game));   // who plays, for observers to come
+      if (game.pace) game.referee = pickReferee(entries, seatsOf(game)).id;
       await this.ctx.storage.put('game', game);
-      if (game.timer) await this.ctx.storage.put('clock', newClock(game.timer, seatsOf(game).length > 2));
+      if (game.timer && !game.pace) await this.ctx.storage.put('clock', newClock(game.timer, seatsOf(game).length > 2));
       for (const other of members) this.tellStart(other, game, entries);
       await this.tellLobby();
     }
@@ -170,7 +174,7 @@ export class Room extends DurableObject {
   tellStart(ws, game, entries) {
     const { seat } = entryOf(ws), sides = game.sides || namesOf(entries, seatsOf(game)), them = sides[seat === 'w' ? 'b' : 'w'];
     sendEvent(ws, 'start', {
-      code: game.code, role: ROLE_OF[seat], timer: game.timer, cheat: cheatOn(game), sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
+      code: game.code, role: ROLE_OF[seat], timer: game.pace ? 0 : game.timer, ...(game.pace ? { pace: game.pace, at: Date.now(), referee: entryOf(ws).id === game.referee } : {}), cheat: cheatOn(game), sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
       ...(seatsOf(game).length > 2 ? { seat, teams: game.teams, gone: game.gone || [] } : seat === 'watch' ? {} : { opponent: them.name, opponentAccount: them.account, opponentIcon: them.icon }),
     });
   }
@@ -178,6 +182,7 @@ export class Room extends DurableObject {
   // an observer who comes once the match is on: who plays, each side's last board (the older first), the clock
   async catchUp(ws, game) {
     this.tellStart(ws, game, this.members().map(entryOf));
+    if (game.pace) { if (this.board) try { ws.send(this.board); } catch (e) { /* gone already */ } return; }   // else the next beat brings one
     const boards = await this.ctx.storage.get(BOARDS), last = await this.ctx.storage.get('last');
     for (const side of [...SEATS.filter(s => s !== last), ...(last ? [last] : [])]) {
       const board = boards.get('board:' + side);
@@ -200,7 +205,8 @@ export class Room extends DurableObject {
     const game = await this.ctx.storage.get('game');
     let msg = null;
     try { msg = JSON.parse(message); } catch (e) { /* passed on as it is */ }
-    if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat', 'aiout'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
+    if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat', 'aiout', 'pace'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
+    if (game && game.pace && game.started) { await this.realtime(ws, game, msg, message); return; }
     if (seat === 'watch' || seat === 'done' || (game && !game.started)) return;
     if (msg && msg.type === 'acted') {   // for the clock alone
       await this.timed(clock => onActed(clock, seat, msg.skipped, Date.now()));
@@ -213,6 +219,44 @@ export class Room extends DurableObject {
     }
     if (game && msg && msg.type === 'state') await this.keepBoard(seat, message, msg.over);
     if (msg && msg.type === 'state') await this.timed(clock => onState(clock, msg, Date.now()));
+  }
+
+  // ── a real-time game (realtime.js) ──
+  async realtime(ws, game, msg, message) {
+    const me = entryOf(ws), referee = this.referee(game);
+    if (!msg || me.seat === 'done') return;
+    if (msg.type === 'order' || msg.type === 'rematch') {
+      if (me.seat === 'watch' || !referee) return;
+      try { referee.send(JSON.stringify({ ...msg, by: me.seat, at: Date.now() })); } catch (e) { /* gone; its close names another */ }
+    } else if (ws !== referee) return;
+    else if (msg.type === 'rtno') {
+      const to = this.members().find(o => entryOf(o).seat === msg.to);
+      if (to) try { to.send(message); } catch (e) { /* gone */ }
+    } else if (msg.type === 'state') {
+      this.board = message;
+      for (const other of this.members()) try { other.send(message); } catch (e) { /* gone */ }
+      // the beats go on as long as a game does
+      const beat = await this.ctx.storage.get('beat');
+      if (msg.over && beat) { await this.ctx.storage.delete('beat'); await this.ctx.storage.deleteAlarm(); }
+      else if (!msg.over && !beat) await this.nextBeat(Date.now() + game.pace * 1000);
+    }
+  }
+
+  referee(game) { return this.members().find(o => entryOf(o).id === game.referee); }
+
+  async nextBeat(at) {
+    await this.ctx.storage.put('beat', at);
+    await this.ctx.storage.setAlarm(at);
+  }
+
+  // the page that refereed has gone: another takes over from the board it last had
+  async newReferee(gone, game) {
+    if (!game || !game.pace || !game.started || entryOf(gone).id !== game.referee) return;
+    const left = this.members().filter(o => o !== gone), next = pickReferee(left.map(entryOf), seatsOf(game));
+    if (!next) return;
+    game.referee = next.id;
+    await this.ctx.storage.put('game', game);
+    sendEvent(left.find(o => entryOf(o).id === next.id), 'referee', { at: Date.now() });
   }
 
   // changes the game's clock, if it has one: kept, its alarm set, and both players told
@@ -235,6 +279,14 @@ export class Room extends DurableObject {
 
   // a turn has run out (or the alarm was early: set it again)
   async alarm() {
+    const beat = await this.ctx.storage.get('beat');
+    if (beat) {
+      const game = await this.ctx.storage.get('game'), referee = game && this.referee(game), now = Date.now();
+      if (!game) return;
+      if (referee) sendEvent(referee, 'beat', { at: now });
+      await this.nextBeat(Math.max(beat + game.pace * 1000, now + 500));
+      return;
+    }
     const clock = await this.ctx.storage.get('clock');
     if (!clock || clock.over) return;
     const told = onAlarm(clock, Date.now());
@@ -259,6 +311,7 @@ export class Room extends DurableObject {
     if (!this.ctx.getTags(ws).includes('in')) return;
     const game = await this.ctx.storage.get('game'), me = entryOf(ws);
     if (me.seat === 'done') return;
+    await this.newReferee(ws, game);
     // before the match the room lives as long as its host is there; during it, as long as both players are
     if (game && !(game.started ? SEATS.includes(me.seat) : me.host)) { await this.tellLobby(ws); return; }
     // one of three or four going is out, and the others play on (js/utils/big-game.js) while any of them is there

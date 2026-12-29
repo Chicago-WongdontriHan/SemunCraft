@@ -544,6 +544,51 @@ async function replays(){
   await account('POST','/me/delete',b);A.ws.close();B.ws.close();
 }
 
+// a room in real time (server/utils/realtime.js): orders stamped and in the order they came, the referee's boards for
+// everyone, the beat, and another referee when that page goes
+async function realTime(){
+  const say=(p,m)=>p.ws.send(JSON.stringify(m)),lobby=(p,fits)=>p.next(m=>m.event==='lobby'&&fits(m)),Q='&lobby=1&clock=1&big=1';
+  const host=connect('/room/new?timer=45&name=Ana&rt=1'+Q),code=(await host.event('joined')).code;
+  check((await lobby(host,()=>true)).pace===0,'a room is in turns until its host says otherwise');
+  const old=connect('/room/'+code+'?role=guest&name=Old'+Q);
+  check((await lobby(host,m=>m.members.length===2)).pace===undefined,'real time isn\'t offered with an older page in the room');
+  say(host,{type:'pace',secs:4});await quiet(200);check(!host.inbox.some(m=>m.pace),'nor taken');
+  old.ws.close();await lobby(host,m=>m.members.length===1);
+  const join=n=>connect('/room/'+code+'?role=guest&rt=1&name='+n+Q),bo=join('Bo');await lobby(bo,()=>true);
+  say(bo,{type:'pace',secs:4});say(host,{type:'pace',secs:3});say(host,{type:'pace',secs:4});
+  check((await lobby(bo,m=>m.pace)).pace===4&&!host.inbox.some(m=>m.pace===3),'only the host sets it, to a pace there is');
+  check(!!(await connect('/room/'+code+'?role=guest&name=Old'+Q).event('full')),'an older page is turned away from it');
+  say(host,{type:'size',size:3});const cy=join('Cy');await lobby(cy,m=>m.members.length===3);
+  const di=join('Di');await lobby(di,m=>m.members.length===4);
+  say(host,{type:'start'});
+  const st=await Promise.all([host,bo,cy,di].map(p=>p.event('start')));
+  check(st.every(m=>m.pace===4&&m.timer===0&&m.at>0)&&st.map(m=>m.referee).join()==='true,false,false,false','the start tells the pace, and one page that it referees');
+  // orders go to the referee alone, stamped by the server whatever they claim
+  say(bo,{type:'order',k:'skip',id:1,by:'w',at:5});say(cy,{type:'order',k:'skip',id:2});say(host,{type:'order',k:'skip',id:3});say(di,{type:'order',k:'skip',id:4});
+  const got=[];for(let i=0;i<3;i++)got.push(await host.next(m=>m.type==='order'));
+  check(got.map(o=>o.by+o.id).sort().join()==='b1,r2,w3'&&got.every((o,i)=>o.at>1e12&&(!i||o.at>=got[i-1].at)),'every order comes with its side and time, the host\'s too: '+JSON.stringify(got));
+  await quiet(200);check(![host,bo,cy,di].some(p=>p.inbox.some(m=>m.type==='order')),'an observer\'s is dropped, and nobody else is sent any');
+  // boards
+  say(bo,{type:'state',turn:'b',x:'forged'});say(host,{type:'state',turn:'w',x:1});
+  const boards=await Promise.all([host,bo,cy,di].map(p=>p.next(m=>m.type==='state')));
+  check(boards.every(b=>b.x===1),'the referee\'s boards reach everyone, its own page too, and nobody else\'s do');
+  const t0=Date.now();
+  say(host,{type:'rtno',to:'r',id:2,why:'taken'});check((await cy.next(m=>m.type==='rtno')).id===2&&!bo.inbox.some(m=>m.type==='rtno'),'a refusal goes to the one it is for');
+  const late=join('Ed');check((await late.event('start')).role==='watch'&&(await late.next(m=>m.type==='state')).x===1,'who comes later observes, from the last board');
+  await host.event('beat',6000);const one=Date.now()-t0;await host.event('beat',6000);const two=Date.now()-t0;
+  check(one>3500&&one<5000&&two-one>3500&&two-one<4500,'the beat comes every 4 seconds: '+one+', '+(two-one));
+  check(!bo.inbox.some(m=>m.event==='beat'),'to the referee alone');
+  // the host goes
+  host.ws.close();
+  check((await bo.event('referee')).at>0,'another page is named referee');
+  check((await cy.event('left')).seat==='w'&&!cy.inbox.some(m=>m.event==='referee'),'the others are told who left');
+  await bo.event('beat',6000);
+  say(bo,{type:'state',over:true});await cy.next(m=>m.over);await quiet(4600);
+  check(!bo.inbox.some(m=>m.event==='beat'),'no beat once the game is over');
+  say(cy,{type:'rematch'});check((await bo.next(m=>m.type==='rematch')).at>0,'a rematch is asked of the referee');
+  [bo,cy,di,late].forEach(p=>p.ws.close());
+}
+
 // the turn clock: short turns are only given by `wrangler dev --var TEST_TIMERS:1`; elsewhere this checks
 // the choice and the first countdown
 async function turnClock(){
@@ -630,7 +675,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

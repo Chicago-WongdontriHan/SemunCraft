@@ -20,22 +20,22 @@ function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; if(bi
 function pvpWatching(){ return pvpRole==='watch'; }
 // a room whose host turned Map Cheat off (the user, 2026-12-29): its players have no button for it, observers see all anyway
 function pvpSetCheat(on){ pvpNoCheat=!on; document.body.classList.toggle('no-cheat',!on); }
-function isMyTurn(){ return !pvpWatching()&&turn===myColor(); }
-function broadcastState(winner){ if(!pvpActive||pvpWatching()||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',by:myColor(),gd:spawnRemaining(),tn:turnCountText(),pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined,rp:typeof replayToSend==='function'?replayToSend():undefined,...bigSay()})); sharedLog=[]; meteorFell=null; }
+function isMyTurn(){ return !pvpWatching()&&(rtOn()?!isOut(myColor()):turn===myColor()); }   // in real time (js/utils/realtime.js) it always is
+// the whole board as it goes to the others, and to an observer who comes later
+function stateMessage(winner){ return {type:'state',by:myColor(),gd:spawnRemaining(),tn:turnCountText(),pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined,rp:typeof replayToSend==='function'?replayToSend():undefined,...bigSay()}; }
+function broadcastState(winner){ if(!pvpActive||pvpWatching()||!conn||!conn.open)return; conn.send(JSON.stringify(stateMessage(winner))); sharedLog=[]; meteorFell=null; }
 
 function onPeerData(raw){
   if(typeof replayLeave==='function')replayLeave();   // the last game's replay gives way to a rematch
   const msg=JSON.parse(raw);
   // guest pressed Rematch: the host deals a fresh board
+  if(msg.rt||(rtOn()&&msg.type!=='state')){ rtData(msg); return; }
   if(msg.type==='rematch'){ if(pvpRole==='host'){hideGameOver();initGame();broadcastState(null);} return; }
   if(msg.type!=='state'||(pvpWatching()&&!pvpActive))return;
   if(msg.ht)meteorsSeenFalling(msg.ht,()=>takeState(msg)); else takeState(msg);
 }
-// the other player's turn as it ended. A meteor either side has called goes with it (mm), since it is the player
-// whose turn ends that lands the other's; without it a meteor never came down online (until 2026-12-27)
-function takeState(msg){
-  if(bigGame&&!(msg.gn>=bigGame.n))return;   // one from before a rematch
-  const wasOver=over,foe=bigGame?msg.by:myColor()==='w'?'b':'w',upBefore=upgrades[foe],rsBefore=research[foe];
+// the board and every side's holdings, as another page sent them
+function pvpAdopt(msg){
   pieces=msg.pieces.map(p=>p?{...p}:null); turn=msg.turn; over=msg.over; whiteTargets=msg.wt||{}; blackTargets=msg.bt||{}; blackLastFrom=msg.blf||-1; blackLastTo=msg.blt||-1;
   // the host owns the map: adopt its terrain and theme
   if(msg.el)elixir=msg.el; if(msg.mt)mineTurns=msg.mt; if(msg.gs)goldSpent=msg.gs; if(msg.ol)orderLeft=msg.ol; if(msg.sp)springs=msg.sp;
@@ -43,6 +43,13 @@ function takeState(msg){
   if(msg.up)upgrades=msg.up; if(msg.rs)research=msg.rs;
   if(msg.tiles)tileData=msg.tiles.slice();
   if(msg.theme&&msg.theme!==mapTheme){mapTheme=msg.theme;setBodyTheme(mapTheme);resizeBoard();}
+}
+// the other player's turn as it ended. A meteor either side has called goes with it (mm), since it is the player
+// whose turn ends that lands the other's; without it a meteor never came down online (until 2026-12-27)
+function takeState(msg){
+  if(bigGame&&!(msg.gn>=bigGame.n))return;   // one from before a rematch
+  const wasOver=over,foe=bigGame?msg.by:myColor()==='w'?'b':'w',upBefore=upgrades[foe],rsBefore=research[foe];
+  pvpAdopt(msg);
   if(typeof replayReceived==='function')replayReceived(msg.rp,wasOver&&!over);   // the other's turn, for the replay (js/utils/replay-record.js)
   // only the fighting comes across (sharedLog): where the other player moved, spawned or merged stays theirs
   if(wasOver&&!over){   // a fresh board (a rematch): nothing is left of the last game
@@ -100,7 +107,7 @@ function onlineOpen(path,onEvent){
 }
 function onlineConnect(path,onEvent,protocols){
   let ws;
-  if(path.startsWith('/room/'))path+='&clock=1&lobby=1&big=1';   // this page knows the turn clock, the waiting room and games of 3 and 4 (js/utils)
+  if(path.startsWith('/room/'))path+='&clock=1&lobby=1&big=1&rt=1';   // this page knows the turn clock, the waiting room, games of 3 and 4, and real time (js/utils)
   turnClock=null;turnClockNote='';
   try{ ws=new WebSocket(onlineServer()+path,protocols); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
   onlineWs=ws;
@@ -109,11 +116,12 @@ function onlineConnect(path,onEvent,protocols){
   ws.onmessage=e=>{
     if(ws!==onlineWs||e.data==='pong')return;
     let msg; try{ msg=JSON.parse(e.data); }catch(err){ return; }
-    if(msg.type==='srv'){ if(!turnClockEvent(msg)&&!wrEvent(msg))onEvent(msg); }else onPeerData(e.data);
+    if(msg.type==='srv'){ if(!turnClockEvent(msg)&&!rtEvent(msg)&&!wrEvent(msg))onEvent(msg); }else onPeerData(e.data);
   };
   ws.onclose=()=>{ if(ws!==onlineWs)return; clearInterval(onlinePing); onlineWs=null; onEvent({type:'srv',event:'closed',opened}); };
 }
 function onlineClose(){
+  rtStop();
   pvpUnlist();   // a room on Open Rooms goes with its line
   if(typeof aiSeatsLeave==='function')aiSeatsLeave();   // and the AIs added to a room not yet begun (js/utils/ai-seats.js)
   wrRoom=null;
@@ -521,8 +529,11 @@ function pvpBegin(ev){
   frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');
   pvpDealsMap=true;   // initGame has the host deal its map
+  rtBegin(ev);
   startGame('pvp');
+  if(rt)rtDealt();
   if(role==='watch'){ wrWatch(); return; }
+  if(rt){ rtTellStart(); return; }
   if(role==='host')broadcastState(null);
   if(bigGame){
     const mates=bigGame.order.filter(c=>c!==bigGame.me&&sameTeam(c,bigGame.me)).map(wrName);
@@ -536,7 +547,8 @@ function pvpBegin(ev){
 function pvpInGame(ev){
   if(typeof replayHold==='function'&&replayHold(()=>pvpInGame(ev)))return;   // while the last game's replay is watched
   if(!pvpActive)return;
-  if(ev.event==='left'&&bigGame)bigDrop(ev.seat,' left the game',true);
+  if(ev.event==='left'&&rtOn()&&bigGame)rtLeft(ev);
+  else if(ev.event==='left'&&bigGame)bigDrop(ev.seat,' left the game',true);
   else if(ev.event==='left')pvpMatchEnded((ev.name||pvpOpponent||'Your opponent')+' left the game.',true);
   else if(ev.event==='closed')pvpMatchEnded('The connection to the match server was lost.',false);
 }

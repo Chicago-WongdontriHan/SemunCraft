@@ -33,7 +33,7 @@ const UI_ICONS={
   masonry:'<path d="M3.5 6h17v12h-17z"/><path d="M3.5 12h17M12 6v6M8 12v6M16 12v6"/>',
   deepMine:'<path d="M4 7.5 C9 3.5 16 4.5 20.5 12"/><path d="M14 7 L5 20"/><path d="M14 20 L16 16 L19 15.5 L21.5 20 Z"/>',
   longStride:'<path d="M4 20 L19 5"/><path d="M12 4.5 H19.5 V12"/><path d="M4 13v7h7"/>',
-  // the helmet broken at speed, on the skill tree's Swift Strip (js/utils/skills.js)
+  // the helmet broken at speed, once the skill tree's Swift Strip
   swiftStrip:'<path d="M8.5 15 C8.5 9.5 11 6 15 6 C19 6 21 9.5 21 15"/><path d="M7.5 16.5 H13 M17 16.5 H22"/><path d="M15.4 6 L13.4 9.4 L16.4 11.6 L14 16"/><path d="M2.5 8h4M2 12h4M2.5 16h2.5"/>',
   // Pip's Powers (js/utils/hero-moves.js): the two stances, a thrust through, a swing, a push, a crash, a blink
   stancePlus:'<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 L12 3 L14.5 5.5M9.5 18.5 L12 21 L14.5 18.5M5.5 9.5 L3 12 L5.5 14.5M18.5 9.5 L21 12 L18.5 14.5"/>',

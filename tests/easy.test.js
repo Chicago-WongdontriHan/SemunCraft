@@ -19,12 +19,12 @@ ok('every stage has an Easy version that says what it changes, on free squares o
 });
 ok('Normal is the stage as it was',()=>{for(const i of stages)assert.deepStrictEqual(J('campaignStage('+i+',false)'),J('CAMPAIGN_LEVELS['+i+']'));});
 ok('Easy asks for two stars, Normal for three, and skills keep the stage Easy',()=>{
-  for(const i of stages)for(const easy of [true,false])assert.strictEqual(game.run('levelStars(withSkills(campaignStage('+i+','+easy+'),["purse","crown"]),false).length'),easy?2:3);
+  for(const i of stages)for(const easy of [true,false])assert.strictEqual(game.run('levelStars(withSkills(campaignStage('+i+','+easy+'),["purse","armor"]),false).length'),easy?2:3);
 });
 ok('skipping every turn never wins on Easy, with or without skills, nor on Normal against a monster or the pirates',()=>{
-  const trees=J('SKILL_TREE.map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)])');
-  // each skill at the end of a branch too, with all it needs; all four trees together cost more points than the campaign has stars
-  const lines=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>k).filter(k=>!b.skills.some(x=>(x.needs||[]).includes(b.skills[k].id))).map(k=>[...(b.needs?[b.needs]:[]),...skillPath(b,k).map(j=>b.skills[j].id)]))');
+  const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
+  // each skill at the end of a branch too, with all it needs; all the trees together cost more points than the campaign has stars
+  const lines=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>k).filter(k=>!b.skills.some(x=>(x.needs||[]).includes(b.skills[k].id))).map(k=>skillPath(b,k).map(j=>b.skills[j].id)))');
   for(const i of stages)for(const easy of ['slay','survive'].includes(J('CAMPAIGN_LEVELS['+i+'].winType'))||J('!!CAMPAIGN_LEVELS['+i+'].swarm')?[true,false]:[true])for(const have of [[],...trees,...lines]){
     const lv=JSON.parse(game.run('JSON.stringify(withSkills(campaignStage('+i+','+easy+'),'+JSON.stringify(have)+'))'));
     if(have.length&&!lv.swarm&&!lv.white.some(p=>p.type==='king'))continue;   // skills do nothing there

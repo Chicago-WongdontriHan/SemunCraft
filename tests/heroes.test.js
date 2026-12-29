@@ -92,9 +92,9 @@ ok('Trade Places: the King comes out and Pip stands in',()=>{
 });
 // (tests/easy.test.js does the same on Easy)
 ok('skipping every turn never wins, with or without skills',()=>{
-  const trees=J('SKILL_TREE.map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)])');
-  // each skill at the end of a branch too, with all it needs; all four trees together cost more points than the campaign has stars
-  const lines=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>k).filter(k=>!b.skills.some(x=>(x.needs||[]).includes(b.skills[k].id))).map(k=>[...(b.needs?[b.needs]:[]),...skillPath(b,k).map(j=>b.skills[j].id)]))');
+  const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
+  // each skill at the end of a branch too, with all it needs; all the trees together cost more points than the campaign has stars
+  const lines=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>k).filter(k=>!b.skills.some(x=>(x.needs||[]).includes(b.skills[k].id))).map(k=>skillPath(b,k).map(j=>b.skills[j].id)))');
   for(const i of stages)for(const have of [[],...trees,...lines]){
     const lv=J('withSkills(CAMPAIGN_LEVELS['+i+'],'+JSON.stringify(have)+')'),profile=S.pickProfile(null,lv.strategy),s=E.newGame({seed:1,level:lv});
     for(let g=0;!s.over&&g<400;g++)if(s.turn==='w')E.step(s,{type:'skip'});else S.playTurn(s,{profile});

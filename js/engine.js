@@ -456,7 +456,7 @@ function sangLineFor(s,i,target){
 }
 // Strip (the user, 2026-12-28: by itself, each turn, and not taking any): as its side's turn ends, before the volley,
 // every bishop with the mana takes the helmet off an enemy pawn in its reach, for good, whatever the bishop did this
-// turn. One helmet a bishop a turn (two with the campaign's Swift Strip skill), 1 mana each: the one with the most health, the nearest of
+// turn. One helmet a bishop a turn (two with `swiftStrip`, a campaign skill until 2026-12-29, which old replays still have), 1 mana each: the one with the most health, the nearest of
 // those, then the first on the board. The volley comes after, so a bare pawn can be shot at once. Until then it was an
 // action that took the turn. (autoStrip in js/actions.js; the events are 'strip')
 function autoStrip(s,color,events){
@@ -914,7 +914,7 @@ function tickResearch(s,own,events){
 //   fortify   a pawn becomes a fortified pawn, 3 HP, for 1 Gold (from === to)
 //   scry      a bishop with both its mana lights a 3x3 it cannot see
 //   unsiege   siege tower splits back into rooks (from === to)
-//   stance    a hero with Switch Stance strikes straight instead of diagonally, or back; it costs nothing (from === to)
+//   stance    a hero with `stance` (a skill until 2026-12-29, as was `swap`; old replays have them) strikes straight instead of diagonally, or back; it costs nothing (from === to)
 //   blink     a hero with Blink is on another square at once, one his side sees
 //   whirl     a hero with the Whirlwind strikes every enemy within 2 squares (from === to)
 //   skip      pass the turn

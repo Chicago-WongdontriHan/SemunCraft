@@ -441,7 +441,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:3, enemyGold:0,
     par:16, turnLimit:35, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,0],[3,6]], tiles:[[3,3,'mine'],[2,1,'undergrowth'],[2,5,'undergrowth']],
-    skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}]},   // Magpie walks into the guards beside the King: he brings some too
+    skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}],smash:[{type:'queen',r:1,c:1}]},   // Magpie walks into the guards beside the King: he brings some too
     white:[{type:'king',r:6,c:3},{type:'knight',r:5,c:2},{type:'pawn',r:5,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:5,sword:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
     story:{where:'A thief\'s camp in the jungle. Everything in it is shiny.',
@@ -457,7 +457,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:8, enemyGold:3,
     par:28, turnLimit:60, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,1],[4,5]], tiles:[[4,3,'mine']],
-    skillFoes:{keep:[{type:'queen',r:0,c:1}],pip:[{type:'knight',r:1,c:5}],pipshield:[{type:'rook',r:0,c:6}],apprentice:[{type:'queen',r:0,c:5}],kingsword:[{type:'queen',r:0,c:0}],pipboots:[{type:'knight',r:1,c:6}]},   // as in The Gold Thief
+    skillFoes:{keep:[{type:'queen',r:0,c:1}],pip:[{type:'knight',r:1,c:5}],pipshield:[{type:'rook',r:0,c:6}],apprentice:[{type:'queen',r:0,c:5}],kingsword:[{type:'queen',r:0,c:0}],pipmeal:[{type:'knight',r:1,c:6}]},   // as in The Gold Thief
     white:[{type:'king',r:7,c:3},{type:'rook',r:6,c:2},{type:'knight',r:6,c:4},{type:'bishop',r:7,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:6,shield:true,sword:true,captain:true}},{type:'rook',r:0,c:2},{type:'rook',r:0,c:4},{type:'knight',r:1,c:2},{type:'pawn',r:1,c:3,fortified:true},{type:'bishop',r:1,c:4}],
     story:{where:'The harbour behind the wall, in fog. Somebody is whistling.',
@@ -542,7 +542,7 @@ const CAMPAIGN_LEVELS=[
       lose:[['wren','They took the crown, and the soup.']]},
   },
   // Pip alone against a swarm (the user, 2026-12-29), just before the end. The whole crowd moves at once
-  // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind and Blink, whatever was learned; what else his two trees teach comes on top (swarmHero in js/utils/skills.js). Tuned by
+  // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind and Blink, whatever was learned; what else the Hero tab teaches comes on top (swarmHero in js/utils/skills.js). Tuned by
   // simulation.
   {
     id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip for his Whirlwind, which hits everyone within 2 squares and heals him 1 for each that falls, and Blink. His Hero skills work here too.',

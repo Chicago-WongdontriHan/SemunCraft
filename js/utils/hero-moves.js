@@ -58,7 +58,7 @@ function heroSlide(from,to){
   },0);
 }
 
-// ── Switch Stance: free, as often as you like ────────────────────────────────
+// ── Switch Stance: free, as often as you like (no skill teaches it, or Trade Places, since 2026-12-29: for old replays) ────────────────────────────────
 function switchStance(i){
   const p=pieces[i];
   if(!p||!p.hero||!p.hero.stance||p.hero.captain||ordersOnly(p.color))return;

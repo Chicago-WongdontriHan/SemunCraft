@@ -307,7 +307,7 @@ section('campaign levels vs the campaign AI',stats=>{
     if(enemy==='master')LEVELS[level].enemy='hunter';
     for(let seed=1;seed<=SEEDS;seed++)playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
     // again with the skills of each branch, and with all of them
-    const tree=game.get('SKILL_TREE').map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)]);
+    const tree=game.get('SKILL_TREE').map(b=>b.skills.map(x=>x.id));
     [...tree,tree.flat()].forEach((have,k)=>{
       game.run('skillsLearned=()=>'+q(have)+';');
       for(let seed=1;seed<=Math.ceil(SEEDS/10);seed++)playClassic({seed:seed+100*k,level},'campaign level '+(level+1)+' with '+have.length+' skills, seed '+seed,stats);
@@ -322,7 +322,7 @@ section('campaign levels vs the campaign AI',stats=>{
     // and on Hard (js/utils/hard.js), with none, with the Army, with the Hero and with everything
     if(game.run('!!HARD['+level+']')){
       game.run('hardPicked=()=>true;hardOpen=()=>true;');
-      [[],tree[1],tree[3],tree.flat()].forEach((have,k)=>{
+      [[],tree[1],tree[2],tree.flat()].forEach((have,k)=>{
         game.run('skillsLearned=()=>'+q(have)+';');
         for(let seed=1;seed<=Math.ceil(SEEDS/5);seed++)playClassic({seed:seed+700*(k+1),level},'campaign level '+(level+1)+' on Hard with '+have.length+' skills, seed '+seed,stats);
       });

@@ -32,7 +32,7 @@ ok('every page draws, with every upgrade, skill and rule on it',()=>{
   for(const k in page)assert(!/undefined|NaN|null/.test(page[k]),k);
   for(const t of J('Object.values(UPGRADE_TEXT).map(t=>t.text)'))assert(page.upgrades.includes(t),t);
   for(const t of J('SKILL_TREE.flatMap(b=>b.skills.map(s=>s.text))'))assert(page.skills.includes(t),t);
-  assert.strictEqual((page.skills.match(/ency-card/g)||[]).length,45);
+  assert.strictEqual((page.skills.match(/ency-card/g)||[]).length,30);
 });
 console.log(n+' checks passed');
 process.exit(0);

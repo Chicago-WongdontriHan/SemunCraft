@@ -568,7 +568,7 @@ function autoStrip(color){
   for(let i=0;i<ROWS*COLS;i++){
     const p=pieces[i];
     if(!p||p.color!==color||p.type!=='bishop')continue;
-    for(let n=hasUpgrade(color,'swiftStrip')?2:1;n>0;n--){   // one a bishop a turn, two with the campaign's Swift Strip skill
+    for(let n=hasUpgrade(color,'swiftStrip')?2:1;n>0;n--){   // one a bishop a turn, two with `swiftStrip`, a campaign skill until 2026-12-29, which old replays still have
       // the healthiest helmet, the nearest of those, then the first on the board
       const to=[...stripTargets(i)].sort((a,b)=>pieces[b].hp-pieces[a].hp||cheb(i,a)-cheb(i,b)||a-b)[0];
       if(to===undefined)break;

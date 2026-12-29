@@ -5,7 +5,7 @@
 // his already in range still fire. The engine's twin is waveIn in js/engine.js. White sees a wave coming for the
 // WAVE_NOTICE turns before it: each piece's shape where it will land, and how many turns are left.
 const WAVE_NOTICE=2;
-function waveNotice(){return WAVE_NOTICE+(campaignLevel.notice||0);}   // sooner with the Long View skill (js/utils/skills.js)
+function waveNotice(){return WAVE_NOTICE;}
 
 function waveSquare(r,c){
   const at=idx(r,c),far=j=>(ROW(j)-r)**2+(COL(j)-c)**2;

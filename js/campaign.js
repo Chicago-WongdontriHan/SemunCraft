@@ -533,10 +533,10 @@ const CAMPAIGN_LEVELS=[
               ['king','Wave back, Pip. Then we row, quickly.']],
       lose:[['pip','It has the boats, the oars and my left boot, sire.']]},
   },
-  // Pirates landing from the sea (the user, 2026-12-29): the King is all there is to hold, and the boats are in sight for
-  // the two turns before they land (js/utils/pirates.js). `pirates` dresses Black's pieces for it.
+  // Pirates landing from the sea (the user, 2026-12-29): the King is all there is to hold, and the boats are in sight
+  // from the moment they come in from the open sea (js/utils/pirates.js). `pirates` dresses Black's pieces for it.
   {
-    id:30, name:'Black Sails', desc:'Watch the boats: each lands on the red square in front of it. Go and meet them, or the cannons will find you.',
+    id:30, name:'Black Sails', desc:'Watch the boats sail in: each lands on the red square in front of it. Go and meet them, or the cannons will find you.',
     cols:7, rows:8, theme:'ocean', pirates:true, mapCheatDefault:false,
     allowSpawn:true, gold:3, turnLimit:20,
     winType:'survive', surviveTurns:20, goal:'Protect your King for 20 turns', challenge:{type:'beachClear',n:5},

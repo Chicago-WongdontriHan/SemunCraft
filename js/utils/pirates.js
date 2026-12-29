@@ -1,7 +1,7 @@
 // ── PIRATES, AND THE BOATS THEY COME IN ──────────────────────────────────────
 // A campaign stage with `pirates:true` (the user, 2026-12-29: "defends king against pirates landing from the sea"):
 // its waves (js/utils/waves.js) row ashore. Only the looks are here: Black's pieces in pirate dress, and a boat on the sea
-// in front of each square a wave will land on, coming nearer by the turn. The rules are those of any wave.
+// sailing in to each square a wave will land on. The rules are those of any wave.
 const PIRATE_RED='#C8342B',PIRATE_BLACK='#1B1A24',PIRATE_BONE='#F4EBD2';
 // skull and crossbones about (x,y), k times the size of the one on the flag
 const pirateSkull=(x,y,k)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><path d="M-7 4 L7 -5 M7 4 L-7 -5" stroke="'+PIRATE_BONE+'" stroke-width="2.4" stroke-linecap="round"/>'
@@ -37,27 +37,56 @@ const BOAT_ART='<path d="M50 62 V8" stroke="#1E1208" stroke-width="7" stroke-lin
   +'<path d="M10 60 C24 67 76 67 90 60 C88 78 78 88 66 88 H34 C22 88 12 78 10 60 Z" fill="#8B5A2B" stroke="#1E1208" stroke-width="4" stroke-linejoin="round"/>'
   +'<path d="M14 71 C30 77 70 77 86 71" fill="none" stroke="#C8342B" stroke-width="4"/>'
   +'<path d="M4 88 C14 80 22 94 34 88 C44 82 54 94 66 88 C76 82 86 94 96 87" fill="none" stroke="#BFE8FA" stroke-width="5" stroke-linecap="round"/>';
-// square -> turns until it lands: the boat of each piece in the wave in sight stands off the beach that many squares, as
-// far as the sea goes
+// Each boat comes from the open sea at the top of the map and sails a square a turn, round the coast where it has to, to
+// the water in front of the square it lands on (the user, 2026-12-29: "should not appear random location in the sea, but
+// they approach to the land"; until then it stood off the beach two turns before). It is seen from the moment it comes in
+// at the edge, and lies there empty for the turn after its pirates got off.
+// the water squares of that way, the last one before the beach first, or [] when there is none
+function boatWay(r,c){
+  const sea=(y,x)=>inB(y,x)&&tileData[idx(y,x)]==='sea',D=[[-1,0],[0,-1],[0,1],[1,0]];
+  const at=D.map(([dr,dc])=>[r+dr,c+dc]).find(([y,x])=>sea(y,x));
+  if(!at)return [];
+  const from=new Map([[idx(at[0],at[1]),-1]]);
+  for(const j of from.keys()){   // (a Map goes on to what is added while it is read)
+    if(ROW(j)===0){const way=[];for(let k=j;k>=0;k=from.get(k))way.unshift(k);return way;}
+    for(const[dr,dc]of D){const y=ROW(j)+dr,x=COL(j)+dc;if(sea(y,x)&&!from.has(idx(y,x)))from.set(idx(y,x),j);}
+  }
+  return [idx(at[0],at[1])];
+}
+// square -> {left, from}: the turns until that boat lands, and the square it was on a turn ago (-1: off the map)
 function boatMarks(){
-  const marks=new Map(),w=campaignLevel&&campaignLevel.pirates&&!over?nextWave():null;
-  if(!w)return marks;
-  const left=waveTurnsLeft(w),sea=(r,c)=>inB(r,c)&&tileData[idx(r,c)]==='sea';
-  if(left>waveNotice())return marks;
-  for(const[,r,c]of w.units){
-    const way=[[-1,0],[0,-1],[0,1],[1,0]].find(([dr,dc])=>sea(r+dr,c+dc));
-    if(!way)continue;
-    let n=1;while(n<left&&sea(r+way[0]*(n+1),c+way[1]*(n+1)))n++;
-    marks.set(idx(r+way[0]*n,c+way[1]*n),left);
+  const marks=new Map();
+  if(!campaignLevel||!campaignLevel.pirates||over)return marks;
+  for(const w of [...campaignLevel.waves||[]].reverse()){   // an empty boat gives way to one sailing past
+    const left=waveTurnsLeft(w);
+    if(left<0)continue;
+    for(const[,r,c]of w.units){
+      const way=boatWay(r,c),k=Math.max(0,left-1);
+      if(k<way.length&&(left||!marks.has(way[0])))marks.set(way[k],{left,from:left?(k+1<way.length?way[k+1]:-1):way[0]});
+    }
   }
   return marks;
 }
-// (sq,i)=> draws the boat on a square of the sea (js/render.js)
+// (sq,i)=> draws the boat on a square of the sea (js/render.js). As a turn passes it glides over from where it was; the
+// board is drawn anew many times meanwhile, so each drawing takes the glide up where the last one left it
+const BOAT_SAIL_MS=1100;
+let boatTurn=-1,boatSailed=-BOAT_SAIL_MS;
 function boatMarker(){
   const boats=boatMarks();
+  if(boats.size&&boatTurn!==whiteTurnCount){
+    boatSailed=whiteTurnCount===boatTurn+1&&whiteTurnCount>0?performance.now():-BOAT_SAIL_MS;   // not at the start, nor after Undo
+    boatTurn=whiteTurnCount;
+  }
+  const gone=performance.now()-boatSailed;
   return(sq,i)=>{
-    if(!boats.has(i))return;
-    const e=document.createElement('span');e.className='pirate-boat';e.innerHTML='<svg viewBox="0 0 100 100">'+BOAT_ART+'</svg>';sq.appendChild(e);
-    sq.title='A pirate boat: it lands in '+boats.get(i)+(boats.get(i)===1?' turn':' turns');
+    const b=boats.get(i);if(!b)return;
+    const e=document.createElement('span');e.className='pirate-boat'+(b.left?'':' boat-empty');e.innerHTML='<svg viewBox="0 0 100 100">'+BOAT_ART+'</svg>';
+    const dr=b.from<0?-1:ROW(b.from)-ROW(i),dc=b.from<0?0:COL(b.from)-COL(i);
+    if(gone<BOAT_SAIL_MS&&(dr||dc)){
+      e.style.setProperty('--sail','translate('+dc*106+'%,'+dr*106+'%)');
+      e.style.animation='boatSail '+BOAT_SAIL_MS+'ms ease-in-out '+-Math.round(gone)+'ms both';
+    }
+    sq.appendChild(e);
+    sq.title=b.left?'A pirate boat: it lands in '+b.left+(b.left===1?' turn':' turns'):'An empty pirate boat';
   };
 }

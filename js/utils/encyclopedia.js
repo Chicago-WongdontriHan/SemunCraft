@@ -87,7 +87,7 @@ const ENCY_RULES=()=>[
     ['Being on the mine at the end','target','Where the goal is to be on a mine, a spring, a floor or a bridge when a turn ends, only that moment counts: any piece of yours on a gold square will do. You may leave and come back before then.'],
   ]],
   ['Pirates',[
-    ['Boats','spawn','A boat with black sails lands on the red square in front of it when its number runs out. The pirates aboard are ordinary pieces in pirate clothes. They can’t move or attack on the turn they land.'],
+    ['Boats','spawn','Boats with black sails come in from the open sea, one square a turn. Two turns before one lands, a red square shows where. The pirates aboard are ordinary pieces in pirate clothes. They can’t move or attack on the turn they land.'],
   ]],
   ['Monsters',[
     ['How a monster fights','target','A monster changes its way of attacking every 4 turns. It marks the squares it will hit in red a turn or two ahead, and strikes them right after your turn. Step off them in time. The number is how many turns are left.'],

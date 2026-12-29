@@ -1,5 +1,5 @@
 // ── BACKGROUND MUSIC: medieval dances with a band ────────────────────────────
-// Each map theme has its own modal tune in estampie form (sections A and B, each
+// The title screen and each map theme have their own modal tune in estampie form (sections A and B, each
 // phrase repeated). Each section has its own ensemble, and the two sections trade
 // ensembles every time the tune comes around, so the colour keeps changing:
 //   leads          recorder, shawm, fiddle (vielle), harp
@@ -41,6 +41,21 @@ const MEDIEVAL_TUNES={
       {notes:[[7,3],[6,2],[5,1],[4,2],[5,1],[4,3],[3,2],[2,1],[1,2],[-1,1],[0,6]],chords:[5,3,4,0]},
     ]},
 };
+// the title screen's own (the user, 2026-12-29): a broad, slow march in D Mixolydian, four bars to the phrase, with
+// drums of its own (`kit`) in place of the dance beat, so that a stage's dance is news when it starts
+MEDIEVAL_TUNES.title={tonic:293.66,mode:'mixolydian',unit:0.32,bar:4,
+  sections:[{lead:'harp',accomp:'lute',drums:'light'},{lead:'fiddle',accomp:'harp',drums:'full'}],
+  phrases:[
+    {notes:[[0,2],[4,2],[5,1],[4,1],[3,1],[2,1],[3,2],[1,2],[2,1],[1,1],[0,2]],chords:[0,3,6,0]},
+    {notes:[[0,2],[4,2],[7,3],[6,1],[5,1],[4,1],[3,1],[5,1],[4,4]],chords:[0,3,1,4]},
+    {notes:[[7,2],[8,1],[9,1],[8,2],[6,2],[7,1],[6,1],[5,1],[4,1],[5,2],[4,2]],chords:[0,6,5,3]},
+    {notes:[[2,1],[3,1],[4,2],[5,1],[4,1],[3,2],[1,1],[2,1],[3,1],[1,1],[0,4]],chords:[0,3,6,0]},
+  ],
+  kit:{span:2,fillEvery:4,fillFrom:6,
+    light:[[0,'tomLo',.8],[4,'tomLo',.45],[7,'tomLo',.3]],
+    full:[[0,'kick',.9],[0,'tomLo',.6],[3,'tomHi',.35],[4,'tomMid',.6],[6,'tomHi',.4],[7,'tomLo',.55]],
+    fill:[[6,'tomHi',.7],[6.5,'tomHi',.55],[7,'tomMid',.7],[7.5,'tomLo',.85]],
+    breath:[[0,'kick',.6],[2,'tomLo',.4]]}};
 // jungle: a piphat cycle in the Thai manner, with none of the others' harmony. Thai instruments are
 // tuned to seven equal steps of the octave, so every degree falls between the Western ones — that
 // tuning, more than the notes, is what makes it sound Thai. The melody (the thang) moves one note to
@@ -297,7 +312,7 @@ function bgmPlayPhrase(tune,step,t,round){
   });
   // drums: the section's pop groove, a tom fill ending the last groove of every fillEvery-th phrase,
   // and a crash opening each section (except the very first bar of the song)
-  const kit=POP_BEAT[tune.bar]||POP_BEAT[4];
+  const kit=tune.kit||POP_BEAT[tune.bar]||POP_BEAT[4];
   for(let b=0;b<bars;b+=kit.span){
     const bt=t+b*tune.bar*u,fill=(step+1)%kit.fillEvery===0&&b+kit.span>=bars;
     kit[sec.drums].forEach(([off,hit,v])=>{if(!fill||off<kit.fillFrom)PERC[hit](bt+off*u,v);});
@@ -307,16 +322,30 @@ function bgmPlayPhrase(tune,step,t,round){
   return bars*tune.bar*u;
 }
 
+// what should be playing: the title's march while the title screen is up (its menus, the campaign's page and the camp
+// between two stages included), and the board's own tune in a game
+function bgmTheme(){
+  const intro=document.getElementById('intro');
+  return intro&&!intro.classList.contains('hidden')?'title':mapTheme;
+}
+// from the title to a game or back: the old tune fades in a moment rather than play its phrase out
+function bgmSwitch(){
+  const now=audioCtx.currentTime,g=bgmGain.gain;
+  g.cancelScheduledValues(now);g.setTargetAtTime(0.0001,now,.09);g.setTargetAtTime(bgmVol,now+.5,.04);
+  bgmNodes.forEach(n=>{try{n.stop(now+.45);}catch(e){}});
+  bgmNodes=[];bgmState.drone=null;bgmState.droneAmp=null;bgmState.t=now+.55;
+}
 function bgmTick(){
   if(!bgmPlaying)return;
-  const ctx=audioCtx,s=bgmState;
+  const ctx=audioCtx,s=bgmState,theme=bgmTheme();
+  if(s.theme&&s.theme!==theme&&(s.theme==='title'||theme==='title'))bgmSwitch();
   if(s.t<ctx.currentTime)s.t=ctx.currentTime+0.05; // the tab was throttled; don't pile up late notes
   while(s.t-ctx.currentTime<0.8){
-    const tune=MEDIEVAL_TUNES[mapTheme]||MEDIEVAL_TUNES.forest;
-    if(s.theme!==mapTheme){s.theme=mapTheme;s.step=0;s.round=0;bgmSetDrone(tune,s.t);}
+    const tune=MEDIEVAL_TUNES[theme]||MEDIEVAL_TUNES.forest;
+    if(s.theme!==theme){s.theme=theme;s.step=0;s.round=0;bgmSetDrone(tune,s.t);}
     if(s.step>=TUNE_FORM.length){
       // one breathing bar of drone and soft drums, then the dance comes around again
-      (POP_BEAT[tune.bar]||POP_BEAT[4]).breath.forEach(([off,hit,v])=>PERC[hit](s.t+off*tune.unit,v));
+      (tune.kit||POP_BEAT[tune.bar]||POP_BEAT[4]).breath.forEach(([off,hit,v])=>PERC[hit](s.t+off*tune.unit,v));
       s.t+=tune.bar*tune.unit;s.step=0;s.round++;
       continue;
     }

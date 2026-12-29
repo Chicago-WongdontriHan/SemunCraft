@@ -16,6 +16,7 @@ const UI_ICONS={
   host:'<path d="M12 12.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/><path d="M8.2 7.2a5.4 5.4 0 0 0 0 7.6M15.8 7.2a5.4 5.4 0 0 1 0 7.6"/>'
     +'<path d="M5.4 4.4a9.4 9.4 0 0 0 0 13.2M18.6 4.4a9.4 9.4 0 0 1 0 13.2"/><path d="M12 13v7"/>',
   restart:'<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/>',
+  undo:'<path d="M8.5 5L4 9.5 8.5 14"/><path d="M4 9.5h10a5.5 5.5 0 0 1 0 11H9"/>',
   refresh:'<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/>',
   scry:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
   cancel:'<path d="M6 6l12 12M18 6L6 18"/>',
@@ -346,7 +347,7 @@ function goIntro(){
 // ── MENU BOXES ──────────────────────────────────────────────────────────────
 // Every menu that opens in a box over the screen has a ✕ in its top right corner. It closes the menu outright,
 // to whatever is under it, where a Back button goes up one step.
-const MENUS=['sp-setup','campaign-select','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','icon-box','skill-tree','tut-clear','encyclopedia','replays','replay-share'];
+const MENUS=['sp-setup','campaign-select','camp','briefing','tut-select','pvp-lobby','settings-modal','leave-ask','reset-ask','acct-box','icon-box','skill-tree','tut-clear','encyclopedia','replays','replay-share'];
 function closeMenu(id){
   const el=document.getElementById(id);
   if(id==='skill-tree')hideSkillTree();
@@ -365,16 +366,28 @@ MENUS.forEach(id=>{
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI, observing and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive();}
+let leaveTo='menu';   // or 'campaign'
 const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
 function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js
-function leaveToMenu(){
-  if(!gameToLose()){goIntro();return;}
+// `to`: 'campaign' for the campaign's page, which a stage's button at the top of the panel leads to (the user, 2026-12-29)
+function leaveToMenu(to){
+  leaveTo=to==='campaign'?to:'menu';
+  if(!gameToLose()){leaveNow();return;}
+  document.getElementById('leave-go').textContent=leaveTo==='campaign'?'Campaign':'Main menu';
   document.getElementById('leave-text').textContent=LEAVE_TEXTS[pvpActive?0:campaignLevel?1:2];
   document.getElementById('leave-ask').classList.add('show');
   fitLeaveText();
   document.getElementById('leave-stay').focus();
 }
-function leaveNow(){closeMenu('leave-ask');goIntro();}
+function leaveNow(){closeMenu('leave-ask');if(leaveTo==='campaign')goCampaign();else goIntro();}
+function onStage(){return !!campaignLevel&&!isTutorialActive();}
+function panelLeave(){leaveToMenu(onStage()?'campaign':'menu');}
+// from a stage to the campaign's page, on the stage's own chapter
+function goCampaign(){
+  const c=chapterOf(campaignLevelId);
+  goIntro();
+  chapterOpen=c;showCampaignSelect();
+}
 
 // ── RESET PROGRESS ──────────────────────────────────────────────────────────
 // Settings → Reset progress asks once more before anything is erased (progressReset, js/utils/progress.js).
@@ -411,6 +424,10 @@ function syncRestart(locked){
   const b=document.getElementById('btn-restart');if(!b)return;
   b.style.display=campaignLevel&&!isTutorialActive()?'':'none';
   b.disabled=locked;
+  syncUndo();
+  // Menu is the way back to the campaign's page while a stage is played; the logo still leads to the main menu
+  const m=document.getElementById('btn-new'),name=onStage()?'Campaign':'Menu';
+  if(m&&m.textContent.trim()!==name)m.innerHTML=uiLabel('menu',name);
 }
 function restartLevel(){
   if(!campaignLevel||isTutorialActive()||over||thinking||!isMyTurn())return;
@@ -475,8 +492,8 @@ function showFloatingMessage(text,tileIdx,opts){
 // ── FOG OF WAR TOGGLE ────────────────────────────────────────────────────────
 function toggleMapCheat(){
   mapCheat=!mapCheat;
-  const btn=document.getElementById('btn-mapcheat');
-  if(btn)btn.innerHTML=uiLabel('map','Map Cheat: '+(mapCheat?'ON':'OFF'));
+  if(mapCheat&&cheatCosts())campaignCheated=true;   // the third star is gone (js/utils/undo.js)
+  syncCheat();syncUndo();
   render(); renderMinimap();
 }
 

@@ -182,6 +182,7 @@ function showSkillTree(){
 function hideSkillTree(){
   document.getElementById('skill-tree').classList.remove('show');
   if(document.getElementById('campaign-select').classList.contains('show'))renderCampaignSelect();   // its points
+  if(document.getElementById('camp').classList.contains('show'))renderCampPoints();
 }
 // where a skill stands: 'learned', '' when it can be learned now, or what it still needs
 function skillBlock(b,k){

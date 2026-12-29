@@ -81,6 +81,8 @@ const ENCY_RULES=()=>[
   ['Campaign',[
     ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning with few skills or none, and gives no point.'],
     ['Easy and Normal','leaf','Picked before each stage. Easy opens the next stage too, but gives 2 stars at most and no special star. A stage keeps its best result.'],
+    ['Undo and Map Cheat','undo','On a campaign stage, Undo takes back your last move and the enemy’s answer, as often as you like. A stage won with it gives 2 stars at most and no special star. So does Map Cheat, where the stage starts with it off.'],
+    ['Castling','masonry','On Clash in the Dunes only: a King who hasn’t moved goes 2 squares toward a Rook that hasn’t either, and the Rook crosses over. The way must be clear, and no enemy may have the King’s squares in range. Neither fires that turn.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],
   ]],
   ['Replays',[

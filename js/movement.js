@@ -258,6 +258,7 @@ function getDragDests(i){
         return inB(ar,ac)&&idx(ar,ac)===j;
       }))attack.add(j);
     });
+    castleMoves(i).forEach(j=>move.add(j));   // js/utils/chess-moves.js
   }
   // where nothing merges, a wounded knight beside a bishop is there to heal, not refused as a merge
   if(campaignLevel&&campaignLevel.noMerge)for(const j of heal)merge.delete(j);

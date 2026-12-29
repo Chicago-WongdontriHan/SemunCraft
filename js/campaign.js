@@ -120,7 +120,7 @@ const CAMPAIGN_LEVELS=[
     ],
     story:{where:'The open dunes, where both courts came to be counted.',
       before:[['mirror','Two armies, cut from the same block. Shall we see which one flinches?'],
-              ['king','It is a chessboard, Pip. Move as in chess; strike as we always have. No merging.']],
+              ['king','It is a chessboard, Pip. Move as in chess, castling too; strike as we always have.']],
       win:[['king','The same army, and it still broke. Remember that.']],
       lose:[['mirror','Mine held. Yours was only ever a reflection.']]},
   },
@@ -478,12 +478,17 @@ function challengeText(lv){const c=levelChallenge(lv),h=CHALLENGES[c.type];retur
 function challengeMet(lv){const c=levelChallenge(lv),h=CHALLENGES[c.type];return h?!!h.met(c):false;}
 // the three conditions, as [text, met] pairs, for the briefing card and the result card
 function levelStars(lv,won){
-  return [['Win the battle',!!won],
+  const list=[['Win the battle',!!won],
     // a level won by lasting has no early win to ask for
     lv.waves?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
       :['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
     [challengeText(lv),!!won&&challengeMet(lv)]].slice(0,lv.easy?EASY_STARS:3);   // js/utils/easy.js
+  // two stars at most with help: the third stays empty even when all of its conditions were met
+  if(won&&campaignAssist()&&list.length>2&&list.every(([,met])=>met))list[2][1]=false;
+  return list;
 }
+// the help this try had that costs the third star and the special star: 'Undo', 'Map Cheat', both, or '' (js/utils/undo.js)
+function campaignAssist(){return [campaignUndone?'Undo':'',campaignCheated?'Map Cheat':''].filter(Boolean).join(' and ');}
 
 // ── THE STORY ────────────────────────────────────────────────────────────────
 // The Hollow Crown: the King's Gold is stolen, so no new pawns can be minted, and the Mirror Court
@@ -565,6 +570,7 @@ function startCampaignLevel(levelIdx){
   campaignLevelId=levelIdx;
   campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
   setupLevel(lv);
+  if(typeof undoMark==='function'){undoReset();undoMark();syncUI();}   // js/utils/undo.js
 }
 // Lays a level's board out and resets the game around it. The campaign's levels use it, and so do the
 // tutorial's lessons (js/tutorial.js), which are written in the same shape. `elixir` is what White starts
@@ -584,7 +590,7 @@ function setupLevel(lv){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
-  campaignLost=0;campaignKingHit=false;campaignEntered=0;campaignWave=0;campaignHint='';campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
+  campaignLost=0;campaignKingHit=false;campaignUndone=false;campaignCheated=false;campaignEntered=0;campaignWave=0;campaignHint='';campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   if(lv.startUpgrades)upgrades.w=Object.assign({},lv.startUpgrades);
   pieces=new Array(ROWS*COLS).fill(null);
   tileData=new Array(ROWS*COLS).fill('');
@@ -604,6 +610,7 @@ function setupLevel(lv){
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
     if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}
     if(pd.hero)makeHero(pieces[i],pd.hero);   // Pip (js/utils/skills.js)
+    if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))pieces[i].unmoved=true;   // may still castle (js/utils/chess-moves.js)
   });
   // place black pieces
   (lv.black||[]).forEach(pd=>{
@@ -615,6 +622,7 @@ function setupLevel(lv){
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
     if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Easy (js/utils/easy.js)
     if(pd.hero)makeHero(pieces[i],pd.hero);   // Magpie, the enemy's hero
+    if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))pieces[i].unmoved=true;
   });
   // reset game variables
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
@@ -631,8 +639,7 @@ function setupLevel(lv){
   exploredTiles=new Set();
   // campaign map cheat: default ON unless the level explicitly opts out
   mapCheat=(lv.mapCheatDefault===false)?false:true;
-  const mcBtn=document.getElementById('btn-mapcheat');
-  if(mcBtn)mcBtn.innerHTML=uiLabel('map','Map Cheat: '+(mapCheat?'ON':'OFF'));
+  if(typeof syncCheat==='function')syncCheat();   // js/utils/undo.js
   selectedPieces=new Set();
   // reset viewport to show entire campaign board
   resetView();
@@ -770,7 +777,8 @@ function handleCampaignEnd(result){
     title.textContent='Victory!';
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
-      +'<div class="go-note">Won '+(lv.easy?'on Easy ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
+      +'<div class="go-note">Won '+(lv.easy?'on Easy ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
+        +(campaignAssist()&&!lv.easy?'<br>With '+campaignAssist()+', two stars at most':'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign
     const btns=document.getElementById('go-buttons');
@@ -780,7 +788,7 @@ function handleCampaignEnd(result){
       const nextBtn=document.createElement('button');
       nextBtn.className='go-btn primary';
       nextBtn.textContent=chapterOf(next)===chapter?'Next Level →':'Chapter '+(chapterOf(next)+1)+' →';
-      nextBtn.onclick=()=>{hideGameOver();startCampaignLevel(next);};
+      nextBtn.onclick=()=>openCamp(campaignLevelId,next);   // a break by the fire first (js/utils/camp.js)
       btns.appendChild(nextBtn);
     }
     const retryBtn=document.createElement('button');
@@ -790,8 +798,8 @@ function handleCampaignEnd(result){
     btns.appendChild(retryBtn);
     const menuBtn=document.createElement('button');
     menuBtn.className='go-btn secondary';
-    menuBtn.textContent='↺ Menu';
-    menuBtn.onclick=()=>{hideGameOver();campaignLevel=null;COLS=9;ROWS=9;goIntro();};
+    menuBtn.textContent='☰ Campaign';
+    menuBtn.onclick=()=>goCampaign();
     btns.appendChild(menuBtn);
     el.classList.add('show');
   }else{
@@ -809,11 +817,18 @@ function handleCampaignEnd(result){
     retryBtn.textContent='↺ Retry';
     retryBtn.onclick=()=>{hideGameOver();startCampaignLevel(campaignLevelId);};
     btns.appendChild(retryBtn);
+    if(typeof undoStack!=='undefined'&&undoStack.length){
+      const undoBtn=document.createElement('button');
+      undoBtn.className='go-btn secondary';
+      undoBtn.innerHTML='↶ Undo last move'+(campaignUndone?'':starCost());
+      undoBtn.onclick=()=>{hideGameOver();undoLast();};
+      btns.appendChild(undoBtn);
+    }
     if(!lv.easy)btns.appendChild(easyRetryButton());
     const menuBtn=document.createElement('button');
     menuBtn.className='go-btn secondary';
-    menuBtn.textContent='↺ Menu';
-    menuBtn.onclick=()=>{hideGameOver();campaignLevel=null;COLS=9;ROWS=9;goIntro();};
+    menuBtn.textContent='☰ Campaign';
+    menuBtn.onclick=()=>goCampaign();
     btns.appendChild(menuBtn);
     el.classList.add('show');
   }

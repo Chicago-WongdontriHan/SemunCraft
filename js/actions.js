@@ -347,13 +347,17 @@ function executeDrop(from,to,dests){
 function dropMove(from,to){
   const _mv=pieces[from];
   delete (myColor()==='w'?whiteTargets:blackTargets)[from];
-  addLog(_mv.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
+  const rook=castleRook(from,to);   // -1 unless he castles (js/utils/chess-moves.js)
+  addLog(rook>=0?'king castles':_mv.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
   if(_mv.type==='pawn')_mv.firstMove=false;
   movedThisTurn=from;
   lockTurn();
   render();
+  if(rook>=0)animatePieceMove(rook,(from+to)/2,'rook',_mv.color,false,()=>{},180);
   animatePieceMove(from,to,pieceArt(_mv),_mv.color,false,()=>{
-    pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; render(); endTurn();
+    pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; delete _mv.unmoved;
+    if(rook>=0)castleRookTo(rook,from,to);
+    render(); endTurn();
   },_mv.type==='knight'?260:180);
 }
 

@@ -209,7 +209,8 @@ function beginWhiteTurn(){
   // has to reach, a strike that clears the last target) — judged now, as the engine's finishTurn does
   // after its upkeep, not a whole turn later
   if(campaignCheckpoint()){syncUI();render();return;}
-  syncUI(); render();
+  if(typeof undoMark==='function')undoMark();   // the Undo button comes back to here (js/utils/undo.js)
+  syncUI();render();
   setStatus((campaignLevel&&campaignHint)||waveStatus()||"White's turn");
   if(isTutorialActive())tutWhiteTurn();   // the lesson's prompts wait for this (js/tutorial.js)
 }

@@ -22,7 +22,7 @@ function writeSpecialStars(places){
 // this stage was just won: keep its special star if it was earned (before saveCampaignProgress, which sends it on)
 function earnSpecialStar(i){
   const n=specialLimit(i);
-  if(n<0||campaignSkillSpent>n)return false;
+  if(n<0||campaignSkillSpent>n||campaignAssist())return false;   // nor with Undo or a costly Map Cheat
   writeSpecialStars([...Object.keys(specialStars()),i]);
   return true;
 }

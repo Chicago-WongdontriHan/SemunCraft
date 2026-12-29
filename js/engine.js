@@ -136,6 +136,7 @@ function newGame(o){
       if(pd.fortified){p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;}
       if(pd.plus){p.hp+=pd.plus;p.maxHp+=pd.plus;}
       if(pd.hero)makeHero(p,pd.hero);
+      if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))p.unmoved=true;   // may still castle
       s.board[pd.r*s.cols+pd.c]=p;
     }));
   }else{
@@ -523,6 +524,24 @@ function chessPawnMoves(s,i){
   }
   return out;
 }
+// castling: the rule is set out at castleRook in js/utils/chess-moves.js
+function castleRook(s,i,j){
+  const B=s.board,p=B[i];
+  if(!chessLevel(s)||!p||p.type!=='king'||!p.unmoved||rowOf(s,i)!==rowOf(s,j)||Math.abs(j-i)!==2)return -1;
+  const dir=Math.sign(j-i);
+  for(let k=i+dir;k>=0&&rowOf(s,k)===rowOf(s,i);k+=dir){
+    const t=B[k];
+    if(t)return t.color===p.color&&t.type==='rook'&&t.unmoved&&Math.abs(k-i)>2?k:-1;
+    if(s.blocked[k])return -1;
+  }
+  return -1;
+}
+function castleMoves(s,i){
+  const B=s.board,p=B[i];
+  return [i+2,i-2].filter(j=>castleRook(s,i,j)>=0
+    &&![i,(i+j)/2,j].some(sq=>B.some((q,k)=>q&&isFoe(q,p.color)&&aiRange(s,k,q.type).includes(sq))));
+}
+function castleRookTo(s,rook,i,j){const r=s.board[rook];s.board[rook]=null;s.board[(i+j)/2]=r;delete r.unmoved;r.rolled=true;}
 // a tile is visible to a side when one of its pieces is within 2 squares
 function visible(s,i,color){
   const B=s.board;
@@ -706,6 +725,7 @@ function getDests(s,i){
     g.qr[i].forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});
   }else if(p.type==='king'){
     g.adj8[i].forEach(j=>{const t=B[j];if(!t&&!s.blocked[j])move.add(j);else if(isFoe(t,p.color))attack.add(j);});
+    castleMoves(s,i).forEach(j=>move.add(j));
   }
   if(s.level&&s.level.noMerge)for(const j of heal)merge.delete(j);   // where nothing merges, a wounded knight is there to heal
   for(const j of [...move])if(s.blocked[j])move.delete(j);
@@ -1154,12 +1174,15 @@ function isLegal(s,a){
 function applyAction(s,a,events){
   const B=s.board,color=s.turn,tg=s.targets[color],p=a.from!==undefined?B[a.from]:null;
   switch(a.type){
-    case'move':
+    case'move':{
+      const rook=castleRook(s,a.from,a.to);
       delete tg[a.from];
       if(p.type==='pawn')p.firstMove=false;
-      B[a.from]=null;B[a.to]=p;s.moved=a.to;
+      B[a.from]=null;B[a.to]=p;s.moved=a.to;delete p.unmoved;
+      if(rook>=0)castleRookTo(s,rook,a.from,a.to);
       events.push({type:'move',from:a.from,to:a.to,piece:p.type});
       return false;
+    }
     case'merge':{
       const t=B[a.to];
       let np;
@@ -1439,8 +1462,9 @@ function bPieces(s){
 }
 
 function botMove(s,from,to,events){
-  const p=s.board[from];
-  s.board[to]=p;s.board[from]=null;
+  const p=s.board[from],rook=castleRook(s,from,to);
+  s.board[to]=p;s.board[from]=null;delete p.unmoved;
+  if(rook>=0)castleRookTo(s,rook,from,to);
   s.moved=to;   // holds its fire this turn, same as any other move (finishTurn's justMoved)
   events.push({type:'move',from,to,piece:p.type});
 }
@@ -1883,7 +1907,7 @@ function chessAI(s,events){
       B[j]=null;B[i]=p;
       const nearer=p.type!=='king'&&wK>=0?cheb(s,i,wK)-cheb(s,j,wK):0;
       if(p.type!=='king')score+=Math.max(-3,Math.min(3,nearer));
-      else score-=2;   // the King stays home unless he has to go
+      else score+=castleRook(s,i,j)>=0?2.5:-2;   // the King stays home unless he has to go, but castles gladly
       if(!best||score>best.score)best={i,j,score};
       if(nearer>0&&(!onward||score>onward.score))onward={i,j,score};
     }

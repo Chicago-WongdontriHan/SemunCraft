@@ -61,6 +61,20 @@ function render(){
   // what a Mage's fire trajectory or a meteor's strike leaves behind: the ground smoulders a turn
   // afterward, through the fog and for both sides, purely cosmetic (flareTiles in js/state.js)
   const flareMark=(sq,i)=>{if(flareLit(i))sq.classList.add('flare-lit');};
+  // a campaign stage's goal squares (the gate to reach, the floor to hold) and a wave about to land
+  // (js/utils/waves.js), through the fog too: a stage may start with Map Cheat off
+  const campaignMark=(sq,i)=>{
+    if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i))sq.classList.add('goal-tile');
+    const wave=waves.get(i);
+    if(!wave)return;
+    sq.classList.add('wave-dest');
+    const g=document.createElement('span');g.className='wave-mark';
+    g.innerHTML=pieceSVG(pieceArt(wave.piece),'b',mapTheme,Math.floor(sqPx*.82));
+    sq.appendChild(g);
+    const n=document.createElement('span');n.className='order-count wave-count';n.textContent=wave.turns;
+    n.style.fontSize=Math.max(11,Math.round(sqPx*.28))+'px';
+    sq.appendChild(n);
+  };
   // the piece the action guide is for: the one being dragged, else the one selected
   const guideSrc=dragging&&dragDests?dragSrc:selDests?[...selectedPieces][0]:-1;
   const bushes=new Set(guideSrc>=0?bushAims(guideSrc):targetMode&&targetSrc>=0?bushAims(targetSrc):[]);   // to be aimed at blind
@@ -86,7 +100,7 @@ function render(){
         // unexplored — thick cloud hides everything
         sq.classList.add('fog','fog-unknown');
         sq.appendChild(fogCover(i,'unknown'));
-        scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
+        campaignMark(sq,i);scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
         if(res){sq.title=tileData[i]==='spring'?springTip(i):RESOURCE_TIPS[tileData[i]];sq.appendChild(pawnNeededBadge(tileData[i],true));if(tileData[i]==='spring')sq.appendChild(springStockBadge(i));}
         if(c===0){const l=document.createElement('span');l.className='coord coord-rank';l.textContent=ROWS-r;sq.appendChild(l);}
         if(r===ROWS-1){const l=document.createElement('span');l.className='coord coord-file';l.textContent=FILES[c];sq.appendChild(l);}
@@ -106,7 +120,7 @@ function render(){
         }
         sq.classList.add('fog','fog-explored');
         sq.appendChild(fogCover(i,'explored'));
-        scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
+        campaignMark(sq,i);scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
         if(res){sq.title=tileData[i]==='spring'?springTip(i):RESOURCE_TIPS[tileData[i]];sq.appendChild(pawnNeededBadge(tileData[i],true));if(tileData[i]==='spring')sq.appendChild(springStockBadge(i));}
         if(c===0){const l=document.createElement('span');l.className='coord coord-rank';l.textContent=ROWS-r;sq.appendChild(l);}
         if(r===ROWS-1){const l=document.createElement('span');l.className='coord coord-file';l.textContent=FILES[c];sq.appendChild(l);}
@@ -152,23 +166,11 @@ function render(){
         n.style.fontSize=Math.max(9,Math.round(sqPx*.24))+'px';
         sq.appendChild(n);
       }
-      // a campaign wave about to land here (js/utils/waves.js)
-      const wave=waves.get(i);
-      if(wave){
-        sq.classList.add('wave-dest');
-        const g=document.createElement('span');g.className='wave-mark';
-        g.innerHTML=pieceSVG(pieceArt(wave.piece),'b',mapTheme,Math.floor(sqPx*.82));
-        sq.appendChild(g);
-        const n=document.createElement('span');n.className='order-count wave-count';n.textContent=wave.turns;
-        n.style.fontSize=Math.max(11,Math.round(sqPx*.28))+'px';
-        sq.appendChild(n);
-      }
+      campaignMark(sq,i);
       // scrying: the squares this bishop may light, and the ones already burning
       scryMark(sq,i);meteorMark(sq,i);flareMark(sq,i);meteorZoneMark(sq,i);
       const lit=typeof scryLit==='function'&&scryLit(i,mc);
       if(lit)sq.classList.add('scry-lit');
-      // a campaign level's goal squares: the gate to reach, the floor to hold
-      if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>gr===r&&gc===c))sq.classList.add('goal-tile');
       // a tutorial scarecrow board: every square its piece can hit (tutReachAt in js/tutorial.js)
       if(typeof tutReachAt==='function'&&tutReachAt(i))sq.classList.add('tut-reach');
       // action guide: what the tapped or dragged piece can do on this square (drawn over the piece below)

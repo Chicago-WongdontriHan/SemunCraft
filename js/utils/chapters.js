@@ -8,7 +8,7 @@
 const CAMPAIGN_CHAPTERS=[
   {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6,special:0},
   {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15,27],special:0},
-  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,25,20],special:6},
+  {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,25,20],special:'hard'},
   {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,30,22,26,23,29,28,24],special:12},
 ];
 // the levels in the order they are played, bonuses left out
@@ -121,6 +121,6 @@ function renderStageGoal(){
   box.hidden=!lv;
   if(!lv)return;
   const text=document.getElementById('stage-goal-text');
-  text.innerHTML=levelGoal(lv)+(levelTurnLimit(lv)&&!lv.waves?' <small>within '+levelTurnLimit(lv)+' turns</small>':'')+(lv.easy?' <small>· Easy</small>':'');
+  text.innerHTML=countedGoal(lv)+(levelTurnLimit(lv)&&!lv.waves?' <small>within '+levelTurnLimit(lv)+' turns</small>':'')+(lv.easy?' <small>· Easy</small>':lv.hard?' <small>· Hard</small>':'');
   text.style.fontSize=Math.max(10,Math.min(17,Math.floor((window.lastPf||10)*1.05)))+'px';
 }

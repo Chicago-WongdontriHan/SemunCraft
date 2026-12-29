@@ -1,10 +1,10 @@
-// ── EASY AND NORMAL ──────────────────────────────────────────────────────────
+// ── EASY AND NORMAL (and Hard, js/utils/hard.js) ──────────────────────────────────────────────────────────
 // Each campaign stage can be played on Easy or on Normal, picked on its briefing (the user, 2026-12-28). Normal is the
 // stage as js/campaign.js has it. Easy is the same stage and the same enemy AI with what EASY changes: weaker enemies
 // in Chapter 1, more Gold and turns, smaller waves and a poorer enemy King after it. Easy opens the next stage just
 // the same but gives two stars at most (winning, and the second star's own condition) and no special star. Stars are
 // skill points, so an Easy player has 28 at most by Chapter 3: the stages were tuned by simulation for that many.
-const EASY_STORE='semuncraft_campaign_easy';   // the last pick, '1' for Easy; it stays for the stages after it
+const EASY_STORE='semuncraft_campaign_easy';   // the last pick, '1' for Easy and '2' for Hard; it stays for the stages after it
 const EASY_STARS=2;
 
 // What Easy changes, by the stage's place in CAMPAIGN_LEVELS; `easyNote` says it on the briefing. Help is easy to
@@ -63,28 +63,33 @@ function weakKing(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(
 function weakHero(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.hero?Object.assign({},p,{hero:Object.assign({},p.hero,{hp:p.hero.hp-n})}):p);}
 
 function easyPicked(){try{return localStorage.getItem(EASY_STORE)==='1';}catch(e){return false;}}
-function pickEasy(on){try{localStorage.setItem(EASY_STORE,on?'1':'0');}catch(e){}}
-// the stage at this place as it is played: on Easy, a copy with what EASY changes
-function campaignStage(i,easy){
+// `pick` is true for Easy, false for Normal and 'hard' for Hard, here and below
+function pickEasy(pick){try{localStorage.setItem(EASY_STORE,pick==='hard'?'2':pick?'1':'0');}catch(e){}}
+// the stage at this place as it is played: on Easy or Hard, a copy with what EASY or HARD changes
+function campaignStage(i,pick){
   const lv=CAMPAIGN_LEVELS[i];
-  return easy&&EASY[i]?Object.assign({},lv,EASY[i](),{easy:true}):lv;
+  if(pick==='hard')return HARD[i]?Object.assign({},lv,HARD[i](),{hard:true}):lv;
+  return pick&&EASY[i]?Object.assign({},lv,EASY[i](),{easy:true}):lv;
 }
 
 // ── on the briefing and the result cards ─────────────────────────────────────
-function easyChoice(lv,easy){
-  const b=(on,name,stars)=>'<button type="button" class="ui-btn'+(on===easy?' on':'')+'" aria-pressed="'+(on===easy)+'" onclick="chooseEasy('+on+')">'+name+' <i>'+'★'.repeat(stars)+'</i></button>';
-  return '<div class="level-pick" role="group" aria-label="Difficulty">'+b(true,'Easy',EASY_STARS)+b(false,'Normal',3)+'</div>'
-    +'<div class="level-note">'+(easy?'Easy: '+lv.easyNote+'.':'The stage as it was made, for all three stars.')+'</div>';
+function easyChoice(i,lv,pick){
+  const shut=!!HARD[i]&&!hardOpen(i);
+  const b=(on,name,stars,off)=>'<button type="button" class="ui-btn'+(on===pick?' on':'')+'" aria-pressed="'+(on===pick)+'"'+(off?' disabled':'')+' onclick="chooseEasy('+(on==='hard'?'\'hard\'':on)+')">'+name+' <i'+(on==='hard'?' class="special">★':'>'+'★'.repeat(stars))+'</i></button>';
+  return '<div class="level-pick" role="group" aria-label="Difficulty">'+b(true,'Easy',EASY_STARS)+b(false,'Normal',3)+(HARD[i]?b('hard','Hard',1,shut):'')+'</div>'
+    +'<div class="level-note">'+(pick==='hard'?'Hard: '+lv.hardNote+'. Bring your best skills.':pick?'Easy: '+lv.easyNote+'.':'The stage as it was made, for all three stars.')
+    +(shut?' Hard opens when this chapter is won.':'')+'</div>';
 }
-function chooseEasy(on){
-  pickEasy(on);
+function chooseEasy(pick){
+  pickEasy(pick);
   fillBriefing(document.getElementById('briefing-box'),briefingIdx);
 }
 // in the third star's place, unless it is won already
 function easyBriefing(stars){return stars>EASY_STARS?'':'<div class="briefing-star go-star-off">☆ The third star is won on Normal</div>';}
-function easyRetryButton(){
+// the next easier way to play a stage just lost
+function easyRetryButton(lv){
   const b=document.createElement('button');
-  b.className='go-btn secondary';b.textContent='Try on Easy';
-  b.onclick=()=>{pickEasy(true);hideGameOver();startCampaignLevel(campaignLevelId);};
+  b.className='go-btn secondary';b.textContent='Try on '+(lv.hard?'Normal':'Easy');
+  b.onclick=()=>{pickEasy(!lv.hard);hideGameOver();startCampaignLevel(campaignLevelId);};
   return b;
 }

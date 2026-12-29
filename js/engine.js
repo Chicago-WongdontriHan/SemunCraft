@@ -1157,10 +1157,11 @@ function campaignResult(s,midTurn){
   const mine=p=>p&&p.color==='w';
   if(lv.protect&&!B.some(p=>mine(p)&&p.type===lv.protect))return'lose';
   const onGoal=t=>(lv.squares||[]).some(([r,c])=>{const p=B[r*s.cols+c];return mine(p)&&(!t||p.type===t);});
+  const beaten=()=>(lv.black||[]).length+(s.entered||0)-B.filter(p=>p&&p.color==='b').length;
   if(lv.winType==='reach'&&onGoal(lv.reachType))return'win';
   if((lv.winType==='survive'||lv.winType==='hold')&&s.turnCount.w>=(lv.surviveTurns||lv.turnLimit)){
     if(lv.winType==='survive')return'win';
-    if(onGoal(null))return'win';
+    if(onGoal(null)&&beaten()>=(lv.defeat||0))return'win';   // `defeat`: and so many of them beaten too (Hard)
   }
   // whoever started the level with a King loses it by losing him
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){
@@ -1171,7 +1172,7 @@ function campaignResult(s,midTurn){
   if(lv.winType==='destroy_all'&&!B.some(p=>p&&p.color==='b'))return'win';
   if(lv.winType==='slay'&&!B.some(p=>p&&p.boss))return'win';
   // so many of them beaten: all that started or came in since (reinforce), less those still standing
-  if(lv.winType==='defeat'&&(lv.black||[]).length+(s.entered||0)-B.filter(p=>p&&p.color==='b').length>=lv.defeat)return'win';
+  if(lv.winType==='defeat'&&beaten()>=lv.defeat)return'win';
   if(!B.some(p=>p&&p.color==='w'))return'lose';
   // the level's turn limit is a deadline, not just a par time (checkCampaignWin in campaign.js)
   if(!midTurn&&lv.turnLimit&&s.turnCount.w>=lv.turnLimit)return'lose';

@@ -79,8 +79,8 @@ const ENCY_RULES=()=>[
     ['Undergrowth','hide','Jungle maps only. A piece in it stays hidden, and nothing fires at it by itself. You can still aim any piece at a bush in range, but if nobody is there the shot is wasted.'],
   ]],
   ['Campaign',[
-    ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning with few skills or none, and gives no point.'],
-    ['Easy and Normal','leaf','Picked before each stage. Easy opens the next stage too, but gives 2 stars at most and no special star. A stage keeps its best result.'],
+    ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning with few skills or none, or in Chapter 3 for winning on Hard with any skills. It gives no point.'],
+    ['Easy, Normal and Hard','leaf','Picked before each stage. Easy opens the next stage too, but gives 2 stars at most and no special star. A stage keeps its best result. Hard is in Chapter 3, once all of that chapter is won: bring strong skills.'],
     ['Undo and Map Cheat','undo','On a campaign stage, Undo takes back your last move and the enemy’s answer, as often as you like. A stage won with it gives 2 stars at most and no special star. So does Map Cheat, where the stage starts with it off.'],
     ['Castling','masonry','On Clash in the Dunes only: a King who hasn’t moved goes 2 squares toward a Rook that hasn’t either, and the Rook crosses over. The way must be clear, and no enemy may have the King’s squares in range. Neither fires that turn.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],

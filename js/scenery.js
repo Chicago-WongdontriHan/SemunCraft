@@ -282,6 +282,7 @@ function tileArt(i){
     if(kind==='palm'&&mapTheme==='jungle'&&((scHash(ROW(i),COL(i))>>>7)&1))kind='waterhole';
     if(kind==='rocks'&&onBeach())kind='beachrocks';
     if(kind==='rocks'&&inHall())kind='mirrorwall';   // js/utils/finale-art.js
+    if(onTollRoad()&&isTileBlocked(i))kind='roadwall';   // js/utils/chapter-end.js
     const art=TERRAIN_ART[kind];
     return art?scNode('ob|'+kind,'0 0 100 100',art):null;
   }

@@ -56,8 +56,11 @@ Object.assign(BOSS_SOUNDS,{
   coin:t=>[1870,2350,2100,2790,2480,3130].forEach((f,k)=>sfxTone({type:'triangle',f,to:f*.97,t:t+.18+k*.05,d:.3,vol:.22})),
 });
 
-// the wall that rises next on the Toll Road
+// the walls of The Toll Road, the ones that stand and, paler, the ones that rise next (the user, 2026-12-29: "should be the
+// same as the one when being summoned"; those that stood were the desert's rocks)
+const onTollRoad=()=>!!campaignLevel&&!!campaignLevel.finale&&!!campaignLevel.finale.walls&&!campaignLevel.finale.hp&&gameMode==='campaign';
 const ROAD_WALL='<path d="M8 92 V46 L20 34 H80 L92 46 V92 Z" fill="#C99A4E" stroke="#4A2E10" stroke-width="5" stroke-linejoin="round"/><path d="M8 62 H92 M8 78 H92 M36 36 V62 M64 36 V62 M22 62 V78 M50 62 V78 M78 62 V78 M36 78 V92 M64 78 V92" stroke="#4A2E10" stroke-width="3" opacity=".6"/>';
+TERRAIN_ART.roadwall=ROAD_WALL;
 
 // ── the card, the light and the end ──
 function chapterEndOpening(){

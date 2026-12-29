@@ -669,6 +669,7 @@ SemunCraft/
     utils/ai-seats.js    -- online: adding AIs to a waiting room, each in a hidden page
     utils/ai-seat-page.js -- that hidden page: what stands in for the screen, joining the room, taking turns
     utils/ai-seat.js     -- the game as an AI is shown it, and its moves brought back to the board
+    utils/gate.js        -- the gate of Pip Runs Home (1-8), drawn across its two goal squares
     utils/beach.js       -- the pirates' stage (4-2) drawn as a sandy island: squares, stickers, fog, what pieces stand on
     utils/comments.js    -- Settings → Comment: a note to the developer
     utils/realtime.js    -- online real-time games: a page's orders, the boards that come in, the wait

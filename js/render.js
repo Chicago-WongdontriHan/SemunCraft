@@ -68,7 +68,8 @@ function render(){
   // a campaign stage's goal squares (the gate to reach, the floor to hold) and a wave about to land
   // (js/utils/waves.js), through the fog too: a stage may start with Map Cheat off
   const campaignMark=(sq,i)=>{
-    if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i)){sq.classList.add('goal-tile');if(campaignLevel.planks)sq.classList.add('planks');}
+    if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i)){sq.classList.add('goal-tile');if(campaignLevel.planks)sq.classList.add('planks');
+      const gate=gateArt(i);if(gate){sq.classList.add('gate');sq.appendChild(gate);}}   // js/utils/gate.js
     const wave=waves.get(i);
     if(!wave)return;
     sq.classList.add('wave-dest');

@@ -588,10 +588,10 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','A small thief with my own face. Put the chest back.']]},
   },
   {
-    id:33, name:'Pip Runs Home', desc:'Pip is behind their lines. Reach a gold square at the gate. You don\'t have to beat anyone.',
+    id:33, name:'Pip Runs Home', desc:'Pip is behind their lines. Reach either half of the gate. You don\'t have to beat anyone.',
     cols:6, rows:8, theme:'forest',
     allowSpawn:false, par:14, turnLimit:22,
-    winType:'reach', squares:[[7,2],[7,3]], goal:'Bring Pip to the gate', challenge:{type:'heroHealth',n:3},
+    winType:'reach', gate:true, squares:[[7,2],[7,3]], goal:'Bring Pip to the gate', challenge:{type:'heroHealth',n:3},
     obstacles:[[2,1],[2,4],[4,2],[4,5],[5,4]], tiles:[],
     white:[{type:'pawn',r:0,c:2,hero:{hp:5}}],
     black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:4},{type:'knight',r:4,c:1},{type:'knight',r:5,c:3},{type:'rook',r:6,c:5},{type:'knight',r:6,c:1}],

@@ -404,20 +404,20 @@ section('the swarm, and the Whirlwind',stats=>{
 });
 // the camp by night (js/utils/guard-rules.js): the guards on their beats, the Gold picked up, the whole camp awake, and out
 section('Pip Powers: the camp and its Gold, the bridge and the way home',stats=>{
-  const at=LEVELS.findIndex(l=>l.loot);let held=0,won=0;
+  const at=LEVELS.findIndex(l=>l.loot);let held=0,won=0,pip=null;
   for(const l of [at,at+1,at+2])for(let seed=1;seed<=SEEDS;seed++)playClassic({seed,level:l},LEVELS[l].name+' seed '+seed,stats);
   for(let seed=1;seed<=SEEDS*2;seed++){
-    // tough, and beside the Gold, or with it already and beside the way out
-    playClassic({seed,level:at,plant:s=>{
-      const i=s.board.findIndex(p=>p&&p.hero),p=s.board[i],to=seed%2?2*s.cols+3:6*s.cols+1;
-      s.board[i]=null;p.hp=p.maxHp=40;if(!(seed%2))p.loot=true;s.board[to]=p;
+    // tough, and on the Gold's square until Black has moved, beside it, or with it already and beside the way out
+    playClassic({seed,level:at,prefer:seed%4===1?'skip':undefined,plant:s=>{
+      const i=s.board.findIndex(p=>p&&p.hero),p=s.board[i],to=seed%4===1?1*s.cols+3:seed%2?2*s.cols+3:6*s.cols+1;
+      s.board[i]=null;p.hp=p.maxHp=40;if(!(seed%2))p.loot=true;s.board[to]=pip=p;
       game.set('pieces',s.board.map(q=>E.copyPiece?E.copyPiece(q):JSON.parse(JSON.stringify(q))));
     }},'the Gold seed '+seed,stats);
-    if(game.run('pieces.some(p=>p&&p.loot)'))held++;
+    if(seed%2&&pip.loot)held++;   // also when he fell later
     if(game.run('over&&checkCampaignWin()==="win"'))won++;
   }
-  if(held<=SEEDS||!won){console.log('     the Gold was never fetched ('+held+') or carried out ('+won+')');failures++;}
-  return held+' with the Gold, '+won+' out with it';
+  if(!held||!won){console.log('     the Gold was never fetched ('+held+') or carried out ('+won+')');failures++;}
+  return held+' fetched it, '+won+' out with it';
 });
 // Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
 // turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay

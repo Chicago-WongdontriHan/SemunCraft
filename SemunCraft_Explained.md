@@ -593,8 +593,8 @@ SemunCraft/
     utils/skills.js     -- The campaign's skill tree: points, skills, what they add to a level, and its menu
     utils/waves.js      -- Chapter 3's waves: arriving on set turns, and their warning on the board
     utils/voices.js     -- What each piece says when you click it, and how
-    utils/unit-list.js  -- "Your units" in the left panel: each piece you have on the board, with its square,
-                           Health, mana, order and what else it is doing (both sides in AI vs AI; not on upright phones)
+    utils/unit-list.js  -- "Your units" in the left panel: how many of each kind of piece you have on the
+                           board (both sides in AI vs AI; not on upright phones)
     utils/upgrades.js   -- The five upgrades: their rules in the browser, and the Upgrades panel
     utils/player-icons.js -- the icon a signed-in player picks, and showing players' icons
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account

@@ -196,7 +196,7 @@ function guardSquare(lv,king,front){
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
   const have=skillsLearned();
-  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
+  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest here: they work on stages with a King':'';
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'&&!b.needs):SKILL_TREE;
   const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');

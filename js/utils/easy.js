@@ -52,10 +52,10 @@ const EASY={
   25:()=>({gold:5,turnLimit:45,black:weakHero(25,1),easyNote:'2 more Gold and 10 more turns, and Magpie has 1 less Health'}),
   26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,1,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 1 less Health'}),
   // the monsters: more Gold and turns for you, less Health for them
-  27:()=>({spawnLimit:10,turnLimit:60,black:less(27,3),easyNote:'1 more Gold, 10 more turns, and the Mummy has 3 less Health'}),
+  27:()=>({turnLimit:60,black:less(27,3),easyNote:'10 more turns, and the Mummy has 3 less Health'}),
   // the three before the gate
   28:()=>({spawnLimit:11,turnLimit:65,black:less(28,1),desc:'A Guardian, a Mage and a Paladin. Your Gold does not grow.',easyNote:'3 more Gold, 10 more turns, and '+LESS1}),
-  29:()=>({spawnLimit:10,turnLimit:60,black:less(29,3),easyNote:'2 more Gold, 10 more turns, and the Kraken has 3 less Health'}),
+  29:()=>({turnLimit:60,black:less(29,3),easyNote:'10 more turns, and the Kraken has 3 less Health'}),
   30:()=>({gold:5,easyNote:'2 more Gold, and fewer pirates in the boats',
     waves:[{turn:2,units:[['pawn',2,2],['pawn',2,4]]},{turn:4,units:[['knight',2,3],['pawn',3,1]]},{turn:7,units:[['siege',2,3],['pawn',3,5]]},{turn:9,units:[['rook',5,1],['knight',2,4]]},{turn:12,units:[['queen',2,2],['knight',4,5]]},{turn:15,units:[['siege',2,3],['rook',6,5]]},{turn:17,units:[['queen',2,4],['rook',4,1]]}]}),
 };

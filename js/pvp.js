@@ -89,10 +89,12 @@ function pvpWaitText(){ return pvpWatching()||bigGame?wrTurnText():(turnClockNot
 // passed to the step's handler with a last 'closed' when the line drops; the rest are the game's.
 // A line offers the game's protocol and, for a signed-in player, their token (acctProtocols), found
 // first; a line closed meanwhile (onlineGen moved on) is never opened.
+let onlinePath='';   // what this page last asked the server for
 let onlineWs=null,onlinePing=null,onlineTimers=[],onlineGen=0;
 function onlineServer(){ return (new URLSearchParams(location.search).get('server')||MATCH_SERVER).replace(/\/$/,''); }
 function onlineOpen(path,onEvent){
   onlineClose();
+  onlinePath=path;
   const gen=onlineGen;
   acctProtocols().then(protocols=>{ if(gen===onlineGen)onlineConnect(path,onEvent,protocols); });
 }
@@ -113,6 +115,7 @@ function onlineConnect(path,onEvent,protocols){
 }
 function onlineClose(){
   pvpUnlist();   // a room on Open Rooms goes with its line
+  if(typeof aiSeatsLeave==='function')aiSeatsLeave();   // and the AIs added to a room not yet begun (js/utils/ai-seats.js)
   wrRoom=null;
   frWithdraw();  // and an invite to a friend with its room
   frSyncBusy();

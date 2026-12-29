@@ -7,6 +7,19 @@
 // and a player may change their own.
 export const SEATS = ['w', 'b', 'r', 'u'];      // White, Black, Red, Blue
 export const seatsOf = game => SEATS.slice(0, game.size || 2);
+// A seat may be an AI's (js/utils/ai-seats.js): a member whose line is held by the page of the player who added it.
+// Its line carries `ai`, its level, and `by`, that player's id; it is seated only where it was asked for
+export const AI_LEVELS = ['easy', 'medium', 'hard', 'master'];
+export const aiLevel = v => (AI_LEVELS.includes(v) ? v : null);
+// "Hard AI", and "Hard AI 2" beside one of its kind
+export function aiName(level, entries) {
+  const base = level[0].toUpperCase() + level.slice(1) + ' AI', taken = entries.map(e => e.name);
+  let name = base;
+  for (let k = 2; taken.includes(name); k++) name = base + ' ' + k;
+  return name;
+}
+// the host may send any AI away, a player the ones they added
+export function mayRemove(me, them) { return !!them && !!them.ai && (me.host || them.by === me.id); }
 export const MAX_MEMBERS = 12;        // players and observers together
 
 // where someone who comes in sits: the first empty player's seat, else they observe
@@ -62,7 +75,7 @@ export function ready(game, entries) {
   return seats.length < 3 || new Set(seats.map(s => game.teams[s])).size === teamCount(game);
 }
 
-const shown = e => ({ name: e.name, account: !!e.account, icon: e.icon || null });
+const shown = e => ({ name: e.name, account: e.ai ? null : !!e.account, icon: e.icon || null });
 // the players by side, as 'start' names them
 export function namesOf(entries, seats) {
   return Object.fromEntries(seats.map(s => [s, shown(entries.find(e => e.seat === s) || { name: 'Player' })]));
@@ -73,7 +86,7 @@ export function lobbyEvent(game, entries, me) {
   return {
     code: game.code, title: game.title, locked: game.locked, theme: game.theme, map: game.map, blocked: game.blocked,
     timer: game.timer, started: game.started, seats: seatsOf(game), you: me.id,
-    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), cheat: cheatOn(game), ready: ready(game, entries) } : {}),
-    members: entries.map(e => ({ id: e.id, seat: e.seat, host: !!e.host, ...shown(e) })).sort((a, b) => a.id - b.id),
+    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), cheat: cheatOn(game), ais: true, ready: ready(game, entries) } : {}),
+    members: entries.map(e => ({ id: e.id, seat: e.seat, host: !!e.host, ...shown(e), ...(e.ai ? { ai: e.ai, by: e.by } : {}) })).sort((a, b) => a.id - b.id),
   };
 }

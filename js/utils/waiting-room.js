@@ -38,7 +38,7 @@ function wrTellList(){
 // ── THE SCREEN ───────────────────────────────────────────────────────────────
 function wrPerson(m){
   const el=frEl('div','wr-person'+(m.id===wrRoom.you?' me':''));
-  withIcon(el,m.icon,pvpMarkedName(m.name,m.account));
+  withIcon(el,m.icon,(m.ai?'🤖 ':'')+pvpMarkedName(m.name,m.account));
   if(m.host)el.append(frEl('span','wr-tag','Host'));
   if(m.id===wrRoom.you)el.append(frEl('span','wr-tag','You'));
   return el;
@@ -57,8 +57,12 @@ function wrShow(first){
   el('wr-seats').replaceChildren(...r.seats.map(side=>{
     const m=r.members.find(x=>x.seat===side),row=frEl('div','wr-seat '+side+(m?'':' empty'));
     row.append(frEl('span','wr-side',WR_SIDE[side]),m?wrPerson(m):frEl('div','wr-person','Open seat'));
-    if(big)row.append(wrTeam(side));
-    if(!m)row.append(move(side,me.seat==='watch'?'Play':'Sit here'));
+    const btns=frEl('div','wr-btns'),picking=!m&&aiSeatPicking===side;
+    if(big)btns.append(wrTeam(side));
+    if(!m&&!picking)btns.append(move(side,me.seat==='watch'?'Play':'Sit here'));
+    btns.append(...aiSeatControls(side,m));
+    if(btns.childElementCount)row.append(btns);
+    if(picking)row.append(aiSeatChoices(side));
     return row;
   }));
   const watching=r.members.filter(m=>m.seat==='watch');

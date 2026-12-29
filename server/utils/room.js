@@ -16,6 +16,7 @@
 //                     the room shows: &title=, &theme=, &map=, &blocked= (as Open Rooms' listing, room-list.js)
 //   big=1             the page knows games of 3 and 4 players: a host's lets the room be one, and then only
 //                     pages that know them are let in (an older one is told 'full')
+//   ai=hard&seat=b&by=3   an AI that the player with id 3 adds to an empty seat before the match ('full' if it is taken)
 //   role=host&new=1   Invite a Friend made this code: the room must be empty ('taken' if not)
 //   role=guest        typed a code or opened an invite link: the host must be there ('notfound')
 //   role=...&wait=1   Find Match paired them: either may arrive first
@@ -31,7 +32,7 @@
 //                     'start' tells both what it is (timer)
 import { DurableObject } from 'cloudflare:workers';
 import { TURN_DEFAULT, alarmAt, clockEvent, newClock, onActed, onAlarm, onState, turnSeconds } from './turn-clock.js';
-import { MAX_MEMBERS, SEATS, cheatOn, freeSeat, lobbyEvent, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
+import { MAX_MEMBERS, SEATS, aiLevel, aiName, cheatOn, freeSeat, lobbyEvent, mayRemove, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
 import { MAX_MESSAGE, THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanPassword, cleanTitle, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
@@ -64,6 +65,8 @@ export class Room extends DurableObject {
       : others.length >= 2 || others.some(ws => entryOf(ws).host === (role === 'host')) ? 'full'
       : role === 'guest' && !url.searchParams.get('wait') && !others.length ? 'notfound'
       : null;
+    const ai = role === 'guest' ? aiLevel(url.searchParams.get('ai')) : null, aiSeat = url.searchParams.get('seat');
+    if (!refusal && ai && !(game && game.big && !game.started && moveMember(others.map(entryOf), {}, aiSeat, seatsOf(game)) && aiSeat !== 'watch')) refusal = 'full';
     if (!refusal && role === 'guest' && lock && hash !== lock) refusal = 'password';
     // a refused line gets no seat, so its closing tells nobody that a player left
     const { server, response } = acceptSocket(this.ctx, [refusal ? 'refused' : 'in'], url.searchParams.get('proto'));
@@ -74,13 +77,14 @@ export class Room extends DurableObject {
     }
 
     const waitingRoom = !!game || (fresh && url.searchParams.get('lobby') === '1');
-    const seat = !waitingRoom ? (role === 'host' ? 'w' : 'b')
+    const seat = ai ? aiSeat : !waitingRoom ? (role === 'host' ? 'w' : 'b')
       : (game && game.started) || url.searchParams.get('watch') === '1' ? 'watch' : freeSeat(others.map(entryOf), seatsOf(game || {}));
     server.serializeAttachment({
       id: 1 + Math.max(0, ...others.map(ws => entryOf(ws).id || 0)),
       seat,
       host: role === 'host',
-      name: cleanName(url.searchParams.get('name')),
+      name: ai ? aiName(ai, others.map(entryOf)) : cleanName(url.searchParams.get('name')),
+      ...(ai ? { ai, by: Number(url.searchParams.get('by')) || 0 } : {}),
       account: url.searchParams.get('acct') === '1',
       icon: cleanIcon(url.searchParams.get('icon')),
       lock: role === 'host' && fresh ? hash : null,
@@ -128,12 +132,19 @@ export class Room extends DurableObject {
     for (const ws of members) sendEvent(ws, 'lobby', lobbyEvent(game, entries, entryOf(ws)));
   }
 
-  // {type:'seat', seat} from anyone moves them; the host's 'size', 'teams' and 'cheat' and anyone's 'team' set the game up
+  // {type:'aiout', id} sends an AI away (mayRemove). {type:'seat', seat} from anyone moves them; the host's 'size', 'teams' and 'cheat' and anyone's 'team' set the game up
   // (setGame in waiting-room.js); {type:'start'} from the host begins, every seat taken
   async lobbyMessage(ws, msg, game) {
     if (game.started) return;
     const members = this.members(), me = entryOf(ws);
-    if (msg.type === 'seat' && moveMember(members.map(entryOf), me, msg.seat, seatsOf(game))) {
+    if (msg.type === 'aiout') {
+      const gone = members.find(o => entryOf(o).id === msg.id);
+      if (!gone || !mayRemove(me, entryOf(gone))) return;
+      sendEvent(gone, 'removed');
+      closeQuietly(gone, 1000, 'removed');
+      gone.serializeAttachment({ ...entryOf(gone), seat: 'done' });
+      await this.tellLobby();
+    } else if (msg.type === 'seat' && moveMember(members.map(entryOf), me, msg.seat, seatsOf(game))) {
       ws.serializeAttachment({ ...me, seat: msg.seat });
       await this.tellLobby();
     } else if (game.big && setGame(game, me, msg)) {
@@ -189,7 +200,7 @@ export class Room extends DurableObject {
     const game = await this.ctx.storage.get('game');
     let msg = null;
     try { msg = JSON.parse(message); } catch (e) { /* passed on as it is */ }
-    if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
+    if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat', 'aiout'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
     if (seat === 'watch' || seat === 'done' || (game && !game.started)) return;
     if (msg && msg.type === 'acted') {   // for the clock alone
       await this.timed(clock => onActed(clock, seat, msg.skipped, Date.now()));

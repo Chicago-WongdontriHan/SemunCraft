@@ -239,6 +239,32 @@ async function waitingRoom(){
 }
 
 // three and four players: seats, teams, and playing on when one leaves
+// AIs in a waiting room: members whose lines their player's page holds (js/utils/ai-seats.js)
+async function aiSeats(){
+  const say=(p,m)=>p.ws.send(JSON.stringify(m)),lobby=(p,fits)=>p.next(m=>m.event==='lobby'&&fits(m)),who=m=>m.members.map(x=>x.name+':'+x.seat+(x.ai?':'+x.ai+':'+x.by:'')).join(' ');
+  const host=connect('/room/new?lobby=1&big=1&clock=1&timer=45&name=Ana&title=Bots&pw=key'),code=(await host.event('joined')).code;
+  check((await lobby(host,()=>true)).ais===true,'the room says it takes AIs');
+  const ai=(level,seat,by,more='&pw=key')=>connect('/room/'+code+'?role=guest&lobby=1&big=1&clock=1&name=Me&ai='+level+'&seat='+seat+'&by='+by+more);
+  check(!!(await ai('easy','b',1,'').event('password')),'an AI needs the password as anyone does');
+  check(!!(await ai('easy','w',1).event('full')),'it can\'t take a seat that is taken');
+  check(!!(await ai('easy','watch',1).event('full')),'nor observe');
+  check(!!(await ai('easy','r',1).event('full')),'nor sit where there is no seat');
+  say(host,{type:'size',size:4});await lobby(host,m=>m.seats.length===4);
+  const bo=connect('/room/'+code+'?role=guest&lobby=1&big=1&clock=1&name=Bo&pw=key');await lobby(bo,m=>m.members.length===2);
+  const one=ai('hard','u',1);check(who(await lobby(bo,m=>m.members.length===3))==='Ana:w Bo:b Hard AI:u:hard:1','the host adds one where it was asked for, and it is named by its level');
+  const two=ai('hard','r',2),full=await lobby(host,m=>m.members.length===4);
+  check(/Hard AI 2:r:hard:2/.test(who(full))&&full.ready&&full.members[3].account===null,'a player adds another: '+who(full));
+  say(bo,{type:'aiout',id:3});say(bo,{type:'aiout',id:1});await quiet(200);check(!one.inbox.some(m=>m.event==='removed'),'a player can\'t send the host\'s away');
+  host.inbox.length=0;say(bo,{type:'aiout',id:4});await two.event('removed');check(who(await lobby(host,m=>m.members.length===3))==='Ana:w Bo:b Hard AI:u:hard:1','but can their own');
+  const three=ai('master','r',2);await lobby(host,m=>m.members.length===4);
+  host.inbox.length=0;say(host,{type:'aiout',id:(await lobby(bo,m=>/Master/.test(who(m)))).members.find(m=>m.ai==='master').id});await three.event('removed');check(true,'the host can send any away');
+  ai('easy','r',1);await lobby(host,m=>/Easy AI:r/.test(who(m)));
+  say(host,{type:'start'});const st=await one.event('start');check(st.seat==='u'&&st.sides.r.name==='Easy AI'&&st.sides.r.account===null,'an AI is told of the start as any player');
+  check(!!(await ai('easy','b',1).event('full')),'none comes once the match is on');
+  bo.ws.close();await one.event('left');check(who(await lobby(one,m=>m.members.length===3)).includes('Ana:w'),'and it sees who is still there');
+  host.ws.close();const alone=await lobby(one,m=>m.members.length===2);check(alone.members.every(m=>m.ai),'or that nobody is but AIs: '+who(alone));
+  one.ws.close();
+}
 async function bigRooms(){
   const say=(p,m)=>p.ws.send(JSON.stringify(m)),lobby=(p,fits)=>p.next(m=>m.event==='lobby'&&fits(m));
   const seats=m=>m.members.map(x=>x.name+':'+x.seat).join(' '),teams=m=>JSON.stringify(m.teams);
@@ -604,7 +630,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['three and four',bigRooms],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

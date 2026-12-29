@@ -1,5 +1,5 @@
 // ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
-// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in five trees (the two about Pip and his friends share the Hero tab),
+// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in five trees (two share the Army tab, and two the Hero tab),
 // each skill opening the ones its arrows lead to (skillNeeds); Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
@@ -24,7 +24,7 @@ const SKILL_TREE=[
     {id:'vault',at:[0,3],needs:['pocket'],name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
     {id:'barrel',at:[1,4],needs:['bottle'],name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
     {id:'masonry',at:[2,4],needs:['mines'],name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
-  {name:'Army',tint:'red',skills:[
+  {name:'Army',group:'Army',tab:'Defense',tint:'red',skills:[
     {id:'crown',at:[1,0],name:'Thick Crown',art:'king',icon:'healthUp',text:'Your King has 1 more Health.',line:'King +1 Health'},
     {id:'squire',at:[2,0],name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
     {id:'shields',at:[0,1],needs:['crown'],name:'Sturdy Pawns',art:'pawn',icon:'healthUp',text:'The pawns you start a stage with have 1 more Health.',line:'starting pawns +1 Health'},
@@ -34,7 +34,7 @@ const SKILL_TREE=[
     {id:'kingsword',at:[1,3],needs:['armor','guard'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
     {id:'horses',at:[0,4],needs:['veterans'],name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
     {id:'keep',at:[2,4],needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'}]},
-  {name:'Tactics',tint:'blue',skills:[
+  {name:'Tactics',group:'Army',tab:'Attack',tint:'blue',skills:[
     {id:'watch',at:[0,0],name:'Lookout',art:'mage',icon:'scry',text:'Waves show 1 turn sooner.',line:'waves seen sooner'},
     {id:'view',at:[2,0],name:'Long View',art:'mage',icon:'delay',text:'5 more turns on every stage that has to be won in time.',line:'+5 turns'},
     {id:'mud',at:[0,1],needs:['watch'],name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
@@ -267,7 +267,7 @@ function skillGrooves(b,have){
 function renderSkillTree(){
   const left=skillPointsLeft(),have=skillsLearned(),b=SKILL_TREE[skillTab];
   document.getElementById('skill-points').innerHTML='<span>Points<br>left</span><b>'+left+'</b>';
-  // trees of one `group` share a tab: its name on top and a half for each (the user, 2026-12-29: Hero and Powers are both his)
+  // trees of one `group` share a tab: its name on top and a half for each (the user, 2026-12-29: Hero and Powers are both his, Army and Tactics both the army's)
   const tab=(t,n)=>{
     const got=t.skills.filter(s=>have.includes(s.id)).length,can=t.skills.some((s,k)=>!skillBlock(t,k));
     return '<button type="button" role="tab" class="skill-tab" aria-selected="'+(n===skillTab)+'" onclick="pickSkillTab('+n+')">'

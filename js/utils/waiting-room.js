@@ -70,7 +70,7 @@ function wrShow(first){
   setPvpLobbyStatus(!full?'Waiting for a player to take the open seat.':!ready?'Every team needs at least one player.':me.host?'Every seat is taken. Start when everyone is ready.':'Waiting for '+(host?host.name:'the host')+' to start the match.');
 }
 
-// how many play and in how many teams: the host's to pick, the others see it. Not shown by a match server that has
+// how many play, in how many teams, and whether players may use Map Cheat: the host's to pick, the others see it. Not shown by a match server that has
 // no games of 3 and 4 (its rooms say nothing of teams)
 function wrSetup(){
   const box=document.getElementById('wr-setup'),r=wrRoom,host=wrMe().host;
@@ -85,7 +85,8 @@ function wrSetup(){
   };
   const teams=[];for(let k=2;k<=n;k++)teams.push([k,k===n?'Free for all':String(k)]);
   box.replaceChildren(row('Players',[[2,'2'],[3,'3'],[4,'4']],n,k=>({type:'size',size:k})),
-    ...(n>2?[row('Teams',teams,r.count,k=>({type:'teams',count:k}))]:[]));
+    ...(n>2?[row('Teams',teams,r.count,k=>({type:'teams',count:k}))]:[]),
+    ...(r.cheat===undefined?[]:[row('Map Cheat',[[true,'Allowed'],[false,'Off']],r.cheat,k=>({type:'cheat',on:k}))]));   // a server from before it says nothing
 }
 // a seat's team: a tap moves it on to the next one (the host any seat's, a player their own)
 function wrTeam(side){

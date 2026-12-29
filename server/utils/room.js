@@ -31,7 +31,7 @@
 //                     'start' tells both what it is (timer)
 import { DurableObject } from 'cloudflare:workers';
 import { TURN_DEFAULT, alarmAt, clockEvent, newClock, onActed, onAlarm, onState, turnSeconds } from './turn-clock.js';
-import { MAX_MEMBERS, SEATS, freeSeat, lobbyEvent, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
+import { MAX_MEMBERS, SEATS, cheatOn, freeSeat, lobbyEvent, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
 import { MAX_MESSAGE, THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanPassword, cleanTitle, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
 const ROLES = ['host', 'guest'];
@@ -128,7 +128,7 @@ export class Room extends DurableObject {
     for (const ws of members) sendEvent(ws, 'lobby', lobbyEvent(game, entries, entryOf(ws)));
   }
 
-  // {type:'seat', seat} from anyone moves them; the host's 'size' and 'teams' and anyone's 'team' set the game up
+  // {type:'seat', seat} from anyone moves them; the host's 'size', 'teams' and 'cheat' and anyone's 'team' set the game up
   // (setGame in waiting-room.js); {type:'start'} from the host begins, every seat taken
   async lobbyMessage(ws, msg, game) {
     if (game.started) return;
@@ -159,7 +159,7 @@ export class Room extends DurableObject {
   tellStart(ws, game, entries) {
     const { seat } = entryOf(ws), sides = game.sides || namesOf(entries, seatsOf(game)), them = sides[seat === 'w' ? 'b' : 'w'];
     sendEvent(ws, 'start', {
-      code: game.code, role: ROLE_OF[seat], timer: game.timer, sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
+      code: game.code, role: ROLE_OF[seat], timer: game.timer, cheat: cheatOn(game), sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
       ...(seatsOf(game).length > 2 ? { seat, teams: game.teams, gone: game.gone || [] } : seat === 'watch' ? {} : { opponent: them.name, opponentAccount: them.account, opponentIcon: them.icon }),
     });
   }
@@ -189,7 +189,7 @@ export class Room extends DurableObject {
     const game = await this.ctx.storage.get('game');
     let msg = null;
     try { msg = JSON.parse(message); } catch (e) { /* passed on as it is */ }
-    if (game && msg && ['seat', 'start', 'size', 'teams', 'team'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
+    if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
     if (seat === 'watch' || seat === 'done' || (game && !game.started)) return;
     if (msg && msg.type === 'acted') {   // for the clock alone
       await this.timed(clock => onActed(clock, seat, msg.skipped, Date.now()));

@@ -352,6 +352,7 @@ let campaignDefeat='';     // why the level was lost, shown on the defeat card
 // ── PVP STATE ────────────────────────────────────────────────────────────────
 // conn: the line to the other player (ONLINE_CONN in js/pvp.js); pvpRole: 'host' (White) or 'guest'
 let conn=null,pvpRole=null,pvpActive=false;
+let pvpNoCheat=false;   // the room's host turned Map Cheat off (pvpSetCheat in js/pvp.js)
 
 // ── AI STATE ─────────────────────────────────────────────────────────────────
 const STRATEGIES=['pawn_troops','knight_attack','pawn_knight','bishop_pawn','rook_pawn'];

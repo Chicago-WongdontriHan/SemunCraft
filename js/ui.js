@@ -339,7 +339,7 @@ function goIntro(){
   if(typeof stopAiVsAi==='function')stopAiVsAi();
   // leaving to the menu ends a multiplayer match
   if(pvpActive){pvpActive=false;try{if(conn)conn.close();}catch(e){}}
-  wrStopWatching();bigGame=null;
+  wrStopWatching();bigGame=null;pvpSetCheat(true);
   // reset board size if coming from campaign
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
@@ -516,6 +516,7 @@ function showFloatingMessage(text,tileIdx,opts){
 
 // ── FOG OF WAR TOGGLE ────────────────────────────────────────────────────────
 function toggleMapCheat(){
+  if(pvpNoCheat)return;   // the room's host turned it off (js/pvp.js)
   mapCheat=!mapCheat;
   if(mapCheat&&cheatCosts())campaignCheated=true;   // the third star is gone (js/utils/undo.js)
   syncCheat();syncUndo();

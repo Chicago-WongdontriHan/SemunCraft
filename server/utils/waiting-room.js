@@ -25,13 +25,18 @@ export function evenTeams(seats, count) {
   return Object.fromEntries(seats.map((s, i) => [s, 1 + i % count]));
 }
 
-// the host's {type:'size'} and {type:'teams'}, and a player's or the host's {type:'team', seat, team}: true if it changed the game
+// the host's {type:'size'}, {type:'teams'} and {type:'cheat', on} (may players use Map Cheat? yes unless the host says no), and a player's or the host's {type:'team', seat, team}: true if it changed the game
 export function setGame(game, me, msg) {
   if (msg.type === 'size') {
     if (!me.host || ![2, 3, 4].includes(msg.size) || msg.size === (game.size || 2)) return false;
     game.size = msg.size;
     game.count = game.size;
     game.teams = evenTeams(seatsOf(game), game.size);
+    return true;
+  }
+  if (msg.type === 'cheat') {
+    if (!me.host || typeof msg.on !== 'boolean' || msg.on === cheatOn(game)) return false;
+    game.cheat = msg.on;
     return true;
   }
   const seats = seatsOf(game), count = teamCount(game);
@@ -47,6 +52,7 @@ export function setGame(game, me, msg) {
   game.teams[msg.seat] = msg.team;
   return true;
 }
+export function cheatOn(game) { return game.cheat !== false; }
 export function teamCount(game) { return game.count || seatsOf(game).length; }
 
 // can the match begin? every seat taken, and somebody in every team
@@ -67,7 +73,7 @@ export function lobbyEvent(game, entries, me) {
   return {
     code: game.code, title: game.title, locked: game.locked, theme: game.theme, map: game.map, blocked: game.blocked,
     timer: game.timer, started: game.started, seats: seatsOf(game), you: me.id,
-    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), ready: ready(game, entries) } : {}),
+    ...(game.big ? { teams: seatsOf(game).length > 2 ? game.teams : null, count: teamCount(game), cheat: cheatOn(game), ready: ready(game, entries) } : {}),
     members: entries.map(e => ({ id: e.id, seat: e.seat, host: !!e.host, ...shown(e) })).sort((a, b) => a.id - b.id),
   };
 }

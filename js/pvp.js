@@ -18,6 +18,8 @@ const MATCH_SERVER='wss://semuncraft-match.semuncraft.workers.dev';
 // an observer (js/utils/waiting-room.js) looks on from White's side and never has a turn
 function myColor(){ if(trainingMode)return turn; if(!pvpActive)return 'w'; if(bigGame)return bigGame.me; return pvpRole==='guest'?'b':'w'; }
 function pvpWatching(){ return pvpRole==='watch'; }
+// a room whose host turned Map Cheat off (the user, 2026-12-29): its players have no button for it, observers see all anyway
+function pvpSetCheat(on){ pvpNoCheat=!on; document.body.classList.toggle('no-cheat',!on); }
 function isMyTurn(){ return !pvpWatching()&&turn===myColor(); }
 function broadcastState(winner){ if(!pvpActive||pvpWatching()||!conn||!conn.open)return; conn.send(JSON.stringify({type:'state',by:myColor(),gd:spawnRemaining(),tn:turnCountText(),pieces,turn,over,winner:winner||null,wt:whiteTargets,bt:blackTargets,blf:blackLastFrom,blt:blackLastTo,tiles:tileData,theme:mapTheme,log:sharedLog,el:elixir,mt:mineTurns,gs:goldSpent,ol:orderLeft,sp:springs,up:upgrades,rs:research,mm:meteors,fl:flareTiles,ht:meteorFell||undefined,rp:typeof replayToSend==='function'?replayToSend():undefined,...bigSay()})); sharedLog=[]; meteorFell=null; }
 
@@ -511,7 +513,7 @@ function pvpBegin(ev){
   if(!wrRoom)pvpUnlist();   // a waiting room's stays, for observers
   wrSides=sides||null; pvpDealtMap=map||null;
   pvpOpponent=opponent||''; pvpOpponentIcon=opponentIcon||null;
-  bigSet(ev);
+  bigSet(ev); pvpSetCheat(ev.cheat!==false);
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
   frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');

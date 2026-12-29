@@ -70,5 +70,12 @@ for(const c of ['w','b']){
   T.act(c,'doSkip()');
   for(const p of ['w','b']){const B=T.G[p].get('pieces');same(c+"'s strip on "+p+"'s page",[B[22]&&B[22].stripped,B[22]&&B[22].hp,B[40].mana,T.G[p].get('turn')],[true,1,1,o]);}
 }
+// a room whose host turned Map Cheat off, and one that allows it
+{
+  const T=twoPages(),button=require('fs').readFileSync(__dirname+'/../js/ui.js','utf8').match(/function toggleMapCheat\(\)\{[\s\S]*?\n\}/)[0];
+  T.G.b.run('var syncCheat=()=>{},syncUndo=()=>{},renderMinimap=()=>{},cheatCosts=()=>false;'+button);
+  const flip=on=>{T.G.b.run('pvpSetCheat('+on+');toggleMapCheat()');return T.G.b.get('mapCheat');};
+  same('Map Cheat where the host turned it off',flip(false),false);same('and where it is allowed',flip(true),true);
+}
 console.log(failures?failures+' failures':'all online tests passed');
 process.exitCode=failures?1:0;

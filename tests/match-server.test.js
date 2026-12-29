@@ -259,7 +259,11 @@ async function bigRooms(){
   say(bo,{type:'team',seat:'b',team:1});check(teams(await lobby(host,m=>m.teams&&m.teams.b===1))==='{"w":1,"b":1,"r":1,"u":2}','a player changes only their own team');
   say(di,{type:'team',seat:'u',team:1});check((await lobby(host,m=>m.teams&&m.teams.u===1)).ready===false,'an empty team can\'t start');
   say(host,{type:'start'});await quiet(200);check(!host.inbox.some(m=>m.event==='start'),'nor does it');
-  host.inbox.length=0;say(host,{type:'team',seat:'r',team:2});say(host,{type:'team',seat:'u',team:2});await lobby(host,m=>m.ready&&m.teams&&m.teams.u===2);
+  host.inbox.length=0;say(host,{type:'team',seat:'r',team:2});say(host,{type:'team',seat:'u',team:2});const set=await lobby(host,m=>m.ready&&m.teams&&m.teams.u===2);
+  // Map Cheat: allowed until the host, and only the host, says no
+  check(set.cheat===true,'Map Cheat is allowed at first');
+  host.inbox.length=0;say(bo,{type:'cheat',on:false});say(host,{type:'cheat',on:'no'});await quiet(200);check(!host.inbox.some(m=>m.event==='lobby'),'a player can\'t turn it off');
+  say(host,{type:'cheat',on:false});check((await lobby(host,()=>true)).cheat===false,'the host can');
   // down to three and up again
   host.inbox.length=0;say(host,{type:'size',size:3});const three=await lobby(host,m=>m.seats.length===3);
   check(/Di:watch/.test(seats(three))&&three.count===3,'with a seat less its player observes');
@@ -268,6 +272,7 @@ async function bigRooms(){
   say(host,{type:'start'});
   const [hs,cs,es]=await Promise.all([host.event('start'),cy.event('start'),ed.event('start')]);
   check(hs.role==='host'&&hs.seat==='w'&&cs.role==='guest'&&cs.seat==='r'&&es.role==='watch'&&cs.sides.u.name==='Di'&&JSON.stringify(cs.teams)==='{"w":1,"b":2,"r":1,"u":2}','each is told their seat, the teams and who plays');
+  check(hs.cheat===false&&cs.cheat===false&&es.cheat===false,'the match begins with it off');
   for(const [p,turn,n] of [[host,'b',1],[bo,'r',2],[cy,'u',3]]){say(p,{type:'state',turn,n});await di.next(m=>m.n===n);const c=await di.next(m=>m.event==='clock'&&m.turn===turn);check(c.left>40000,'the clock runs for '+turn);}
   // one leaves: the others play on
   cy.ws.close();const l=await host.event('left');check(l.seat==='r'&&l.name==='Cy','the others are told who left');

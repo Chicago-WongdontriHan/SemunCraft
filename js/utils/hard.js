@@ -10,7 +10,7 @@
 // They go for whoever stands on the goal, as on Easy and Normal (js/utils/press-goal.js).
 // After any change here, simulate: a player who plays each move on for some turns should almost never win without
 // skills, and mostly win with the Army or the Hero tree (36 points). Nor may a piece parked on the goal win it with 36.
-const holdGoal=(what,turns,n)=>({defeat:n,goal:'Hold '+what+' for '+turns+' turns, and beat '+n+' enemies'});
+const holdGoal=(what,turns,n)=>({defeat:n,goal:'Be on '+what.replace('or the ','or ')+' when turn '+turns+' ends, and beat '+n+' enemies'});
 const foe=(type,r,c,more)=>Object.assign({type,r,c},more),helmFoe=(r,c)=>foe('pawn',r,c,{fortified:true});
 const HARD={
   // Chapter 2: more and stronger enemies, less Gold and fewer turns. A Siege Tower never walks, so one behind the others
@@ -94,7 +94,7 @@ function hardOpen(i){
 }
 // how this stage is played now: 'hard', true for Easy or false for Normal, which a stage without Hard falls back to
 function stagePick(i){return hardPicked()&&hardOpen(i)?'hard':easyPicked();}
-// the objective in the panel beside the board, counting: 'Hold the mine for 12 turns, beaten 2 of 3'. On a phone it is one
+// the objective in the panel beside the board, counting: 'Be on the mine when turn 12 ends, beaten 2 of 3'. On a phone it is one
 // line, cut where it ends, so the count takes the place of the words it stands for.
 function countedGoal(lv){
   if(lv.loot)return SemunGuards.holder(pieces)>=0?'Get out with the Gold':'Take the Gold';   // js/utils/guards.js

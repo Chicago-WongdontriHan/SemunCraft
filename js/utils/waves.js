@@ -44,7 +44,7 @@ function waveNames(wave){
 // how many of White's turns are left before a wave lands, this one included
 function waveTurnsLeft(wave){return wave.turn-whiteTurnCount;}
 function nextWave(){return campaignLevel&&(campaignLevel.waves||[]).find(w=>waveTurnsLeft(w)>0);}
-// the status line on White's turns: what is coming, or how long is left to hold
+// the status line on White's turns: what is coming, or how long is left
 function waveStatus(){
   if(campaignLevel&&campaignLevel.loot)return guardStatus();   // js/utils/guards.js
   if(!campaignLevel||!campaignLevel.waves)return '';
@@ -54,7 +54,11 @@ function waveStatus(){
 function waveWords(){
   const w=nextWave(),left=(campaignLevel.surviveTurns||0)-whiteTurnCount;
   if(!w&&campaignLevel.winType==='defeat')return 'That was the last wave: '+(campaignLevel.defeat-campaignBeaten())+' left';
-  if(!w)return 'That was the last wave. Hold '+left+' more turn'+(left===1?'':'s');
+  // on a `hold` stage only where you stand at the end counts, so it doesn't say "hold" (the user, 2026-12-29)
+  if(!w){
+    const end=left>1?'in '+left+' turns':'when this turn ends';
+    return 'That was the last wave. '+(campaignLevel.winType==='hold'?'Be on a gold square '+end:left>1?left+' turns to go':'One turn to go');
+  }
   const t=waveTurnsLeft(w);
   return t>waveNotice()?'Next wave in '+t+' turns':cap1(waveNames(w))+(t===1?' landing after this turn':' landing in '+t+' turns');
 }

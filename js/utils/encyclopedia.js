@@ -84,6 +84,7 @@ const ENCY_RULES=()=>[
     ['Undo and Map Cheat','undo','On a campaign stage, Undo takes back your last move and the enemy’s answer, as often as you like. A stage won with it gives 2 stars at most and no special star. So does Map Cheat, where the stage starts with it off.'],
     ['Castling','masonry','On Clash in the Dunes only: a King who hasn’t moved goes 2 squares toward a Rook that hasn’t either, and the Rook crosses over. The way must be clear, and no enemy may have the King’s squares in range. Neither fires that turn.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left. They go for whoever stands on the mine or spring you hold, so don’t leave that piece alone.'],
+    ['Being on the mine at the end','target','Where the goal is to be on a mine, a spring, a floor or a bridge when a turn ends, only that moment counts: any piece of yours on a gold square will do. You may leave and come back before then.'],
   ]],
   ['Pirates',[
     ['Boats','spawn','A boat with black sails lands on the red square in front of it when its number runs out. The pirates aboard are ordinary pieces in pirate clothes. They can’t move or attack on the turn they land.'],

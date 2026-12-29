@@ -380,6 +380,35 @@ async function friends(){
   for(const p of [a,b])await account('POST','/me/delete',p.token);
 }
 
+// shared replays (server/utils/replays.js): held under a code for anyone with it, sent to friends only, gone with the account
+async function replays(){
+  const data='1'+'A'.repeat(50000);
+  check((await account('GET','/replay/ABCDEFGH')).status===404,'a code with no replay is not found');
+  check((await account('POST','/me/replay',undefined,{data})).status===401,'sharing by a short code needs a sign-in');
+  if(!LOCAL)return;
+  const run=Math.random().toString(36).slice(2,7),token=l=>idToken('rp-'+l+'-'+run),a=token('A'),b=token('B');
+  for(const [t,l] of [[a,'Ra '],[b,'Rb ']])await account('POST','/me/name',t,{name:l+run});
+  check((await account('POST','/me/replay',a,{data:'<b>'})).body.error==='invalid','only a packed replay is held');
+  const {code}=(await account('POST','/me/replay',a,{data})).body;
+  check(/^[A-HJKMNP-Z2-9]{8}$/.test(code),'a shared replay has a code: '+code);
+  check((await account('GET','/replay/'+code)).body.data===data,'anyone can fetch it, whole');
+  check((await account('POST','/me/progress',a,{x:'y'.repeat(20000)})).status===413,'other requests stay small');
+  const A=connect('/me/live',['semuncraft','auth.'+a]),B=connect('/me/live',['semuncraft','auth.'+b]);
+  check(Array.isArray((await A.event('friends')).replays)&&!!await B.event('friends'),'the list says the server holds replays');
+  const say=async(p,m)=>{p.ws.send(JSON.stringify(m));return p.event('result');};
+  check((await say(A,{type:'replay',name:'Rb '+run,code})).error==='notfriends','only friends can be sent one');
+  await say(A,{type:'add',name:'Rb '+run});await say(B,{type:'accept',name:'Ra '+run});
+  check((await say(A,{type:'replay',name:'Rb '+run,code})).state==='sent','a friend is sent one');
+  check((await B.event('replay')).name==='Ra '+run,'and told at once');
+  const got=await B.next(m=>m.event==='friends'&&m.replays.length);
+  check(got.replays[0].code===code&&got.replays[0].name==='Ra '+run,'and has it on their list');
+  B.inbox.length=0;B.ws.send(JSON.stringify({type:'replay-drop',code}));
+  check(!(await B.event('friends')).replays.length,'until they take it off');
+  await account('POST','/me/delete',a);
+  check((await account('GET','/replay/'+code)).status===404,'a deleted account leaves no replays');
+  await account('POST','/me/delete',b);A.ws.close();B.ws.close();
+}
+
 // the turn clock: short turns are only given by `wrangler dev --var TEST_TIMERS:1`; elsewhere this checks
 // the choice and the first countdown
 async function turnClock(){
@@ -466,7 +495,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

@@ -332,6 +332,7 @@ function recolour(svg,team){
 // plain: leave out the theme's ground decoration (for small icons like the merge chart)
 function pieceSVG(type,color,theme,size,plain){
   if(theme==='ocean'&&typeof onBeach==='function'&&onBeach())theme=typeof UNIT_ART!=='undefined'&&UNIT_ART[type]?'desert':'beach';   // js/utils/beach.js
+  if(theme==='ocean'&&typeof inHall==='function'&&inHall()&&!(typeof UNIT_ART!=='undefined'&&UNIT_ART[type]))theme='hall';   // js/utils/finale-art.js
   // combined units (the Mage) are drawn by pieces/combined/make.js and shipped as markup in units-art.js
   if(typeof UNIT_ART!=='undefined'&&UNIT_ART[type]){
     const art=UNIT_ART[type][theme]||UNIT_ART[type].forest;

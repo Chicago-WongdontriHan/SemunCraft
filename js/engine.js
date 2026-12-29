@@ -11,6 +11,7 @@
 
 // the campaign's monsters (js/utils/boss-rules.js), one set of rules for this engine and the browser game
 const Boss=typeof module!=='undefined'&&module.exports?require('./utils/boss-rules.js'):root.SemunBoss;
+const Finale=typeof module!=='undefined'&&module.exports?require('./utils/finale-rules.js'):root.SemunFinale;   // the last stage's second half
 // Chapter 3's enemies going for whoever stands on the goal (js/utils/press-goal.js), shared the same way
 const Press=typeof module!=='undefined'&&module.exports?require('./utils/press-goal.js'):root.SemunPress;
 // how the campaign's hero strikes with the skill tree's Powers (js/utils/hero-rules.js), shared the same way
@@ -203,6 +204,7 @@ function copyPiece(p){
   if(!p)return p;
   const q={...p};
   if(p.boss)q.boss=Boss.copy(p.boss);
+  if(p.magic)q.magic=Finale.copyMagic(p.magic);
   if(p.order)q.order={to:p.order.to,turns:p.order.turns};
   return q;
 }
@@ -1233,7 +1235,7 @@ function campaignResult(s,midTurn){
   }
   // whoever started the level with a King loses it by losing him
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){
-    if(!B.some(p=>p&&p.color==='b'&&p.type==='king'))return'win';
+    if(lv.finale?Finale.kingBeaten(lv,s.wave,B):!B.some(p=>p&&p.color==='b'&&p.type==='king'))return'win';
   }
   if(lv.winType==='destroy_hero'&&!B.some(p=>p&&p.color==='b'&&p.hero))return'win';
   if((lv.white||[]).some(p=>p.type==='king')&&!B.some(p=>p&&p.color==='w'&&p.type==='king'))return'lose';
@@ -2047,12 +2049,9 @@ function chessAI(s,events){
   botMove(s,best.i,best.j,events);
 }
 
-// The monster's own turn, at the head of Black's (bossAct in js/utils/boss.js): the squares it marked a turn ago are
-// struck, then it moves, marks or raises the next (js/utils/boss-rules.js). The rest of Black's pieces take their
-// ordinary turn after it. White's locks on it follow it as it moves.
-function bossTurn(s,events){
-  const at=Boss?Boss.find(s.board):-1;if(at<0)return;
-  const B=s.board,v=bossView(s),{hits}=Boss.strike(v,at);
+// squares marked by the piece on `at` a turn or two ago are struck: hits [{at, dmg}] (bossHits in js/utils/boss.js)
+function strikeMarks(s,at,hits,events){
+  const B=s.board;
   for(const h of hits){
     if(s.over)return;
     const t=B[h.at];t.hp-=h.dmg;
@@ -2065,6 +2064,14 @@ function bossTurn(s,events){
       const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}
     }
   }
+}
+// The monster's own turn, at the head of Black's (bossAct in js/utils/boss.js): the squares it marked a turn ago are
+// struck, then it moves, marks or raises the next (js/utils/boss-rules.js). The rest of Black's pieces take their
+// ordinary turn after it. White's locks on it follow it as it moves.
+function bossTurn(s,events){
+  const at=Boss?Boss.find(s.board):-1;if(at<0)return;
+  const B=s.board,v=bossView(s),{hits}=Boss.strike(v,at);
+  strikeMarks(s,at,hits,events);
   if(s.over)return;
   const did=Boss.plan(v,at),tg=s.targets.w;
   if(did.at!==at){
@@ -2072,6 +2079,30 @@ function bossTurn(s,events){
     events.push({type:'move',from:at,to:did.at,piece:B[did.at].type});
   }
   for(const to of did.rose){s.entered++;events.push({type:'enter',to,piece:'pawn'});}
+}
+
+// The last stage (js/utils/finale-rules.js; finaleAct in js/utils/finale.js), at the head of Black's turn: the walls turn,
+// and the enemy King's spell comes due and the next is cast. Once he has fallen his mirror breaks, and that is Black's
+// turn; from then on only the monster acts. True if Black's turn is over with that (botTurn, and playTurn in rl/scripted.js).
+function finaleHead(s,events){
+  const lv=s.level,f=lv&&lv.finale;
+  if(!f||s.over||s.turn!=='b')return false;
+  const v=bossView(s),wall=THEME_TILES[s.theme].find(o=>o[2])[0];
+  for(const[i,up]of Finale.walls(v,f,s.turnCount.b,i=>s.tiles[i]===wall))setTile(s,i,up?wall:'');
+  if(Finale.begun(lv,s.wave)){bossTurn(s,events);if(!s.over)finishTurn(s,'b',events);return true;}
+  if(Finale.due(lv,s.wave,s.board)){
+    const did=Finale.shatter(v,f,()=>makePiece('pawn','w',s));
+    s.wave=1;s.meteors=s.meteors.filter(m=>m.color!=='b');
+    Finale.clean(s.targets.w,s.board);s.targets.b={};
+    events.push({type:'finale',to:did.at,shattered:did.shattered,turned:did.turned,came:did.came});
+    finishTurn(s,'b',events);
+    return true;
+  }
+  const k=Finale.kingAt(s.board);
+  strikeMarks(s,k,Finale.strike(v,k).hits,events);
+  if(s.over)return true;
+  for(const to of Finale.cast(v,k,f,()=>Object.assign(makePiece('knight','b',s),{rolled:true})).came){s.entered++;events.push({type:'enter',to,piece:'knight'});}
+  return false;
 }
 
 // Black's turn on a `swarm` level (swarmAct in js/utils/swarm.js): everyone moves, and the wave due comes in too
@@ -2094,6 +2125,7 @@ function botTurn(s){
   if(s.over)throw new Error('the game is over');
   if(s.mode!=='classic'||s.turn!=='b')throw new Error('botTurn plays Black in classic mode');
   const events=[];
+  if(finaleHead(s,events))return events;
   bossTurn(s,events);
   if(s.over)return events;
   if(s.level&&s.level.swarm)swarmTurn(s,events);
@@ -2159,7 +2191,7 @@ function act(s,a,opts){
 }
 
 const SemunEngine={
-  Boss,bossTurn,
+  Boss,bossTurn,finaleHead,Finale,
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries

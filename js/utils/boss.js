@@ -23,8 +23,8 @@ function bossAct(then){
   };
   if(struck.length)bossStrikeFx(at,struck,land);else land();
 }
-function bossHits(hits){
-  const msgs=[],name=SemunBoss.KINDS[pieces[SemunBoss.find(pieces)].type].the;
+function bossHits(hits,name){   // `name`: whose blow it was, when it is not a monster's (js/utils/finale.js)
+  const msgs=[];name=name||SemunBoss.KINDS[pieces[SemunBoss.find(pieces)].type].the;
   for(const h of hits){
     if(over)break;
     const t=pieces[h.at];

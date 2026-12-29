@@ -219,7 +219,7 @@ function openWhiteTurn(){
   if(campaignCheckpoint()){syncUI();render();return;}
   if(typeof undoMark==='function')undoMark();   // the Undo button comes back to here (js/utils/undo.js)
   syncUI();render();
-  setStatus((campaignLevel&&campaignHint)||waveStatus()||bossStatus()||"White's turn");
+  setStatus((campaignLevel&&campaignHint)||waveStatus()||bossStatus()||finaleStatus()||"White's turn");
   if(isTutorialActive())tutWhiteTurn();   // the lesson's prompts wait for this (js/tutorial.js)
 }
 

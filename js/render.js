@@ -15,6 +15,7 @@ function render(){
   boardEl.style.setProperty('--tile-ring',Math.max(1,Math.round(sqPx*0.018))+'px');
   // coordinates on a clouded square take the colour of the map's weather
   boardEl.style.setProperty('--fog-text',fogStyle().text);
+  document.body.classList.toggle('hall',inHall());   // js/utils/finale-art.js
   document.body.classList.toggle('beach',onBeach());   // js/utils/beach.js
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
@@ -50,6 +51,7 @@ function render(){
   const meteorZoneMark=(sq,i)=>{if(meteorZone&&meteorZone.has(i)){sq.classList.add('meteor-zone');const m=document.createElement('span');m.className='meteor-zone-mark';sq.appendChild(m);}};
   // a pending meteor rings every one of its four tiles in fire, through the fog and for both sides —
   // the whole point is that its target sees it coming (meteors in js/state.js)
+  const wallMark=wallMarker();   // js/utils/finale-art.js
   const bossMark=bossMarker();   // a campaign monster's marks (js/utils/boss-art.js), seen through the fog too
   const guardMark=guardMarker();   // a camp's guards, and the Gold (js/utils/guards.js)
   const boatMark=boatMarker();   // pirates on their way ashore (js/utils/pirates.js)
@@ -68,6 +70,7 @@ function render(){
   // a campaign stage's goal squares (the gate to reach, the floor to hold) and a wave about to land
   // (js/utils/waves.js), through the fog too: a stage may start with Map Cheat off
   const campaignMark=(sq,i)=>{
+    wallMark(sq,i);
     if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i)){sq.classList.add('goal-tile');if(campaignLevel.planks)sq.classList.add('planks');
       const gate=gateArt(i);if(gate){sq.classList.add('gate');sq.appendChild(gate);}}   // js/utils/gate.js
     const wave=waves.get(i);

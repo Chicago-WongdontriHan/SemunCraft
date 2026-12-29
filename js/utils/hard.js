@@ -82,8 +82,9 @@ const HARD={
   31:()=>({challenge:{type:'heroHealth',n:3},hardNote:'Pip starts with 3 less Health, and a queen comes with each of the last two waves. Only his own skills help him here',
     white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[31].white[0].hero,{hp:7})})],
     waves:CAMPAIGN_LEVELS[31].waves.map((w,k,all)=>k<all.length-2?w:{turn:w.turn,units:[['queen',0,3],...w.units.slice(1)]})}),
-  24:()=>({gold:7,enemyGold:12,par:38,turnLimit:48,hardNote:'5 less Gold and 42 turns fewer; he has 10 more Gold, two queens, a third rook, a Guardian, a Mage and a Siege Tower',
-    black:[foe('king',0,4),foe('mage',0,2),foe('queen',0,3),foe('guardian',0,5),foe('queen',0,6),foe('rook',0,7),foe('siege',1,2),foe('rook',1,3),helmFoe(1,4),foe('rook',1,5)]}),
+  24:()=>({turnLimit:80,par:50,finale:Object.assign({},CAMPAIGN_LEVELS[24].finale,{hp:55,rain:2}),
+    white:CAMPAIGN_LEVELS[24].white.map(({plus,...p})=>p.type==='king'?Object.assign(p,{plus:5}):p),
+    hardNote:'your pieces lose their extra Health, his Glass Rain falls in two places, he has 10 more Health once his mirror breaks, and you have 30 turns fewer'}),
 };
 
 function hardPicked(){try{return localStorage.getItem(EASY_STORE)==='2';}catch(e){return false;}}

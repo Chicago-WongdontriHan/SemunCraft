@@ -319,7 +319,7 @@ function bgmPlayPhrase(tune,step,t,round){
 // between two stages included), and the board's own tune in a game
 function bgmTheme(){
   const intro=document.getElementById('intro');
-  return intro&&!intro.classList.contains('hidden')?'title':mapTheme;
+  return intro&&!intro.classList.contains('hidden')?'title':inHall()?(finaleBegun()?'finale2':'finale'):mapTheme;   // the last stage has its own (js/utils/finale-art.js)
 }
 // from the title to a game or back: the old tune fades in a moment rather than play its phrase out
 function bgmSwitch(){

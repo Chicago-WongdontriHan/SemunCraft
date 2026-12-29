@@ -4,6 +4,8 @@
 // CAMPAIGN_CHAPTERS' (js/utils/chapters.js).
 const seaRows=(rows,cols)=>Array.from({length:rows*cols},(_,i)=>[Math.floor(i/cols),i%cols,'sea']);   // the open sea along the top of a board
 const seaAround=(cols,rows,top)=>seaRows(rows,cols).filter(([r,c])=>r<top||r===rows-1||c===0||c===cols-1);   // an island: the sea all round it
+// the two sets of walls in the last stage that take turns standing: one across the hall, and two along it
+const MIRROR_WALLS=[[[5,0],[5,1],[5,2],[5,8],[5,9],[5,10]],[[4,3],[5,3],[6,3],[4,7],[5,7],[6,7]]];
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
@@ -84,7 +86,7 @@ const CAMPAIGN_LEVELS=[
     story:{where:'A long clearing, three days into the wood.',
       before:[['wren','The way out is past this clearing. His queen is standing in the middle of it.'],
               ['king','Then the horse and the tower go. Strike together, and do not stand still for her.']],
-      win:[['wren','She is gone. The leaves ahead are thicker, sire. Go quietly.']],
+      win:[['wren','She is gone. I smell smoke, sire. I left something in that clearing.']],
       lose:[['mirror','A horse and a tower, for a queen. I would not have taken that trade either.']]},
   },
   {
@@ -418,14 +420,25 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','The sea takes everything back. So do I.']]},
   },
   {
-    id:24, name:'The Mirror Citadel', desc:'Everything you have learned, against a King who upgrades his pieces as he goes.',
-    cols:9, rows:9, theme:'ocean', enemy:'master', strategy:'fortress',
-    allowSpawn:true, gold:12, enemyGold:2, enemyUpgrades:true,
-    par:50, turnLimit:90, winType:'destroy_king', goal:'Destroy the Mirror King', challenge:{type:'kingSafe'},
-    // the citadel's walls: a wide gate in the middle, and a way round by each edge
-    mapCheatDefault:false,obstacles:[[2,1],[2,2],[2,6],[2,7]], tiles:[[4,4,'mine'],[4,1,'spring'],[4,7,'spring']],
-    white:[{type:'king',r:8,c:4},{type:'knight',r:7,c:3},{type:'knight',r:7,c:5},{type:'rook',r:8,c:3},{type:'bishop',r:8,c:5}],
-    black:[{type:'king',r:0,c:4},{type:'rook',r:1,c:3},{type:'rook',r:1,c:5},{type:'pawn',r:1,c:4,fortified:true}],
+    // the finale (the user, 2026-12-29: "make the final stage feel really final", "massive and very strong army and some
+    // gimmics and magic skills"): both whole armies, his spells, walls that turn, and a second half in which he fights
+    // himself (`finale`: js/utils/finale-rules.js). Your pieces have 1 more Health and your King 5: with less, a player
+    // who plays well with a good skill tree lost most games.
+    id:24, name:'The Mirror Citadel', desc:'His whole Court against everyone who walked with you. He casts spells, and the walls of his hall turn.',
+    cols:11, rows:11, theme:'ocean', enemy:'hunter',
+    allowSpawn:true, gold:10, elixir:4,
+    par:55, turnLimit:110, winType:'destroy_king', goal:'Destroy the Mirror King', challenge:{type:'kingSafe'},
+    mapCheatDefault:true,obstacles:MIRROR_WALLS[0], tiles:[[5,5,'mine'],[7,1,'spring'],[3,9,'spring']],
+    finale:{at:[1,5],hp:45,lairs:[[1,5],[4,2],[4,8]],friends:6,gate:[[3,4],[3,6],[3,3],[3,7],[2,5],[3,5]],
+      first:4,every:4,rain:1,gateN:2,twin:3,gates:[[4,2],[4,8],[5,4],[5,6]],walls:MIRROR_WALLS,wallTurns:5},
+    white:[
+      {type:'king',r:10,c:5,plus:5},{type:'queen',r:10,c:4,plus:1},{type:'mage',r:10,c:6,plus:1},{type:'queen',r:10,c:7,plus:1},{type:'rook',r:10,c:1,plus:1},{type:'rook',r:10,c:2,plus:1},{type:'rook',r:10,c:8,plus:1},{type:'rook',r:10,c:9,plus:1},
+      {type:'siege',r:9,c:1,plus:1},{type:'knight',r:9,c:2,plus:1},{type:'bishop',r:9,c:3,plus:1},{type:'guardian',r:9,c:4,plus:1},{type:'guardian',r:9,c:5,plus:1},{type:'paladin',r:9,c:6,plus:1},{type:'bishop',r:9,c:7,plus:1},{type:'knight',r:9,c:8,plus:1},{type:'siege',r:9,c:9,plus:1},
+      {type:'pawn',r:8,c:2,fortified:true},{type:'pawn',r:8,c:3},{type:'pawn',r:8,c:4,fortified:true},{type:'pawn',r:8,c:5},{type:'pawn',r:8,c:6,fortified:true},{type:'pawn',r:8,c:7},{type:'pawn',r:8,c:8,fortified:true}],
+    black:[
+      {type:'king',r:0,c:5},{type:'queen',r:0,c:4},{type:'queen',r:0,c:6},{type:'mage',r:0,c:3},{type:'rook',r:0,c:2},{type:'rook',r:0,c:8},
+      {type:'siege',r:1,c:2},{type:'siege',r:1,c:8},{type:'knight',r:1,c:1},{type:'knight',r:1,c:9},{type:'bishop',r:1,c:3},{type:'bishop',r:1,c:7},{type:'guardian',r:1,c:4},{type:'paladin',r:1,c:6},
+      {type:'pawn',r:2,c:2},{type:'pawn',r:2,c:3,fortified:true},{type:'pawn',r:2,c:4},{type:'pawn',r:2,c:5,fortified:true},{type:'pawn',r:2,c:6},{type:'pawn',r:2,c:7,fortified:true},{type:'pawn',r:2,c:8}],
     story:{where:'The citadel, and the Gold on a table in the middle of it.',
       before:[['mirror','The crown, the Gold, the pawn who talks. All mine now. I will be King Semun.'],
               ['pip','King Semun knows my name. Do you?'],
@@ -480,11 +493,11 @@ const CAMPAIGN_LEVELS=[
     obstacles:[[2,1],[2,5],[4,2],[4,4]],
     white:[{type:'rook',r:6,c:2},{type:'knight',r:5,c:2},{type:'knight',r:5,c:4},{type:'bishop',r:6,c:3}],
     black:[{type:'mummy',r:1,c:3,hp:15}],
-    story:{where:'Under the toll house, a tomb with its door open.',
+    story:{where:'Beside the Gold road, a tomb with its door open.',
       before:[['mummy','WHO TOOK MY GOLD?'],
               ['wren','Not us, this time. Watch where he looks, all of you, and do not be there.']],
       win:[['mummy','Ah. Quiet, at last.'],
-              ['king','Close the lid gently. He has had a long night. Now, the jungle.']],
+              ['king','Close the lid gently. He has had a long night. Now, the toll.']],
       lose:[['mummy','STAY. THERE IS ROOM.']]},
   },
   // The Guardian, the Mage and the Paladin on the enemy's side, together (the user, 2026-12-29: "chapter 4 add a stage to
@@ -746,6 +759,7 @@ function startCampaignLevel(levelIdx){
   campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
   setupLevel(lv);
   if(typeof undoMark==='function'){undoReset();undoMark();syncUI();}   // js/utils/undo.js
+  if(lv.finale&&typeof finaleOpening==='function')finaleOpening();   // js/utils/finale-art.js
 }
 // Lays a level's board out and resets the game around it. The campaign's levels use it, and so do the
 // tutorial's lessons (js/tutorial.js), which are written in the same shape. `elixir` is what White starts
@@ -870,7 +884,7 @@ function checkCampaignWin(midTurn){
   // if the level has kings, king death always determines win/lose
   // whoever started the level with a King loses it by losing him
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){
-    if(!pieces.some(p=>p&&p.color==='b'&&p.type==='king'))return 'win';
+    if(lv.finale?SemunFinale.kingBeaten(lv,campaignWave,pieces):!pieces.some(p=>p&&p.color==='b'&&p.type==='king'))return 'win';   // the last stage goes on (js/utils/finale-rules.js)
   }
   if(lv.winType==='destroy_hero'&&!pieces.some(p=>p&&p.color==='b'&&p.hero))return 'win';
   if((lv.white||[]).some(p=>p.type==='king')){
@@ -959,7 +973,8 @@ function handleCampaignEnd(result){
     const title=document.getElementById('go-title');
     const sub=document.getElementById('go-sub');
     title.className='win';
-    title.textContent='Victory!';
+    title.textContent=lv.finale?'The crown is yours!':'Victory!';title.style.textAlign='center';
+    if(lv.finale&&typeof finaleBreakFx==='function')finaleBreakFx(null,true);
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
       +'<div class="go-note">Won '+(lv.easy?'on Easy ':lv.hard?'on Hard ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
@@ -1004,8 +1019,14 @@ function handleCampaignEnd(result){
     const btns=document.getElementById('go-buttons');
     btns.innerHTML='';
     const retryBtn=document.createElement('button');
-    retryBtn.className='go-btn primary';
-    retryBtn.textContent='↺ Retry';
+    if(typeof finaleSecond==='function'&&finaleSecond()>=0){   // from where he stood up, not the whole stage
+      const again=document.createElement('button');
+      again.className='go-btn primary';again.textContent='↺ Fight him again';
+      again.onclick=()=>finaleAgain();
+      btns.appendChild(again);
+    }
+    retryBtn.className='go-btn '+(btns.children.length?'secondary':'primary');
+    retryBtn.textContent=btns.children.length?'↺ From the start':'↺ Retry';
     retryBtn.onclick=()=>{hideGameOver();startCampaignLevel(campaignLevelId);};
     btns.appendChild(retryBtn);
     if(typeof undoStack!=='undefined'&&undoStack.length){

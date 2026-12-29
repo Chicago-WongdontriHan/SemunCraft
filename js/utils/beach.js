@@ -3,7 +3,7 @@
 // a land, not tile looking like inside water"). Only its looks are here: the rules stay those of the ocean theme.
 const onBeach=()=>mapTheme==='ocean'&&!!campaignLevel&&!!campaignLevel.pirates&&gameMode==='campaign';
 const BEACH_LOOK={lt:'#EBCF93',dk:'#D9B26C',border:'#5A3F1C',tiles:THEMES.ocean.tiles};
-const boardLook=()=>onBeach()?BEACH_LOOK:THEMES[mapTheme]||THEMES.forest;   // the colours of a board's squares and frame
+const boardLook=()=>onBeach()?BEACH_LOOK:inHall()?HALL_LOOK:THEMES[mapTheme]||THEMES.forest;   // the colours of a board's squares and frame
 
 SCENERY.beach={
   quiet:[

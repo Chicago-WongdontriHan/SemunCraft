@@ -5,6 +5,7 @@
 // turn before (`marks`), so a player always has a turn to step off them or hit back.
 // One set of rules for both games: js/engine.js (bossTurn) and js/utils/boss.js (bossAct, the browser) call it and
 // each deal the damage and end the level their own way. Everything a boss remembers is plain data on its piece, `p.boss`:
+// The third, the Mirror King himself, stands up in the last stage once his mirror breaks (js/utils/finale-rules.js).
 //   kind, phase (place in the cycle), turns (left of it), marks [{tiles, turns, dmg, look}],
 //   rise [squares pawns climb out of next], ink (the Kraken's cloud is out), dive (the square it surfaces on next, or -1),
 //   lairs [the squares it can surface on], lair (the one it is on), rage (at half Health: it strikes more squares)
@@ -20,6 +21,10 @@ const KINDS={
     {id:'arms',name:'Tentacles',turns:4,tip:'Tentacles rise under your best pieces, 2 turns after the mark: walk off, or walk closer.'},
     {id:'wave',name:'Tidal Wave',turns:4,tip:'A wave rolls up the beach, 2 rows a turn. The square behind a rock stays dry.'},
     {id:'ink',name:'Ink',turns:4,tip:'Only a piece within 2 squares of the Kraken can hit it through the ink.'}]},
+  mirror:{name:'Mirror King',the:'The Mirror King',sign:'mirror',hp:30,cycle:[
+    {id:'twin',name:'Your Reflection',turns:4,tip:'Glass breaks where your best pieces’ reflections stand, left for right. Keep off those squares.'},
+    {id:'blades',name:'Mirror Blades',turns:3,tip:'His blades fly in straight lines. A wall stops them.'},
+    {id:'burst',name:'Broken Glass',turns:4,tip:'The floor breaks 2 squares around him. Step out, or strike from farther away.'}]},
 };
 const PALADIN_HIT=3;   // what the Paladin's lance, which kills anything else, does to a monster
 const INK_REACH=2;
@@ -48,8 +53,9 @@ const foes=v=>all(v).filter(j=>v.B[j]&&v.B[j].color==='w');
 // ── the marks come due ───────────────────────────────────────────────────────
 // Counts the marks down at the head of the monster's turn. {struck: the marks that come due, hits: [{at, dmg}] for every
 // White piece on one}: a piece under two marks takes the harder of them, once.
-function strike(v,i){
-  const b=v.B[i].boss,struck=[];
+// (`b`: whose marks, when it is not a monster's: the Mirror King's spells)
+function strike(v,i,b=v.B[i].boss){
+  const struck=[];
   b.marks=b.marks.filter(m=>--m.turns>0||(struck.push(m),false));
   const dmg=new Map();
   for(const m of struck)for(const j of m.tiles)if(v.B[j]&&v.B[j].color==='w')dmg.set(j,Math.max(dmg.get(j)||0,m.dmg));
@@ -78,6 +84,18 @@ function plan(v,i){
 }
 function go(v,from,to){v.B[to]=v.B[from];v.B[from]=null;return to;}
 function mark(b,tiles,turns,dmg,look){if(tiles.length)b.marks.push({tiles:tiles.slice().sort((x,y)=>x-y),turns,dmg,look});}
+
+function twin(v,at,b,n){
+  const list=foes(v).sort((x,y)=>(WORTH[v.B[y].type]||1)-(WORTH[v.B[x].type]||1)||x-y).slice(0,n),tiles=new Set();
+  for(const i of list){
+    const r=Math.floor(i/v.C),c=v.C-1-i%v.C;
+    for(const[dr,dc]of[[0,0],[-1,0],[1,0],[0,-1],[0,1]]){
+      const j=(r+dr)*v.C+c+dc;
+      if(r+dr>=0&&r+dr<v.R&&c+dc>=0&&c+dc<v.C&&j!==at&&ground(v,j))tiles.add(j);
+    }
+  }
+  mark(b,[...tiles],2,1,'glass');
+}
 
 const ACTS={
   // every other turn a step toward the nearest of them, then bandages down the two lines out of him with the most to hit
@@ -109,6 +127,13 @@ const ACTS={
     const free=around(v,out.at,2).filter(j=>ground(v,j)&&!v.B[j]&&cheb(v,out.at,j)===2).sort((x,y)=>dist2(v,x,to)-dist2(v,y,to)||x-y);
     for(const j of free)if(b.rise.length<(b.rage?3:2)&&b.rise.every(k=>cheb(v,j,k)>1))b.rise.push(j);
   },
+  // the reflections, left for right, of the pieces worth most, and the squares beside each
+  twin(v,out,b,step){
+    if(step%2===0)twin(v,out.at,b,b.rage?7:5);
+  },
+  // the Mummy's lines and his burst, in glass
+  blades(v,out,b,step){ACTS.wraps(v,out,b,step);for(const m of b.marks)if(m.look==='wraps')m.look='blade';},
+  burst(v,out,b,step){ACTS.sand(v,out,b,step);for(const m of b.marks)if(m.look==='sand')m.look='glass';},
   // the sand around him heaves for two turns, then bursts
   sand(v,out,b,step){
     if(step%2===0)mark(b,around(v,out.at,2).filter(j=>ground(v,j)),2,2,'sand');
@@ -139,7 +164,7 @@ const ACTS={
 // whether the ink keeps the piece on `from` from hitting the monster on `at`
 function inked(v,from,at){const t=v.B[at];return !!(t&&t.boss&&t.boss.ink&&cheb(v,from,at)>INK_REACH);}
 
-const SemunBoss={KINDS,PALADIN_HIT,INK_REACH,make,copy,find,pattern,strike,plan,inked,around};
+const SemunBoss={KINDS,PALADIN_HIT,INK_REACH,make,copy,find,pattern,strike,plan,inked,around,twin};
 if(typeof module!=='undefined'&&module.exports)module.exports=SemunBoss;
 else root.SemunBoss=SemunBoss;
 })(typeof globalThis!=='undefined'?globalThis:this);

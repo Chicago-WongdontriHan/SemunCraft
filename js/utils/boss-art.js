@@ -43,15 +43,15 @@ const BOSS_MARK_ART={
 // (sq,i)=> draws on a square what the monster has in store for it: the blow that is coming and the turns before it
 // lands (the soonest, where two overlap), its ink, and the bubbles where it comes up next. The fog doesn't hide them.
 function bossMarker(){
-  const p=bossPiece(),b=p&&!over?p.boss:null;
+  const p=bossPiece(),c=p||over?null:finaleCaster(),b=over?null:p?p.boss:c&&c.m;   // or the Mirror King's spells (js/utils/finale.js)
   if(!b)return()=>{};
-  const at=SemunBoss.find(pieces),due=new Map();
+  const at=p?SemunBoss.find(pieces):c.at,due=new Map();
   for(const m of b.marks)for(const j of m.tiles)if(!due.has(j)||m.turns<due.get(j).turns)due.set(j,m);
   const ink=b.ink?new Set(SemunBoss.around(bossView(),at,SemunBoss.INK_REACH)):null;
   const put=(sq,cls,html,size)=>{const e=document.createElement('span');e.className=cls;e.innerHTML=html;if(size)e.style.fontSize=Math.max(9,Math.round(sqPx*size))+'px';sq.appendChild(e);};
   return(sq,i)=>{
     if(ink&&ink.has(i))put(sq,'boss-ink','');
-    if(b.dive===i)put(sq,'boss-dive','<svg viewBox="0 0 100 100"><g fill="rgba(222,247,255,.75)" stroke="#0F4C78" stroke-width="4"><circle cx="34" cy="60" r="15"/><circle cx="62" cy="40" r="19"/><circle cx="66" cy="76" r="10"/><circle cx="34" cy="26" r="8"/></g></svg>');
+    if(b.dive===i)put(sq,'boss-dive',p.type==='mirror'?'<svg viewBox="0 0 100 100">'+MIRROR_WALL+'</svg>':'<svg viewBox="0 0 100 100"><g fill="rgba(222,247,255,.75)" stroke="#0F4C78" stroke-width="4"><circle cx="34" cy="60" r="15"/><circle cx="62" cy="40" r="19"/><circle cx="66" cy="76" r="10"/><circle cx="34" cy="26" r="8"/></g></svg>');
     const m=due.get(i);
     if(!m)return;
     sq.classList.add('boss-mark');
@@ -63,6 +63,8 @@ function bossMarker(){
 function bossRise(marks){
   const p=bossPiece();
   if(p&&!over)for(const j of p.boss.rise)if(!marks.has(j))marks.set(j,{piece:{type:'pawn',color:'b'},turns:1});
+  const c=over?null:finaleCaster();   // a Mirror Gate
+  if(c)for(const j of c.m.rise)marks.set(j,{piece:{type:'knight',color:'b'},turns:1});
   return marks;
 }
 const bossBar=p=>'<i style="width:'+(100*p.hp/p.maxHp).toFixed(1)+'%"></i>';
@@ -79,6 +81,7 @@ function bossBoxHtml(p,b){
 function renderBossBox(){
   const box=document.getElementById('boss-box');if(!box)return;
   const p=isTutorialActive()?null:bossPiece();
+  if(!p&&!isTutorialActive()&&renderFinaleBox(box))return;
   if(!p){   // fallen: the box stays, with nothing left in the bar
     box.hidden=!campaignLevel||campaignLevel.winType!=='slay';
     const hp=box.querySelector('.boss-name span'),bar=box.querySelector('.boss-hp i'),does=box.querySelector('.boss-does');
@@ -107,13 +110,13 @@ function bossStrikeFx(at,struck,cb){
     e.animate(frames,Object.assign({duration:BOSS_BLOW_MS*1.8,fill:'both',easing:'ease-out'},opt));
   };
   for(const m of struck){
-    if(m.look==='wraps'){
+    if(m.look==='wraps'||m.look==='blade'){
       const[x,y]=mid(at),[ex,ey]=mid(m.tiles.reduce((a,j)=>Math.hypot(COL(j)-COL(at),ROW(j)-ROW(at))>Math.hypot(COL(a)-COL(at),ROW(a)-ROW(at))?j:a));
       const len=Math.hypot(ex-x,ey-y),bend=q*.16,n=Math.max(2,Math.round(len/q)*2);
       let d='M0 0';for(let k=1;k<=n;k++)d+=' Q'+len*(k-.5)/n+' '+(k%2?bend:-bend)+' '+len*k/n+' 0';
       const line=(c,w)=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+q*w+'" stroke-linecap="round" pathLength="100" stroke-dasharray="100"/>';
       const o=document.createElementNS('http://www.w3.org/2000/svg','g');
-      o.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(ey-y,ex-x)*180/Math.PI+')');o.innerHTML=line('#5A4018',.24)+line('#F3E6C2',.17);g.appendChild(o);
+      o.setAttribute('transform','translate('+x+' '+y+') rotate('+Math.atan2(ey-y,ex-x)*180/Math.PI+')');o.innerHTML=(m.look==='blade'?line('#2B4A6B',.2)+line('#E6F7FF',.13):line('#5A4018',.24)+line('#F3E6C2',.17));g.appendChild(o);
       for(const e of o.children)e.animate([{strokeDashoffset:100},{strokeDashoffset:0,offset:.5},{strokeDashoffset:0,offset:.65},{strokeDashoffset:100}],{duration:BOSS_BLOW_MS*2,fill:'both',easing:'ease-out'});
       continue;
     }
@@ -127,13 +130,13 @@ function bossStrikeFx(at,struck,cb){
           [{transform:'translateY('+-q*1.1+'px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.5},{transform:'translateY('+q*.5+'px)',opacity:0}]);
       else for(let k=0;k<4;k++){   // sand, thrown up from the square
         const a=meteorNoise(j*7+k)-.5,h=.5+meteorNoise(j*5+k)*.6;
-        add('<circle r="'+q*(.1+.1*meteorNoise(j+k*3))+'" fill="'+(k%2?'#E9C680':'#B9843A')+'"/>',x+a*q*.7,y+q*.3,
+        add('<circle r="'+q*(.1+.1*meteorNoise(j+k*3))+'" fill="'+(m.look==='glass'?(k%2?'#E6F7FF':'#9CCBE6'):k%2?'#E9C680':'#B9843A')+'"/>',x+a*q*.7,y+q*.3,
           [{transform:'translate(0,0) scale(.3)',opacity:0},{transform:'translate('+a*q*.5+'px,'+-h*q+'px) scale(1.2)',opacity:1,offset:.5},{transform:'translate('+a*q+'px,'+q*.1+'px) scale(.6)',opacity:0}],{delay:60*meteorNoise(j+k)});
       }
     });
   }
   looks.forEach(l=>BOSS_SOUNDS[l](getAudioCtx().currentTime+.01));
-  setTimeout(()=>{if((looks.has('sand')||looks.has('arms')||looks.has('wave'))&&!calm())meteorShake(q*.6);cb();},BOSS_BLOW_MS);
+  setTimeout(()=>{if((looks.has('sand')||looks.has('glass')||looks.has('arms')||looks.has('wave'))&&!calm())meteorShake(q*.6);cb();},BOSS_BLOW_MS);
   setTimeout(()=>g.remove(),BOSS_BLOW_MS*2.4);
 }
 const BOSS_SOUNDS={

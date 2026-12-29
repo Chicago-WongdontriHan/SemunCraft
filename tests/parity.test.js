@@ -376,6 +376,27 @@ section('the monsters, against every kind of piece',stats=>{
   if(!fell||!cycles){console.log('     '+fell+' monsters fell, '+cycles+' games went round every pattern');failures++;}
   return fell+' monsters fell, '+cycles+' games went round every pattern';
 });
+// The last stage (js/utils/finale-rules.js): as it is, and with his King about to fall, so that the mirror breaks and the
+// Mirror King is fought himself. Strong pieces of White's stand by him, and he often falls for good.
+section('the last stage, both halves',stats=>{
+  const level=LEVELS.findIndex(l=>l.finale);let broke=0,fell=0,walls=0;
+  for(let seed=1;seed<=SEEDS*3;seed++){
+    let last=null;
+    playClassic({seed,level,plant:s=>{
+      last=s;if(seed%3===0)return;
+      const pick=E.makeRandom(seed*17+3);
+      s.board.forEach((p,i)=>{if(p&&p.color==='b'&&p.type==='king')p.hp=1;else if(p&&p.color==='b'&&p.type!=='pawn'&&pick()<.7)s.board[i]=null;else if(p&&p.color==='w'){p.hp+=12;p.maxHp+=12;}});
+      const free=s.board.map((p,i)=>i).filter(i=>i<33&&!s.board[i]&&!s.blocked[i]);
+      for(let k=0;k<6;k++)s.board[free.splice(Math.floor(pick()*free.length),1)[0]]={type:['queen','rook','knight'][k%3],color:'w',hp:20,maxHp:20};
+      game.set('pieces',s.board.map(p=>E.copyPiece?E.copyPiece(p):JSON.parse(JSON.stringify(p))));
+    }},'finale seed '+seed,stats);
+    if(last.wave)broke++;
+    if(last.wave&&last.winner==='w')fell++;
+    if(last.turnCount.b>=12)walls++;
+  }
+  if(!broke||!fell||!walls){console.log('     the mirror broke '+broke+' times, he fell '+fell+' times, '+walls+' long games');failures++;}
+  return 'the mirror broke '+broke+' times, he fell '+fell+' times, '+walls+' long games';
+});
 // Pip's Powers (js/utils/hero-rules.js): heroes with every mix of them, in the thick of random positions
 section('a hero with the Powers, from mid-game positions',stats=>{
   const flags=['sword','captain','stance','pierce','far','cleave','smash','crash','blink','quick','swap'];let mixed=0;

@@ -448,6 +448,7 @@ function chooseAction(s,opts){
 function playTurn(s,opts){
   const me=s.turn,events=[];
   if(!(s.aiSight&&s.aiSight[me]))s.aiSight=Object.assign({w:false,b:false},s.aiSight,{[me]:true});   // normal sight, always
+  if(s.level&&s.level.finale&&E.finaleHead(s,events))return events;   // the campaign's last stage
   for(let k=0;k<8&&!s.over&&s.turn===me;k++)events.push(...E.step(s,chooseAction(s,opts),{trusted:true}));
   if(!s.over&&s.turn===me)events.push(...E.step(s,{type:'skip'},{trusted:true}));
   return events;

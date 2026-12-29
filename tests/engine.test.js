@@ -602,6 +602,38 @@ section('pirates: a landing nobody meets takes the King, wherever he runs',()=>{
   if(s.winner!=='w'||s.turnCount.w!==last)fail('a King left standing: '+s.winner+' on turn '+s.turnCount.w);
 });
 
+// js/utils/finale-rules.js: the last stage's walls and spells, and the mirror breaking
+section('the last stage: walls, spells and the second half',()=>{
+  const lv=require('./original-game.js').loadOriginalGame().get('CAMPAIGN_LEVELS').find(l=>l.finale),f=lv.finale,F=E.Finale;
+  const start=()=>E.newGame({level:lv,seed:3}),turn=s=>{E.step(s,{type:'skip'});return s.over?[]:E.botTurn(s);};
+  const up=(s,set)=>f.walls[set].filter(([r,c])=>s.blocked[r*s.cols+c]).length;
+  let s=start();
+  if(up(s,0)!==f.walls[0].length||up(s,1))fail('the stage does not start with the first walls');
+  for(let n=0;n<f.wallTurns;n++)turn(s);
+  if(up(s,0)||up(s,1)!==f.walls[1].filter(([r,c])=>!s.board[r*s.cols+c]).length)fail('the walls did not turn after '+f.wallTurns+' turns');
+  // his King falls: not won; at Black's turn only pawns are left, all White's, and he stands there himself
+  s=start();const mine=s.board.filter(p=>p&&p.color==='b'&&p.type==='pawn').length;
+  s.board[F.kingAt(s.board)]=null;
+  const ev=turn(s);
+  if(s.over||s.wave!==1||!ev.some(e=>e.type==='finale'))fail('his mirror did not break');
+  const foes=s.board.filter(p=>p&&p.color==='b');
+  if(foes.length!==1||foes[0].type!=='mirror'||foes[0].hp!==f.hp)fail('he does not stand alone');
+  if(ev.find(e=>e.type==='finale').turned.length!==mine)fail('his pawns did not come over');
+  for(const i in s.targets.w)if(s.board[s.targets.w[i]]&&s.board[s.targets.w[i]].color==='w')fail('a lock on a friend stayed');
+  // and the stage is won when he falls himself
+  s.board[s.board.findIndex(p=>p&&p.boss)].hp=1;
+  const at=s.board.findIndex(p=>p&&p.boss),near=E.geo?[...Array(s.cols*s.rows).keys()].filter(i=>!s.blocked[i]&&Math.max(Math.abs((i%s.cols)-(at%s.cols)),Math.abs(((i/s.cols)|0)-((at/s.cols)|0)))===1):[];
+  for(const i of near)s.board[i]={type:'queen',color:'w',hp:20,maxHp:20};
+  turn(s);if(!s.over)turn(s);
+  if(s.winner!=='w')fail('his fall did not win the stage');
+  // Glass Rain is marked two turns ahead, and a gate with somebody on it stays shut
+  s=start();let marked=null;for(let n=0;n<8&&!marked&&!s.over;n++){turn(s);const k=F.kingAt(s.board),m=k>=0&&s.board[k].magic;if(m&&m.marks.length)marked=m.marks[0];}
+  if(!marked||marked.turns!==2)fail('Glass Rain was not marked two turns ahead');
+  const B=Array(121).fill(null);B[5]={type:'king',color:'b',hp:12,maxHp:12,magic:{phase:0,wait:9,marks:[],rise:[60,62]}};B[60]={type:'pawn',color:'w',hp:3,maxHp:3};
+  const did=F.cast({C:11,R:11,B,blocked:()=>false},5,f,()=>({type:'knight',color:'b',hp:5,maxHp:5}));
+  if(String(did.came)!=='62'||B[60].type!=='pawn')fail('a gate opened under a piece');
+});
+
 section('speed',()=>{
   const pick=E.makeRandom(1);
   let steps=0,games=0;const t0=Date.now();

@@ -46,8 +46,9 @@ const EASY={
   21:()=>({gold:12,enemyGold:0,turnLimit:70,black:weakKing(21,2),easyNote:'3 more Gold and 10 more turns; he starts without Gold, and his King has 2 less Health'}),
   22:()=>({gold:11,enemyGold:0,turnLimit:80,black:weakKing(22,2,p=>p.type==='rook'),easyNote:'3 more Gold and 10 more turns; he starts without Gold or his rook, and his King has 2 less Health'}),
   23:()=>({gold:13,enemyGold:0,turnLimit:85,black:weakKing(23,2,p=>p.type==='knight'||p.type==='pawn'&&p.c===4),easyNote:'3 more Gold and 10 more turns; he starts without Gold, his knight or one helmet, and his King has 2 less Health'}),
-  24:()=>({gold:15,enemyGold:0,enemyUpgrades:false,turnLimit:100,black:weakKing(24,3,p=>p.type==='rook'&&p.c===5),desc:'Everything you have learned, against the King behind the mirror.',
-    easyNote:'3 more Gold and 10 more turns; he starts without Gold and with one rook, makes no upgrades, and his King has 3 less Health'}),
+  24:()=>({gold:16,turnLimit:130,finale:Object.assign({},CAMPAIGN_LEVELS[24].finale,{hp:30,first:5,every:5}),
+    white:CAMPAIGN_LEVELS[24].white.map(p=>p.type==='king'?Object.assign({},p,{plus:7}):p),black:CAMPAIGN_LEVELS[24].black.filter(p=>!['0,6','1,6','1,8','2,7'].includes(p.r+','+p.c)),
+    easyNote:'6 more Gold and 20 more turns; he has one queen, one Siege Tower and no Paladin, casts less often, and has 15 less Health once his mirror breaks'}),
   // the two stages against Magpie: more Gold for you, and less Health for him
   25:()=>({gold:5,turnLimit:45,black:weakHero(25,1),easyNote:'2 more Gold and 10 more turns, and Magpie has 1 less Health'}),
   26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,1,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 1 less Health'}),

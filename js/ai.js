@@ -599,6 +599,7 @@ function fallbackAI(){
 // trained network for the chosen difficulty (js/netai.js), or the built-in AI on a page without it
 function aiAct(){
   if(isTutorialActive()){tutBlackTurn();return;}
+  if(campaignLevel&&campaignLevel.finale){finaleAct();return;}   // the last stage (js/utils/finale.js)
   // a campaign monster goes first (js/utils/boss.js), and the rest of Black's pieces after it
   if(bossHere()){bossAct(aiActRest);return;}
   aiActRest();

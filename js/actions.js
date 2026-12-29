@@ -76,7 +76,7 @@ function handleTargetClick(i){
   const p=pieces[targetSrc];
   if(!p){targetSrc=-1;targetMode=false;syncUI();render();return;}
   const mc=myColor();
-  const tgts=mc==='w'?whiteTargets:blackTargets;
+  const tgts=sideTargets(mc);
   if(bushAims(targetSrc).includes(i)){
     tgts[targetSrc]=i; addLog(p.type+' will attack the bush at '+sqName(i));
   }else if(p.type==='bishop'){
@@ -84,7 +84,7 @@ function handleTargetClick(i){
       tgts[targetSrc]=i; addLog(p.type+' will heal '+sqName(i));
     }
   }else{
-    if(pieces[i]&&pieces[i].color!==mc&&!isConcealedFrom(i,mc)){
+    if(isFoe(pieces[i],mc)&&!isConcealedFrom(i,mc)){
       tgts[targetSrc]=i; addLog(p.type+' will attack '+sqName(i));tutCheckAction('lock',{from:targetSrc,to:i});
     }
   }
@@ -143,7 +143,7 @@ function executeDrop(from,to,dests){
     return;
   }
   const p=pieces[from];
-  const tgts=myColor()==='w'?whiteTargets:blackTargets;
+  const tgts=sideTargets(myColor());
 
   // block merging if the current campaign level disallows it
   if(campaignLevel&&campaignLevel.noMerge&&dests.merge&&dests.merge.has(to)){
@@ -325,7 +325,7 @@ function executeDrop(from,to,dests){
   }
   // if dropped on any enemy piece: set as priority target; if in range also attack now
   // (not one hidden in undergrowth: the drop just fails, as on any tile you can't move to)
-  if(pieces[to]&&pieces[to].color!==myColor()&&!dests.attack.has(to)&&!isConcealedFrom(to,myColor())){
+  if(isFoe(pieces[to],myColor())&&!dests.attack.has(to)&&!isConcealedFrom(to,myColor())){
     tgts[from]=to;tutCheckAction('lock',{from,to});
     addLog(p.type+' targets '+pieces[to].type+'@'+sqName(to));
     setStatus(p.type+' will fire at '+pieces[to].type+' when in range.');
@@ -346,7 +346,7 @@ function executeDrop(from,to,dests){
 // the plain move of one piece to an empty square, which is the turn
 function dropMove(from,to){
   const _mv=pieces[from];
-  delete (myColor()==='w'?whiteTargets:blackTargets)[from];
+  delete sideTargets(myColor())[from];
   const rook=castleRook(from,to);   // -1 unless he castles (js/utils/chess-moves.js)
   addLog(rook>=0?'king castles':_mv.type+' moves to '+sqName(to));SFX.move();tutCheckAction('move',{from,to});
   if(_mv.type==='pawn')_mv.firstMove=false;
@@ -551,7 +551,7 @@ function stripTargets(i){
   const fogged=p.color===myColor()&&!mapCheat,limited=!fogged&&aiSightLimited(p.color);
   for(let j=0;j<ROWS*COLS;j++){
     const t=pieces[j];
-    if(j===i||cheb(i,j)>2||!t||t.color===p.color||t.type!=='pawn'||!t.fortified)continue;
+    if(j===i||cheb(i,j)>2||!isFoe(t,p.color)||t.type!=='pawn'||!t.fortified)continue;
     if(fogged&&!isTileVisible(j))continue;
     if(limited&&!visibleTo(j,p.color))continue;
     if(isConcealedFrom(j,p.color))continue;
@@ -847,7 +847,7 @@ function syncPieceChooser(){
   const reach=({bishop:2,rook:2,queen:2,mage:2,knight:2})[p.type]||1;
   const r=sq.getBoundingClientRect(),bw=pieceChooser.offsetWidth,bh=pieceChooser.offsetHeight;
   const below=r.bottom+reach*r.height+8,above=r.top-reach*r.height-8-bh;
-  const behind=p.color==='w'?below:above,ahead=p.color==='w'?above:below;   // White pushes up, Black down
+  const rises=pawnForward(p.color)<0,behind=rises?below:above,ahead=rises?above:below;   // White pushes up, Black down
   const fits=t=>t>=6&&t+bh<=innerHeight-6;
   pieceChooser.style.left=Math.min(Math.max(r.left+r.width/2-bw/2,6),innerWidth-bw-6)+'px';
   pieceChooser.style.top=(fits(behind)||!fits(ahead)?behind:ahead)+'px';
@@ -860,7 +860,7 @@ function doSpawn(){
   if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}
   if(spawnRemaining()<1){setStatus(campaignLevel&&campaignLevel.spawnLimit?'No Gold left on this level':'Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
-  const bKi=pieces.findIndex(p=>p&&p.color!==mc&&p.type==='king');
+  const bKi=pieces.findIndex(p=>isFoe(p,mc)&&p.type==='king');
   if(ki<0)return;
   if(kingBuilds()){setKingMode(ki,'spawn',true);return;}   // with Masonry it asks what to spawn, as the King's own Spawn does
   const cands=adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i));if(!cands.length){setStatus('No empty squares near king!');return;}

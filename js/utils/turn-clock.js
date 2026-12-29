@@ -44,7 +44,7 @@ function turnClockUp(ev){
   const count=' ('+ev.missed+' of '+ev.of+')';
   if(pvpWatching()){ turnClockNote=wrName(ev.turn)+' ran out of time'+count; setStatus(pvpWaitText()); return; }
   if(ev.turn!==myColor()){
-    turnClockNote=(pvpOpponent||'Your opponent')+' ran out of time'+count;
+    turnClockNote=(bigGame?wrName(ev.turn):pvpOpponent||'Your opponent')+' ran out of time'+count;
     if(!isMyTurn())setStatus(pvpWaitText());
     return;
   }
@@ -58,12 +58,13 @@ function turnClockUp(ev){
     if(!pvpActive||over||!isMyTurn()||whiteTurnCount!==turns)return;
     thinking=false;turnClockSkipping=true;
     doSkip();
-    turnClockNote='Time ran out, turn skipped'+count+(ev.missed===ev.of-1?': miss one more and you lose':'');
+    turnClockNote='Time ran out, turn skipped'+count+(ev.missed===ev.of-1?': miss one more and you '+(bigGame?'are out':'lose'):'');
     if(!isMyTurn())setStatus(pvpWaitText());
   },1000);
 }
 function turnClockForfeit(loser){
   if(!pvpActive||over)return;
+  if(bigGame){ turnClock=null;turnClockNote='';bigDrop(loser,' ran out of time three turns in a row',false); return; }
   const won=loser!==myColor();
   over=true;thinking=false;turnPlaying=false;turnClock=null;turnClockNote='';
   if(dragging)endDrag();

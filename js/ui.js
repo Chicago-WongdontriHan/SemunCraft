@@ -64,11 +64,12 @@ function syncTurnBanner(){
   let text,cls;
   if(over){text='Game over';cls='ended';}
   else if(trainingMode||watchOnly()){
-    text=turn==='w'?"White's turn":"Black's turn";cls=turn==='w'?'white':'black';
+    text=SIDE_NAMES[turn]+"'s turn";cls={w:'white',b:'black',r:'red',u:'blue'}[turn];
   }else if(isMyTurn()&&(turnPlaying||!thinking)){text='Your turn';cls='mine';}
+  else if(bigGame){text=SIDE_NAMES[turn]+"'s turn";cls={w:'white',b:'black',r:'red',u:'blue'}[turn];}   // whose of the two or three
   else{text=pvpActive?"Opponent's turn":"Enemy's turn";cls='enemy';}
   // online, the icon of whose turn it is (js/utils/player-icons.js), if they have one
-  const icon=!pvpActive||over?null:pvpWatching()?(wrSides&&wrSides[turn].icon)||null:cls==='mine'?acctIcon||null:pvpOpponentIcon;
+  const icon=!pvpActive||over?null:pvpWatching()||(bigGame&&cls!=='mine')?(wrSides&&wrSides[turn]&&wrSides[turn].icon)||null:cls==='mine'?acctIcon||null:pvpOpponentIcon;
   if(who.textContent===text&&el.classList.contains(cls)&&(who.dataset.icon||null)===icon)return;
   withIcon(who,icon,text);if(icon)who.dataset.icon=icon;else delete who.dataset.icon;
   el.className=cls;
@@ -186,7 +187,7 @@ const RES_ELIXIR='<svg viewBox="0 0 24 24"><path d="M12 2.4 C16.6 8 19 11.1 19 1
 function goldCount(color){
   if(gameMode==='replay')return replayWatch.states[replayWatch.at].g[color==='w'?0:1];
   if(gameMode==='aivsai'&&aiVsAi&&typeof SemunEngine!=='undefined')return SemunEngine.spawnRemaining(aiVsAi.s,color);
-  if(pvpWatching())return wrGold[color]===null?GOLD_START:wrGold[color];
+  if(pvpWatching())return wrGold[color]==null?GOLD_START:wrGold[color];
   // the training ground keeps both sides' books, so either colour can be asked for directly
   if(trainingMode){
     const used=(color==='w'?spawnHistory.length:blackSpawnHistory.length)+goldSpent[color];
@@ -216,21 +217,21 @@ function renderResources(){
   const el=document.getElementById('resources');if(!el)return;
   const noGold=campaignLevel&&campaignLevel.allowSpawn===false;
   const both=(gameMode==='aivsai'&&aiVsAi)||gameMode==='replay'||trainingMode||pvpWatching();   // both sides are yours in the sandbox
-  const sides=both?['w','b']:[myColor()];
+  const sides=bigGame&&both?bigGame.order:both?['w','b']:[myColor()];
   // a line per resource: icon, name, count, and this turn's income beside each — Gold's grows, and lights
   // up, with every mine a pawn holds; Elixir's shows, lit, with every spring. The desktop panel stacks
   // the two lines; the phone strip puts them side by side on one line.
   const line=(cls,icon,name,text,note,boost)=>'<span class="res-chip '+cls+'">'+icon
     +'<span class="res-name">'+name+'</span><b>'+text+'</b>'
     +(note?'<span class="res-note'+(boost?' res-boost':'')+'">'+note+'</span>':'')+'</span>';
-  el.classList.toggle('two-sides',!!both);
+  el.classList.toggle('two-sides',!!both);el.classList.toggle('many-sides',sides.length>2);
   el.innerHTML=sides.map(color=>{
     const gold=noGold?'—':goldText(goldCount(color));
     const boost=!noGold&&minesHeld(color)>0;
     // only the springs that still have something in them pay this turn (a dry one shows in the badge on
     // the board, not as income here — heldTiles/springs in js/state.js)
     const paying=heldTiles(color,'spring').filter(i=>!springs[i]||springs[i].stock>0).length;
-    return '<div class="res-side">'+(both?'<span class="res-team">'+(color==='w'?'White':'Black')+'</span>':'')
+    return '<div class="res-side">'+(both?'<span class="res-team">'+SIDE_NAMES[color]+'</span>':'')
       +line('res-line-gold',RES_GOLD,'Gold',gold,noGold||(campaignLevel&&campaignLevel.spawnLimit)?'':'+'+goldRate(color).toFixed(2),boost)
       +line('res-line-elixir',RES_ELIXIR,'Elixir',goldText(elixirCount(color)),paying?'+'+goldText(paying*ELIXIR_RATE):'',!!paying)+'</div>';
   }).join('');
@@ -323,7 +324,7 @@ function goIntro(){
   if(typeof stopAiVsAi==='function')stopAiVsAi();
   // leaving to the menu ends a multiplayer match
   if(pvpActive){pvpActive=false;try{if(conn)conn.close();}catch(e){}}
-  wrStopWatching();
+  wrStopWatching();bigGame=null;
   // reset board size if coming from campaign
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
@@ -365,16 +366,16 @@ MENUS.forEach(id=>{
 // ── LEAVING A GAME ──────────────────────────────────────────────────────────
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI, observing and a finished game have nothing to lose: straight out.
-function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive();}
+function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive()&&!isOut(myColor());}
 let leaveTo='menu';   // or 'campaign' or 'training'
-const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
+const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.','Your pieces leave the board, and the others play on.'];
 function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js
 // `to`: 'campaign' for the campaign's page, which a stage's button at the top of the panel leads to (the user, 2026-12-29)
 function leaveToMenu(to){
   leaveTo=to==='campaign'||to==='training'?to:'menu';
   if(!gameToLose()){leaveNow();return;}
   document.getElementById('leave-go').textContent={campaign:'Campaign',training:'Training'}[leaveTo]||'Main menu';
-  document.getElementById('leave-text').textContent=LEAVE_TEXTS[pvpActive?0:campaignLevel?1:2];
+  document.getElementById('leave-text').textContent=LEAVE_TEXTS[pvpActive&&bigGame?3:pvpActive?0:campaignLevel?1:2];
   document.getElementById('leave-ask').classList.add('show');
   fitLeaveText();
   document.getElementById('leave-stay').focus();
@@ -656,7 +657,7 @@ function drawMinimap(mm,cell){
       // an enemy hidden in undergrowth stays off the minimap too
       if(p&&!hiddenFromView(i,myColor())){
         const dot=document.createElement('div');
-        dot.style.cssText='width:60%;height:60%;border-radius:50%;margin:20% auto;background:'+(p.color==='w'?'#fff':'#1a0e04')+';';
+        dot.style.cssText='width:60%;height:60%;border-radius:50%;margin:20% auto;background:'+(SIDE_DOTS[p.color]||SIDE_DOTS.b)+';';
         d.appendChild(dot);
       }
       mm.appendChild(d);

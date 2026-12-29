@@ -35,8 +35,8 @@ function replayUnpiece(s){
 const replayStill=s=>s.replace(/n?(m\d)?(o\d+)?(:\d+)?$/,'$2');
 
 // ── while it is played ──
-// an observer's page records nothing: the players' own do
-function replayRegular(){return !pvpWatching()&&!campaignLevel&&!trainingMode&&(pvpActive||gameMode==='pvp'||SP_LEVELS.includes(gameMode))&&!isTutorialActive();}
+// an observer's page records nothing: the players' own do. Nor is a game of 3 or 4 recorded: a replay has two sides
+function replayRegular(){return !pvpWatching()&&!bigGame&&!campaignLevel&&!trainingMode&&(pvpActive||gameMode==='pvp'||SP_LEVELS.includes(gameMode))&&!isTutorialActive();}
 // a new board is dealt (initGame; a rematch arriving online)
 function replayBegin(){
   replayRec=!replayRegular()?null:{id:Date.now().toString(36)+Math.floor(Math.random()*1679616).toString(36),me:myColor(),

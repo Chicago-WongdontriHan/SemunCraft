@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zzt" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20261228zzu" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -78,13 +78,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zzt) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20261228zzu) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20261228zzt) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zzt);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20261228zzu) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20261228zzu);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -138,6 +138,8 @@ body:has(#intro.hidden) #top-bar{padding-right:12px;}
 #turn-banner.enemy{background:linear-gradient(#A93226,#7B1F16);color:#FFE9DC;border-color:#E2705F;}
 #turn-banner.white{background:#F4EFDF;color:#2A1D10;border-color:var(--gold);}
 #turn-banner.black{background:#1B1512;color:#F4EFDF;border-color:var(--gold);}
+#turn-banner.red{background:#C4392B;color:#fff;border-color:var(--gold);}
+#turn-banner.blue{background:#2B66B8;color:#fff;border-color:var(--gold);}
 #turn-banner.ended{background:var(--inset);color:var(--parch-dim);border-color:var(--parch-dim);}
 #turn-banner.pop{animation:turnPop .35s ease-out;}
 /* online: the seconds left (js/utils/turn-clock.js), in figures that don't shift as they count, on red when few are left */
@@ -218,6 +220,7 @@ body.training #unit-list,body.training #units-count{display:none !important;}
 #resources.two-sides .res-name{display:none;}
 /* the last step before a number could be cut: the names go, the icons and figures stay */
 #resources.res-noname .res-name{display:none;}
+#resources.many-sides{flex-wrap:wrap;}
 .res-team{font-size:.78em;opacity:.75;align-self:center;}
 /* AI vs AI: each side's AI, under that side's resources (aiVsAiPick) */
 #aivsai-pick{display:none;flex-direction:row;justify-content:center;gap:6px;font-family:var(--ui-font);}
@@ -404,6 +407,8 @@ body.aivsai #aivsai-pick{display:flex;}
 .hp-pip{border-radius:1px;flex-shrink:0;}
 .hp-pip.full-w{background:#90e040;}
 .hp-pip.empty-w{background:rgba(0,0,0,.35);}
+.hp-pip.full-r{background:#ff6a4d;}.hp-pip.full-u{background:#5aa2ff;}
+.hp-pip.empty-r,.hp-pip.empty-u{background:rgba(0,0,0,.35);}
 .hp-pip.full-b{background:#e05020;}
 .hp-pip.full-n{background:#E8C45A;}   /* the Scarecrow, on neither side: straw */
 .hp-pip.empty-n{background:rgba(0,0,0,.35);}
@@ -1435,6 +1440,12 @@ body.replay :is(#btn-mapcheat,#btn-restart,#btn-undo){display:none !important;}
 #wr-seats{display:flex;flex-direction:column;gap:6px;}
 .wr-seat{display:flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:5px 8px;background:rgba(0,0,0,.28);border-radius:6px;border-left:6px solid #F4EFDF;}
 .wr-seat.b{border-left-color:#1B1512;box-shadow:inset 1px 0 0 #6b5a3a;}
+.wr-seat.r{border-left-color:#e8432f;}.wr-seat.u{border-left-color:#2f7be0;}
+#wr-setup{display:flex;flex-direction:column;gap:6px;}
+.wr-pick{display:flex;align-items:center;gap:6px;}.wr-pick .pvp-lbl{width:6em;box-sizing:border-box;flex-shrink:0;margin:0;text-align:left;}
+#pvp-waiting .wr-pick .pvp-lobby-btn:disabled{opacity:1;}#pvp-waiting .wr-pick .pvp-lobby-btn:disabled:not(.gold){opacity:.4;}
+#pvp-waiting .wr-team:disabled{opacity:1;}.pvp-lobby-btn.wr-team{border-width:2px;}
+.wr-team.t1{border-color:#f5c443;}.wr-team.t2{border-color:#5cc8d8;}.wr-team.t3{border-color:#c98bea;}.wr-team.t4{border-color:#8fd05a;}
 .wr-side{width:3.2em;flex-shrink:0;color:var(--parch-dim);font-size:var(--m-small);}
 .wr-person{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere;}
 .wr-person.me{color:var(--gold-lit);}
@@ -1442,7 +1453,8 @@ body.replay :is(#btn-mapcheat,#btn-restart,#btn-undo){display:none !important;}
 .wr-tag{margin-left:6px;padding:1px 6px;border-radius:4px;background:rgba(245,196,67,.18);color:var(--gold-lit);font-size:var(--m-small);white-space:nowrap;}
 #wr-watch-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 #wr-watch-row .pvp-lbl{margin:0;}
-#wr-watchers{height:84px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px 8px;background:rgba(0,0,0,.2);border-radius:6px;}
+#wr-start{position:sticky;bottom:0;z-index:2;}#pvp-waiting #wr-start:disabled{opacity:1;filter:brightness(.5) saturate(.7);}   /* in sight whatever the room holds */
+#wr-watchers{height:84px;flex-shrink:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:6px 8px;background:rgba(0,0,0,.2);border-radius:6px;}
 #wr-watchers .wr-person{flex:0 0 auto;}
 #pvp-waiting .pvp-lobby-btn:disabled{opacity:.45;cursor:default;}
 /* observing a match: what only a player can press is put away */
@@ -1646,6 +1658,7 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
       <div id="wr-head"><div id="wr-map"></div>
         <div id="wr-facts"><div id="wr-about"></div><div>Code <b id="wr-code"></b></div>
           <div id="wr-share"><button class="pvp-lobby-btn" onclick="pvpShareInvite()">📤 Send link</button><button class="pvp-lobby-btn" onclick="pvpCopyInvite()">📋 Copy</button></div></div></div>
+      <div id="wr-setup"></div>
       <div id="wr-seats"></div>
       <div id="wr-watch-row"><span class="pvp-lbl" id="wr-watch-label"></span><button class="pvp-lobby-btn wr-move" id="wr-watch-btn" onclick="wrSend({type:'seat',seat:'watch'})">Observe</button></div>
       <div id="wr-watchers"></div>
@@ -2040,68 +2053,69 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/utils/install.js?v=20261228zzt"></script>
-<script src="js/constants.js?v=20261228zzt"></script>
-<script src="js/state.js?v=20261228zzt"></script>
-<script src="js/utils/boss-rules.js?v=20261228zzt"></script>
-<script src="js/utils/fit-size.js?v=20261228zzt"></script>
-<script src="js/utils/upgrades.js?v=20261228zzt"></script>
-<script src="js/utils/unit-list.js?v=20261228zzt"></script>
-<script src="js/audio.js?v=20261228zzt"></script>
-<script src="js/utils/voices.js?v=20261228zzt"></script>
-<script src="js/music.js?v=20261228zzt"></script>
-<script src="js/utils/title-song.js?v=20261228zzt"></script>
-<script src="pieces/pieces.js?v=20261228zzt"></script>
-<script src="pieces/forest.js?v=20261228zzt"></script>
-<script src="pieces/jungle.js?v=20261228zzt"></script>
-<script src="pieces/desert.js?v=20261228zzt"></script>
-<script src="pieces/ocean.js?v=20261228zzt"></script>
-<script src="pieces/units-art.js?v=20261228zzt"></script>
-<script src="js/movement.js?v=20261228zzt"></script>
-<script src="js/utils/chess-moves.js?v=20261228zzt"></script>
-<script src="js/themes.js?v=20261228zzt"></script>
-<script src="js/maps.js?v=20261228zzt"></script>
-<script src="js/utils/map-tiles.js?v=20261228zzt"></script>
-<script src="js/scenery.js?v=20261228zzt"></script>
-<script src="js/render.js?v=20261228zzt"></script>
-<script src="js/combat.js?v=20261228zzt"></script>
-<script src="js/utils/boss.js?v=20261228zzt"></script>
-<script src="js/utils/meteor.js?v=20261228zzt"></script>
-<script src="js/animals.js?v=20261228zzt"></script>
-<script src="js/actions.js?v=20261228zzt"></script>
-<script src="js/ui.js?v=20261228zzt"></script>
-<script src="js/tutorial.js?v=20261228zzt"></script>
-<script src="js/campaign.js?v=20261228zzt"></script>
-<script src="js/utils/chapter-land.js?v=20261228zzt"></script>
-<script src="js/utils/chapters.js?v=20261228zzt"></script>
-<script src="js/utils/waves.js?v=20261228zzt"></script>
-<script src="js/utils/boss-art.js?v=20261228zzt"></script>
-<script src="js/utils/pirates.js?v=20261228zzt"></script>
-<script src="js/utils/undo.js?v=20261228zzt"></script>
-<script src="js/utils/camp.js?v=20261228zzt"></script>
-<script src="js/utils/ending.js?v=20261228zzt"></script>
-<script src="js/utils/skills.js?v=20261228zzt"></script>
-<script src="js/utils/special-star.js?v=20261228zzt"></script>
-<script src="js/utils/easy.js?v=20261228zzt"></script>
-<script src="js/training.js?v=20261228zzt"></script>
-<script src="js/utils/turn-clock.js?v=20261228zzt"></script>
-<script src="js/pvp.js?v=20261228zzt"></script>
-<script src="js/account.js?v=20261228zzt"></script>
-<script src="js/utils/player-icons.js?v=20261228zzt"></script>
-<script src="js/utils/friends.js?v=20261228zzt"></script>
-<script src="js/utils/waiting-room.js?v=20261228zzt"></script>
-<script src="js/utils/progress.js?v=20261228zzt"></script>
-<script src="js/ai.js?v=20261228zzt"></script>
-<script src="js/game.js?v=20261228zzt"></script>
-<script src="js/drag.js?v=20261228zzt"></script>
-<script src="js/resize.js?v=20261228zzt"></script>
-<script src="js/utils/replay-record.js?v=20261228zzt"></script>
-<script src="js/utils/replay-store.js?v=20261228zzt"></script>
-<script src="js/utils/replay-view.js?v=20261228zzt"></script>
-<script src="js/utils/encyclopedia.js?v=20261228zzt"></script>
+<script src="js/utils/install.js?v=20261228zzu"></script>
+<script src="js/constants.js?v=20261228zzu"></script>
+<script src="js/state.js?v=20261228zzu"></script>
+<script src="js/utils/big-game.js?v=20261228zzu"></script>
+<script src="js/utils/boss-rules.js?v=20261228zzu"></script>
+<script src="js/utils/fit-size.js?v=20261228zzu"></script>
+<script src="js/utils/upgrades.js?v=20261228zzu"></script>
+<script src="js/utils/unit-list.js?v=20261228zzu"></script>
+<script src="js/audio.js?v=20261228zzu"></script>
+<script src="js/utils/voices.js?v=20261228zzu"></script>
+<script src="js/music.js?v=20261228zzu"></script>
+<script src="js/utils/title-song.js?v=20261228zzu"></script>
+<script src="pieces/pieces.js?v=20261228zzu"></script>
+<script src="pieces/forest.js?v=20261228zzu"></script>
+<script src="pieces/jungle.js?v=20261228zzu"></script>
+<script src="pieces/desert.js?v=20261228zzu"></script>
+<script src="pieces/ocean.js?v=20261228zzu"></script>
+<script src="pieces/units-art.js?v=20261228zzu"></script>
+<script src="js/movement.js?v=20261228zzu"></script>
+<script src="js/utils/chess-moves.js?v=20261228zzu"></script>
+<script src="js/themes.js?v=20261228zzu"></script>
+<script src="js/maps.js?v=20261228zzu"></script>
+<script src="js/utils/map-tiles.js?v=20261228zzu"></script>
+<script src="js/scenery.js?v=20261228zzu"></script>
+<script src="js/render.js?v=20261228zzu"></script>
+<script src="js/combat.js?v=20261228zzu"></script>
+<script src="js/utils/boss.js?v=20261228zzu"></script>
+<script src="js/utils/meteor.js?v=20261228zzu"></script>
+<script src="js/animals.js?v=20261228zzu"></script>
+<script src="js/actions.js?v=20261228zzu"></script>
+<script src="js/ui.js?v=20261228zzu"></script>
+<script src="js/tutorial.js?v=20261228zzu"></script>
+<script src="js/campaign.js?v=20261228zzu"></script>
+<script src="js/utils/chapter-land.js?v=20261228zzu"></script>
+<script src="js/utils/chapters.js?v=20261228zzu"></script>
+<script src="js/utils/waves.js?v=20261228zzu"></script>
+<script src="js/utils/boss-art.js?v=20261228zzu"></script>
+<script src="js/utils/pirates.js?v=20261228zzu"></script>
+<script src="js/utils/undo.js?v=20261228zzu"></script>
+<script src="js/utils/camp.js?v=20261228zzu"></script>
+<script src="js/utils/ending.js?v=20261228zzu"></script>
+<script src="js/utils/skills.js?v=20261228zzu"></script>
+<script src="js/utils/special-star.js?v=20261228zzu"></script>
+<script src="js/utils/easy.js?v=20261228zzu"></script>
+<script src="js/training.js?v=20261228zzu"></script>
+<script src="js/utils/turn-clock.js?v=20261228zzu"></script>
+<script src="js/pvp.js?v=20261228zzu"></script>
+<script src="js/account.js?v=20261228zzu"></script>
+<script src="js/utils/player-icons.js?v=20261228zzu"></script>
+<script src="js/utils/friends.js?v=20261228zzu"></script>
+<script src="js/utils/waiting-room.js?v=20261228zzu"></script>
+<script src="js/utils/progress.js?v=20261228zzu"></script>
+<script src="js/ai.js?v=20261228zzu"></script>
+<script src="js/game.js?v=20261228zzu"></script>
+<script src="js/drag.js?v=20261228zzu"></script>
+<script src="js/resize.js?v=20261228zzu"></script>
+<script src="js/utils/replay-record.js?v=20261228zzu"></script>
+<script src="js/utils/replay-store.js?v=20261228zzu"></script>
+<script src="js/utils/replay-view.js?v=20261228zzu"></script>
+<script src="js/utils/encyclopedia.js?v=20261228zzu"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20261228zzt"></script>
-<script src="js/aivsai.js?v=20261228zzt"></script>
-<script src="js/update.js?v=20261228zzt"></script>
+<script src="js/netai.js?v=20261228zzu"></script>
+<script src="js/aivsai.js?v=20261228zzu"></script>
+<script src="js/update.js?v=20261228zzu"></script>
 </body>
 </html>

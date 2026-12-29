@@ -58,7 +58,7 @@ function tickResearch(own){
     else if(mapCheat||r.piece)addLog(sideName(c)+' has '+upgradeName(r.id,r.piece));   // a picked piece is no secret
   }
 }
-function sideName(c){return c==='w'?'White':'Black';}
+function sideName(c){return bigGame?wrName(c):SIDE_NAMES[c];}
 // online the other side's research arrives with its turn (takeState in js/pvp.js): what it picked is told
 function tellPicks(c,upBefore,rsBefore){
   const r=research[c];
@@ -165,7 +165,7 @@ function upgradeState(color,id){
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
   const box=document.getElementById('upgrades-box'),el=document.getElementById('upgrades');if(!box||!el)return;
-  const on=upgradesAllowed(),ai=watchOnly(),mc=myColor();
+  const on=upgradesAllowed()&&!(bigGame&&pvpWatching()),ai=watchOnly(),mc=myColor();
   box.style.display=on?'':'none';
   if(!on){closeUpgradeCard();return;}
   wireUpgrades(el);
@@ -252,7 +252,7 @@ function upgradeCardHtml(id,pinned,pick,saying){
     }
   }
   // what the other side picked is no secret; in an AI match neither side is yours, so both are told
-  if(UPGRADES[id].pieces)for(const c of ai?['w','b']:[mc==='w'?'b':'w']){
+  if(UPGRADES[id].pieces)for(const c of bigGame?bigGame.order.filter(c=>c!==mc):ai?['w','b']:[mc==='w'?'b':'w']){
     const his=ids.filter(x=>pickedPiece(c,x)).map(x=>pluralPiece(pickedPiece(c,x))+(hasUpgrade(c,x)?'':' in '+upgradeState(c,x)));
     if(his.length)foot+='<div class="up-line">'+sideName(c)+': '+his.join(', ')+'</div>';
   }
@@ -268,8 +268,8 @@ function upgradeCardStates(pinned){
   const all={attack:'guardian',health:'guardian',masonry:true,deepMine:true,longStride:true},boxes=Object.keys(UPGRADES).filter(id=>!UPGRADES[id].after);
   try{
     for(const mine of [{},all]){
-      upgrades={w:mine,b:mine};
-      upgrades[myColor()==='w'?'b':'w']={...all,attack2:'bishop',health2:'bishop'};research={w:null,b:null};
+      const mc=myColor(),theirs={...all,attack2:'bishop',health2:'bishop'};
+      upgrades=bigGame?Object.fromEntries(SIDES.map(c=>[c,theirs])):{w:theirs,b:theirs};upgrades[mc]=mine;research={w:null,b:null};
       for(const id of boxes)for(const pick of ['','bishop'])out.push(upgradeCardHtml(id,pinned,pick,why));
     }
   }finally{[upgrades,research]=keep;}

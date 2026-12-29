@@ -28,6 +28,11 @@ const PIECE_TEAMS={
   b:{body:'#3E3858',shade:'#2B2640',ring:'#E4533D',line:'#140F1F',halo:'rgba(255,246,222,.92)',eye:'#1A1426',sclera:'#FFFFFF',shine:.18},
 };
 
+// Red and Blue, for games of 3 and 4 online (js/utils/big-game.js): one bold colour each, whatever the type, so that
+// four sides are told apart at a glance
+PIECE_TEAMS.r={body:'#E8604C',shade:'#BE4233',ring:'#FFB3A0',line:'#3A100A',halo:'rgba(255,236,226,.9)',eye:'#2A0C08',sclera:'#FFFFFF',shine:.35};
+PIECE_TEAMS.u={body:'#5B9BEF',shade:'#3A74C4',ring:'#BFE0FF',line:'#0C1E3E',halo:'rgba(232,244,255,.92)',eye:'#0A1830',sclera:'#FFFFFF',shine:.35};
+
 // slight per-type tint of the team colour, as [body, shade]: each type keeps one hue
 // in both teams (knight blue, bishop green, rook brick, queen pink, king gold, siege stone),
 // while White stays light and Black stays dark
@@ -252,6 +257,7 @@ PIECE_SHAPES.scarecrow={ring:17,shine:[41,65],
     +'<path d="M36 27.6 L33 30.2 M64 27.6 L67 30.2 M44.5 15.8 L46.6 19.4 M55.5 15.8 L53.4 19.4" stroke="#C9962C" stroke-width="1.6" stroke-linecap="round"/>',
 };
 PIECE_TEAMS.n={body:'#9DB3C4',shade:'#7F96A8',ring:'#A39E94',line:'#3A2614',halo:'rgba(35,22,8,.5)',eye:'#2A1A10',sclera:null,shine:.35};
+for(const c of 'ru')PIECE_TINTS[c]=new Proxy({},{get:()=>[PIECE_TEAMS[c].body,PIECE_TEAMS[c].shade]});
 PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 
 // The King once his side has Masonry (the user, 2026-12-28): a mural crown, the battlement of stone and gold that is
@@ -314,12 +320,20 @@ function pieceFace(shape,team){
   return s;
 }
 
+// a combined unit's markup, drawn for Black, in Red's or Blue's colours
+function recolour(svg,team){
+  const b=PIECE_TEAMS.b,to={[b.ring]:team.ring,[b.line]:team.line,[b.eye]:team.eye};
+  for(const [body,shade] of Object.values(PIECE_TINTS.b)){to[body]=team.body;to[shade]=team.shade;}
+  return svg.replace(/#[0-9A-F]{6}/g,m=>to[m]||m).split(b.halo).join(team.halo);
+}
+
 // type: pawn|fortified|knight|bishop|rook|queen|king|siege, color: 'w'|'b', theme: a PIECE_SETS key, size in px,
 // plain: leave out the theme's ground decoration (for small icons like the merge chart)
 function pieceSVG(type,color,theme,size,plain){
   // combined units (the Mage) are drawn by pieces/combined/make.js and shipped as markup in units-art.js
   if(typeof UNIT_ART!=='undefined'&&UNIT_ART[type]){
     const art=UNIT_ART[type][theme]||UNIT_ART[type].forest;
+    if(!art[color]&&(color==='r'||color==='u'))art[color]=recolour(art.b,PIECE_TEAMS[color]);
     return '<svg viewBox="'+UNIT_VIEWBOX+'" width="'+size+'" height="'+size+'" xmlns="http://www.w3.org/2000/svg" style="display:block;overflow:visible">'+(art[color]||art.w)+'</svg>';
   }
   const shape=PIECE_SHAPES[type];if(!shape)return '';

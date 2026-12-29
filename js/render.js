@@ -18,7 +18,7 @@ function render(){
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i))):new Set();
-  const targets=mc==='w'?whiteTargets:blackTargets;
+  const targets=sideTargets(mc);
   // enemies straight beside a pawn of yours, which it can't attack: {enemy: [pawns]}
   const pawnBlocks=new Map();
   pieces.forEach((q,k)=>{if(q&&q.color===mc&&q.type==='pawn')pawnBlocked(k).forEach(j=>pawnBlocks.set(j,[...(pawnBlocks.get(j)||[]),k]));});
@@ -185,7 +185,7 @@ function render(){
           if(pieces[i]&&pieces[i].color===mc&&i!==targetSrc)sq.classList.add('drop-heal');
           if(bushes.has(i))sq.classList.add('drop-atk');
         }else{
-          const atk=new Set(fireRange(targetSrc).filter(j=>pieces[j]&&pieces[j].color!==mc&&!isConcealedFrom(j,mc)));
+          const atk=new Set(fireRange(targetSrc).filter(j=>isFoe(pieces[j],mc)&&!isConcealedFrom(j,mc)));
           if(atk.has(i)||bushes.has(i))sq.classList.add('drop-atk');
         }
       }else{
@@ -256,7 +256,7 @@ function render(){
       // animals rendered in separate overlay by renderAnimalOverlay()
       if(lit){
         // how many of your turns the light has left
-        const turns=Math.max(...scans.filter(sc=>sc.color===mc&&sc.tiles.includes(i)).map(sc=>sc.turns));
+        const turns=Math.max(...scans.filter(sc=>sameTeam(sc.color,mc)&&sc.tiles.includes(i)).map(sc=>sc.turns));
         const n=document.createElement('span');n.className='scry-count';n.textContent=turns;sq.appendChild(n);
       }
       if(c===0){const l=document.createElement('span');l.className='coord coord-rank';l.textContent=ROWS-r;sq.appendChild(l);}

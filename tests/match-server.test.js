@@ -238,6 +238,49 @@ async function waitingRoom(){
   ivy.ws.close();
 }
 
+// three and four players: seats, teams, and playing on when one leaves
+async function bigRooms(){
+  const say=(p,m)=>p.ws.send(JSON.stringify(m)),lobby=(p,fits)=>p.next(m=>m.event==='lobby'&&fits(m));
+  const seats=m=>m.members.map(x=>x.name+':'+x.seat).join(' '),teams=m=>JSON.stringify(m.teams);
+  const host=connect('/room/new?lobby=1&big=1&clock=1&timer=45&name=Ana&title=Four'),code=(await host.event('joined')).code;
+  const join=(name,more='&big=1')=>connect('/room/'+code+'?role=guest&lobby=1&clock=1&name='+name+more);
+  check((await lobby(host,()=>true)).teams===null,'a room begins with two seats and no teams');
+  check(!!(await join('Old','').event('full')),'a page that knows nothing of such games is turned away');
+  const bo=join('Bo');await lobby(bo,m=>m.members.length===2);
+  say(bo,{type:'size',size:4});say(host,{type:'size',size:5});say(host,{type:'teams',count:2});await quiet(200);
+  say(host,{type:'size',size:4});
+  const four=await lobby(host,m=>m.seats.length===4);
+  check(four.seats.join('')==='wbru'&&teams(four)==='{"w":1,"b":2,"r":3,"u":4}'&&four.count===4&&!four.ready,'the host makes it four, each their own team: '+JSON.stringify(four));
+  const cy=join('Cy');check(seats(await lobby(cy,m=>m.members.length===3))==='Ana:w Bo:b Cy:r','the third to come plays');
+  const di=join('Di');check((await lobby(di,m=>m.members.length===4)).ready===true,'with four it can start');
+  const ed=join('Ed');check(/Ed:watch/.test(seats(await lobby(ed,m=>m.members.length===5))),'the fifth observes');
+  say(host,{type:'teams',count:2});check(teams(await lobby(host,m=>m.teams&&m.count===2))==='{"w":1,"b":2,"r":1,"u":2}','two teams');
+  say(bo,{type:'team',seat:'r',team:2});say(bo,{type:'team',seat:'b',team:3});say(ed,{type:'team',seat:'b',team:1});say(bo,{type:'teams',count:3});await quiet(200);
+  say(bo,{type:'team',seat:'b',team:1});check(teams(await lobby(host,m=>m.teams&&m.teams.b===1))==='{"w":1,"b":1,"r":1,"u":2}','a player changes only their own team');
+  say(di,{type:'team',seat:'u',team:1});check((await lobby(host,m=>m.teams&&m.teams.u===1)).ready===false,'an empty team can\'t start');
+  say(host,{type:'start'});await quiet(200);check(!host.inbox.some(m=>m.event==='start'),'nor does it');
+  host.inbox.length=0;say(host,{type:'team',seat:'r',team:2});say(host,{type:'team',seat:'u',team:2});await lobby(host,m=>m.ready&&m.teams&&m.teams.u===2);
+  // down to three and up again
+  host.inbox.length=0;say(host,{type:'size',size:3});const three=await lobby(host,m=>m.seats.length===3);
+  check(/Di:watch/.test(seats(three))&&three.count===3,'with a seat less its player observes');
+  host.inbox.length=0;say(host,{type:'size',size:4});await lobby(host,m=>m.seats.length===4);host.inbox.length=0;say(di,{type:'seat',seat:'u'});await lobby(host,m=>m.ready);
+  host.inbox.length=0;say(host,{type:'teams',count:2});await lobby(host,m=>m.teams&&m.count===2);
+  say(host,{type:'start'});
+  const [hs,cs,es]=await Promise.all([host.event('start'),cy.event('start'),ed.event('start')]);
+  check(hs.role==='host'&&hs.seat==='w'&&cs.role==='guest'&&cs.seat==='r'&&es.role==='watch'&&cs.sides.u.name==='Di'&&JSON.stringify(cs.teams)==='{"w":1,"b":2,"r":1,"u":2}','each is told their seat, the teams and who plays');
+  for(const [p,turn,n] of [[host,'b',1],[bo,'r',2],[cy,'u',3]]){say(p,{type:'state',turn,n});await di.next(m=>m.n===n);const c=await di.next(m=>m.event==='clock'&&m.turn===turn);check(c.left>40000,'the clock runs for '+turn);}
+  // one leaves: the others play on
+  cy.ws.close();const l=await host.event('left');check(l.seat==='r'&&l.name==='Cy','the others are told who left');
+  say(di,{type:'state',turn:'w',n:4});await host.next(m=>m.n===4);
+  const flo=join('Flo'),fs=await flo.event('start');check(fs.gone.join()==='r','an observer who comes later is told who is gone');
+  const late=[];for(let k=0;k<4;k++)late.push((await flo.next(m=>m.type==='state')).n);
+  check(late.sort().join()==='1,2,3,4'&&!host.inbox.some(m=>m.event==='hostleft'),'and is sent every side\'s last board');
+  host.ws.close();await bo.event('left');bo.ws.close();await di.next(m=>m.event==='left'&&m.seat==='b');
+  di.ws.close();check((await ed.next(m=>m.event==='left'&&m.seat==='u')).name==='Di','the last to leave ends the room');
+  ed.ws.close();flo.ws.close();await quiet(300);
+  check(!!(await join('Gus').event('notfound')),'which is gone then');
+}
+
 // ── SIGN-IN ──
 // a Firebase-style ID token for the test project, signed with the test key (or a claim changed)
 const HTTP=SERVER.replace(/^ws/,'http');
@@ -556,7 +599,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['waiting room',waitingRoom],['three and four',bigRooms],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

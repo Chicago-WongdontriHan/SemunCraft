@@ -9,14 +9,13 @@
 //                                            (the password itself goes only to the Room, room.js);
 //                                            &acct=1 (from match-server.js) marks a signed-in host
 // A waiting room (room.js) stays listed through its match, for observers: its host's line says how it stands
-// ({type:'status', players, watching, playing}) at every change.
+// ({type:'status', players, seats, watching, playing}) at every change.
 // A room is listed by its host's own open line rather than written down anywhere, so a listing can
 // never outlive its host: a closed page, a dropped phone or a redeploy takes it off by itself. The
 // host's page closes the line when the room ends (js/pvp.js); if two players pick the same
 // room at once, the Room (room.js) seats the first and tells the other it is full.
 import { DurableObject } from 'cloudflare:workers';
 import { turnSeconds } from './turn-clock.js';
-import { SEATS } from './waiting-room.js';
 import { THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanTitle, closeQuietly, isRoomCode, openSockets, sendEvent } from './protocol.js';
 
 // more open rooms than anyone would scroll through; past it a new room is turned away ('busy')
@@ -92,7 +91,7 @@ export class RoomList extends DurableObject {
     try { msg = JSON.parse(message); } catch (e) { return; }
     if (!msg || msg.type !== 'status') return;
     const count = n => Math.min(99, Math.max(0, Math.floor(Number(n)) || 0));
-    const status = { players: count(msg.players), seats: SEATS.length, watching: count(msg.watching), playing: !!msg.playing };
+    const status = { players: count(msg.players), seats: [3, 4].includes(msg.seats) ? msg.seats : 2, watching: count(msg.watching), playing: !!msg.playing };
     const room = ws.deserializeAttachment();
     if (JSON.stringify(room.status) === JSON.stringify(status)) return;
     ws.serializeAttachment({ ...room, status });

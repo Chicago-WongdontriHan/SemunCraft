@@ -3,7 +3,7 @@ let COLS=9,ROWS=9;
 const idx    = (r,c)=>r*COLS+c;
 const ROW    = i=>Math.floor(i/COLS);
 const COL    = i=>i%COLS;
-const FILES  = 'abcdefghijkl';
+const FILES  = 'abcdefghijklm';
 const sqName = i=>FILES[COL(i)]+(ROWS-ROW(i));
 
 // Roaming animals are switched off for now. Map generation still draws the same random numbers
@@ -85,7 +85,8 @@ const cheb   = (a,b)=>Math.max(Math.abs(ROW(a)-ROW(b)),Math.abs(COL(a)-COL(b)));
 // whether a piece is one `color` fights: anyone not of that side — the other side's pieces, and a neutral
 // one, which belongs to neither (the training ground's Scarecrow, colour NEUTRAL), so both sides fire at it (isFoe in js/engine.js)
 const NEUTRAL='n';
-const isFoe=(q,color)=>!!q&&q.color!==color;
+// (nor a teammate's, online with 3 or 4 players: sameTeam in js/utils/big-game.js)
+const isFoe=(q,color)=>!!q&&!sameTeam(q.color,color);
 
 const GLYPH={king_w:'♔',pawn_w:'♙',knight_w:'♘',bishop_w:'♗',rook_w:'♖',queen_w:'♛',siege_w:'🏰',king_b:'♚',pawn_b:'♟',knight_b:'♞',bishop_b:'♝',rook_b:'♜',queen_b:'♛',siege_b:'🏰'};
 const STATS={king:{hp:5,maxHp:5},pawn:{hp:1,maxHp:1},knight:{hp:4,maxHp:4},bishop:{hp:3,maxHp:3},rook:{hp:4,maxHp:4},queen:{hp:5,maxHp:5},siege:{hp:4,maxHp:4},mage:{hp:3,maxHp:3},paladin:{hp:3,maxHp:3},guardian:{hp:5,maxHp:5},scarecrow:{hp:5,maxHp:5}};

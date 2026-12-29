@@ -104,12 +104,14 @@ function startGame(mode){
   // reset board size and campaign state for non-campaign modes
   campaignLevel=null; campaignLevelId=-1;
   COLS=9; ROWS=9;
+  if(mode!=='pvp')bigGame=null;
   document.getElementById('intro').classList.add('hidden');
   initGame();
 }
 
 function initGame(){
   if(typeof netAiResetProfile==='function')netAiResetProfile();   // Master draws a fresh strategy each game
+  if(bigGame)COLS=ROWS=bigSize(bigGame.order.length);   // 3 or 4 players online (js/utils/big-game.js)
   pieces=new Array(ROWS*COLS).fill(null);
   const wKiPos=idx(7,1), bKiPos=idx(1,7);
   pieces[wKiPos]={type:'king',color:'w',hp:5,maxHp:5};
@@ -125,6 +127,7 @@ function initGame(){
   spawnHistory=[]; blackSpawnHistory=[]; whiteTurnCount=0; blackTurnCount=0; movedThisTurn=-1; blackMovedThisTurn=-1;
   scans=[];meteors=[];flareTiles=[];sharedLog=[];turnPlaying=false;elixir={w:0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();
   orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};orderTurns=0;
+  if(bigGame)bigDeal();
   exploredTiles=new Set();
   // regular games start fogged (the tutorial and campaign set their own default)
   mapCheat=false;
@@ -149,6 +152,8 @@ function initGame(){
       }
     });
     if(ANIMALS_ON){startAnimalLoop();setTimeout(()=>renderAnimalOverlay(),50);}
+  }else if(bigGame){
+    bigMap((pvpDealtMap||{}).theme);resizeBoard();   // White's is sent to the others
   }else if(pvpActive&&pvpRole==='host'&&pvpDealsMap){
     loadMap(pvpDealtMap||pvpMapId);   // the map this host picked in the lobby (js/pvp.js); the guest is sent it
   }else{
@@ -254,6 +259,7 @@ function turnUpkeep(own){
   runOrders(own);
   if(!own||own==='w')orderLeft.w=ORDER_BUDGET;
   if(!own||own==='b')orderLeft.b=ORDER_BUDGET;
+  if(bigGame)orderLeft[own]=ORDER_BUDGET;
   orderTurns=0;
 }
 
@@ -271,10 +277,10 @@ function runOrders(own){
     if(--p.order.turns>0)continue;
     const to=p.order.to,leftSeen=squareSeen(i);delete p.order;
     const mine=p.color===viewColor();
-    const t=pieces[to],d=getDragDests(i),tgts=p.color==='w'?whiteTargets:blackTargets;
+    const t=pieces[to],d=getDragDests(i),tgts=sideTargets(p.color);
     // rawAttack, unlike attack, still holds a square hidden in undergrowth: the order walks right up
     // to it regardless, discovering whoever it finds there
-    if(t&&t.color!==p.color&&d.rawAttack.has(to)){
+    if(isFoe(t,p.color)&&d.rawAttack.has(to)){
       const dmg=hitDamage(p,t,p.color);   // a Siege 2, the Attack upgrade's type 2, else 1
       t.hp-=dmg;
       const stood=standUp(t,dmg);   // the Scarecrow never falls
@@ -287,7 +293,7 @@ function runOrders(own){
         showDeath(to,t.color,t.type);SFX.fall(t.type);
         pieces[to]=null;
         if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
-        else if(t.type==='king'){over=true;}
+        else if(t.type==='king')kingFell(t.color);
       }
       // an ordered shell bursts over the 3x3 too (siegeSplash in js/combat.js)
       if(p.type==='siege'&&!over){const notes=siegeSplash(i,to,p.color);if(notes.length)addLog('Splash: '+notes.join(', '),true);}
@@ -331,13 +337,13 @@ function runMeteors(own){
   const due=tickMeteors(own);
   // helmets mend by the clock of the side whose turn begins. Online the page of the player who just moved runs this,
   // and White's count is one ahead of Black's then: by it a helmet mended a turn late (until 2026-12-28)
-  const clock=pvpActive&&own==='b'&&myColor()==='w'?whiteTurnCount-1:whiteTurnCount;
+  const clock=pvpActive&&playsAfterMe(own)?whiteTurnCount-1:whiteTurnCount;
   let winner;
   for(const m of due){
     flareTiles.push({tiles:m.tiles,turns:1,color:m.color});   // smoulders for a turn, no more damage
     for(const j of m.tiles){
       const t=pieces[j];
-      if(!t)continue;
+      if(!t||(t.color!==m.color&&sameTeam(t.color,m.color)))continue;   // (a teammate's is spared)
       t.hp-=METEOR_DAMAGE;
       const stood=standUp(t,METEOR_DAMAGE);
       if(t.fortified)t.lastHitTurn=clock;
@@ -347,7 +353,7 @@ function runMeteors(own){
         pieces[j]=null;
         addLog(t.type+'@'+sqName(j)+' ✕ (the meteor struck '+sqName(m.tiles[0])+')',true);
         if(campaignLevel){const cr=checkCampaignWin(true);if(cr){over=true;winner=cr==='win'?'w':'b';}}
-        else if(t.type==='king'){over=true;winner=t.color==='w'?'b':'w';}
+        else if(t.type==='king'){kingFell(t.color);winner=t.color==='w'?'b':'w';}
       }else addLog((t.type==='scarecrow'?scarecrowHit(j,t,METEOR_DAMAGE,stood):t.type+'@'+sqName(j)+' '+t.hp+'HP')+' (the meteor struck '+sqName(m.tiles[0])+')',true);
     }
   }
@@ -392,6 +398,7 @@ function endTurn(){
       thinking=false;turnPlaying=false;
       // the training ground has nothing to win: a king falling is just one more thing to watch
       if(trainingMode&&over){over=false;trainKingFell();}
+      if(bigGame){if(over)bigFinish(true);else{turn=nextSide(mover);bigBegin();}return;}
       if(over){
         setStatus(mover==='w'?'White wins! ♔':'Black wins! ♚');SFX.win();syncUI();render();
         broadcastState(mover);

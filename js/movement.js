@@ -49,7 +49,7 @@ function pawnRange(i){
 function pawnBlocked(i){
   const p=pieces[i];
   if(!p||p.type!=='pawn'||(p.hero&&p.hero.captain))return [];
-  return adj8(i).filter(j=>(ROW(j)===ROW(i)||COL(j)===COL(i))&&pieces[j]&&pieces[j].color!==p.color&&squareSeen(j)&&!isConcealedFrom(j,p.color));
+  return adj8(i).filter(j=>(ROW(j)===ROW(i)||COL(j)===COL(i))&&isFoe(pieces[j],p.color)&&squareSeen(j)&&!isConcealedFrom(j,p.color));
 }
 const PAWN_BLOCKED_MSG='This pawn can’t hit it: pawns attack only diagonally';
 // the free square beside a pawn from which it could strike `goal`, or -1: how the built-in AIs bring a pawn
@@ -90,7 +90,7 @@ function stopsShot(i){return tileData[i]!=='sea'&&isTileBlocked(i);}
 function inCover(i,color){
   if(tileData[i]!=='undergrowth')return false;
   const p=pieces[i];
-  if(p&&p.color===color)return false;
+  if(p&&sameTeam(p.color,color))return false;
   if(scryLit(i,color))return false;   // a bishop's scry sees into the undergrowth too
   return !(p&&p.exposedAt===i&&!playedByHand(color));
 }
@@ -110,7 +110,7 @@ function bushAims(i){
 }
 function dropBushAims(color){
   if(!playedByHand(color))return;
-  const t=color==='w'?whiteTargets:blackTargets;
+  const t=sideTargets(color);
   for(const i in t)if(tileData[t[i]]==='undergrowth'&&!(pieces[t[i]]&&pieces[t[i]].color===color))delete t[i];
 }
 // could the piece on i walk into bush j, for all its player knows? Whoever hides there is left out of it.
@@ -123,7 +123,7 @@ function bushWalkable(i,j){
 // an enemy of `color` hidden in undergrowth: it can't be seen, targeted or attacked, though it can attack out
 function isConcealedFrom(i,color){
   const p=pieces[i];
-  return !!p&&p.color!==color&&inCover(i,color);
+  return isFoe(p,color)&&inCover(i,color);
 }
 
 // the Kraken's ink: a piece more than 2 squares away can't aim at it (js/utils/boss-rules.js)
@@ -149,14 +149,14 @@ function getDragDests(i){
   if(p.type==='pawn'){
     // a fortified pawn merges only with a pawn, into a Rook: its helmet was paid for (mergeResultType)
     const strikes=pawnRange(i);
-    adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
+    adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else if(isFoe(t,p.color)&&strikes.includes(j))attack.add(j);});
     // first move: allow a 2-tile push, dead ahead (toward enemy king side) or sideways along its own rank
     if(chessMoves()){move.clear();chessPawnMoves(i).forEach(j=>move.add(j));}
     else if(p.firstMove){
       // "forward" = toward the opposite side of the board relative to pawn color
       // white pawns start near the bottom, so forward is -1 row (up)
       // black pawns start near the top, so forward is +1 row (down)
-      const fwd=p.color==='w'?-1:1,r=ROW(i),c=COL(i);
+      const fwd=pawnForward(p.color),r=ROW(i),c=COL(i);
       const twoStep=(dr,dc)=>{
         const r1=r+dr,c1=c+dc,r2=r+dr*2,c2=c+dc*2;
         if(!inB(r1,c1)||!inB(r2,c2))return;

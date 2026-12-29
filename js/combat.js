@@ -381,7 +381,7 @@ function attackAnim(attacker,target,type,cb){
 }
 
 function computeActions(color){
-  const targets=color==='w'?whiteTargets:blackTargets;
+  const targets=sideTargets(color);
   const actions=[];
   const targeted=new Set();
   for(let i=0;i<ROWS*COLS;i++){
@@ -402,7 +402,7 @@ function computeActions(color){
         healI=tgt;
       }else if(tgt!==undefined){
         // stale heal target (moved out of range or gone) — clear it
-        if(color==='w')delete whiteTargets[i];else delete blackTargets[i];
+        delete targets[i];
       }
       if(healI>=0&&(pieces[i].mana||0)>0){actions.push({attacker:i,target:healI,action:'heal'});}
       else{
@@ -550,7 +550,7 @@ function siegeSplash(attacker,target,color){
   const notes=[];
   for(const j of adj8(target)){
     if(over)continue;
-    const q=pieces[j];if(!q)continue;
+    const q=pieces[j];if(!q||(q.color!==color&&sameTeam(q.color,color)))continue;   // (a teammate's is spared)
     q.hp-=1;flashSq(j,'hit-flash');
     const qs=standUp(q,1);
     if(q.fortified)q.lastHitTurn=whiteTurnCount;
@@ -561,7 +561,7 @@ function siegeSplash(attacker,target,color){
       pieces[j]=null;
       notes.push(q.type+'@'+sqName(j)+' \u2715 (splash)');
       if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
-      else if(q.type==='king')over=true;
+      else if(q.type==='king')kingFell(q.color);
     }else notes.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (splash)');
   }
   return notes;
@@ -571,7 +571,7 @@ function applyActions(actions,color){
   if(typeof replayShots==='function')replayShots(actions);   // js/utils/replay-record.js
   const msgs=[];
   actions.forEach(({attacker,target,action})=>{
-    if(over)return;
+    if(over||(bigGame&&!pieces[attacker]))return;   // (its side went out earlier in the volley)
     if(action==='heal'){
       const t=pieces[target];if(!t||t.color!==color)return;
       t.hp=Math.min(t.maxHp,t.hp+2);flashSq(target,'heal-flash');SFX.heal();
@@ -604,7 +604,7 @@ function applyActions(actions,color){
         if(ap&&ap.type==='paladin'){pieces[attacker]=null;pieces[target]=ap;}
         msgs.push(t.type+'@'+sqName(target)+' ✕');
         if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
-        else if(t.type==='king'){over=true;}
+        else if(t.type==='king')kingFell(t.color);
       }else msgs.push(t.type==='scarecrow'?scarecrowHit(target,t,dmg,stood):t.type+'@'+sqName(target)+' '+t.hp+'HP');
       // the Mage's fire burns down the whole line it was aimed into, not only the one tile struck —
       // every other enemy on that same trajectory takes 1 too; a friend on it is left untouched
@@ -624,7 +624,7 @@ function applyActions(actions,color){
             pieces[j]=null;
             msgs.push(q.type+'@'+sqName(j)+' ✕ (caught in the fire)');
             if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
-            else if(q.type==='king'){over=true;}
+            else if(q.type==='king')kingFell(q.color);
           }else msgs.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (caught in the fire)');
         }
       }
@@ -645,7 +645,7 @@ function applyActions(actions,color){
             pieces[j]=null;
             msgs.push(q.type+'@'+sqName(j)+' ✕ (in its path)');
             if(campaignLevel){const cr=checkCampaignWin(true);if(cr)over=true;}
-            else if(q.type==='king'){over=true;}
+            else if(q.type==='king')kingFell(q.color);
           }else msgs.push((q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' (in its path)');
         }
       }
@@ -653,6 +653,6 @@ function applyActions(actions,color){
       if(ap&&ap.type==='siege'&&!over)msgs.push(...siegeSplash(attacker,target,color));
     }
   });
-  if(msgs.length)addLog((color==='w'?'W':'B')+': '+msgs.join(', '),true);
+  if(msgs.length)addLog((bigGame?wrName(color):color==='w'?'W':'B')+': '+msgs.join(', '),true);
   render();
 }

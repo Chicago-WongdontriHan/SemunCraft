@@ -25,8 +25,8 @@ function unitRow({kind,p,n}){
 function renderUnitList(){
   const wrap=document.getElementById('unit-list');
   if(!wrap||trainingMode||!wrap.offsetParent)return;   // an upright phone has no room for it, and the training ground has its palette there
-  const both=watchOnly(),sides=both?['w','b']:[myColor()],lists=sides.map(unitCounts),total=list=>list.reduce((m,r)=>m+r.n,0);
-  const html=lists.map((list,k)=>(both?'<div class="unit-side">'+(k?'Black':'White')+(pvpWatching()&&wrSides?' · '+escapeName(wrName(sides[k])):'')+' · '+total(list)+'</div>':'')+list.map(unitRow).join('')).join('');
+  const both=watchOnly(),sides=bigGame&&both?bigGame.order:both?['w','b']:[myColor()],lists=sides.map(unitCounts),total=list=>list.reduce((m,r)=>m+r.n,0);
+  const html=lists.map((list,k)=>(both?'<div class="unit-side">'+SIDE_NAMES[sides[k]]+(pvpWatching()&&wrSides?' · '+escapeName(wrName(sides[k])):'')+' · '+total(list)+'</div>':'')+list.map(unitRow).join('')).join('');
   if(wrap.dataset.html!==html){wrap.innerHTML=html;wrap.dataset.html=html;}
   const label=document.getElementById('units-label'),n=both?'':' · '+total(lists[0]);
   label.firstChild.nodeValue=both?'Units ':'Your units ';

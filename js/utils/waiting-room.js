@@ -6,8 +6,8 @@
 // waiting rooms sends none, and its rooms begin by themselves as they used to (js/pvp.js).
 let wrRoom=null;       // the room this page is in, as last sent; null outside one
 let wrSides=null;      // the match's players by side: {w:{name,account,icon},b:...}
-let wrGold={w:null,b:null};   // each side's Gold as its own page last said (observers only)
-const WR_SIDE={w:'White',b:'Black'};
+let wrGold={};   // each side's Gold as its own page last said (observers only)
+const WR_SIDE=SIDE_NAMES;   // js/utils/big-game.js
 function wrName(side){return (wrSides&&wrSides[side]&&wrSides[side].name)||WR_SIDE[side];}
 
 // the server's word on the room; true if the event was the waiting room's
@@ -32,7 +32,7 @@ function wrMe(){return wrRoom&&wrRoom.members.find(m=>m.id===wrRoom.you);}
 function wrTellList(){
   if(!wrRoom||!pvpListing||pvpListing.readyState!==1)return;
   const watching=wrRoom.members.filter(m=>m.seat==='watch').length;
-  pvpListing.send(JSON.stringify({type:'status',players:wrRoom.members.length-watching,watching,playing:wrRoom.started}));
+  pvpListing.send(JSON.stringify({type:'status',players:wrRoom.members.length-watching,seats:wrRoom.seats.length,watching,playing:wrRoom.started}));
 }
 
 // ── THE SCREEN ───────────────────────────────────────────────────────────────
@@ -49,13 +49,15 @@ function wrShow(first){
   pvpInviteCode=r.code;
   el('wr-title').textContent=(r.locked?'🔒 ':'')+r.title;
   el('wr-code').textContent=r.code;
-  const map={theme:r.theme,name:r.map,blocked:r.blocked};
+  const big=r.seats.length>2,map={theme:r.theme,name:big?'Random':r.map,blocked:big?null:r.blocked};   // 3 or 4 play on a larger map of their own (bigMap)
   el('wr-map').replaceChildren(mapPicture(map));
-  el('wr-about').textContent=pvpMapLabel(map)+turnClockLabel(r.timer);
+  el('wr-about').textContent=pvpMapLabel(map)+(big?' · '+bigSize(r.seats.length)+'×'+bigSize(r.seats.length):'')+turnClockLabel(r.timer);
+  wrSetup();
   const move=(seat,text)=>{const b=frButton(text,()=>wrSend({type:'seat',seat}),'wr-move');return b;};
   el('wr-seats').replaceChildren(...r.seats.map(side=>{
     const m=r.members.find(x=>x.seat===side),row=frEl('div','wr-seat '+side+(m?'':' empty'));
     row.append(frEl('span','wr-side',WR_SIDE[side]),m?wrPerson(m):frEl('div','wr-person','Open seat'));
+    if(big)row.append(wrTeam(side));
     if(!m)row.append(move(side,me.seat==='watch'?'Play':'Sit here'));
     return row;
   }));
@@ -63,25 +65,49 @@ function wrShow(first){
   el('wr-watch-label').textContent='Observers · '+watching.length;
   el('wr-watchers').replaceChildren(...(watching.length?watching.map(wrPerson):[frEl('div','pvp-room-empty','Nobody is observing')]));
   el('wr-watch-btn').disabled=me.seat==='watch';
-  const ready=r.seats.every(s=>r.members.some(m=>m.seat===s)),host=r.members.find(m=>m.host),start=el('wr-start');
+  const full=r.seats.every(s=>r.members.some(m=>m.seat===s)),ready=r.ready===undefined?full:r.ready,host=r.members.find(m=>m.host),start=el('wr-start');
   start.style.display=me.host?'':'none';start.disabled=!ready;
-  setPvpLobbyStatus(!ready?'Waiting for a player to take the open seat.':me.host?'Both seats are taken. Start when everyone is ready.':'Waiting for '+(host?host.name:'the host')+' to start the match.');
+  setPvpLobbyStatus(!full?'Waiting for a player to take the open seat.':!ready?'Every team needs at least one player.':me.host?'Every seat is taken. Start when everyone is ready.':'Waiting for '+(host?host.name:'the host')+' to start the match.');
+}
+
+// how many play and in how many teams: the host's to pick, the others see it. Not shown by a match server that has
+// no games of 3 and 4 (its rooms say nothing of teams)
+function wrSetup(){
+  const box=document.getElementById('wr-setup'),r=wrRoom,host=wrMe().host;
+  box.style.display=r.teams===undefined?'none':'';if(r.teams===undefined)return;
+  const n=r.seats.length,row=(label,list,on,send)=>{
+    const el=frEl('div','wr-pick');el.append(frEl('span','pvp-lbl',label));
+    for(const [k,text] of list){
+      const b=frButton(text,()=>wrSend(send(k)),'wr-move'+(k===on?' gold':''));
+      b.disabled=!host&&k!==on;b.setAttribute('aria-pressed',k===on);el.append(b);
+    }
+    return el;
+  };
+  const teams=[];for(let k=2;k<=n;k++)teams.push([k,k===n?'Free for all':String(k)]);
+  box.replaceChildren(row('Players',[[2,'2'],[3,'3'],[4,'4']],n,k=>({type:'size',size:k})),
+    ...(n>2?[row('Teams',teams,r.count,k=>({type:'teams',count:k}))]:[]));
+}
+// a seat's team: a tap moves it on to the next one (the host any seat's, a player their own)
+function wrTeam(side){
+  const r=wrRoom,me=wrMe(),team=r.teams[side],b=frButton('Team '+team,()=>wrSend({type:'team',seat:side,team:team%r.count+1}),'wr-move wr-team t'+team);
+  b.disabled=!(me.host||me.seat===side);b.title=b.disabled?'':'Move to the next team';
+  return b;
 }
 
 // ── OBSERVING ────────────────────────────────────────────────────────────────
 // the match has begun for this page as an observer (pvpBegin): everything in sight; what only a player can press is
 // put away (body.watching)
 function wrWatch(){
-  wrGold={w:null,b:null};
+  wrGold={};
   mapCheat=true;
   document.body.classList.add('watching');
-  setStatus('You are observing · '+wrName('w')+' vs '+wrName('b'));
+  setStatus('You are observing · '+(bigGame?bigVersus():wrName('w')+' vs '+wrName('b')));
   resizeBoard();render();syncUI();
 }
 function wrStopWatching(){document.body.classList.remove('watching');if(pvpWatching())pvpRole=null;}
 // what a side's own page says of itself with each board (broadcastState), which no other page can count
 function wrTake(msg){
-  if(+msg.tn===0)wrGold={w:null,b:null};   // a new game
+  if(+msg.tn===0)wrGold={};   // a new game
   if(msg.by&&msg.gd!==undefined)wrGold[msg.by]=msg.gd;
   if(msg.tn!==undefined)document.getElementById('turn-counter').textContent='Turn '+msg.tn;
   if(!msg.over)mapCheat=true;
@@ -91,8 +117,8 @@ function wrTurnText(){return (turnClockNote?turnClockNote+' · ':'')+wrName(turn
 function wrGameOver(winner,why){
   showGameOver('draw');
   const title=document.getElementById('go-title');
-  title.textContent=winner?wrName(winner)+' wins!':'Match over';title.className=winner?'win':'draw';
-  document.getElementById('go-sub').textContent=why||(winner?WR_SIDE[winner]+' takes the king':'');
+  title.textContent=winner?(bigGame?bigWinText(winner):wrName(winner)+' wins!'):'Match over';title.className=winner?'win':'draw';
+  document.getElementById('go-sub').textContent=why||(!winner?'':bigGame?'The last King standing':WR_SIDE[winner]+' takes the king');
   document.getElementById('go-buttons').innerHTML='<button class="go-btn primary" onclick="hideGameOver()">'+(winner?'Keep observing':'See the board')+'</button>'
     +'<button class="go-btn secondary" onclick="goIntro()">↺ Main Menu</button>';
 }

@@ -9,7 +9,7 @@ const ROOT=path.join(__dirname,'..');
 
 // rule scripts, in SemunCraft.html order (audio, music, pieces, render, ui,
 // tutorial, drag and resize are presentation and replaced by PRELUDE)
-const SCRIPTS=['js/constants.js','js/utils/boss-rules.js','js/state.js','js/utils/upgrades.js','js/movement.js','js/utils/chess-moves.js','js/themes.js','js/combat.js','js/utils/meteor.js',
+const SCRIPTS=['js/constants.js','js/utils/boss-rules.js','js/state.js','js/utils/big-game.js','js/utils/upgrades.js','js/movement.js','js/utils/chess-moves.js','js/themes.js','js/combat.js','js/utils/meteor.js',
   'js/animals.js','js/actions.js','js/campaign.js','js/utils/boss.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/pvp.js','js/ai.js','js/game.js'];
 
 const PRELUDE=`
@@ -25,7 +25,7 @@ function renderMergeGuide(){} function goIntro(){}
 function isTutorialActive(){return false;} function tutCheckAction(){} function tutHighlightPiece(){}
 function tutBlackTurn(){} function tutWhiteTurn(){} function tutLevelEnd(){}
 var boxSelecting=false,boxMouseDownOnEmpty=false; function clearBoxSelect(){}
-function resizeBoard(){}
+function resizeBoard(){} function wrName(c){return SIDE_NAMES[c];} function wrTurnText(){return '';}
 function bossStrikeFx(at,struck,cb){setTimeout(cb,300);} function bossRoar(){} function renderBossBox(){}
 var turnClock=null,turnClockNote='';function turnClockActed(){} function turnClockEvent(){return false;}
 `;

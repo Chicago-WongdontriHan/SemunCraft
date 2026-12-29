@@ -6,11 +6,12 @@
 //
 // The Room stores one record (it can sleep between moves; its alarm is the clock's deadline):
 //   secs      seconds a turn
-//   turn      'w' or 'b': whose turn is being timed
+//   big       3 or 4 play: three misses put that player out, and the others go on
+//   turn      a side, 'w', 'b', 'r' or 'u': whose turn is being timed
 //   deadline  when it runs out (ms)
 //   acted     that player has played, and their volley is being shown: the clock is stopped
 //   skipped   ...and it was the page's own skip, after a timeup
-//   missed    {w, b}: turns run out in a row
+//   missed    {w, b, ...}: turns run out in a row
 //   over      the game is decided: nothing is timed until a new board (a rematch)
 
 export const TURN_CHOICES = [0, 45, 90];
@@ -26,8 +27,8 @@ export function turnSeconds(raw, test) {
   return TURN_CHOICES.includes(n) || (test && n > 0 && n <= 90) ? n : TURN_DEFAULT;
 }
 
-export function newClock(secs) {
-  return { secs, turn: null, deadline: 0, acted: false, skipped: false, missed: { w: 0, b: 0 }, over: true };
+export function newClock(secs, big) {
+  return { secs, turn: null, deadline: 0, acted: false, skipped: false, missed: {}, over: true, big: !!big };
 }
 
 function begin(clock, turn, now) {
@@ -54,10 +55,10 @@ export function onState(clock, msg, now) {
     clock.over = true;
     return true;
   }
-  if (msg.turn !== 'w' && msg.turn !== 'b') return false;
+  if (!['w', 'b', 'r', 'u'].includes(msg.turn)) return false;
   if (clock.over) {                   // a new board
     clock.over = false;
-    clock.missed = { w: 0, b: 0 };
+    clock.missed = {};
   } else if (msg.turn === clock.turn) return false;
   else if (!clock.skipped) clock.missed[clock.turn] = 0;
   begin(clock, msg.turn, now);
@@ -76,9 +77,13 @@ export function onActed(clock, color, skipped, now) {
 // the alarm: null if it is early or nothing is timed, else the event to tell both pages
 export function onAlarm(clock, now) {
   if (clock.over || now < alarmAt(clock) - 50) return null;
-  const turn = clock.turn, missed = ++clock.missed[turn];
+  const turn = clock.turn, missed = clock.missed[turn] = (clock.missed[turn] || 0) + 1;
   if (missed >= MISSES_LOSE) {
-    clock.over = true;
+    if (clock.big) {                  // stopped until the next player's page sends the board
+      clock.missed[turn] = 0;
+      clock.acted = true;
+      clock.deadline = now + VOLLEY;
+    } else clock.over = true;
     return { event: 'forfeit', loser: turn };
   }
   begin(clock, turn, now);            // a page that never answers misses the next one too

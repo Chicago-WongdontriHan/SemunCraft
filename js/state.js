@@ -197,7 +197,7 @@ let scans=[];
 function tickScans(color){
   scans=scans.filter(sc=>sc.color!==color||--sc.turns>0);
 }
-function scryLit(i,color){return scans.some(sc=>sc.color===color&&sc.tiles.includes(i));}
+function scryLit(i,color){return scans.some(sc=>sameTeam(sc.color,color)&&sc.tiles.includes(i));}
 
 // the Mage's meteor: [{tiles: the 2x2 it was aimed at, turns, color}] — cast for METEOR_MANA, it
 // strikes METEOR_TURNS of the caster's own turns later, for METEOR_DAMAGE to everything standing in
@@ -265,7 +265,7 @@ function visibleTo(i,color){
   if(scryLit(i,color))return true; // a bishop is looking at it
   for(let j=0;j<ROWS*COLS;j++){
     const p=pieces[j];
-    if(!p||p.color!==color)continue;
+    if(!p||!sameTeam(p.color,color))continue;
     if(cheb(i,j)<=(p.type==='guardian'?3:2))return true;   // the Guardian keeps a farther watch
     if(p.type==='mage'&&mageRange(j).includes(i))return true;   // its own fire lights the line
     // a bishop sees as far along its diagonals as it shoots
@@ -313,7 +313,7 @@ function updateExploredTiles(){
   for(let i=0;i<ROWS*COLS;i++){
     for(let j=0;j<ROWS*COLS;j++){
       const p=pieces[j];
-      if(p&&p.color===mc&&cheb(i,j)<=2){exploredTiles.add(i);break;}
+      if(p&&sameTeam(p.color,mc)&&cheb(i,j)<=2){exploredTiles.add(i);break;}
     }
   }
 }

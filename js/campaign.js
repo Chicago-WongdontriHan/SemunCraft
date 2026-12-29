@@ -261,7 +261,8 @@ const CAMPAIGN_LEVELS=[
     mapCheatDefault:false,obstacles:[[3,2],[4,2],[3,4],[4,4]],
     white:[{type:'king',r:6,c:3},{type:'pawn',r:5,c:3,fortified:true}],
     black:[{type:'rook',r:0,c:1},{type:'queen',r:0,c:3},{type:'rook',r:0,c:5},{type:'pawn',r:1,c:2,fortified:true},{type:'pawn',r:1,c:3,fortified:true},{type:'pawn',r:1,c:4,fortified:true}],
-    skillFoes:{keep:[{type:'siege',r:0,c:0}],kingsword:[{type:'siege',r:0,c:6}]},   // with the Royal Tower or the King's Sword at the gate, skipping every turn won
+    // (no skillFoes: Siege Towers came for the Royal Tower and the King's Sword until 2026-12-29, which made the guard skills
+    // lose games, 50% won with them against 85% with none, and hardly stopped a player who skips every turn)
     story:{where:'The last gate of the desert. His queen holds the toll.',
       before:[['mirror','The toll is one crown. Pay my queen, and go home.'],
               ['king','I have nine Gold, and I am spending it on people. Stand with me, Pip.']],

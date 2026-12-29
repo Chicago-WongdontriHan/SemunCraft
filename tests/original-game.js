@@ -10,7 +10,7 @@ const ROOT=path.join(__dirname,'..');
 // rule scripts, in SemunCraft.html order (audio, music, pieces, render, ui,
 // tutorial, drag and resize are presentation and replaced by PRELUDE)
 const SCRIPTS=['js/constants.js','js/state.js','js/utils/upgrades.js','js/movement.js','js/utils/chess-moves.js','js/themes.js','js/combat.js','js/utils/meteor.js',
-  'js/animals.js','js/actions.js','js/campaign.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/pvp.js','js/ai.js','js/game.js'];
+  'js/animals.js','js/actions.js','js/campaign.js','js/utils/chapters.js','js/utils/waves.js','js/utils/skills.js','js/utils/special-star.js','js/utils/easy.js','js/pvp.js','js/ai.js','js/game.js'];
 
 const PRELUDE=`
 var bgmPlaying=false,bgmPaused=true,bgmVol=0,sfxVol=0,audioCtx=null;

@@ -77,6 +77,7 @@ const ENCY_RULES=()=>[
   ]],
   ['Campaign',[
     ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning with few skills or none, and gives no point.'],
+    ['Easy and Normal','leaf','Picked before each stage. Easy opens the next stage too, but gives 2 stars at most and no special star. A stage keeps its best result.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],
   ]],
   ['Replays',[

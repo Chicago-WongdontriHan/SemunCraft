@@ -449,7 +449,7 @@ function levelStars(lv,won){
     // a level won by lasting has no early win to ask for
     lv.waves?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
       :['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
-    [challengeText(lv),!!won&&challengeMet(lv)]];
+    [challengeText(lv),!!won&&challengeMet(lv)]].slice(0,lv.easy?EASY_STARS:3);   // js/utils/easy.js
 }
 
 // ── THE STORY ────────────────────────────────────────────────────────────────
@@ -496,10 +496,10 @@ function showBriefing(i){
 }
 // one size for every stage's briefing (js/utils/fit-size.js)
 function fitBriefing(){
-  keepSize(document.getElementById('briefing-box'),skillsLearned().join(),CAMPAIGN_LEVELS.map((l,i)=>i),fillBriefing);
+  keepSize(document.getElementById('briefing-box'),skillsLearned().join(),CAMPAIGN_LEVELS.flatMap((l,i)=>[[i,false],[i,true]]),(copy,[i,easy])=>fillBriefing(copy,i,easy));
 }
-function fillBriefing(box,i){
-  const lv=withSkills(CAMPAIGN_LEVELS[i]),at=part=>box.querySelector('#briefing-'+part);
+function fillBriefing(box,i,easy=easyPicked()){
+  const lv=withSkills(campaignStage(i,easy)),at=part=>box.querySelector('#briefing-'+part);
   const st=lv.story||{},progress=loadCampaignProgress(),stars=progress[i]||0;
   at('title').textContent=levelLabel(i)+' · '+lv.name;
   const where=at('where');
@@ -508,7 +508,8 @@ function fillBriefing(box,i){
   at('goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
     +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
   at('stars').innerHTML=levelStars(lv,false)
-    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('')+specialBriefing(i);
+    .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('')+(easy?easyBriefing(stars):specialBriefing(i));
+  at('level').innerHTML=easyChoice(lv,easy);
   const skills=skillsLine(lv),sk=at('skills');
   sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
 }
@@ -525,7 +526,7 @@ function briefingBegin(){
 // ── START CAMPAIGN LEVEL ─────────────────────────────────────────────────────
 function startCampaignLevel(levelIdx){
   if(!CAMPAIGN_LEVELS[levelIdx])return;
-  const lv=withSkills(CAMPAIGN_LEVELS[levelIdx]);   // with what the skill tree adds (js/utils/skills.js)
+  const lv=withSkills(campaignStage(levelIdx,easyPicked()));   // on Easy or Normal (js/utils/easy.js), with what the skill tree adds (js/utils/skills.js)
   campaignLevel=lv;
   campaignLevelId=levelIdx;
   campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
@@ -578,6 +579,7 @@ function setupLevel(lv){
     if(pd.type==='bishop')pieces[i].mana=2;
     if(pd.type==='pawn')pieces[i].firstMove=true;
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
+    if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Easy (js/utils/easy.js)
   });
   // reset game variables
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
@@ -721,7 +723,7 @@ function handleCampaignEnd(result){
     const bonus=(CAMPAIGN_CHAPTERS[chapterOf(campaignLevelId)]||{}).bonus,shut=bonus!==undefined&&!levelUnlocked(bonus,progress);
     progress[campaignLevelId]=Math.max(prev,stars);
     const bonusNow=shut&&levelUnlocked(bonus,progress);   // this win was the chapter's last
-    const special=earnSpecialStar(campaignLevelId);
+    const special=!lv.easy&&earnSpecialStar(campaignLevelId);
     saveCampaignProgress(progress);
     const gained=progress[campaignLevelId]-prev;   // new stars are points for the skill tree
     const el=document.getElementById('game-over');
@@ -730,8 +732,8 @@ function handleCampaignEnd(result){
     title.className='win';
     title.textContent='Victory!';
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
-        '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+specialResult(campaignLevelId,special)+'</div>'
-      +'<div class="go-note">Won in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
+        '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
+      +'<div class="go-note">Won '+(lv.easy?'on Easy ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign
     const btns=document.getElementById('go-buttons');
@@ -770,6 +772,7 @@ function handleCampaignEnd(result){
     retryBtn.textContent='↺ Retry';
     retryBtn.onclick=()=>{hideGameOver();startCampaignLevel(campaignLevelId);};
     btns.appendChild(retryBtn);
+    if(!lv.easy)btns.appendChild(easyRetryButton());
     const menuBtn=document.createElement('button');
     menuBtn.className='go-btn secondary';
     menuBtn.textContent='↺ Menu';

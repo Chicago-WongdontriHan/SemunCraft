@@ -1,0 +1,79 @@
+// ── EASY AND NORMAL ──────────────────────────────────────────────────────────
+// Each campaign stage can be played on Easy or on Normal, picked on its briefing (the user, 2026-12-28). Normal is the
+// stage as js/campaign.js has it. Easy is the same stage and the same enemy AI with what EASY changes: weaker enemies
+// in Chapter 1, more Gold and turns, smaller waves and a poorer enemy King after it. Easy opens the next stage just
+// the same but gives two stars at most (winning, and the second star's own condition) and no special star. Stars are
+// skill points, so an Easy player has 28 at most by Chapter 3: the stages were tuned by simulation for that many.
+const EASY_STORE='semuncraft_campaign_easy';   // the last pick, '1' for Easy; it stays for the stages after it
+const EASY_STARS=2;
+
+// What Easy changes, by the stage's place in CAMPAIGN_LEVELS; `easyNote` says it on the briefing. Help is easy to
+// overdo on a small board: an enemy that walks up to you is beaten by skipping every turn once your pieces are a
+// little stronger, so a tree or other starting squares keep that from working on four stages of Chapter 1. After any
+// change here, simulate a player who only skips.
+const less=(i,n,not)=>CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.type==='pawn'?p:Object.assign({},p,{plus:-n}));
+const LESS1='enemy pieces have 1 less Health',LESS2='enemy pieces have 2 less Health';
+const EASY={
+  // Chapter 1: weaker enemies, or a helmet more
+  0:()=>({white:[{type:'pawn',r:0,c:0,fortified:true}],obstacles:[[1,1]],easyNote:'your pawn wears a helmet'}),
+  1:()=>({white:[{type:'pawn',r:0,c:0,fortified:true},{type:'pawn',r:2,c:0}],obstacles:[[1,1]],easyNote:'one of your pawns wears a helmet too'}),
+  2:()=>({black:less(2,2),easyNote:LESS2}),
+  3:()=>({black:less(3,2),easyNote:LESS2}),
+  4:()=>({black:less(4,2),white:[{type:'rook',r:0,c:0},{type:'knight',r:2,c:0}],easyNote:LESS2}),
+  8:()=>({black:less(8,2),easyNote:LESS2}),
+  9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:3,c:3},{type:'rook',r:3,c:1}],easyNote:LESS2}),
+  10:()=>({black:less(10,1),white:CAMPAIGN_LEVELS[10].white.concat({type:'pawn',r:3,c:1,fortified:true}),easyNote:'one more helmeted pawn, and the enemy tower and rook have 1 less Health'}),
+  6:()=>({black:less(6,2,p=>p.type==='queen'),turnLimit:80,easyNote:'he has no queen, his other pieces but the pawns have 2 less Health, and you have 16 more turns'}),
+  // Chapter 2: more Gold and turns, weaker enemies
+  12:()=>({spawnLimit:4,turnLimit:34,easyNote:'1 more Gold and 10 more turns'}),
+  5:()=>({spawnLimit:4,black:less(5,1),desc:'Stand on the Mint floor while the presses wake. Your Gold does not grow.',easyNote:'1 more Gold, and '+LESS1}),
+  13:()=>({spawnLimit:4,turnLimit:50,black:less(13,1),desc:'Your Gold does not grow. Two pawns merge into a Knight, and a third makes it a Bishop.',easyNote:'1 more Gold, 10 more turns, and '+LESS1}),
+  14:()=>({spawnLimit:6,turnLimit:55,black:less(14,1,p=>p.r===3),easyNote:'2 more Gold, 10 more turns, one knight fewer, and '+LESS1}),
+  15:()=>({spawnLimit:8,turnLimit:60,black:less(15,1,p=>p.type==='pawn'&&p.c===3),desc:'A queen, two rooks and two helmets. Hold near your King, then strike back.',easyNote:'2 more Gold, 10 more turns, one helmet fewer, and the queen and rooks have 1 less Health'}),
+  // Chapter 3: more Gold, smaller waves on the same turns
+  16:()=>({gold:4,easyNote:'3 more Gold, and a smaller last wave',
+    waves:[{turn:2,units:[['knight',0,2],['pawn',0,4]]},{turn:4,units:[['rook',0,3]]},{turn:7,units:[['rook',3,6]]}]}),
+  17:()=>({gold:4,easyNote:'2 more Gold, and smaller waves',
+    waves:[{turn:2,units:[['knight',0,2]]},{turn:4,units:[['pawn',0,3]]},{turn:6,units:[['bishop',0,3]]},{turn:8,units:[['rook',4,6]]},{turn:11,units:[['rook',0,3]]}]}),
+  18:()=>({gold:5,easyNote:'2 more Gold, and smaller waves',
+    waves:[{turn:2,units:[['knight',3,0]]},{turn:5,units:[['knight',2,6]]},{turn:8,units:[['rook',2,0]]},{turn:11,units:[['knight',4,6]]},{turn:14,units:[['rook',2,0],['rook',2,6]]}]}),
+  19:()=>({gold:6,easyNote:'4 more Gold, and smaller waves',
+    waves:[{turn:1,units:[['pawn',0,3,true]]},{turn:5,units:[['pawn',0,2,true],['pawn',0,4,true]]},{turn:9,units:[['rook',0,3]]},{turn:12,units:[['pawn',0,2,true],['pawn',0,4,true]]}],
+    story:Object.assign({},CAMPAIGN_LEVELS[19].story,{win:[['pip','I counted every helmet, sire. Nobody is wearing them now.']]})}),
+  20:()=>({gold:5,easyNote:'2 more Gold, and smaller waves',
+    waves:[{turn:2,units:[['knight',0,2]]},{turn:5,units:[['bishop',3,0]]},{turn:8,units:[['rook',3,6]]},{turn:12,units:[['rook',0,2]]},{turn:16,units:[['queen',0,3]]},{turn:20,units:[['rook',0,1],['rook',0,5]]}]}),
+  // Chapter 4: more Gold for you, less for him, and a weaker King
+  21:()=>({gold:12,enemyGold:0,turnLimit:70,black:weakKing(21,2),easyNote:'3 more Gold and 10 more turns; he starts without Gold, and his King has 2 less Health'}),
+  22:()=>({gold:11,enemyGold:0,turnLimit:80,black:weakKing(22,2,p=>p.type==='rook'),easyNote:'3 more Gold and 10 more turns; he starts without Gold or his rook, and his King has 2 less Health'}),
+  23:()=>({gold:13,enemyGold:0,turnLimit:85,black:weakKing(23,2,p=>p.type==='knight'||p.type==='pawn'&&p.c===4),easyNote:'3 more Gold and 10 more turns; he starts without Gold, his knight or one helmet, and his King has 2 less Health'}),
+  24:()=>({gold:15,enemyGold:0,enemyUpgrades:false,turnLimit:100,black:weakKing(24,3,p=>p.type==='rook'&&p.c===5),desc:'Everything you have learned, against the King behind the mirror.',
+    easyNote:'3 more Gold and 10 more turns; he starts without Gold and with one rook, makes no upgrades, and his King has 3 less Health'}),
+};
+function weakKing(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.type==='king'?Object.assign({},p,{plus:-n}):p);}
+
+function easyPicked(){try{return localStorage.getItem(EASY_STORE)==='1';}catch(e){return false;}}
+function pickEasy(on){try{localStorage.setItem(EASY_STORE,on?'1':'0');}catch(e){}}
+// the stage at this place as it is played: on Easy, a copy with what EASY changes
+function campaignStage(i,easy){
+  const lv=CAMPAIGN_LEVELS[i];
+  return easy&&EASY[i]?Object.assign({},lv,EASY[i](),{easy:true}):lv;
+}
+
+// ── on the briefing and the result cards ─────────────────────────────────────
+function easyChoice(lv,easy){
+  const b=(on,name,stars)=>'<button type="button" class="ui-btn'+(on===easy?' on':'')+'" aria-pressed="'+(on===easy)+'" onclick="chooseEasy('+on+')">'+name+' <i>'+'★'.repeat(stars)+'</i></button>';
+  return '<div class="level-pick" role="group" aria-label="Difficulty">'+b(true,'Easy',EASY_STARS)+b(false,'Normal',3)+'</div>'
+    +'<div class="level-note">'+(easy?'Easy: '+lv.easyNote+'.':'The stage as it was made, for all three stars.')+'</div>';
+}
+function chooseEasy(on){
+  pickEasy(on);
+  fillBriefing(document.getElementById('briefing-box'),briefingIdx);
+}
+// in the third star's place, unless it is won already
+function easyBriefing(stars){return stars>EASY_STARS?'':'<div class="briefing-star go-star-off">☆ The third star is won on Normal</div>';}
+function easyRetryButton(){
+  const b=document.createElement('button');
+  b.className='go-btn secondary';b.textContent='Try on Easy';
+  b.onclick=()=>{pickEasy(true);hideGameOver();startCampaignLevel(campaignLevelId);};
+  return b;
+}

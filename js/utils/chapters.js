@@ -119,6 +119,6 @@ function renderStageGoal(){
   box.hidden=!lv;
   if(!lv)return;
   const text=document.getElementById('stage-goal-text');
-  text.innerHTML=levelGoal(lv)+(levelTurnLimit(lv)&&!lv.waves?' <small>within '+levelTurnLimit(lv)+' turns</small>':'');
+  text.innerHTML=levelGoal(lv)+(levelTurnLimit(lv)&&!lv.waves?' <small>within '+levelTurnLimit(lv)+' turns</small>':'')+(lv.easy?' <small>· Easy</small>':'');
   text.style.fontSize=Math.max(10,Math.min(17,Math.floor((window.lastPf||10)*1.05)))+'px';
 }

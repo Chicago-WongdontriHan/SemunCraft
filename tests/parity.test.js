@@ -310,6 +310,13 @@ section('campaign levels vs the campaign AI',stats=>{
       for(let seed=1;seed<=Math.ceil(SEEDS/10);seed++)playClassic({seed:seed+100*k,level},'campaign level '+(level+1)+' with '+have.length+' skills, seed '+seed,stats);
     });
     game.run('skillsLearned=()=>[];');
+    // and on Easy (js/utils/easy.js), without skills and with all of them
+    game.run('easyPicked=()=>true;');
+    [[],tree.flat()].forEach((have,k)=>{
+      game.run('skillsLearned=()=>'+q(have)+';');
+      for(let seed=1;seed<=Math.ceil(SEEDS/5);seed++)playClassic({seed:seed+500*(k+1),level},'campaign level '+(level+1)+' on Easy with '+have.length+' skills, seed '+seed,stats);
+    });
+    game.run('skillsLearned=()=>[];easyPicked=()=>false;');
     LEVELS[level].enemy=enemy;
   }
 });

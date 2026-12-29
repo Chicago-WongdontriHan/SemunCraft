@@ -79,7 +79,12 @@ function bossBoxHtml(p,b){
 function renderBossBox(){
   const box=document.getElementById('boss-box');if(!box)return;
   const p=isTutorialActive()?null:bossPiece();
-  if(!p){box.hidden=!campaignLevel||campaignLevel.winType!=='slay';return;}   // fallen: the box stays as it was
+  if(!p){   // fallen: the box stays, with nothing left in the bar
+    box.hidden=!campaignLevel||campaignLevel.winType!=='slay';
+    const hp=box.querySelector('.boss-name span'),bar=box.querySelector('.boss-hp i'),does=box.querySelector('.boss-does');
+    if(hp&&!box.hidden){hp.textContent=hp.textContent.replace(/^\d+/,'0');bar.style.width='0';does.innerHTML='<b>Defeated</b>';}
+    return;
+  }
   box.hidden=false;
   box.style.fontSize=Math.max(9,Math.min(16,Math.floor((window.lastPf||10)*.98)))+'px';
   box.innerHTML=bossBoxHtml(p,p.boss);

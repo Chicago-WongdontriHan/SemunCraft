@@ -2,6 +2,7 @@
 
 // A level's place in this list is where its stars are kept, so it never changes; which chapter plays it, and when, is
 // CAMPAIGN_CHAPTERS' (js/utils/chapters.js).
+const seaRows=(rows,cols)=>Array.from({length:rows*cols},(_,i)=>[Math.floor(i/cols),i%cols,'sea']);   // the open sea along the top of a board
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
@@ -496,6 +497,21 @@ const CAMPAIGN_LEVELS=[
               ['wren','We know how each of them is made, sire. We have Elixir enough to answer.']],
       win:[['pip','Nobody left on the gate, sire. I knocked anyway.']],
       lose:[['mirror','Three of mine, and you brought a purse.']]},
+  },
+  {
+    id:29, name:'The Kraken', desc:'It strikes from the water and never comes ashore. Rocks keep the wave off, and the ink hides it.',
+    cols:8, rows:8, theme:'ocean', mapCheatDefault:false,
+    allowSpawn:true, spawnLimit:8, par:28, turnLimit:50,
+    winType:'slay', goal:'Defeat the Kraken', challenge:{type:'kingSafe'},
+    obstacles:[[4,2],[5,5]], tiles:seaRows(2,8),
+    white:[{type:'king',r:7,c:4},{type:'rook',r:6,c:2},{type:'rook',r:6,c:5},{type:'queen',r:6,c:3},{type:'knight',r:6,c:4},{type:'knight',r:7,c:2},{type:'bishop',r:7,c:3}],
+    black:[{type:'kraken',r:1,c:4,hp:22,lairs:[[1,4],[1,1],[1,6]]}],
+    story:{where:'The strait before the citadel. The water is far too quiet.',
+      before:[['wren','No birds, no waves, and no boats, sire. Something ate the boats.'],
+              ['pip','I saw a tentacle! I counted eight! No, nine!']],
+      win:[['pip','It is swimming away, sire! It is waving! It is waving a lot!'],
+              ['king','Wave back, Pip. Then we row, quickly.']],
+      lose:[['pip','It has the boats, the oars and my left boot, sire.']]},
   },
 ];
 

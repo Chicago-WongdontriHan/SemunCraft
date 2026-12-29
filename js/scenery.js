@@ -192,6 +192,12 @@ const TERRAIN_ART={
     +scStroke('M14 86 C20 73 29 64 39 61','#9DAABE',5,SC_CLEAR)
     +scDot(50,31,18,'#F6C544','#5A3C0A',4)+scDot(50,31,10,'#FFE38A','#5A3C0A',2.6)
     +scDot(21,66,5,'#F6C544','#5A3C0A',2.6)+scDot(70,57,4,'#F6C544','#5A3C0A',2.6),
+  // the open sea of a campaign stage: deep water, darker than the shallows the pieces stand in, and rolling
+  sea:
+    '<rect width="100" height="100" fill="#0C2A55"/><path d="M0 0 H100 V34 C84 44 70 24 50 34 C30 44 16 24 0 34 Z" fill="#123A70"/>'
+    +scStroke('M2 40 C14 30 24 50 38 40 C50 31 60 49 74 40 C84 33 92 42 98 40','#6FB6E4',4,'rgba(0,0,0,0)')
+    +scStroke('M8 72 C18 63 28 81 40 72 M58 78 C68 69 78 87 92 76','#3F7FB8',4,'rgba(0,0,0,0)')
+    +scStroke('M62 16 C70 10 78 21 88 15','#3F7FB8',3.4,'rgba(0,0,0,0)'),
   rocks:
     scShape('M2 96 C2 66 18 34 40 34 C62 34 72 66 72 96 Z','#6E7C92','#16233C',4)
     +scShape('M56 96 C56 74 68 52 82 52 C94 52 98 76 98 96 Z','#55657A','#16233C',4)

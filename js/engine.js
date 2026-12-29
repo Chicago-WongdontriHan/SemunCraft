@@ -556,6 +556,7 @@ function castleRookTo(s,rook,i,j){const r=s.board[rook];s.board[rook]=null;s.boa
 function visible(s,i,color){
   const B=s.board;
   if(B[i]&&(B[i].color===color||B[i].boss))return true;   // a monster is seen from anywhere
+  if(s.tiles[i]==='sea')return true;   // and so is the open sea of a campaign stage
   if(s.scans&&s.scans.some(sc=>sc.color===color&&sc.tiles.indexOf(i)>=0))return true; // a bishop is looking at it
   if(geo(s).r2[i].some(j=>B[j]&&B[j].color===color))return true;
   if(B.some((p,j)=>p&&p.color===color&&p.type==='guardian'&&cheb(s,i,j)<=3))return true;   // a farther watch

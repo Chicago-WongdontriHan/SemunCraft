@@ -17,7 +17,7 @@ const KINDS={
     {id:'rise',name:'The Dead Rise',turns:4,tip:'He stands still. Pawns climb out of the marked squares: stand on one to keep it shut.'},
     {id:'sand',name:'Sand Burst',turns:4,tip:'The sand bursts 2 squares around him. Step out, or strike from farther away.'}]},
   kraken:{name:'Kraken',the:'The Kraken',sign:'kraken',hp:30,cycle:[
-    {id:'arms',name:'Tentacles',turns:4,tip:'Tentacles rise under the marked squares.'},
+    {id:'arms',name:'Tentacles',turns:4,tip:'Tentacles rise under your best pieces, 2 turns after the mark: walk off, or walk closer.'},
     {id:'wave',name:'Tidal Wave',turns:4,tip:'A wave rolls up the beach, 2 rows a turn. The square behind a rock stays dry.'},
     {id:'ink',name:'Ink',turns:4,tip:'Only a piece within 2 squares of the Kraken can hit it through the ink.'}]},
 };
@@ -113,13 +113,12 @@ const ACTS={
   sand(v,out,b,step){
     if(step%2===0)mark(b,around(v,out.at,2).filter(j=>ground(v,j)),2,2,'sand');
   },
-  // a tentacle under each of the pieces worth most, not the same ones twice running
+  // every other turn, a tentacle under each of the pieces worth most, not the same ones twice running: it takes two
+  // turns to come up, time enough to step off with both
   arms(v,out,b,step){
+    if(step%2)return;
     const list=foes(v).sort((x,y)=>(WORTH[v.B[y].type]||1)-(WORTH[v.B[x].type]||1)||x-y),n=Math.min(b.rage?3:2,list.length);
-    for(let k=0;k<n;k++){
-      const j=list[(step*n+k)%list.length];
-      mark(b,[j],1,2,'arms');
-    }
+    for(let k=0;k<n;k++)mark(b,[list[(step/2*n+k)%list.length]],2,2,'arms');
   },
   // rows of the beach, two at a time from the water down; a rock shelters the two squares behind it
   wave(v,out,b,step){

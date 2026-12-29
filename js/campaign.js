@@ -480,6 +480,23 @@ const CAMPAIGN_LEVELS=[
               ['king','Close the lid gently. He has had a long night. Now, the jungle.']],
       lose:[['mummy','STAY. THERE IS ROOM.']]},
   },
+  // The Guardian, the Mage and the Paladin on the enemy's side, together (the user, 2026-12-29: "chapter 4 add a stage to
+  // beat those three with given resources"): the Gold never grows (`spawnLimit`), no mine or spring, and Elixir for one
+  // Paladin, or a Mage and a Guardian. He starts a row nearer than usual, so his three come to you (tuned by simulation).
+  {
+    id:28, name:'Three at the Gate', desc:'A Guardian, a Mage and a Paladin. Your Gold does not grow: spend it, and your 3 Elixir, well.',
+    cols:7, rows:8, theme:'ocean', enemy:'master', strategy:'rush',
+    allowSpawn:true, spawnLimit:8, elixir:3, enemyGold:0, mapCheatDefault:false,
+    par:26, turnLimit:55, winType:'destroy_all', goal:'Defeat all three', challenge:{type:'topPiece'},
+    obstacles:[[3,1],[3,5]], tiles:[],
+    white:[{type:'king',r:7,c:3},{type:'rook',r:6,c:2},{type:'knight',r:6,c:3},{type:'bishop',r:6,c:4},{type:'rook',r:7,c:2}],
+    black:[{type:'guardian',r:2,c:3},{type:'mage',r:1,c:3},{type:'paladin',r:2,c:4}],
+    story:{where:'The gate of the citadel. It is shut, and three of them are standing in front of it.',
+      before:[['mirror','My three best. A shield, a fire and a blade. Do knock.'],
+              ['wren','We know how each of them is made, sire. We have Elixir enough to answer.']],
+      win:[['pip','Nobody left on the gate, sire. I knocked anyway.']],
+      lose:[['mirror','Three of mine, and you brought a purse.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -496,6 +513,7 @@ const CHALLENGES={
   // `tile`: 'mine' or 'spring'; every one of them on the board has a plain pawn of yours on it as the level ends
   holding:{text:c=>'A pawn on the '+c.tile+' at the end',met:c=>heldTiles('w',c.tile).length===tileData.filter(t=>t===c.tile).length},
   holdingAll:{text:()=>'Pawns on the mine and the spring at the end',met:()=>['mine','spring'].every(tile=>CHALLENGES.holding.met({tile}))},
+  topPiece:{text:()=>'A Guardian, Mage or Paladin of yours at the end',met:()=>pieces.some(p=>p&&p.color==='w'&&['guardian','mage','paladin'].includes(p.type))},
   underTurns:{text:c=>'Win within '+c.n+' turns',met:c=>whiteTurnCount<=c.n},
 };
 function levelChallenge(lv){return lv.challenge||{type:'noLoss'};}
@@ -820,6 +838,12 @@ function handleCampaignEnd(result){
       nextBtn.textContent=chapterOf(next)===chapter?'Next Level →':'Chapter '+(chapterOf(next)+1)+' →';
       nextBtn.onclick=()=>openCamp(campaignLevelId,next);   // a break by the fire first (js/utils/camp.js)
       btns.appendChild(nextBtn);
+    }else if(CAMPAIGN_PATH.includes(campaignLevelId)){   // the path ends here; a bonus is not on it
+      const endBtn=document.createElement('button');
+      endBtn.className='go-btn primary';
+      endBtn.textContent='The end of the story →';
+      endBtn.onclick=()=>openEnding();   // js/utils/ending.js
+      btns.appendChild(endBtn);
     }
     const retryBtn=document.createElement('button');
     retryBtn.className='go-btn secondary';

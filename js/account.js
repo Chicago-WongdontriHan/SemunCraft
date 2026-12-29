@@ -99,12 +99,15 @@ function acctMenus(){
   const out=signed||!!acctUser;
   el('set-signout').style.display=out?'':'none';
   el('set-signin').style.display=out||busy?'none':'';
+  el('set-read').style.display=inNow&&acctReader?'':'none';
   el('set-reset').disabled=busy;   // whose progress it is isn't known yet
 }
 
 // signed in or out (here or in another tab): ask the match server for the account's name, then open
 // or close the friends' line (frSync, js/utils/friends.js)
+let acctReader=false;   // the developer's own account, which may read the comments (js/utils/comments.js)
 async function acctChanged(user){
+  acctReader=false;
   acctUser=user; acctName=null; acctIcon=undefined; closeMenu('icon-box'); acctRenaming=false; acctExpected=!!user;
   try{ if(user)localStorage.setItem(ACCT_STORE,'1');else localStorage.removeItem(ACCT_STORE); }catch(e){}
   if(!user){ acctState='guest'; frSync(); acctRender(''); acctReadyResolve(); return; }
@@ -112,7 +115,7 @@ async function acctChanged(user){
   const res=await acctRequest('GET','/me');
   if(user!==acctUser)return;
   if(res&&res.ok){
-    acctName=res.body.name; acctIcon=res.body.icon; acctState=acctName?'in':'naming';
+    acctReader=!!res.body.reader; acctName=res.body.name; acctIcon=res.body.icon; acctState=acctName?'in':'naming';
     progressSync();
     // a first name to keep or change: the one typed as a guest, or else the Google account's first name
     const guestName=pvpDeviceName(),google=pvpCleanName(String(user.displayName||'').split(' ')[0]);

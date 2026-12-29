@@ -670,6 +670,23 @@ function upgradeStatus(origin){
 }
 // comments to the developer (server/utils/comments.js): last but one, since only four a minute are taken from here
 async function comments(){
+  // reading them: the account in the table comment_reader only. For the second half, once on this wrangler dev, in server/:
+  //   wrangler d1 execute semuncraft-comments --local --command "CREATE TABLE IF NOT EXISTS comment_reader (name TEXT NOT NULL, uid TEXT); INSERT INTO comment_reader (name) VALUES ('Reader Test')"
+  const boss=idToken('test-reader'),other=idToken('com-other');
+  await account('POST','/me/name',boss,{name:'Reader Test'});
+  check((await account('GET','/comments')).status===401,'a guest may not read the comments');
+  const no=await account('GET','/comments',other);
+  check(no.status===403&&!no.body.comments,'nor may another account');
+  check(!(await account('GET','/me',other)).body.reader,'which is not told it could');
+  const me=(await account('GET','/me',boss)).body;
+  if(!me.reader)console.log('note: no comment_reader here, so reading them was not tried');
+  else{
+    check(Array.isArray((await account('GET','/comments',boss)).body.comments),'the developer\'s account reads them');
+    await account('POST','/me/name',boss,{name:'Reader Moved'});await account('POST','/me/name',other,{name:'Reader Test'});
+    check((await account('GET','/comments',other)).status===403,'taking the developer\'s old name does not open them');
+    check((await account('GET','/comments',boss)).status===200,'and the developer still reads them under a new one');
+    await account('POST','/me/delete',other);await account('POST','/me/name',boss,{name:'Reader Test'});
+  }
   const send=(body,token,origin)=>account('POST','/comment',token,body,origin);
   const run=crypto.randomBytes(3).toString('hex'),a=idToken('com-'+run),name='Com '+run;
   await account('POST','/me/name',a,{name});

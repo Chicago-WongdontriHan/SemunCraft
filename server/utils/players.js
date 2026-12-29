@@ -51,6 +51,12 @@ export class Players extends DurableObject {
     return row ? row.name : null;
   }
 
+  // whose name that is: their account ID, or null
+  idOf(name) {
+    const row = this.sql.exec('SELECT uid FROM players WHERE name_key = ?', nameKey(name)).toArray()[0];
+    return row ? row.uid : null;
+  }
+
   // what others see of the player: {name, icon}, each null until chosen
   profile(uid) {
     const row = this.sql.exec('SELECT name, icon FROM players WHERE uid = ?', uid).toArray()[0];

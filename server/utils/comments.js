@@ -27,3 +27,23 @@ export async function unnameComments(db, name) {
   await db.prepare(TABLE).run();
   await db.prepare(`UPDATE comments SET name = 'A deleted account', account = 0 WHERE account = 1 AND name = ?1`).bind(name).run();
 }
+
+// ── reading them in the game (Settings → Read comments) ──
+// Only the developer's account may. Its player name is put in the table comment_reader by hand, through Cloudflare:
+//   INSERT INTO comment_reader (name) VALUES ('...')
+// The first question after that looks up that name's account ID, and from then on only the ID counts, so whoever takes the
+// name later may not read. `idOf(name)` is that account's ID, or null.
+const READER = 'CREATE TABLE IF NOT EXISTS comment_reader (name TEXT NOT NULL, uid TEXT)';
+export async function mayReadComments(db, uid, idOf) {
+  await db.prepare(READER).run();
+  const row = await db.prepare('SELECT name, uid FROM comment_reader LIMIT 1').first();
+  if (!row) return false;
+  if (row.uid) return row.uid === uid;
+  const found = await idOf(row.name);
+  if (found) await db.prepare('UPDATE comment_reader SET uid = ?1 WHERE uid IS NULL').bind(found).run();
+  return !!found && found === uid;
+}
+export async function latestComments(db) {
+  await db.prepare(TABLE).run();
+  return (await db.prepare('SELECT at, words, name, account, version FROM comments ORDER BY at DESC LIMIT 200').all()).results;
+}

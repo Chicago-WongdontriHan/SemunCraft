@@ -35,3 +35,26 @@ async function commentSend(){
 }
 // the arrow keys move pieces and Esc lets go of one (js/resize.js): not while writing
 document.getElementById('comment').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')closeMenu('comment');});
+
+// ── reading them: Settings → Read comments, which only the developer's account is shown ──
+// The server decides (mayReadComments in server/utils/comments.js); hiding the button is only tidiness.
+const COMMENTS_SEEN='semuncraft_comments_seen';
+async function openComments(){
+  const list=document.getElementById('cr-list'),user=acctUser;
+  const note=t=>{const p=document.createElement('p');p.textContent=t;list.replaceChildren(p);};
+  note('Loading…');document.getElementById('comments').classList.add('show');
+  const res=acctUser?await acctRequest('GET','/comments'):null;
+  if(user!==acctUser)return note('Sign in again to read them.');
+  if(!res||!res.ok)return note(res&&res.status===403?'Only the developer can read these.':'They could not be loaded. Try again.');
+  if(!res.body.comments.length)return note('No comments yet.');
+  let seen=0;try{seen=+localStorage.getItem(COMMENTS_SEEN)||0;}catch(e){}
+  // players' words: only ever put in as text
+  const put=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
+  list.replaceChildren(...res.body.comments.map(c=>{
+    const card=put('article',c.at>seen?'new':'',''),head=put('div','cr-head','');
+    head.append(put('b','',c.name+(c.account?'':' (guest)')),put('span','',(c.at>seen?'New · ':'')+new Date(c.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})));
+    card.append(head,put('p','',c.words));return card;
+  }));
+  list.scrollTop=0;
+  try{localStorage.setItem(COMMENTS_SEEN,res.body.comments[0].at);}catch(e){}
+}

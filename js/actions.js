@@ -200,7 +200,9 @@ function executeDrop(from,to,dests){
     }
   }
 
-  // a bush you can't see into: aim at it, whoever is or isn't there; where the piece could also walk in, ask
+  // a bush you can't see into: a piece that could walk in does, or strikes whoever bars the way, as a delayed order does
+  // (the user, 2026-12-29: "just move in or attack if already occupied"; a chooser asked which until then). From farther
+  // off it aims at the bush, whoever is or isn't there; so does a right-click, from beside it too (handleTargetClick)
   if(bushAims(from).includes(to)){
     const aim=note=>{
       tgts[from]=to;
@@ -208,13 +210,10 @@ function executeDrop(from,to,dests){
       setStatus(p.type+' aims at the bush — attack fires at end of turn.');
       SFX.select();render();endTurn();
     };
-    if(!bushWalkable(from,to)){aim();return;}
-    showDropChoice(to,[
-      ['attackUp','Attack the bush',()=>aim()],
-      // someone hidden there bars the way: the piece strikes instead, as a delayed order does
-      ['next','Move in',()=>{if(pieces[to])aim(' runs into someone and attacks');else dropMove(from,to);}],
-    ]);
-    render();return;
+    if(!bushWalkable(from,to))aim();
+    else if(pieces[to])aim(' runs into someone and attacks');
+    else dropMove(from,to);
+    return;
   }
   // bishop dragged onto a friendly knight (or, with the Elixir, a rook): ask Merge or Heal, on the same
   // on-board chooser as the King's and the pieces' (a tap anywhere else puts it away)

@@ -16,7 +16,7 @@ function rtQueueShow(order,from,to){
     const d=getDragDests(from),seen=()=>isFoe(pieces[to],myColor())&&squareSeen(to);
     show.does=a[2]?{attackUp:'attack',next:'move'}[a[2]]||a[2]
       :order.d||pieces[from].type==='siege'?(seen()?'attack':'move')
-      :d.merge.has(to)?'merge':d.heal.has(to)?'heal':seen()||bushAims(from).includes(to)?'attack':'move';
+      :d.merge.has(to)?'merge':d.heal.has(to)?'heal':seen()?'attack':bushAims(from).includes(to)?bushGuide(from,to):'move';
     show.spots=[[from,to]];
     if(order.g&&show.does==='move'){   // the others in hand go the same way, those that can (executeDrop)
       const dr=ROW(to)-ROW(from),dc=COL(to)-COL(from);

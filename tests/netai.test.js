@@ -68,11 +68,15 @@ function applyOriginal(a,s){
     const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(want));
     if(!btn)throw new Error('no '+want+' button in the bishop popup');
     btn.onclick();
-  }else if((a.type==='target'||a.type==='move')&&E.bushAims(s,a.from).includes(a.to)){   // the bush chooser (tests/parity.test.js)
-    const n=game.created.length;
-    game.run(drop);
-    const btn=game.created.slice(n).find(el=>el.tagName==='button'&&String(el.textContent+el.innerHTML).includes(a.type==='move'?'Move in':'Attack the bush'));
-    if(btn)btn.onclick();
+  }else if((a.type==='target'||a.type==='move')&&E.bushAims(s,a.from).includes(a.to)){
+    // a bush in range: the drop walks in, or strikes whoever is there. The engine can also aim at an empty one it could walk
+    // into, which here takes a right-click and a skip
+    if(a.type==='target'&&!s.board[a.to]&&game.run('bushWalkable('+a.from+','+a.to+')'))
+      game.run('targetMode=true;targetSrc='+a.from+';handleTargetClick('+a.to+');doSkip()');
+    else{
+      const n=game.created.length;game.run(drop);
+      if(game.created.slice(n).some(el=>el.tagName==='button'&&/Move in|Attack the bush/.test(String(el.textContent+el.innerHTML))))throw new Error('a bush should not ask what to do');
+    }
   }else game.run(drop);
   game.flush();
 }

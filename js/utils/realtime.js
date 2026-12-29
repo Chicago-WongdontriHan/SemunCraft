@@ -128,7 +128,7 @@ function rtDrop(from,to,dests){
   if(delay&&orderTargets(from).has(to))return rtOrder('drop',from,to);
   if(delay&&friend)return false;
   if(dests.move.has(to)&&selectedPieces.size>=2&&selectedPieces.has(from))return rtOrder('drop',from,to);
-  if((bushAims(from).includes(to)&&bushWalkable(from,to))||(p.type==='bishop'&&dests.merge.has(to)&&pieces[to]&&(pieces[to].type==='knight'||pieces[to].type==='rook'))){
+  if(p.type==='bishop'&&dests.merge.has(to)&&pieces[to]&&(pieces[to].type==='knight'||pieces[to].type==='rook')){
     rtPicking=[from,to];return false;
   }
   if(p.type==='bishop'&&dests.heal.has(to)&&!dests.merge.has(to)&&((p.mana||0)<=0||pieces[to].hp>=pieces[to].maxHp))return false;

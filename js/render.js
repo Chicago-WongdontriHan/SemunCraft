@@ -189,7 +189,7 @@ function render(){
       let guide=null;
       if(dragging&&dragDests){
         if(i===dragSrc)sq.style.opacity='0.28';
-        else guide=bushes.has(i)?'attack':guideAt(dragDests,i);
+        else guide=bushes.has(i)?bushGuide(dragSrc,i):guideAt(dragDests,i);
       }else if(targetMode&&targetSrc>=0&&pieces[targetSrc]){
         const p=pieces[targetSrc];
         if(p.type==='bishop'){
@@ -202,7 +202,7 @@ function render(){
       }else{
         if(kingSelected&&i===ki)sq.classList.add('sel');
         else if(selectedPieces.has(i))sq.classList.add('sel');
-        if(selDests)guide=bushes.has(i)?'attack':guideAt(selDests,i);
+        if(selDests)guide=bushes.has(i)?bushGuide(guideSrc,i):guideAt(selDests,i);
         if(!dragging&&i===blackLastFrom&&!inCover(i,mc))sq.classList.add('last-from');
         if(!dragging&&i===blackLastTo&&!isConcealedFrom(i,mc))sq.classList.add('last-to');
       }

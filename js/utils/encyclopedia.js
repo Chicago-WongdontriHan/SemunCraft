@@ -76,7 +76,7 @@ const ENCY_RULES=()=>[
   ['The board',[
     ['Fog','map','You see 2 squares around each of your pieces, 3 with the Far Sight upgrade. Guardians see 1 more. You can’t attack what you can’t see. Map Cheat turns the fog off. Online, a room’s host can turn Map Cheat off for its players.'],
     ['Obstacles','masonry','Trees, palms, ruins, sandstone and sea rocks: nothing can stand on them. They stop the shots of Bishops and Rooks, and a Guardian’s straight shots. Knights, Queens, Mages and Siege Towers attack over them.'],
-    ['Undergrowth','hide','Jungle maps only. A piece in it stays hidden, and nothing fires at it by itself. You can still aim any piece at a bush in range, but if nobody is there the shot is wasted.'],
+    ['Undergrowth','hide','Jungle maps only. A piece in it stays hidden, and nothing fires at it by itself. Send a piece into a bush next to it and it moves in, or attacks if somebody is hiding there. From farther off it can shoot at the bush, but if nobody is there the shot is wasted.'],
   ]],
   ['Campaign',[
     ['Stars','star','Each stage has 3 stars, and each star is a point for the skill tree. The blue special star is for winning on Hard, with any skills, or on the bonus stage with none. It gives no point.'],

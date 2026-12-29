@@ -122,6 +122,9 @@ function bushWalkable(i,j){
   pieces[j]=was;
   return ok;
 }
+// what the piece on i would do at a bush it can be aimed at (bushAims), for all its player knows: walk in, or attack where
+// it can't, or where a figure shows (hiddenFromView). The mark must not tell an empty bush from one with somebody unseen
+function bushGuide(i,j){return bushWalkable(i,j)&&!(pieces[j]&&!hiddenFromView(j,pieces[i].color))?'move':'attack';}
 // an enemy of `color` hidden in undergrowth: it can't be seen, targeted or attacked, though it can attack out
 function isConcealedFrom(i,color){
   const p=pieces[i];

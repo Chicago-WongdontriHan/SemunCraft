@@ -41,21 +41,7 @@ const MEDIEVAL_TUNES={
       {notes:[[7,3],[6,2],[5,1],[4,2],[5,1],[4,3],[3,2],[2,1],[1,2],[-1,1],[0,6]],chords:[5,3,4,0]},
     ]},
 };
-// the title screen's own (the user, 2026-12-29): a broad, slow march in D Mixolydian, four bars to the phrase, with
-// drums of its own (`kit`) in place of the dance beat, so that a stage's dance is news when it starts
-MEDIEVAL_TUNES.title={tonic:293.66,mode:'mixolydian',unit:0.32,bar:4,
-  sections:[{lead:'harp',accomp:'lute',drums:'light'},{lead:'fiddle',accomp:'harp',drums:'full'}],
-  phrases:[
-    {notes:[[0,2],[4,2],[5,1],[4,1],[3,1],[2,1],[3,2],[1,2],[2,1],[1,1],[0,2]],chords:[0,3,6,0]},
-    {notes:[[0,2],[4,2],[7,3],[6,1],[5,1],[4,1],[3,1],[5,1],[4,4]],chords:[0,3,1,4]},
-    {notes:[[7,2],[8,1],[9,1],[8,2],[6,2],[7,1],[6,1],[5,1],[4,1],[5,2],[4,2]],chords:[0,6,5,3]},
-    {notes:[[2,1],[3,1],[4,2],[5,1],[4,1],[3,2],[1,1],[2,1],[3,1],[1,1],[0,4]],chords:[0,3,6,0]},
-  ],
-  kit:{span:2,fillEvery:4,fillFrom:6,
-    light:[[0,'tomLo',.8],[4,'tomLo',.45],[7,'tomLo',.3]],
-    full:[[0,'kick',.9],[0,'tomLo',.6],[3,'tomHi',.35],[4,'tomMid',.6],[6,'tomHi',.4],[7,'tomLo',.55]],
-    fill:[[6,'tomHi',.7],[6.5,'tomHi',.55],[7,'tomMid',.7],[7.5,'tomLo',.85]],
-    breath:[[0,'kick',.6],[2,'tomLo',.4]]}};
+// the title screen's own song is written out in js/utils/title-song.js
 // jungle: a piphat cycle in the Thai manner, with none of the others' harmony. Thai instruments are
 // tuned to seven equal steps of the octave, so every degree falls between the Western ones — that
 // tuning, more than the notes, is what makes it sound Thai. The melody (the thang) moves one note to
@@ -70,6 +56,8 @@ MEDIEVAL_TUNES.jungle={tonic:277.18,tuning:'equal7',style:'thai',unit:0.44,bar:4
   ]};
 const TUNE_FORM=[0,1,0,1,2,3,2,3]; // AA'AA' BB'BB'
 let bgmTimer=null,bgmState=null,bgmNoise=null;
+let bgmBus=null;          // set while the title song schedules its notes: they go through its own bus
+const bgmOut=()=>bgmBus||bgmGain;
 
 function tuneFreq(tune,deg){
   // Thai tuning: seven equal steps to the octave, so a degree is simply that many sevenths up
@@ -95,7 +83,7 @@ function bgmTone({type,f,t,d,peak,attack=.02,vib,band,low,decay}){
   amp.gain.linearRampToValueAtTime(peak,t+a);
   if(!decay)amp.gain.linearRampToValueAtTime(peak*.75,t+d*.7);
   amp.gain.exponentialRampToValueAtTime(.0001,t+d);
-  out.connect(amp);amp.connect(bgmGain);
+  out.connect(amp);amp.connect(bgmOut());
   osc.start(t);osc.stop(t+d+.05);bgmTrack(osc);
 }
 
@@ -105,7 +93,7 @@ function bgmPluck(f,t,d,peak,bright){
   osc.type='sawtooth';osc.frequency.value=f;
   tone.type='lowpass';tone.frequency.setValueAtTime(bright,t);tone.frequency.exponentialRampToValueAtTime(f*1.5,t+Math.min(.5,d));
   amp.gain.setValueAtTime(.0001,t);amp.gain.linearRampToValueAtTime(peak,t+.005);amp.gain.exponentialRampToValueAtTime(.0001,t+d);
-  osc.connect(tone);tone.connect(amp);amp.connect(bgmGain);
+  osc.connect(tone);tone.connect(amp);amp.connect(bgmOut());
   osc.start(t);osc.stop(t+d+.05);bgmTrack(osc);
 }
 
@@ -139,13 +127,13 @@ function bgmNoiseHit(t,peak,len,filters){
   // silent until the hit: a gain node starts at 1, and when the noise's first sample landed a hair before the
   // envelope's start time it went out at full volume, a sharp click like a stove igniter
   amp.gain.value=0;amp.gain.setValueAtTime(peak,t);amp.gain.exponentialRampToValueAtTime(.0001,t+len);
-  out.connect(amp);amp.connect(bgmGain);src.start(t);src.stop(t+len+.02);bgmTrack(src);
+  out.connect(amp);amp.connect(bgmOut());src.start(t);src.stop(t+len+.02);bgmTrack(src);
 }
 function bgmThump(t,f0,f1,peak,len){
   const ctx=audioCtx,osc=ctx.createOscillator(),amp=ctx.createGain();
   osc.type='sine';osc.frequency.setValueAtTime(f0,t);osc.frequency.exponentialRampToValueAtTime(f1,t+len*.6);
   amp.gain.setValueAtTime(.0001,t);amp.gain.linearRampToValueAtTime(peak,t+.004);amp.gain.exponentialRampToValueAtTime(.0001,t+len);
-  osc.connect(amp);amp.connect(bgmGain);osc.start(t);osc.stop(t+len+.02);bgmTrack(osc);
+  osc.connect(amp);amp.connect(bgmOut());osc.start(t);osc.stop(t+len+.02);bgmTrack(osc);
 }
 // cymbal metal: six square waves at clashing pitches through a high-pass, the way drum machines make
 // hi-hats; a ring of partials with a soft 3 ms attack rather than a burst of noise, so no igniter tick
@@ -153,7 +141,7 @@ function bgmMetal(t,peak,len){
   const ctx=audioCtx,hp=ctx.createBiquadFilter(),amp=ctx.createGain();
   hp.type='highpass';hp.frequency.value=7000;
   amp.gain.setValueAtTime(.0001,t);amp.gain.linearRampToValueAtTime(peak,t+.003);amp.gain.exponentialRampToValueAtTime(.0001,t+len);
-  hp.connect(amp);amp.connect(bgmGain);
+  hp.connect(amp);amp.connect(bgmOut());
   [410,608,739,1045,1080,1600].forEach(fq=>{const o=ctx.createOscillator();o.type='square';o.frequency.value=fq;
     o.connect(hp);o.start(t);o.stop(t+len+.02);bgmTrack(o);});
 }
@@ -241,7 +229,7 @@ const POP_BEAT={
 
 // hurdy-gurdy style drone on the tonic and fifth, retuned when the map theme changes
 function bgmSetDrone(tune,t){
-  const level=tune.style==='thai'?0:0.018;   // a piphat has no drone under it
+  const level=tune.style?0:0.018;   // neither a piphat nor the title song has a drone under it
   const freqs=[tune.tonic/2,tune.tonic*0.75];
   if(bgmState.drone){
     bgmState.drone.forEach((o,k)=>o.frequency.setTargetAtTime(freqs[k],t,0.2));
@@ -252,7 +240,7 @@ function bgmSetDrone(tune,t){
   tone.type='lowpass';tone.frequency.value=700;
   amp.gain.setValueAtTime(0.0001,t);amp.gain.linearRampToValueAtTime(level,t+1.5);
   bgmState.droneAmp=amp;
-  tone.connect(amp);amp.connect(bgmGain);
+  tone.connect(amp);amp.connect(bgmOut());
   bgmState.drone=freqs.map(f=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(tone);o.start(t);bgmNodes.push(o);return o;});
 }
 
@@ -280,6 +268,11 @@ function thaiPhrase(tune,step,t,round){
 // schedules one phrase of the form starting at time t; returns its length in seconds
 function bgmPlayPhrase(tune,step,t,round){
   if(tune.style==='thai')return thaiPhrase(tune,step,t,round);
+  if(tune.style==='title'){
+    if(!bgmState.bus)bgmState.bus=titleBus();
+    bgmBus=bgmState.bus.input;
+    try{return titlePhrase(tune,step,t);}finally{bgmBus=null;}
+  }
   const u=tune.unit,phrase=tune.phrases[TUNE_FORM[step]];
   // sections trade ensembles each time the tune comes around
   const sec=tune.sections[((step<4?0:1)+round)%2];
@@ -312,7 +305,7 @@ function bgmPlayPhrase(tune,step,t,round){
   });
   // drums: the section's pop groove, a tom fill ending the last groove of every fillEvery-th phrase,
   // and a crash opening each section (except the very first bar of the song)
-  const kit=tune.kit||POP_BEAT[tune.bar]||POP_BEAT[4];
+  const kit=POP_BEAT[tune.bar]||POP_BEAT[4];
   for(let b=0;b<bars;b+=kit.span){
     const bt=t+b*tune.bar*u,fill=(step+1)%kit.fillEvery===0&&b+kit.span>=bars;
     kit[sec.drums].forEach(([off,hit,v])=>{if(!fill||off<kit.fillFrom)PERC[hit](bt+off*u,v);});
@@ -322,7 +315,7 @@ function bgmPlayPhrase(tune,step,t,round){
   return bars*tune.bar*u;
 }
 
-// what should be playing: the title's march while the title screen is up (its menus, the campaign's page and the camp
+// what should be playing: the title song while the title screen is up (its menus, the campaign's page and the camp
 // between two stages included), and the board's own tune in a game
 function bgmTheme(){
   const intro=document.getElementById('intro');
@@ -333,6 +326,7 @@ function bgmSwitch(){
   const now=audioCtx.currentTime,g=bgmGain.gain;
   g.cancelScheduledValues(now);g.setTargetAtTime(0.0001,now,.09);g.setTargetAtTime(bgmVol,now+.5,.04);
   bgmNodes.forEach(n=>{try{n.stop(now+.45);}catch(e){}});
+  if(bgmState.bus){titleBusClose(bgmState.bus,.4);bgmState.bus=null;}
   bgmNodes=[];bgmState.drone=null;bgmState.droneAmp=null;bgmState.t=now+.55;
 }
 function bgmTick(){
@@ -343,9 +337,10 @@ function bgmTick(){
   while(s.t-ctx.currentTime<0.8){
     const tune=MEDIEVAL_TUNES[theme]||MEDIEVAL_TUNES.forest;
     if(s.theme!==theme){s.theme=theme;s.step=0;s.round=0;bgmSetDrone(tune,s.t);}
-    if(s.step>=TUNE_FORM.length){
+    if(tune.steps&&s.step>=tune.steps){s.step=0;s.round++;}   // the title song writes its own way back
+    if(!tune.steps&&s.step>=TUNE_FORM.length){
       // one breathing bar of drone and soft drums, then the dance comes around again
-      (tune.kit||POP_BEAT[tune.bar]||POP_BEAT[4]).breath.forEach(([off,hit,v])=>PERC[hit](s.t+off*tune.unit,v));
+      (POP_BEAT[tune.bar]||POP_BEAT[4]).breath.forEach(([off,hit,v])=>PERC[hit](s.t+off*tune.unit,v));
       s.t+=tune.bar*tune.unit;s.step=0;s.round++;
       continue;
     }
@@ -368,5 +363,6 @@ function stopBgm(){
   if(bgmTimer){clearTimeout(bgmTimer);bgmTimer=null;}
   const ctx=audioCtx;
   if(ctx)bgmNodes.forEach(n=>{try{n.stop(ctx.currentTime+0.05);}catch(e){}});
+  if(bgmState&&bgmState.bus)titleBusClose(bgmState.bus,.05);
   bgmNodes=[];bgmState=null;
 }

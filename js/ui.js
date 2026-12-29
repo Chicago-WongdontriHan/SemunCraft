@@ -116,7 +116,9 @@ function syncPieceButtons(){
   const show=(id,on)=>{const b=document.getElementById(id);if(b)b.style.display=on?'':'none';return on?b:null;};  // a hidden button is handed back as null: there is nothing left to set on it
   renderUpgrades();
   // in an AI vs AI match the panel belongs to the match controls
+  document.getElementById('actions').classList.toggle('idle',watchOnly());
   if(watchOnly()){PIECE_BTNS.forEach(id=>show(id,false));return;}
+  show('delay-box',true);   // its place is kept when there is nothing in it
   // Spawn is the King's, and comes out only while the King is the piece in hand. Playing on after the
   // King has fallen there is nobody left to mint a pawn, and some campaign levels give you no pawns at all.
   const hasKing=pieces.some(q=>q&&q.color===myColor()&&q.type==='king');
@@ -596,8 +598,10 @@ function mmDarken(hex,amt){
 function renderMinimap(){
   const rp=document.getElementById('right-panel');
   const availW=rp?Math.max(60,rp.clientWidth-12):96;
-  const maxH=rp?Math.max(60,Math.floor(rp.clientHeight*0.28)):150;
   const panel=document.getElementById('minimap');
+  // no taller than what the rest of the panel leaves it, on a short screen
+  const rest=rp?[...rp.children].reduce((n,e)=>n+(e===panel||!e.offsetHeight?0:e.offsetHeight+5),34):0;
+  const maxH=rp?Math.max(60,Math.min(Math.floor(rp.clientHeight*0.28),rp.clientHeight-rest)):150;
   if(panel)drawMinimap(panel,Math.max(4,Math.min(Math.floor(availW/COLS),Math.floor(maxH/ROWS))));
   const corner=document.getElementById('minimap-mobile');
   if(corner){

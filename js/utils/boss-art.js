@@ -2,7 +2,7 @@
 // The campaign's monsters drawn in the pieces' own style (pieces/pieces.js), the squares they have marked, their blows
 // and the box that says what they are doing. How they fight is in js/utils/boss-rules.js. Nothing here may call
 // Math.random: the parity tests seed it for the game's own draws (meteorNoise does instead).
-const artScale=type=>SemunBoss.KINDS[type]?1.22:.86;   // a monster is drawn larger than its square
+const artScale=type=>type==='warden'||type==='beast'?1.06:SemunBoss.KINDS[type]?1.22:.86;   // (those two fill their square to the top, and start on the board's edge)   a monster is drawn larger than its square
 
 Object.assign(PIECE_TINTS.b,{mummy:['#E6D6AE','#BFA873'],kraken:['#8E4A8C','#5E2C62']});
 Object.assign(PIECE_SHAPES,{
@@ -51,12 +51,13 @@ function bossMarker(){
   const put=(sq,cls,html,size)=>{const e=document.createElement('span');e.className=cls;e.innerHTML=html;if(size)e.style.fontSize=Math.max(9,Math.round(sqPx*size))+'px';sq.appendChild(e);};
   return(sq,i)=>{
     if(ink&&ink.has(i))put(sq,'boss-ink','');
-    if(b.dive===i)put(sq,'boss-dive',p.type==='mirror'?'<svg viewBox="0 0 100 100">'+MIRROR_WALL+'</svg>':'<svg viewBox="0 0 100 100"><g fill="rgba(222,247,255,.75)" stroke="#0F4C78" stroke-width="4"><circle cx="34" cy="60" r="15"/><circle cx="62" cy="40" r="19"/><circle cx="66" cy="76" r="10"/><circle cx="34" cy="26" r="8"/></g></svg>');
+    if(b.dive===i)put(sq,'boss-dive',p.type==='beast'?'<svg viewBox="0 0 100 100">'+PAW+'</svg>':p.type==='mirror'?'<svg viewBox="0 0 100 100">'+MIRROR_WALL+'</svg>':'<svg viewBox="0 0 100 100"><g fill="rgba(222,247,255,.75)" stroke="#0F4C78" stroke-width="4"><circle cx="34" cy="60" r="15"/><circle cx="62" cy="40" r="19"/><circle cx="66" cy="76" r="10"/><circle cx="34" cy="26" r="8"/></g></svg>');
     const m=due.get(i);
     if(!m)return;
     sq.classList.add('boss-mark');
     put(sq,'boss-mark-art'+(m.turns>1?' later':''),'<svg viewBox="0 0 100 100">'+BOSS_MARK_ART[m.look]+'</svg>');
     put(sq,'boss-count',m.turns,.22);
+    if(m.look==='jaws')put(sq,'boss-prey','<svg viewBox="0 0 100 100">'+BOSS_MARK_ART.jaws+'</svg>');   // over the piece it is after
   };
 }
 // the squares the dead climb out of join the marks of a coming wave
@@ -130,13 +131,13 @@ function bossStrikeFx(at,struck,cb){
           [{transform:'translateY('+-q*1.1+'px)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.5},{transform:'translateY('+q*.5+'px)',opacity:0}]);
       else for(let k=0;k<4;k++){   // sand, thrown up from the square
         const a=meteorNoise(j*7+k)-.5,h=.5+meteorNoise(j*5+k)*.6;
-        add('<circle r="'+q*(.1+.1*meteorNoise(j+k*3))+'" fill="'+(m.look==='glass'?(k%2?'#E6F7FF':'#9CCBE6'):k%2?'#E9C680':'#B9843A')+'"/>',x+a*q*.7,y+q*.3,
+        add('<circle r="'+q*(.1+.1*meteorNoise(j+k*3))+'" fill="'+(BLOW_DUST[m.look]?BLOW_DUST[m.look][k%2]:m.look==='glass'?(k%2?'#E6F7FF':'#9CCBE6'):k%2?'#E9C680':'#B9843A')+'"/>',x+a*q*.7,y+q*.3,
           [{transform:'translate(0,0) scale(.3)',opacity:0},{transform:'translate('+a*q*.5+'px,'+-h*q+'px) scale(1.2)',opacity:1,offset:.5},{transform:'translate('+a*q+'px,'+q*.1+'px) scale(.6)',opacity:0}],{delay:60*meteorNoise(j+k)});
       }
     });
   }
   looks.forEach(l=>BOSS_SOUNDS[l](getAudioCtx().currentTime+.01));
-  setTimeout(()=>{if((looks.has('sand')||looks.has('glass')||looks.has('arms')||looks.has('wave'))&&!calm())meteorShake(q*.6);cb();},BOSS_BLOW_MS);
+  setTimeout(()=>{if((looks.has('sand')||looks.has('stone')||looks.has('claw')||looks.has('coin')||looks.has('glass')||looks.has('arms')||looks.has('wave'))&&!calm())meteorShake(q*.6);cb();},BOSS_BLOW_MS);
   setTimeout(()=>g.remove(),BOSS_BLOW_MS*2.4);
 }
 const BOSS_SOUNDS={

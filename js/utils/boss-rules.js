@@ -1,6 +1,7 @@
 // ── BOSSES: HOW A MONSTER FIGHTS ─────────────────────────────────────────────
 // The campaign's monsters (the user, 2026-12-29: "a monster which is very strong and attack pattern changes every 4-5
-// turns"): the Mummy (Chapter 2) and the Kraken (Chapter 4). One piece of Black's with a great deal of Health, that goes
+// turns"): the Mummy (Chapter 2) and the Kraken (Chapter 4), and since the chapters end in finales of their own the Gatekeeper (1-9)
+// and the Night Beast (3-7). One piece of Black's with a great deal of Health, that goes
 // round its patterns (`cycle`), some turns of each. It never fires in the volley: it strikes the squares it marked the
 // turn before (`marks`), so a player always has a turn to step off them or hit back.
 // One set of rules for both games: js/engine.js (bossTurn) and js/utils/boss.js (bossAct, the browser) call it and
@@ -13,6 +14,14 @@
 (function(root){
 'use strict';
 const KINDS={
+  warden:{name:'Gatekeeper',the:'The Gatekeeper',sign:'warden',hp:16,cycle:[
+    {id:'slam',name:'Stone Fists',turns:4,tip:'He brings a fist down on the 3 marked columns. Step over to the other side.'},
+    {id:'stones',name:'Falling Stones',turns:4,tip:'Stones fall on your best pieces and the squares beside them, 2 turns after the mark. Walk off.'},
+    {id:'garrison',name:'The Garrison',turns:3,tip:'Pawns climb out of the marked squares next turn. Stand on one to keep it shut.'}]},
+  beast:{name:'Night Beast',the:'The Night Beast',sign:'beast',hp:26,cycle:[
+    {id:'pounce',name:'Pounce',turns:4,tip:'It leaps to the paw print next turn and tears at every marked square around it. The piece marked with jaws is lost if it stays (a King loses 3 or 4 Health). Step away, then hit it: it stays one turn before it leaps off.'},
+    {id:'claws',name:'Claws',turns:3,tip:'It creeps closer and slashes along the diagonals. Stand straight beside it.'},
+    {id:'howl',name:'The Howl',turns:3,tip:'It howls, and pawns climb out of the marked squares, and it heals 3 a turn. It doesn’t bite: go and hit it.'}]},
   mummy:{name:'Mummy',the:'The Mummy',sign:'mummy',hp:18,cycle:[
     {id:'wraps',name:'Bandages',turns:4,tip:'His bandages fly in straight lines. A stone stops them.'},
     {id:'rise',name:'The Dead Rise',turns:4,tip:'He stands still. Pawns climb out of the marked squares: stand on one to keep it shut.'},
@@ -68,6 +77,10 @@ function strike(v,i,b=v.B[i].boss){
 function plan(v,i){
   const b=v.B[i].boss,pt=pattern(b),step=pt.turns-b.turns,out={from:i,at:i,rose:[],changed:false};
   b.rage=v.B[i].hp*2<=v.B[i].maxHp;
+  if(b.rage&&b.kind==='beast'&&!b.lair){          // the Night Beast's second act, once: at half Health it breaks off and howls (`lair` keeps it)
+    b.lair=1;b.dive=-1;b.phase=KINDS.beast.cycle.findIndex(x=>x.id==='howl');b.turns=pattern(b).turns;
+    return plan(v,i);
+  }
   if(b.dive>=0){                                  // it went under at the end of the last pattern, and comes up here
     if(!v.B[b.dive])out.at=go(v,i,b.dive);
     b.dive=-1;
@@ -97,7 +110,68 @@ function twin(v,at,b,n){
   mark(b,[...tiles],2,1,'glass');
 }
 
+// the pieces of White's worth most, first
+const best=v=>foes(v).sort((x,y)=>(WORTH[v.B[y].type]||1)-(WORTH[v.B[x].type]||1)||x-y);
+
+// the free square farthest from all of White's, for a beast that leaps away; where it lands
+function away(v,at){
+  const list=foes(v),far=j=>Math.min(...list.map(i=>dist2(v,i,j)));
+  if(!list.length)return at;
+  const to=all(v).filter(j=>!v.B[j]&&ground(v,j)&&far(j)>far(at)).sort((x,y)=>far(y)-far(x)||x-y)[0];
+  return to===undefined?at:go(v,at,to);
+}
+
 const ACTS={
+  // the Gatekeeper's fist: three columns, those with the most of White's on them, never the same three twice running
+  slam(v,out,b,step){
+    if(step%2)return;
+    const lanes=[];
+    for(let c=1;c<v.C-1;c++){
+      if(b.lair===c)continue;
+      const tiles=all(v).filter(j=>Math.abs(j%v.C-c)<=1&&j!==out.at&&ground(v,j));
+      lanes.push({c,tiles,worth:tiles.reduce((s,j)=>s+(v.B[j]&&v.B[j].color==='w'?WORTH[v.B[j].type]||1:0),0)});
+    }
+    lanes.sort((x,y)=>y.worth-x.worth||x.c-y.c);
+    b.lair=lanes[0].c;
+    mark(b,lanes[0].tiles,2,1,'stone');
+  },
+  stones(v,out,b,step){
+    if(step%2)return;
+    const tiles=new Set();
+    for(const i of best(v).slice(0,b.rage?3:2))for(const j of[i,...around(v,i,1).filter(j=>j%v.C===i%v.C||Math.floor(j/v.C)===Math.floor(i/v.C))])if(j!==out.at&&ground(v,j))tiles.add(j);
+    mark(b,[...tiles],2,2,'stone');
+  },
+  garrison(v,out,b,step){ACTS.rise(v,out,b,step);},
+  // the Night Beast leaps beside the best piece it can reach, and tears at all around the square it lands on
+  pounce(v,out,b,step){
+    if(step%2)return;                             // it has landed, and stands there for White's turn
+    if(step)out.at=away(v,out.at);
+    const list=best(v),prey=list[Math.floor(step/2)%Math.min(2,list.length)];
+    if(prey===undefined)return;
+    const to=all(v).filter(j=>j!==out.at&&!v.B[j]&&ground(v,j)).sort((x,y)=>dist2(v,x,prey)-dist2(v,y,prey)||dist2(v,x,out.at)-dist2(v,y,out.at)||x-y)[0];
+    if(to===undefined)return;
+    b.dive=to;
+    mark(b,[prey],1,v.B[prey].type==='king'?(b.rage?4:3):9,'jaws');   // its jaws, on the prey's own square: whoever is still there is lost, but for a King
+    mark(b,[to,...around(v,to,1)].filter(j=>ground(v,j)&&j!==prey),1,b.rage?2:1,'claw');
+  },
+  claws(v,out,b,step){
+    const near=foes(v).sort((x,y)=>dist2(v,out.at,x)-dist2(v,out.at,y)||x-y)[0];
+    if(near!==undefined&&cheb(v,out.at,near)>1){
+      const to=around(v,out.at,1).filter(j=>ground(v,j)&&!v.B[j]).sort((x,y)=>dist2(v,x,near)-dist2(v,y,near)||x-y)[0];
+      if(to!==undefined&&dist2(v,to,near)<dist2(v,out.at,near))out.at=go(v,out.at,to);
+    }
+    const tiles=[],r0=Math.floor(out.at/v.C),c0=out.at%v.C;
+    for(const[dr,dc]of DIRS.slice(4))for(let k=1;k<=(b.rage?3:2);k++){
+      const r=r0+dr*k,c=c0+dc*k;
+      if(r<0||r>=v.R||c<0||c>=v.C||v.blocked(r*v.C+c))break;
+      tiles.push(r*v.C+c);
+    }
+    mark(b,tiles,1,1,'claw');
+  },
+  // it draws back first, and licks its wounds while it howls, 3 Health a turn
+  howl(v,out,b,step){
+    if(!step)out.at=away(v,out.at);
+    ACTS.rise(v,out,b,step);const p=v.B[out.at];p.hp=Math.min(p.maxHp,p.hp+3);},
   // every other turn a step toward the nearest of them, then bandages down the two lines out of him with the most to hit
   wraps(v,out,b,step){
     if(step%2){

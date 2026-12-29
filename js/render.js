@@ -16,6 +16,7 @@ function render(){
   // coordinates on a clouded square take the colour of the map's weather
   boardEl.style.setProperty('--fog-text',fogStyle().text);
   document.body.classList.toggle('hall',inHall());   // js/utils/finale-art.js
+  chapterEndLook();   // js/utils/chapter-end.js
   document.body.classList.toggle('beach',onBeach());   // js/utils/beach.js
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');

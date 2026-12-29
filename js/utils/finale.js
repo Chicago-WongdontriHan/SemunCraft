@@ -5,28 +5,30 @@
 const finaleHere=()=>campaignLevel&&campaignLevel.finale||null;
 const finaleBegun=()=>SemunFinale.begun(campaignLevel,campaignWave);
 // the King while he still has spells in store; a monster has its own box
-function finaleCaster(){const k=finaleHere()&&!finaleBegun()?SemunFinale.kingAt(pieces):-1;return k<0?null:{at:k,p:pieces[k],m:pieces[k].magic||{phase:0,wait:finaleHere().first||1,marks:[],rise:[]}};}
+function finaleCaster(){const k=finaleHere()&&!finaleBegun()?SemunFinale.casterAt(pieces,finaleHere()):-1;return k<0?null:{at:k,p:pieces[k],m:pieces[k].magic||{phase:0,wait:finaleHere().first||1,marks:[],rise:[]}};}
+
+const finaleWho=()=>finaleHere().who||'The Mirror King';
 
 // the head of Black's turn
 function finaleAct(){
   const f=finaleHere(),board=pieces,wall=themeObstacle(mapTheme),v=bossView();
   const turned=SemunFinale.walls(v,f,blackTurnCount,i=>tileData[i]===wall);
   for(const[i,up]of turned)tileData[i]=up?wall:'';
-  if(turned.length){addLog('The mirror walls turn');render();if(typeof wallsTurnFx==='function')wallsTurnFx(turned);}
+  if(turned.length){addLog(f.hp?'The mirror walls turn':'The barriers change sides');render();if(typeof wallsTurnFx==='function')wallsTurnFx(turned);}
   if(finaleBegun()){bossAct(()=>finishBlackTurn());return;}
   if(SemunFinale.due(campaignLevel,campaignWave,pieces)){
     const go=()=>{if(pieces===board)finaleShatter();};
     if(typeof finaleScene==='function')finaleScene(go);else go();
     return;
   }
-  const k=SemunFinale.kingAt(pieces),{struck,hits}=SemunFinale.strike(v,k);
+  const k=SemunFinale.casterAt(pieces,f),who=finaleWho(),{struck,hits}=SemunFinale.strike(v,k);
   const land=()=>{
     if(pieces!==board)return;
-    bossHits(hits,'The Mirror King’s magic');
+    bossHits(hits,who+(f.hp?'’s magic':''));
     if(over){finishBlackTurn();return;}
     const did=SemunFinale.cast(v,k,f,()=>Object.assign(freshPiece('knight','b'),{rolled:true}));
-    if(did.came.length){campaignEntered+=did.came.length;addLog(did.came.length>1?did.came.length+' knights step out of the mirrors':'A knight steps out of a mirror');SFX.arrive('knight');}
-    if(did.cast)addLog('The Mirror King casts '+did.cast.name);
+    if(did.came.length){campaignEntered+=did.came.length;addLog(did.came.length>1?did.came.length+' knights come in':'A knight comes in');SFX.arrive('knight');}
+    if(did.cast)addLog(who+': '+did.cast.name);
     render();did.came.forEach(spawnFlash);
     if(did.cast&&typeof spellFx==='function')spellFx(k);
     setTimeout(()=>{if(pieces===board)aiActRest();},did.cast||did.came.length?320:0);
@@ -62,8 +64,8 @@ function finaleAgain(){
 // the status line on White's turns
 function finaleStatus(){
   const c=finaleCaster();if(!c)return '';
-  const due=c.m.marks[0],spell=k=>SemunFinale.SPELLS[(c.m.phase+k)%SemunFinale.SPELLS.length].name;
-  if(due)return spell(SemunFinale.SPELLS.length-1)+(due.turns===1?' breaks after this turn':' breaks in '+due.turns+' turns');
-  if(c.m.rise.length)return 'Knights step out of the mirrors after this turn';
+  const due=c.m.marks[0],known=SemunFinale.spells(finaleHere()),spell=k=>known[(c.m.phase+k)%known.length].name;
+  if(due)return spell(known.length-1)+(due.turns===1?' lands after this turn':' lands in '+due.turns+' turns');
+  if(c.m.rise.length)return 'Knights come in on the marked squares after this turn';
   return '';
 }

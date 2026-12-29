@@ -4,7 +4,7 @@ const assert=require('assert'),E=require('../js/engine.js');
 const game=require('./original-game.js').loadOriginalGame();
 const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
-const HELD=[16,17,18,19,20];
+const HELD=[16,17,18,19];
 // a stage of its own with these pieces, Black to move
 const at=(white,black,more)=>{
   const s=E.newGame({seed:1,level:{cols:7,rows:7,allowSpawn:false,gold:0,turnLimit:30,winType:'hold',surviveTurns:30,squares:[[3,3]],toGoal:true,obstacles:[],tiles:[[3,3,'mine']],white,black,...more}});

@@ -92,9 +92,10 @@ const ENCY_RULES=()=>[
   ['Monsters',[
     ['How a monster fights','target','A monster changes its way of attacking every 4 turns. It marks the squares it will hit in red a turn or two ahead, and strikes them right after your turn. Step off them in time. The number is how many turns are left.'],
     ['Hurting a monster','attackUp','A monster never merges. A Paladin does '+SemunBoss.PALADIN_HIT+' damage to it instead of destroying it, and a Meteor its usual '+METEOR_DAMAGE+'. At half HP it marks more squares each turn.'],
-    ...Object.values(SemunBoss.KINDS).filter(k=>CAMPAIGN_LEVELS.some(lv=>(lv.black||[]).some(p=>SemunBoss.KINDS[p.type]===k)||lv.finale&&k===SemunBoss.KINDS.mirror)).map(k=>['The '+k.name,k.sign,k.cycle.map(c=>'<b>'+c.name+'</b>: '+c.tip).join('<br>')]),
+    ...Object.values(SemunBoss.KINDS).filter(k=>CAMPAIGN_LEVELS.some(lv=>(lv.black||[]).some(p=>SemunBoss.KINDS[p.type]===k)||lv.finale&&lv.finale.hp&&k===SemunBoss.KINDS.mirror)).map(k=>['The '+k.name,k.sign,k.cycle.map(c=>'<b>'+c.name+'</b>: '+c.tip).join('<br>')]),
     ['The Mirror King’s spells','mirror','While his Court stands he casts one every few turns, in this order.<br>'+SemunFinale.SPELLS.map(x=>'<b>'+x.name+'</b>: '+x.tip).join('<br>')],
-    ['Mirror walls','mirror','In the last stage two sets of walls take turns standing. A pale mirror shows where one rises next. It never rises under a piece.'],
+    ['The Toll Queen','coin','On The Toll Road she throws one of these every 4 turns, for as long as she stands.<br>'+Object.values(CAMPAIGN_LEVELS[15].finale.words).map(x=>'<b>'+x.name+'</b>: '+x.tip).join('<br>')],
+    ['Walls that change','mirror','On The Toll Road and in the last stage two sets of walls take turns standing. A pale wall shows where one rises next. It never rises under a piece.'],
   ]],
   ['Replays',[
     ['Watching a game again','next','Every game against the AI or online is saved when it ends: '+REPLAY_RECENT+' of the latest, and up to '+REPLAY_KEPT+' you mark to keep. Watch and share them from Replays on the main menu.'],
@@ -111,6 +112,9 @@ const ENCY_ICONS={
   mummy:'<path d="M6 20C5 9 7 4 12 4s7 5 6 16"/><path d="M8.5 9h7v4h-7z"/><path d="M8 16h8M8 19h8M10.5 11h.1M13.5 11h.1"/>',
   kraken:'<path d="M8 13C6 8 8 4 12 4s6 4 4 9"/><path d="M9 13c0 4-5 2-5 5 0 2 3 2 3 0M15 13c0 4 5 2 5 5 0 2-3 2-3 0M12 13v7M10.3 9.5h.1M13.7 9.5h.1"/>',
   mirror:'<path d="M6 21V9c0-4 3-6 6-6s6 2 6 6v12z"/><path d="M12 3l-2 6 4 3-3 4 2 5M14 12l4-1"/>',
+  warden:'<path d="M5 21V4h3v2h3V4h2v2h3V4h3v17z"/><path d="M9 21v-6c0-3 6-3 6 0v6M9.5 10h.1M14.5 10h.1"/>',
+  beast:'<path d="M5 4l4 4h6l4-4-1 9c0 5-3 8-6 8s-6-3-6-8z"/><path d="M9 12l2 1M15 12l-2 1M10.5 17h3"/>',
+  coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h5M9.5 14h5"/>',
   hide:'<path d="M5 20C5 10 10 5 20 4c0 10-5 15-13 14"/><path d="M5 20c2-5 5-8 9-10"/>',
 };
 function encyIcon(id){return ENCY_ICONS[id]?UI_LINE+ENCY_ICONS[id]+'</svg>':uiLabel(id,'');}

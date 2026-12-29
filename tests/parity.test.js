@@ -349,6 +349,8 @@ section('the monsters, against every kind of piece',stats=>{
   const SEA=[];for(let c=0;c<8;c++)SEA.push([0,c,'sea'],[1,c,'sea']);
   const stages=[
     {cols:7,rows:7,theme:'desert',obstacles:[[2,1],[2,5],[4,2],[4,4]],black:[{type:'mummy',r:1,c:3},{type:'knight',r:0,c:0}]},
+    {cols:7,rows:7,theme:'forest',obstacles:[[2,1],[4,4]],black:[{type:'warden',r:0,c:3},{type:'rook',r:0,c:0}]},
+    {cols:7,rows:7,theme:'jungle',obstacles:[[3,3]],black:[{type:'beast',r:0,c:3},{type:'knight',r:0,c:0}]},
     {cols:8,rows:8,theme:'ocean',obstacles:[[3,2],[4,5]],tiles:SEA,black:[{type:'kraken',r:0,c:3,lairs:[[0,3],[1,6],[1,1]]},{type:'rook',r:2,c:7}]}];
   let fell=0,cycles=0;
   for(const st of stages){
@@ -379,7 +381,7 @@ section('the monsters, against every kind of piece',stats=>{
 // The last stage (js/utils/finale-rules.js): as it is, and with his King about to fall, so that the mirror breaks and the
 // Mirror King is fought himself. Strong pieces of White's stand by him, and he often falls for good.
 section('the last stage, both halves',stats=>{
-  const level=LEVELS.findIndex(l=>l.finale);let broke=0,fell=0,walls=0;
+  const level=LEVELS.findIndex(l=>l.finale&&l.finale.hp);let broke=0,fell=0,walls=0;
   for(let seed=1;seed<=SEEDS*3;seed++){
     let last=null;
     playClassic({seed,level,plant:s=>{

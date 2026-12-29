@@ -2105,7 +2105,7 @@ function finaleHead(s,events){
     finishTurn(s,'b',events);
     return true;
   }
-  const k=Finale.kingAt(s.board);
+  const k=Finale.casterAt(s.board,f);
   strikeMarks(s,k,Finale.strike(v,k).hits,events);
   if(s.over)return true;
   for(const to of Finale.cast(v,k,f,()=>Object.assign(makePiece('knight','b',s),{rolled:true})).came){s.entered++;events.push({type:'enter',to,piece:'knight'});}

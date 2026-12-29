@@ -6,6 +6,8 @@ const seaRows=(rows,cols)=>Array.from({length:rows*cols},(_,i)=>[Math.floor(i/co
 const seaAround=(cols,rows,top)=>seaRows(rows,cols).filter(([r,c])=>r<top||r===rows-1||c===0||c===cols-1);   // an island: the sea all round it
 // the two sets of walls in the last stage that take turns standing: one across the hall, and two along it
 const MIRROR_WALLS=[[[5,0],[5,1],[5,2],[5,8],[5,9],[5,10]],[[4,3],[5,3],[6,3],[4,7],[5,7],[6,7]]];
+// the two sets of walls on The Toll Road: across one half of the road and then the other
+const TOLL_WALLS=[[[6,0],[6,1],[6,2],[6,3],[3,4],[3,5],[3,6],[3,7]],[[6,4],[6,5],[6,6],[6,7],[3,0],[3,1],[3,2],[3,3]]];
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
@@ -174,18 +176,19 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','Your healer, in a tower, on fire. Truly, we are the same king.']]},
   },
   {
-    id:10, name:'The Last Wall', desc:'Two knights make a Paladin, for 3 Elixir. It strikes only where you aim it.',
-    cols:5, rows:5, theme:'forest',
+    // the chapter's finale: the wall itself gets up (js/utils/chapter-end.js; it was a Siege Tower and a rook until 2026-12-29)
+    id:10, name:'The Last Wall', desc:'His gate has a Gatekeeper. Two knights make a Paladin, for 3 Elixir, and a Paladin hits stone hard.',
+    cols:7, rows:7, theme:'forest',
     allowSpawn:false, par:22, turnLimit:40, elixir:3,
-    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'noLoss'},
-    obstacles:[[2,0],[2,4]],
-    white:[{type:'pawn',r:3,c:2,fortified:true},{type:'knight',r:4,c:1},{type:'knight',r:4,c:3}],
-    black:[{type:'siege',r:0,c:2},{type:'pawn',r:1,c:0,fortified:true},{type:'rook',r:1,c:2},{type:'pawn',r:1,c:4,fortified:true}],
+    winType:'slay', goal:'Defeat the Gatekeeper', challenge:{type:'topPiece'},
+    obstacles:[[0,1],[0,5],[3,0],[3,6]],
+    white:[{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'knight',r:6,c:1},{type:'bishop',r:6,c:2},{type:'rook',r:6,c:4},{type:'knight',r:6,c:5}],
+    black:[{type:'warden',r:0,c:3,hp:16},{type:'pawn',r:1,c:1,fortified:true},{type:'pawn',r:1,c:5,fortified:true}],
     story:{where:'The edge of the wood, and a wall across it.',
-      before:[['king','A Siege Tower on his wall, and two horses to take it with.'],
-              ['pip','Two horses make a Paladin, sire. Point the lance, and whatever it hits is gone.']],
+      before:[['warden','NOBODY LEAVES THE WOOD.'],
+              ['pip','Sire, the wall is talking. Two horses make a Paladin. I would make one now.']],
       win:[['king','The wall is open. Beyond it, sand. The Mint is under there, and our Gold.']],
-      lose:[['mirror','You came to my wall with two horses.']]},
+      lose:[['warden','BACK TO THE TREES.']]},
   },
   {
     // out of play since 2026-12-28, when Chapter 4 got a Citadel whose King builds (id 24); it keeps its place
@@ -255,19 +258,21 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','You stacked two towers and called it a plan.']]},
   },
   {
-    id:15, name:'The Toll Road', desc:'A queen, two rooks and three helmets. Hold near your King, then strike back.',
-    cols:7, rows:7, theme:'desert',
-    allowSpawn:true, spawnLimit:9, par:30, turnLimit:50,
-    winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'kingSafe'},
-    // the toll house: a road one square wide between two walls, and the open sand on either side of them
-    mapCheatDefault:false,obstacles:[[3,2],[4,2],[3,4],[4,4]],
-    white:[{type:'king',r:6,c:3},{type:'pawn',r:5,c:3,fortified:true}],
-    black:[{type:'rook',r:0,c:1},{type:'queen',r:0,c:3},{type:'rook',r:0,c:5},{type:'pawn',r:1,c:2,fortified:true},{type:'pawn',r:1,c:3,fortified:true},{type:'pawn',r:1,c:4,fortified:true}],
-    // (no skillFoes: Siege Towers came for the Royal Tower and the King's Sword until 2026-12-29, which made the guard skills
-    // lose games, 50% won with them against 85% with none, and hardly stopped a player who skips every turn)
+    // the chapter's finale: not a battle but a run, the King past her army to the gate, with her Gold falling on the road and
+    // two sets of walls that take turns (`finale` without `hp`: js/utils/finale-rules.js). It was destroy_all until 2026-12-29.
+    id:15, name:'The Toll Road', desc:'Bring your King through her gate. Gold rains on the road, and its walls change sides.',
+    cols:8, rows:10, theme:'desert', gate:true,
+    allowSpawn:true, spawnLimit:9, par:28, turnLimit:45,
+    winType:'reach', reachType:'king', squares:[[0,3],[0,4]], goal:'Bring your King to the gate', challenge:{type:'kingSafe'},
+    mapCheatDefault:true,obstacles:TOLL_WALLS[0],
+    finale:{caster:'queen',who:'The Toll Queen',look:'coin',spells:['rain','gates'],first:2,every:4,rain:1,gateN:1,gates:[[5,0],[5,7],[2,0],[2,7]],walls:TOLL_WALLS,wallTurns:5,
+      words:{rain:{name:'Coin Storm',tip:'Gold crashes down on the marked squares in 2 turns. Step off them.'},
+        gates:{name:'Toll Riders',tip:'A knight rides in on each marked square next turn. Stand on one to keep it shut.'}}},
+    white:[{type:'king',r:9,c:3},{type:'pawn',r:8,c:3,fortified:true},{type:'pawn',r:8,c:4},{type:'knight',r:9,c:5}],
+    black:[{type:'queen',r:1,c:3},{type:'rook',r:1,c:1},{type:'knight',r:2,c:4},{type:'pawn',r:4,c:2,fortified:true},{type:'pawn',r:4,c:5,fortified:true}],
     story:{where:'The last gate of the desert. His queen holds the toll.',
       before:[['mirror','The toll is one crown, Semun. Pay my queen, and go home.'],
-              ['king','I have nine Gold, and I am spending it on people. Stand with me, Pip.']],
+              ['king','I have nine Gold, and I am spending it on people. Then I am going through that gate, Pip.']],
       win:[['wren','The desert is yours, sire. The Mirror Court runs green now. Jungle.'],
            ['king','Then we follow. And this time we keep what we take.']],
       lose:[['mirror','Paid in full.']]},
@@ -352,22 +357,18 @@ const CAMPAIGN_LEVELS=[
       lose:[['mirror','One helmet frightened you. I brought a road full.']]},
   },
   {
-    id:20, name:'The Long Night', desc:'Six waves, from every side, until morning. Keep the mine or the spring.',
-    cols:7, rows:7, theme:'jungle', toGoal:true,
-    allowSpawn:true, gold:4, turnLimit:25,
-    winType:'hold', surviveTurns:25, squares:[[4,1],[4,5]], goal:'Be on the mine or spring when turn 25 ends', challenge:{type:'holdingAll'},
-    mapCheatDefault:false,obstacles:[], tiles:[[4,1,'mine'],[4,5,'spring']],
-    white:[{type:'king',r:5,c:3},{type:'pawn',r:5,c:2}],
-    black:[],
-    waves:[{turn:2,units:[['knight',2,0]]},
-      {turn:5,units:[['bishop',3,0],['pawn',2,0,true]]},
-      {turn:8,units:[['pawn',2,6,true]]},
-      {turn:12,units:[['rook',0,5]]},
-      {turn:18,units:[['rook',0,0],['rook',0,4]]},
-      {turn:20,units:[['rook',0,4],['rook',5,0]]}],
+    // the chapter's finale: a hunt, with the mine and the spring to pay for it (six waves to hold them against until 2026-12-29)
+    id:20, name:'The Long Night', desc:'Something with teeth is loose in the camp. Hunt it down before it hunts you.',
+    cols:7, rows:7, theme:'jungle', enemy:'raider',
+    allowSpawn:true, gold:5, par:28, turnLimit:50,
+    winType:'slay', goal:'Defeat the Night Beast', challenge:{type:'kingSafe'},
+    mapCheatDefault:true,obstacles:[], tiles:[[4,1,'mine'],[4,5,'spring']],
+    white:[{type:'king',r:6,c:3},{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'knight',r:6,c:2},{type:'bishop',r:6,c:4},{type:'rook',r:6,c:5}],
+    black:[{type:'beast',r:0,c:3,hp:16}],
+    waves:[{turn:5,units:[['pawn',1,1],['pawn',1,5]]},{turn:12,units:[['knight',1,3]]},{turn:20,units:[['bishop',0,1]]},{turn:28,units:[['rook',0,6]]}],
     story:{where:'The last camp before the coast. The fires are low.',
-      before:[['mirror','Sleep, if you can. I will be sending people all night.'],
-              ['king','Then we stay up. Nobody gives a step until morning, Pip.']],
+      before:[['mirror','Sleep, if you can. I have let it off the chain.'],
+              ['king','Then we stay up. Watch the paw prints, Pip.']],
       win:[['pip','The sun, sire. And behind the trees, the sea.'],
               ['king','His citadel is out there. We have the Gold and the Elixir now. We go and knock.']],
       lose:[['mirror','It was a long night. You did not see the end of it.']]},
@@ -687,6 +688,7 @@ const SPEAKERS={
   mirror:{name:'Mirror King',type:'king',color:'b'},
   magpie:{name:'Magpie',type:'magpie',color:'b'},   // the enemy's hero: the thief who took the crown's Gold
   mummy:{name:'The Mummy',type:'mummy',color:'b'},
+  warden:{name:'The Gatekeeper',type:'warden',color:'b'},
 };
 function storyLine(who,line,px){
   const s=SPEAKERS[who]||SPEAKERS.king;
@@ -759,7 +761,7 @@ function startCampaignLevel(levelIdx){
   campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
   setupLevel(lv);
   if(typeof undoMark==='function'){undoReset();undoMark();syncUI();}   // js/utils/undo.js
-  if(lv.finale&&typeof finaleOpening==='function')finaleOpening();   // js/utils/finale-art.js
+  if(typeof finaleOpening==='function'){finaleOpening();chapterEndOpening();}   // js/utils/finale-art.js and chapter-end.js: the last stages
 }
 // Lays a level's board out and resets the game around it. The campaign's levels use it, and so do the
 // tutorial's lessons (js/tutorial.js), which are written in the same shape. `elixir` is what White starts
@@ -904,7 +906,7 @@ function checkCampaignWin(midTurn){
     if(!anyWhite){campaignDefeat='Your army is gone';return 'lose';}
   }
   // the deadline: once your turns are spent the level is lost (campaignResult in engine.js)
-  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat=lv.winType==='defeat'&&lv.waves?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves&&onGoal(null)?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves?'None of yours stood on the '+(lv.tiles.length>1?'mine or the spring':lv.tiles[0][2])+' at the end':'Out of turns';return 'lose';}
+  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat=lv.winType==='defeat'&&lv.waves?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves&&onGoal(null)?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves&&lv.winType==='hold'?'None of yours stood on the '+(lv.tiles.length>1?'mine or the spring':lv.tiles[0][2])+' at the end':'Out of turns';return 'lose';}
   return null; // game continues
 }
 
@@ -973,8 +975,10 @@ function handleCampaignEnd(result){
     const title=document.getElementById('go-title');
     const sub=document.getElementById('go-sub');
     title.className='win';
-    title.textContent=lv.finale?'The crown is yours!':'Victory!';title.style.textAlign='center';
-    if(lv.finale&&typeof finaleBreakFx==='function')finaleBreakFx(null,true);
+    const ended=typeof chapterEnd==='function'&&chapterEnd();
+    title.textContent=lv.finale&&lv.finale.hp?'The crown is yours!':ended?ended.won:'Victory!';title.style.textAlign='center';
+    if(lv.finale&&lv.finale.hp&&typeof finaleBreakFx==='function')finaleBreakFx(null,true);
+    if(ended)chapterEndFx();
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
       +'<div class="go-note">Won '+(lv.easy?'on Easy ':lv.hard?'on Hard ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')

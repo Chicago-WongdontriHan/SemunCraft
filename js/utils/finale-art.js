@@ -1,7 +1,7 @@
 // ── HOW THE LAST STAGE LOOKS AND SOUNDS ──────────────────────────────────────
 // The hall of mirrors of The Mirror Citadel (js/utils/finale.js): its floor and walls, the Mirror King once his mirror is
 // broken, the marks of his spells, the scene between the two halves, the card the stage opens with, and its music.
-const inHall=()=>!!campaignLevel&&!!campaignLevel.finale&&gameMode==='campaign';
+const inHall=()=>!!campaignLevel&&!!campaignLevel.finale&&!!campaignLevel.finale.hp&&gameMode==='campaign';   // (without `hp`: The Toll Road)
 const HALL_LOOK={lt:'#8D90B4',dk:'#5E6189',border:'#2A2440',tiles:THEMES.ocean.tiles};
 const HI='#231D38';
 SCENERY.hall={
@@ -52,12 +52,13 @@ function wallMarker(){
   const rise=new Set(f.walls[next].map(([r,c])=>idx(r,c)));
   return(sq,i)=>{
     if(!rise.has(i)||tileData[i])return;
-    const e=document.createElement('span');e.className='wall-rise';e.innerHTML='<svg viewBox="0 0 100 100">'+MIRROR_WALL+'</svg>';sq.appendChild(e);
+    const e=document.createElement('span');e.className='wall-rise';e.innerHTML='<svg viewBox="0 0 100 100">'+(f.hp?MIRROR_WALL:ROAD_WALL)+'</svg>';sq.appendChild(e);
   };
 }
 function wallsTurnFx(turned){
   if(fastPlay())return;
-  glassSound(getAudioCtx().currentTime+.01,.35);
+  const at=getAudioCtx().currentTime+.01;
+  if(inHall())glassSound(at,.35);else BOSS_SOUNDS.stone(at);
   for(const[i]of turned){
     const el=sqElAt(i);
     if(el&&el.animate&&!calm())el.animate([{filter:'brightness(2)'},{filter:'brightness(1)'}],{duration:500,easing:'ease-out'});
@@ -71,16 +72,16 @@ function spellFx(k){
 
 // ── the box in the left panel, while he still casts ──
 function finaleBoxHtml(p,m){
-  const S=SemunFinale.SPELLS,out=m.marks.length||m.rise.length,sp=S[(m.phase+(out?S.length-1:0))%S.length];
-  return '<div class="boss-name"><b>Mirror King</b><span>'+p.hp+' / '+p.maxHp+' HP</span></div><div class="boss-hp">'+bossBar(p)+'</div>'
-    +'<div class="boss-does"><b>'+sp.name+'</b><span>'+(out?'now':'in '+m.wait+' turn'+(m.wait>1?'s':''))+'</span></div><div class="boss-tip">'+sp.tip+'</div><div class="boss-next">His spells end with him</div>';
+  const f=finaleHere(),S=SemunFinale.spells(f),out=m.marks.length||m.rise.length,sp=S[(m.phase+(out?S.length-1:0))%S.length];
+  return '<div class="boss-name"><b>'+(f.hp?'Mirror King':f.who.replace('The ',''))+'</b><span>'+p.hp+' / '+p.maxHp+' HP</span></div><div class="boss-hp">'+bossBar(p)+'</div>'
+    +'<div class="boss-does"><b>'+sp.name+'</b><span>'+(out?'now':'in '+m.wait+' turn'+(m.wait>1?'s':''))+'</span></div><div class="boss-tip">'+sp.tip+'</div><div class="boss-next">'+(f.hp?'His spells end with him':'It all stops if she falls')+'</div>';
 }
 function renderFinaleBox(box){
   const c=finaleCaster();if(!c)return false;
   box.hidden=false;
   box.style.fontSize=Math.max(9,Math.min(16,Math.floor((window.lastPf||10)*.98)))+'px';
   box.innerHTML=finaleBoxHtml(c.p,c.m);
-  keepSize(box,'magic'+box.style.fontSize,()=>SemunFinale.SPELLS.map((s,phase)=>({phase,wait:4,marks:[],rise:[]})),(el,m)=>{el.innerHTML=finaleBoxHtml(c.p,m);});
+  keepSize(box,'magic'+box.style.fontSize,()=>SemunFinale.spells(finaleHere()).map((s,phase)=>({phase,wait:4,marks:[],rise:[]})),(el,m)=>{el.innerHTML=finaleBoxHtml(c.p,m);});
   return true;
 }
 

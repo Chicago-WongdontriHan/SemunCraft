@@ -101,8 +101,8 @@ function renderCampaignSelect(){
   list.innerHTML='';
   chapterStages(ch).forEach(i=>{
     const lv=CAMPAIGN_LEVELS[i],on=levelUnlocked(i,progress),bonus=ch.bonus===i,b=document.createElement('button');
-    b.type='button';b.className='stage-row'+(on?'':' shut')+(progress[i]?' won':'')+(i===next?' next':'')+(lv.finale?' last':'');
-    b.innerHTML='<span class="stage-stone">'+(bonus?'✦':lv.finale?'♛':ch.levels.indexOf(i)+1)+'</span>'
+    b.type='button';b.className='stage-row'+(on?'':' shut')+(progress[i]?' won':'')+(i===next?' next':'')+(lv.finale||CHAPTER_ENDS[i]?' last':'');
+    b.innerHTML='<span class="stage-stone">'+(bonus?'✦':lv.finale&&lv.finale.hp?'♛':ch.levels.indexOf(i)+1)+'</span>'
       +'<span class="stage-info"><b>'+lv.name+(i===next?' <em>Next</em>':'')+'</b>'
       +'<small>'+(on?(bonus?'Bonus · ':'')+lv.cols+'x'+lv.rows+' · '+levelGoal(lv):bonus?'Bonus: opens when the chapter is won':'Locked')+'</small></span>'
       +(on?'<span class="stage-stars" aria-label="'+(progress[i]||0)+' of 3 stars'+(specialLimit(i)<0?'':special[i]?', special star won':', special star not won')+'">'+starsOf(progress[i]||0)

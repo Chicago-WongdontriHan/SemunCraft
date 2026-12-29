@@ -12,6 +12,9 @@
 //     he has in store is on his piece, `p.magic`: {phase, wait, marks, rise}, so it ends with him.
 //   - `walls: [setA, setB]` ([r,c] each) take turns standing, `wallTurns` of Black's turns each, in both halves. One
 //     never rises under a piece.
+//   A level may have only the spells and the walls (`hp` left out), as The Toll Road does (2026-12-29: each chapter ends in a
+//   finale of its own): `caster` is the type of the piece that casts, `spells` the ids of those it knows, and `words`
+//   ({id: {name, tip}}) what they are called there. Then nothing breaks, and the level ends by its own winType.
 (function(root){
 'use strict';
 const Boss=typeof module!=='undefined'&&module.exports?require('./boss-rules.js'):root.SemunBoss;
@@ -21,10 +24,10 @@ const SPELLS=[
   {id:'twin',name:'Your Reflection',tip:'Glass breaks where your best pieces’ reflections stand, left for right. Keep off those squares.'},
 ];
 const blackKing=B=>B.some(p=>p&&p.color==='b'&&p.type==='king');
-const due=(lv,wave,B)=>!!(lv&&lv.finale)&&!wave&&!blackKing(B);
-const begun=(lv,wave)=>!!(lv&&lv.finale)&&wave>0;
+const due=(lv,wave,B)=>!!(lv&&lv.finale&&lv.finale.hp)&&!wave&&!blackKing(B);
+const begun=(lv,wave)=>!!(lv&&lv.finale&&lv.finale.hp)&&wave>0;
 // whether the enemy's King is beaten for good, on any level
-const kingBeaten=(lv,wave,B)=>lv.finale?wave>0&&!B.some(p=>p&&p.boss):!blackKing(B);
+const kingBeaten=(lv,wave,B)=>lv.finale&&lv.finale.hp?wave>0&&!B.some(p=>p&&p.boss):!blackKing(B);
 
 // ── the walls ──
 // which set stands during Black's turn number `n` (0 for his first), and how many of White's turns are left before the
@@ -41,17 +44,20 @@ function walls(v,f,n,up){
 }
 
 // ── his spells ──
-const kingAt=B=>B.findIndex(p=>p&&p.color==='b'&&p.type==='king');
+const casterAt=(B,f)=>B.findIndex(p=>p&&p.color==='b'&&p.type===(f.caster||'king'));
+// the spells it goes round, in this level's own words
+const spells=f=>SPELLS.filter(x=>!f.spells||f.spells.includes(x.id)).map(x=>Object.assign({},x,f.words&&f.words[x.id]));
 const copyMagic=m=>Object.assign({},m,{marks:m.marks.map(x=>Object.assign({},x,{tiles:x.tiles.slice()})),rise:m.rise.slice()});
 // the marks that come due, as a monster's: {struck, hits}
-function strike(v,k){const m=v.B[k].magic;return m?Boss.strike(v,k,m):{struck:[],hits:[]};}
+function strike(v,k){const m=k<0?null:v.B[k].magic;return m?Boss.strike(v,k,m):{struck:[],hits:[]};}
 // then the gates open, and every few turns the next spell is cast. {came: [squares], cast: the spell, or null}
 function cast(v,k,f,fresh){
-  const p=v.B[k],m=p.magic||(p.magic={phase:0,wait:f.first||1,marks:[],rise:[]}),out={came:[],cast:null};
+  if(k<0)return{came:[],cast:null};
+  const p=v.B[k],known=spells(f),m=p.magic||(p.magic={phase:0,wait:f.first||1,marks:[],rise:[]}),out={came:[],cast:null};
   for(const j of m.rise)if(!v.B[j]&&!v.blocked(j)){v.B[j]=fresh();out.came.push(j);}
   m.rise=[];
   if(--m.wait>0)return out;
-  const sp=SPELLS[m.phase],worst=p.hp*2<=p.maxHp;
+  const sp=known[m.phase],worst=p.hp*2<=p.maxHp;
   if(sp.id==='rain'){
     // the 3x3 places with the most of White's on them, no two overlapping
     const spots=[];
@@ -63,11 +69,11 @@ function cast(v,k,f,fresh){
     spots.sort((x,y)=>y.worth-x.worth||x.i-y.i);
     const got=[];
     for(const s of spots)if(got.length<(f.rain||1)+(worst?1:0)&&got.every(g=>Math.max(Math.abs(g.r-s.r),Math.abs(g.c-s.c))>2))got.push(s);
-    for(const s of got)m.marks.push({tiles:s.tiles.sort((x,y)=>x-y),turns:2,dmg:1,look:'glass'});
+    for(const s of got)m.marks.push({tiles:s.tiles.sort((x,y)=>x-y),turns:2,dmg:1,look:f.look||'glass'});
   }else if(sp.id==='gates'){
     for(const[r,c]of f.gates||[]){const j=r*v.C+c;if(m.rise.length<(f.gateN||2)+(worst?1:0)&&!v.B[j]&&!v.blocked(j))m.rise.push(j);}
   }else Boss.twin(v,k,m,(f.twin||3)+(worst?1:0));
-  m.phase=(m.phase+1)%SPELLS.length;m.wait=f.every;
+  m.phase=(m.phase+1)%known.length;m.wait=f.every;
   out.cast=sp;
   return out;
 }
@@ -100,7 +106,7 @@ function shatter(v,finale,fresh){
 // no lock may stay on a piece that is gone or has come over
 function clean(targets,B){for(const i in targets)if(!B[i]||!B[targets[i]]||B[i].color===B[targets[i]].color)delete targets[i];}
 
-const SemunFinale={SPELLS,wallSet,wallsIn,walls,kingAt,copyMagic,strike,cast,due,begun,kingBeaten,shatter,clean};
+const SemunFinale={SPELLS,wallSet,wallsIn,walls,casterAt,spells,copyMagic,strike,cast,due,begun,kingBeaten,shatter,clean};
 if(typeof module!=='undefined'&&module.exports)module.exports=SemunFinale;
 else root.SemunFinale=SemunFinale;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -48,6 +48,7 @@ function nextWave(){return campaignLevel&&(campaignLevel.waves||[]).find(w=>wave
 function waveStatus(){
   if(campaignLevel&&campaignLevel.loot)return guardStatus();   // js/utils/guards.js
   if(!campaignLevel||!campaignLevel.waves)return '';
+  if(campaignLevel.winType==='slay')return bossStatus()||(nextWave()?waveWords():'');   // the monster first (The Long Night)
   const h=campaignLevel.swarm?pieces.findIndex(p=>p&&p.color==='w'&&p.hero&&p.hero.whirl):-1;
   return (h<0?'':whirlWait(h)?whirlLabel(h)+' turn'+(whirlWait(h)>1?'s':'')+' · ':'Whirlwind ready · ')+waveWords();
 }

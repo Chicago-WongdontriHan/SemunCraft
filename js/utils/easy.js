@@ -22,14 +22,14 @@ const EASY={
   4:()=>({black:less(4,2),white:[{type:'rook',r:0,c:0},{type:'knight',r:2,c:0}],easyNote:LESS2}),
   8:()=>({black:less(8,2),easyNote:LESS2}),
   9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:3,c:3},{type:'rook',r:3,c:1}],easyNote:LESS2}),
-  10:()=>({black:less(10,1),white:CAMPAIGN_LEVELS[10].white.concat({type:'pawn',r:3,c:1,fortified:true}),easyNote:'one more helmeted pawn, and the enemy tower and rook have 1 less Health'}),
+  10:()=>({turnLimit:50,black:[{type:'warden',r:0,c:3,hp:12},{type:'pawn',r:1,c:1},{type:'pawn',r:1,c:5}],white:CAMPAIGN_LEVELS[10].white.concat({type:'pawn',r:5,c:3}),easyNote:'one more pawn and 10 more turns, the Gatekeeper has 4 less Health, and his pawns have no helmets'}),
   6:()=>({black:less(6,2,p=>p.type==='queen'),turnLimit:80,easyNote:'he has no queen, his other pieces but the pawns have 2 less Health, and you have 16 more turns'}),
   // Chapter 2: more Gold and turns, weaker enemies
   12:()=>({spawnLimit:4,turnLimit:34,easyNote:'1 more Gold and 10 more turns'}),
   5:()=>({spawnLimit:4,black:less(5,1),desc:'Stand on the Mint floor while the presses wake. Your Gold does not grow.',easyNote:'1 more Gold, and '+LESS1}),
   13:()=>({spawnLimit:4,turnLimit:50,black:less(13,1),desc:'Your Gold does not grow. Two pawns merge into a Knight, and a third makes it a Bishop.',easyNote:'1 more Gold, 10 more turns, and '+LESS1}),
   14:()=>({spawnLimit:6,turnLimit:55,black:less(14,1,p=>p.r===3),easyNote:'2 more Gold, 10 more turns, one knight fewer, and '+LESS1}),
-  15:()=>({spawnLimit:11,turnLimit:60,black:less(15,1,p=>p.type==='pawn'&&p.c===3),desc:'A queen, two rooks and two helmets. Hold near your King, then strike back.',easyNote:'2 more Gold, 10 more turns, one helmet fewer, and the queen and rooks have 1 less Health'}),
+  15:()=>({spawnLimit:11,turnLimit:55,black:less(15,1,p=>p.type==='pawn'&&p.c===5),finale:Object.assign({},CAMPAIGN_LEVELS[15].finale,{every:5,first:4}),easyNote:'2 more Gold, 10 more turns, one helmet fewer, '+LESS1+', and the Toll Queen throws less often'}),
   // Chapter 3: more Gold, smaller waves (on the same turns, or near them)
   16:()=>({gold:6,easyNote:'5½ more Gold, and smaller waves',
     waves:[{turn:2,units:[['knight',0,2]]},{turn:4,units:[['rook',0,3],['knight',2,0]]},{turn:7,units:[['rook',3,6]]}]}),
@@ -40,8 +40,9 @@ const EASY={
   19:()=>({gold:10,easyNote:'9 more Gold, and smaller waves',
     waves:[{turn:2,units:[['pawn',1,6,true],['pawn',0,2,true]]},{turn:5,units:[['pawn',0,2,true],['pawn',0,1,true]]},{turn:9,units:[['rook',0,3]]},{turn:13,units:[['pawn',0,3,true]]}],
     story:Object.assign({},CAMPAIGN_LEVELS[19].story,{win:[['pip','I counted every helmet, sire. Nobody is wearing them now.']]})}),
-  20:()=>({gold:10,easyNote:'6 more Gold, and smaller waves',
-    waves:[{turn:3,units:[['rook',4,6]]},{turn:6,units:[['knight',0,2]]},{turn:9,units:[['rook',1,0],['rook',1,6]]},{turn:12,units:[['rook',0,5]]},{turn:17,units:[['pawn',5,6]]},{turn:22,units:[['rook',3,0]]}]}),
+  20:()=>({gold:9,turnLimit:60,easyNote:'4 more Gold and 10 more turns, the Night Beast has 5 less Health, and smaller waves',
+    black:[{type:'beast',r:0,c:3,hp:11}],
+    waves:[{turn:6,units:[['pawn',1,1]]},{turn:13,units:[['pawn',1,3]]},{turn:21,units:[['knight',0,1]]},{turn:29,units:[['bishop',0,5]]}]}),
   // Chapter 4: more Gold for you, less for him, and a weaker King
   21:()=>({gold:12,enemyGold:0,turnLimit:70,black:weakKing(21,2),easyNote:'3 more Gold and 10 more turns; he starts without Gold, and his King has 2 less Health'}),
   22:()=>({gold:11,enemyGold:0,turnLimit:80,black:weakKing(22,2,p=>p.type==='rook'),easyNote:'3 more Gold and 10 more turns; he starts without Gold or his rook, and his King has 2 less Health'}),

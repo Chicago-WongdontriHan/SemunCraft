@@ -30,12 +30,11 @@ const HARD={
     black:[foe('siege',0,6),foe('knight',1,5),foe('rook',1,6),foe('rook',2,5),foe('queen',2,6),foe('knight',3,5),foe('rook',3,6),foe('siege',4,6)],
     story:Object.assign({},CAMPAIGN_LEVELS[14].story,{
       before:[['king','Two forts, a Siege Tower in each, and his queen on the road between. We have one rook.'],['pip','And three Gold, sire. A helmet and a pawn make another rook. Two rooks make a tower of our own.']]})}),
-  15:()=>({skillFoes:{},spawnLimit:7,turnLimit:42,hardNote:'2 less Gold and 8 turns fewer, against three queens, three rooks, two knights and a Siege Tower with the helmets',
-    desc:'Everyone he has is at the gate. Hold near your King, then strike back.',
-    black:[foe('queen',0,0),foe('rook',0,1),foe('queen',0,2),foe('siege',0,3),foe('queen',0,4),foe('rook',0,5),foe('rook',0,6),
-      foe('knight',1,1),helmFoe(1,2),helmFoe(1,3),helmFoe(1,4),foe('knight',1,5)],
+  15:()=>({spawnLimit:6,turnLimit:36,par:30,hardNote:'3 less Gold and 9 turns fewer, a second rook, helmet and knight on the road, and the Toll Queen throws at two places at once',
+    finale:Object.assign({},CAMPAIGN_LEVELS[15].finale,{rain:2}),
+    black:CAMPAIGN_LEVELS[15].black.concat(foe('rook',1,6),foe('knight',2,2)),
     story:Object.assign({},CAMPAIGN_LEVELS[15].story,{
-      before:[['mirror','The toll is one crown, Semun. Pay my queens, and go home.'],['king','I have seven Gold, and I am spending it on people. Stand with me, Pip.']]})}),
+      before:[['mirror','The toll is one crown, Semun. Pay my queen, and go home.'],['king','I have six Gold, and I am spending it on people. Then I am going through that gate, Pip.']]})}),
   // Chapter 3: waves from the first turn
   16:()=>({...holdGoal('the mine',12,3),hardNote:'they come from the first turn, with a queen at the end, and you have to beat 3 of them',
     waves:[{turn:1,units:[['knight',0,2],['knight',2,6]]},{turn:3,units:[['rook',0,3],['pawn',0,2,true]]},{turn:5,units:[['rook',3,0],['rook',3,6]]},{turn:7,units:[['queen',0,3],['rook',3,0],['rook',3,6]]}]}),
@@ -49,8 +48,8 @@ const HARD={
   25:()=>({gold:2,hardNote:'1 less Gold; Magpie has a helm, a shield and 10 Health, and strikes all round, with two queens and another knight to guard him',
     desc:'He spent the Gold on armor and friends. Beat him, and his guards don\'t matter.',
     black:[{type:'pawn',r:0,c:3,hero:{hp:10,shield:true,sword:true,captain:true}},{type:'queen',r:0,c:1},{type:'rook',r:0,c:2},{type:'queen',r:0,c:4},{type:'knight',r:1,c:2},{type:'knight',r:1,c:4},{type:'pawn',r:1,c:3,fortified:true}]}),
-  20:()=>({...holdGoal('the mine or the spring',25,9),hardNote:'they come from the first turn, with a queen in each of the last three waves, and you have to beat 9',
-    waves:[{turn:1,units:[['knight',0,2],['knight',0,4],['knight',3,0]]},{turn:4,units:[['rook',4,0],['rook',4,6],['knight',2,1]]},{turn:7,units:[['bishop',0,3],['rook',2,6]]},{turn:11,units:[['queen',4,0]]},{turn:15,units:[['queen',0,3],['knight',3,0],['rook',4,6]]},{turn:20,units:[['knight',0,3],['queen',4,0],['rook',4,6]]}]}),
+  20:()=>({turnLimit:40,black:[foe('beast',0,3,{hp:20})],hardNote:'the Night Beast has 4 more Health, more of them come out of the dark and sooner, and you have 10 turns fewer',
+    waves:[{turn:5,units:[['pawn',1,1],['pawn',1,5]]},{turn:11,units:[['knight',1,3]]},{turn:17,units:[['bishop',0,1]]},{turn:23,units:[['rook',0,6],['knight',0,1]]}]}),
   // Chapter 4: his army is bigger and richer, yours has less Gold and fewer turns
   21:()=>({gold:6,enemyGold:8,turnLimit:30,obstacles:[[2,3]],hardNote:'3 less Gold and half the turns; he has 6 more Gold, two queens, a rook and helmets, and a rock in front of his King',
     black:[foe('king',0,3,{plus:2}),foe('queen',0,1),foe('rook',0,2),foe('queen',0,4),helmFoe(1,2),foe('knight',1,3),helmFoe(1,4)]}),

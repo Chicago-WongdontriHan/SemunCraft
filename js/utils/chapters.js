@@ -9,7 +9,7 @@ const CAMPAIGN_CHAPTERS=[
   {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6,special:0},
   {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15,27],special:0},
   {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,25,20],special:10},
-  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,22,26,23,29,28,24],special:20},
+  {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,30,22,26,23,29,28,24],special:20},
 ];
 // the levels in the order they are played, bonuses left out
 const CAMPAIGN_PATH=CAMPAIGN_CHAPTERS.flatMap(ch=>ch.levels);

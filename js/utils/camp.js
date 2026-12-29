@@ -25,6 +25,7 @@ const CAMPS={
   19:{where:'A hill of empty helmets.',say:[['pip','They all fit me. Every single one.'],['wren','They were all made for you. That is what a mirror does.']]},
   20:{where:'Dawn, and the smell of salt.',say:[['pip','I can\'t swim, sire.'],['king','Neither can I. Neither can he. That is why he thinks he is safe out there.']]},
   21:{where:'A beach covered in broken glass.',say:[['pip','If that was a reflection, how do I know you are the real one?'],['king','He has never once asked what his pawns think.']]},
+  30:{where:'Round a fire made of somebody\'s mast.',say:[['pip','Can I keep the hat, sire?'],['king','Wear it at sea. On land you are a pawn of the crown.']]},
   22:{where:'In the lee of his wall.',say:[['wren','Walls, towers, more walls. Who is he so afraid of?'],['king','The same man I am.']]},
   23:{where:'The sand below the gate, at low water.',say:[['king','You walked all this way, Pip. I never carried you.'],['pip','Then I will walk the last of it too, sire.']]},
   29:{where:'A dry rock, and wet boots.',say:[['pip','Nine arms, sire. I have decided.'],['wren','Eight. One of them was you, holding on.']]},

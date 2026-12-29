@@ -49,8 +49,9 @@ function render(){
   // a pending meteor rings every one of its four tiles in fire, through the fog and for both sides —
   // the whole point is that its target sees it coming (meteors in js/state.js)
   const bossMark=bossMarker();   // a campaign monster's marks (js/utils/boss-art.js), seen through the fog too
+  const boatMark=boatMarker();   // pirates on their way ashore (js/utils/pirates.js)
   const meteorMark=(sq,i)=>{
-    bossMark(sq,i);
+    bossMark(sq,i);boatMark(sq,i);
     const m=meteors.find(mm=>mm.tiles.includes(i));
     if(!m)return;
     sq.classList.add('meteor-ring');

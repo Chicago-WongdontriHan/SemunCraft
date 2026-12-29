@@ -273,9 +273,11 @@ PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
   for(const c of 'wb')PIECE_TINTS[c]['king-m']=PIECE_TINTS[c].king;
 }
 // what a type of `color` is drawn as while it moves or falls, when only its type is known
-function typeArt(type,color){return type==='king'&&typeof hasUpgrade==='function'&&hasUpgrade(color,'masonry')?'king-m':type;}
+function typeArt(type,color){return type==='king'&&typeof hasUpgrade==='function'&&hasUpgrade(color,'masonry')?'king-m':dressed(type,color);}
+// a piece of Black's on a pirate stage of the campaign wears its dress (js/utils/pirates.js)
+function dressed(art,color){return typeof pirateArt==='function'?pirateArt(art,color):art;}
 // what a piece on the board is drawn as: a fortified pawn keeps type 'pawn' and wears the helmet
-function pieceArt(p){return p.hero?heroArt(p.hero,p.color):p.fortified?'fortified':typeArt(p.type,p.color);}
+function pieceArt(p){return p.hero?heroArt(p.hero,p.color):p.fortified?dressed('fortified',p.color):typeArt(p.type,p.color);}
 
 // a piece's palette: the team's colours, tinted for its type, over the map set's metal, wood and gems
 function pieceColors(type,color,theme){

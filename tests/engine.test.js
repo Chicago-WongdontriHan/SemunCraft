@@ -565,6 +565,30 @@ section('the monsters: marks a turn ahead, patterns that change, and no way roun
   if(!inked||!waves)fail('no ink ('+inked+') or no wave ('+waves+')');
 });
 
+section('pirates: a landing nobody meets takes the King, wherever he runs',()=>{
+  const{loadOriginalGame}=require('./original-game.js');
+  const level=JSON.parse(loadOriginalGame().run("JSON.stringify(CAMPAIGN_LEVELS.find(l=>l.pirates))"));
+  const sea=new Set(level.tiles.filter(t=>t[2]==='sea').map(([r,c])=>r*level.cols+c)),last=level.surviveTurns;
+  // every boat has water in front of the square it lands on, and every wave comes before the end
+  for(const w of level.waves){
+    if(w.turn>=last)fail('a wave on turn '+w.turn+' of '+last);
+    for(const[,r,c]of w.units)if(sea.has(r*level.cols+c)||![[-1,0],[1,0],[0,1],[0,-1]].some(([a,b])=>sea.has((r+a)*level.cols+c+b)&&c+b>=0&&c+b<level.cols))fail('no beach at '+r+','+c);
+  }
+  const king=s=>s.board.findIndex(p=>p&&p.color==='w'&&p.type==='king');
+  const near=(s,k)=>Math.min(9,...s.board.map((p,j)=>p&&p.color==='b'?E.cheb(s,k,j):9));
+  const ways={skip:()=>({type:'skip'}),pawns:s=>E.legalActions(s).find(a=>a.type==='spawn')||{type:'skip'},
+    flee:s=>E.legalActions(s).filter(a=>a.type==='move'&&a.from===king(s)).reduce((b,a)=>near(s,a.to)>near(s,b.to===undefined?king(s):b.to)?a:b,{type:'skip'})};
+  for(const[name,way]of Object.entries(ways))for(let seed=1;seed<=6;seed++){
+    const s=E.newGame({seed,level});
+    while(!s.over){E.step(s,way(s));if(!s.over)E.botTurn(s);}
+    if(s.winner==='w')fail(name+' alone outlasted the pirates, seed '+seed);
+  }
+  // with the King out of reach of harm, the stage is won on the turn it promises
+  const s=E.newGame({seed:1,level:Object.assign({},level,{white:[Object.assign({},level.white[0],{plus:900})]})});
+  while(!s.over){E.step(s,{type:'skip'});if(!s.over)E.botTurn(s);}
+  if(s.winner!=='w'||s.turnCount.w!==last)fail('a King left standing: '+s.winner+' on turn '+s.turnCount.w);
+});
+
 section('speed',()=>{
   const pick=E.makeRandom(1);
   let steps=0,games=0;const t0=Date.now();

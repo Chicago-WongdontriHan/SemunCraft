@@ -85,6 +85,9 @@ const ENCY_RULES=()=>[
     ['Castling','masonry','On Clash in the Dunes only: a King who hasn’t moved goes 2 squares toward a Rook that hasn’t either, and the Rook crosses over. The way must be clear, and no enemy may have the King’s squares in range. Neither fires that turn.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],
   ]],
+  ['Pirates',[
+    ['Boats','spawn','A boat with black sails lands on the red square in front of it when its number runs out. The pirates aboard are ordinary pieces in pirate clothes. They can’t move or attack on the turn they land.'],
+  ]],
   ['Monsters',[
     ['How a monster fights','target','A monster changes its way of attacking every 4 turns. It marks the squares it will hit in red a turn or two ahead, and strikes them right after your turn. Step off them in time. The number is how many turns are left.'],
     ['Hurting a monster','attackUp','A monster never merges. A Paladin does '+SemunBoss.PALADIN_HIT+' damage to it instead of destroying it, and a Meteor its usual '+METEOR_DAMAGE+'. At half HP it marks more squares each turn.'],

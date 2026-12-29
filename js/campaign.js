@@ -3,6 +3,7 @@
 // A level's place in this list is where its stars are kept, so it never changes; which chapter plays it, and when, is
 // CAMPAIGN_CHAPTERS' (js/utils/chapters.js).
 const seaRows=(rows,cols)=>Array.from({length:rows*cols},(_,i)=>[Math.floor(i/cols),i%cols,'sea']);   // the open sea along the top of a board
+const seaAround=(cols,rows,top)=>seaRows(rows,cols).filter(([r,c])=>r<top||r===rows-1||c===0||c===cols-1);   // an island: the sea all round it
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
@@ -513,6 +514,30 @@ const CAMPAIGN_LEVELS=[
               ['king','Wave back, Pip. Then we row, quickly.']],
       lose:[['pip','It has the boats, the oars and my left boot, sire.']]},
   },
+  // Pirates landing from the sea (the user, 2026-12-29): the King is all there is to hold, and the boats are in sight for
+  // the two turns before they land (js/utils/pirates.js). `pirates` dresses Black's pieces for it.
+  {
+    id:30, name:'Black Sails', desc:'Watch the boats: each lands on the red square in front of it. Go and meet them, or the cannons will find you.',
+    cols:7, rows:8, theme:'ocean', pirates:true, mapCheatDefault:false,
+    allowSpawn:true, gold:3, turnLimit:20,
+    winType:'survive', surviveTurns:20, goal:'Protect your King for 20 turns', challenge:{type:'beachClear',n:5},
+    obstacles:[[4,2]], tiles:seaAround(7,8,2),
+    white:[{type:'king',r:5,c:3},{type:'rook',r:4,c:3},{type:'knight',r:4,c:4},{type:'bishop',r:5,c:4}],
+    black:[],
+    waves:[{turn:2,units:[['knight',2,2],['pawn',2,4]]},
+      {turn:4,units:[['rook',2,3],['knight',3,1]]},
+      {turn:7,units:[['siege',2,3],['knight',3,5]]},
+      {turn:9,units:[['rook',5,1],['rook',2,4]]},
+      {turn:12,units:[['queen',2,2],['knight',4,5]]},
+      {turn:15,units:[['siege',2,3],['rook',6,5],['knight',2,1]]},
+      {turn:17,units:[['queen',2,4],['queen',4,1]]}],
+    story:{where:'The beach where the boats are kept. Black sails on the water.',
+      before:[['pip','Ships, sire! Is somebody coming to help us?'],
+              ['king','Nobody helps with a flag like that. Everyone behind the rocks.']],
+      win:[['pip','They are rowing away, sire! They left a very nice hat.'],
+              ['king','And a boat, Pip. We were short of a boat.']],
+      lose:[['wren','They took the crown, and the soup.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -530,6 +555,7 @@ const CHALLENGES={
   holding:{text:c=>'A pawn on the '+c.tile+' at the end',met:c=>heldTiles('w',c.tile).length===tileData.filter(t=>t===c.tile).length},
   holdingAll:{text:()=>'Pawns on the mine and the spring at the end',met:()=>['mine','spring'].every(tile=>CHALLENGES.holding.met({tile}))},
   topPiece:{text:()=>'A Guardian, Mage or Paladin of yours at the end',met:()=>pieces.some(p=>p&&p.color==='w'&&['guardian','mage','paladin'].includes(p.type))},
+  beachClear:{text:c=>'At most '+c.n+' pirates ashore at the end',met:c=>pieces.filter(p=>p&&p.color==='b').length<=c.n},
   underTurns:{text:c=>'Win within '+c.n+' turns',met:c=>whiteTurnCount<=c.n},
 };
 function levelChallenge(lv){return lv.challenge||{type:'noLoss'};}

@@ -5,11 +5,11 @@
 const ENDING={
   where:'Home. Morning, and the gate is open.',
   say:[['king','The Gold is back in the crown. It is heavier than I remember.'],
-    ['wren','So spend it, sire. Boots, bread and a roof for everyone who walked.'],
+    ['wren','So spend it, King Semun. Boots, bread and a roof for everyone who walked.'],
     ['magpie','I brought the spoons back. Most of them. Is the locksmith job still open?'],
     ['pip','And I have a house! It has a door, sire, and a step to sit on.'],
     ['king','Then sit, Pip. Nobody has to march today.']],
-  thanks:'Thank you for playing. You marched with Pip from the first two squares of the wood to the Mirror King’s own table, and this story was made for somebody to finish it. We are glad it was you.',
+  thanks:'Thank you for playing. You marched with King Semun and Pip from the first two squares of the wood to the Mirror King’s own table, and this story was made for somebody to finish it. We are glad it was you.',
 };
 
 function openEnding(){

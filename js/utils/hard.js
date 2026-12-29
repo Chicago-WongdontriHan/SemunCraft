@@ -35,7 +35,7 @@ const HARD={
     black:[foe('queen',0,0),foe('rook',0,1),foe('queen',0,2),foe('siege',0,3),foe('queen',0,4),foe('rook',0,5),foe('rook',0,6),
       foe('knight',1,1),helmFoe(1,2),helmFoe(1,3),helmFoe(1,4),foe('knight',1,5)],
     story:Object.assign({},CAMPAIGN_LEVELS[15].story,{
-      before:[['mirror','The toll is one crown. Pay my queens, and go home.'],['king','I have seven Gold, and I am spending it on people. Stand with me, Pip.']]})}),
+      before:[['mirror','The toll is one crown, Semun. Pay my queens, and go home.'],['king','I have seven Gold, and I am spending it on people. Stand with me, Pip.']]})}),
   // Chapter 3: waves from the first turn
   16:()=>({...holdGoal('the mine',12,3),hardNote:'they come from the first turn, with a queen at the end, and you have to beat 3 of them',
     waves:[{turn:1,units:[['knight',0,2],['knight',2,6]]},{turn:3,units:[['rook',0,3],['pawn',0,2,true]]},{turn:5,units:[['rook',3,0],['rook',3,6]]},{turn:7,units:[['queen',0,3],['rook',3,0],['rook',3,6]]}]}),

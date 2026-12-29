@@ -23,7 +23,7 @@ const CAMPAIGN_LEVELS=[
     black:[{type:'pawn',r:1,c:4}],
     story:{where:'The Deepwood, the morning after.',
       before:[['king','The crown is empty, and they are on the path. When one falls, more come.'],
-              ['pip','They have my face, sire. Whoever steps in close first gets hit. Mostly.']],
+              ['pip','They have my face, King Semun. Whoever steps in close first gets hit. Mostly.']],
       win:[['pip','They kept stepping first, sire. So I kept striking first.']],
       lose:[['mirror','A king with no Gold is just a carving.']]},
   },
@@ -264,7 +264,7 @@ const CAMPAIGN_LEVELS=[
     // (no skillFoes: Siege Towers came for the Royal Tower and the King's Sword until 2026-12-29, which made the guard skills
     // lose games, 50% won with them against 85% with none, and hardly stopped a player who skips every turn)
     story:{where:'The last gate of the desert. His queen holds the toll.',
-      before:[['mirror','The toll is one crown. Pay my queen, and go home.'],
+      before:[['mirror','The toll is one crown, Semun. Pay my queen, and go home.'],
               ['king','I have nine Gold, and I am spending it on people. Stand with me, Pip.']],
       win:[['wren','The desert is yours, sire. The Mirror Court runs green now. Jungle.'],
            ['king','Then we follow. And this time we keep what we take.']],
@@ -427,7 +427,8 @@ const CAMPAIGN_LEVELS=[
     white:[{type:'king',r:8,c:4},{type:'knight',r:7,c:3},{type:'knight',r:7,c:5},{type:'rook',r:8,c:3},{type:'bishop',r:8,c:5}],
     black:[{type:'king',r:0,c:4},{type:'rook',r:1,c:3},{type:'rook',r:1,c:5},{type:'pawn',r:1,c:4,fortified:true}],
     story:{where:'The citadel, and the Gold on a table in the middle of it.',
-      before:[['mirror','You brought it all the way here. The crown, the Gold, the pawn who talks.'],
+      before:[['mirror','The crown, the Gold, the pawn who talks. All mine now. I will be King Semun.'],
+              ['pip','King Semun knows my name. Do you?'],
               ['king','Pip. When this is done, mint yourself a house.']],
       win:[['pip','Sire, the crown. It is heavy again.'],
               ['king','Then we go home, and we spend it on people.']],
@@ -667,7 +668,7 @@ function campaignAssist(){return [campaignUndone?'Undo':'',campaignCheated?'Map 
 // — your own pieces in black — marches out of the wood. A level shows two lines before it and one
 // after, spoken by a small cast so the campaign has a voice rather than a briefing document.
 const SPEAKERS={
-  king:{name:'King',type:'king',color:'w'},
+  king:{name:'King Semun',type:'king',color:'w'},   // the user, 2026-12-29: the game is named for him
   pip:{name:'Pip',type:'pip',color:'w'},
   wren:{name:'Wren',type:'bishop',color:'w'},
   mirror:{name:'Mirror King',type:'king',color:'b'},

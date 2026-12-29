@@ -358,7 +358,9 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
 
 ### The story: The Hollow Crown
 
-The King's Gold is stolen, so no new pawns can be minted — which is why the early levels have no spawning — and the Mirror Court, your own pieces in black, marches out of the wood. A small cast carries it (`SPEAKERS` in campaign.js, each drawn with its own piece art): the **King** (tired, practical), **Pip** the first pawn (eager, asks what the player is thinking), **Wren** the bishop (keeper of the Elixir spring) the **Mirror King** (your words, turned cold; he speaks when you lose) and **Magpie** (the thief who took the Gold; cheerful about it). A level shows at most two lines before it and one after.
+The player's King is **King Semun** (2026-12-29, the user's choice), so the title is his: Semun's craft is making an army from pawns. The name itself comes from the Korean 세계 (world) and 문화 (culture). It is in the story only, as the speaker's name and at a few big moments; the piece is still called the King in the rules, buttons and encyclopedia. Before the last stage the Mirror King claims the name, and Pip asks him what his own name is: only the real Semun answers.
+
+The King's Gold is stolen, so no new pawns can be minted — which is why the early levels have no spawning — and the Mirror Court, your own pieces in black, marches out of the wood. A small cast carries it (`SPEAKERS` in campaign.js, each drawn with its own piece art): the **King** (tired, practical), **Pip** the first pawn (eager, asks what the player is thinking), **Wren** the bishop (keeper of the Elixir spring) the **Mirror King** (your words, turned cold; he speaks when you lose) and **Magpie** (the thief who took the Gold; cheerful about it). A level shows at most two lines before it (the last stage three) and one after.
 
 ---
 

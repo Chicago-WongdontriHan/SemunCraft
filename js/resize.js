@@ -9,7 +9,7 @@ function applyBoardView(smooth){
   if(smooth)setTimeout(()=>{inner.style.transition='';keepChoosersOnBoard();},200);
   keepChoosersOnBoard();
 }
-// a pawn's Delay sits on its square (syncDelayChip in js/actions.js), so it goes along when the board is slid or zoomed
+// a piece's options sit on its square (js/utils/piece-chips.js), so they go along when the board is slid or zoomed
 function keepChoosersOnBoard(){if(typeof syncPieceChooser==='function')syncPieceChooser();}
 // show a zoom or pan while the gesture is still running: the board is only moved and scaled, which
 // costs nothing; commitBoardView lays the squares out again at the new size when the gesture ends

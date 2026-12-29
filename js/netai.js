@@ -181,6 +181,9 @@ function netAiTurn(){
   });
 }
 
+// an enemy's skill, drawn as far as you see it (js/utils/skill-fx.js)
+function netAiSkill(a){if(typeof skillFx==='function')skillFx(a.type,a.from,a.type==='scry'?a.to:undefined);}
+
 function netAiMove(level,chain){
   const a=netAiChoose(netAiSnapshot(),level);
   const p=a.from===undefined?null:pieces[a.from];
@@ -191,14 +194,15 @@ function netAiMove(level,chain){
   const told=netAiDescribe(a,p,events,leftSeen);
   addLog(told?'Black '+told:UNSEEN_LOG);
   render();
-  if(a.type==='move'&&p)animatePieceMove(a.from,a.to,pieceArt(p),'b',true,()=>{},p.type==='knight'?260:180);
+  if(a.type==='move'&&p)animatePieceMove(a.from,a.to,pieceArt(p),'b',true,()=>{});
   else if(a.type==='spawn'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive('pawn');}
   else if(a.type==='recruit'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive(a.piece);}
   else if(a.type==='merge'||a.type==='unsiege'){
     mergeFlash(a.type==='merge'?a.to:a.from);
     const m=events.find(e=>e.type==='merge');if(squareSeen(a.type==='merge'?a.to:a.from))SFX.arrive(a.type==='unsiege'?'rook':m&&m.piece);
   }
-  else if(a.type==='heal'){flashSq(a.to,'heal-flash');if(squareSeen(a.to))SFX.heal();}
+  else if(a.type==='heal'){flashSq(a.to,'heal-flash');if(squareSeen(a.to))SFX.heal();if(typeof skillFx==='function')skillFx('heal',a.from,a.to);}
+  else if(a.type==='fortify'||a.type==='scry'||a.type==='meteor')netAiSkill(a);
   // after a knight's L-jump merge Black moves again
   const board=pieces;
   if(continues&&chain<20){setTimeout(()=>{if(!over&&pieces===board)netAiMove(level,chain+1);},350);return;}

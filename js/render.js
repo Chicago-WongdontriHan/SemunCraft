@@ -281,7 +281,6 @@ function render(){
   }
   // the king's Spawn / Move chooser follows the king, and goes once the king is put down; a pawn's or
   // bishop's chooser does the same, and the side buttons follow the selection
-  if(typeof syncKingChooser==='function')syncKingChooser();
   if(typeof syncPieceChooser==='function')syncPieceChooser();
   if(typeof syncPieceButtons==='function')syncPieceButtons();
   renderUnitList();   // your pieces in the left panel (js/utils/unit-list.js)

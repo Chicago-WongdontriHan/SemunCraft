@@ -106,6 +106,22 @@ const SFX={
     sfxNoise({t:t+.17,d:.16,vol:.40,attack:.02,filters:[['bandpass',2500,1.4]]});
     sfxNoise({t:t+.25,d:.20,vol:.26,attack:.01,filters:[['bandpass',900,1.2]]});
     sfxTone({type:'triangle',f:2100,to:1150,glide:.18,t:t+.2,d:.2,vol:.06});},
+  // the pieces' own blows (js/utils/strikes.js): a horse's hooves, a stone breaking, the bishop's light, the Queen's
+  // lightning, the King's sceptre, the Mage's fire
+  hooves: ()=>{const t=getAudioCtx().currentTime+.01;
+    [[0,430],[.07,380],[.27,300],[.31,260]].forEach(([o,f],k)=>{sfxTone({f,to:f/2.4,t:t+o,d:.08,vol:k>1?1:.5});sfxNoise({t:t+o,d:.05,vol:k>1?.4:.15,filters:[['lowpass',900]]});});},
+  stone:  ()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({f:170,to:60,t,d:.2,vol:1});sfxNoise({t,d:.14,vol:.55,attack:.003,filters:[['lowpass',1300]]});
+    [.07,.13,.2].forEach((o,k)=>sfxTone({type:'triangle',f:420-k*70,to:240,t:t+o,d:.05,vol:.25}));},
+  bolt:   ()=>{const t=getAudioCtx().currentTime+.01;
+    sfxTone({f:880,to:1480,glide:.3,t,d:.34,vol:.2,attack:.05,vib:[9,.01]});sfxBell(1568,t+.36,.5,.26);sfxBell(2093,t+.4,.4,.14);},
+  zap:    ()=>{const t=getAudioCtx().currentTime+.005;
+    [0,.06,.12].forEach((o,k)=>{sfxNoise({t:t+o,d:.07,vol:.5-k*.1,attack:.002,filters:[['highpass',1900]]});sfxTone({type:'sawtooth',f:1500-k*250,to:180,t:t+o,d:.09,vol:.22,low:3800,attack:.002});});},
+  smite:  ()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({f:150,to:55,t,d:.25,vol:1});sfxBell(784,t,.7,.3);sfxBell(1175,t+.03,.6,.18);},
+  fire:   ()=>{const t=getAudioCtx().currentTime+.01;
+    sfxNoise({t,d:.55,vol:.5,attack:.12,filters:[['bandpass',650,.7]]});sfxNoise({t:t+.1,d:.4,vol:.22,attack:.08,filters:[['highpass',2400]]});
+    sfxTone({f:120,to:70,t,d:.4,vol:.5,attack:.08});},
   // extracting: a dip into the spring, then the Elixir rising in three bright drops
   extract:()=>{const t=getAudioCtx().currentTime+.01;
     sfxNoise({t,d:.12,vol:.3,filters:[['bandpass',900,2]]});

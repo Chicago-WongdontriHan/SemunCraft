@@ -1,7 +1,7 @@
 // ── PIP'S POWERS IN THE BROWSER ──────────────────────────────────────────────
 // How they strike and where they reach is in js/utils/hero-rules.js, which the engine shares (heroBlow, heroShoves and
 // the 'stance' and 'blink' actions in js/engine.js do the same as this, in the same order). A hero's buttons are
-// beside him on the board (pieceChoices in js/actions.js) and in the panel (syncPieceButtons in js/ui.js).
+// over his head on the board (js/utils/piece-chips.js) and in the panel (syncPieceButtons in js/ui.js).
 
 // one more hit of a hero's blow, on an enemy at j; returns the log's note
 function heroHit(j,attacker,color,why,dmg=1){
@@ -114,6 +114,6 @@ function castBlink(from,to){
   movedThisTurn=to;                    // it was his move: he holds his fire (a friend he traded with does not)
   addLog(friend?'Pip trades places with the '+friend.type:'Pip blinks to '+sqName(to));
   SFX.scry();
-  render();flashSq(from,'order-flash');flashSq(to,'order-flash');
+  render();if(typeof skillFx==='function')skillFx('blink',from,to);
   endTurn();
 }

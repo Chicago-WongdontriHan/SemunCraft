@@ -188,7 +188,7 @@ function aiVsAiStep(){
           const p=e.meteor&&was.board[e.to]||before[e.to];
           if(e.killed&&p)showDeath(e.to,p.color,p.type);
         }else if(e.type==='heal')flashSq(e.to,'heal-flash');
-        else if(e.type==='strip')flashSq(e.to,'hit-flash');
+        else if(e.type==='strip'){flashSq(e.to,'hit-flash');skillFx('strip',e.from,e.to);}
         else if(e.type==='spawn'||e.type==='recruit')spawnFlash(e.to);
         else if(e.type==='merge'||e.type==='unsiege')mergeFlash(e.type==='merge'?e.to:e.from);
       }
@@ -198,6 +198,7 @@ function aiVsAiStep(){
     aiVsAiSync();render();
     if(effects){
       aiVsAiEffects(list);
+      if(a.type==='fortify'||a.type==='meteor')skillFx(a.type,a.from);else if(a.type==='scry')skillFx('scry',a.from,a.to);
       if(struck)list.forEach(e=>{if(e.killed&&stood[e.to])SFX.fall(stood[e.to].type);});
       else aiVsAiSound(a,list,before);
     }

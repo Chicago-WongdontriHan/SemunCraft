@@ -52,7 +52,7 @@ function svgFlameShape(svg,size){
 // end. The whole line is what was cast, whether or not anything is standing there.
 function svgFireLine(ax,ay,pts,cb){
   const svg=document.getElementById('wep-overlay');
-  SFX.scry();
+  SFX.fire();
   const all=[{sx:ax,sy:ay},...pts];
   const glow=document.createElementNS('http://www.w3.org/2000/svg','polyline');
   glow.setAttribute('points',all.map(p=>p.sx+','+p.sy).join(' '));
@@ -206,39 +206,6 @@ function svgFireShell(ax,ay,tx,ty,spread,cb){
   };
   requestAnimationFrame(fly);
 }
-function svgCannonball(ax,ay,tx,ty,cb){
-  const svg=document.getElementById('wep-overlay');
-  const flash=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  flash.setAttribute('cx',ax);flash.setAttribute('cy',ay);flash.setAttribute('r',sqPx*.25+'');
-  flash.setAttribute('fill','#ffe060');flash.setAttribute('opacity','0.9');
-  svg.appendChild(flash);
-  const ball=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  ball.setAttribute('r',sqPx*.12+'');ball.setAttribute('fill','#808090');
-  svg.appendChild(ball);
-  const trail=document.createElementNS('http://www.w3.org/2000/svg','line');
-  trail.setAttribute('stroke','#ffe08040');trail.setAttribute('stroke-width','3');
-  svg.appendChild(trail);
-  const start=performance.now();const dur=380;
-  const step=ts=>{
-    const s=Math.min(1,(ts-start)/dur);
-    flash.setAttribute('opacity',(0.9*(1-s*4>0?1-s*4:0))+'');
-    const bx=ax+(tx-ax)*s,by=ay+(ty-ay)*s-Math.sin(s*Math.PI)*sqPx*.4;
-    ball.setAttribute('cx',bx);ball.setAttribute('cy',by);
-    trail.setAttribute('x1',ax+(tx-ax)*Math.max(0,s-.2));
-    trail.setAttribute('y1',ay+(ty-ay)*Math.max(0,s-.2)-Math.sin(Math.max(0,s-.2)*Math.PI)*sqPx*.4);
-    trail.setAttribute('x2',bx);trail.setAttribute('y2',by);
-    if(s<1)requestAnimationFrame(step); else{svg.removeChild(flash);svg.removeChild(ball);svg.removeChild(trail);
-      const burst=document.createElementNS('http://www.w3.org/2000/svg','circle');
-      burst.setAttribute('cx',tx);burst.setAttribute('cy',ty);burst.setAttribute('r','4');
-      burst.setAttribute('fill','none');burst.setAttribute('stroke','#ffe060');burst.setAttribute('stroke-width','3');
-      svg.appendChild(burst);
-      let b=0;const bstep=()=>{b+=0.1;burst.setAttribute('r',(4+b*sqPx*.3)+'');burst.setAttribute('opacity',''+(1-b));if(b<1)requestAnimationFrame(bstep);else{svg.removeChild(burst);cb();}};
-      requestAnimationFrame(bstep);
-    }
-  };
-  requestAnimationFrame(step);
-}
-
 function attackAnim(attacker,target,type,cb){
   if(fastPlay()){if(cb)cb();return;}      // at speed the blow lands without being drawn
   const a=sqCenter(attacker),t=sqCenter(target);
@@ -265,6 +232,7 @@ function attackAnim(attacker,target,type,cb){
     const lean=(dx,dy,deg)=>mid+'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+'px) rotate('+deg.toFixed(1)+'deg)'+mirror;
     const fx=t.x-a.x,fy=t.y-a.y,DUR=500;
     const done=()=>{box.remove();if(onBoard)onBoard.style.opacity='';cb();};
+    setTimeout(()=>swordMarks(attacker,target,a,t),DUR*.5);   // js/utils/strikes.js
     SFX.swing();   // the rush of the blade, timed to the strike below
     // the pawn goes with its sword: it steps back as the blade lifts, drives forward through the blow,
     // holds there a moment, then comes back to its square — the same keyframes as the blade below
@@ -284,83 +252,12 @@ function attackAnim(attacker,target,type,cb){
       {transform:'rotate(0deg)'},
     ],{duration:DUR});
     if(anim&&anim.finished)anim.finished.then(done,done);else setTimeout(done,DUR);
-  }else if(type==='knight'){
-    const angle=Math.atan2(t.y-a.y,t.x-a.x)*(180/Math.PI);
-    const em=document.createElement('div');em.className='atk-emoji';em.textContent='🗡️';
-    em.style.position='fixed';em.style.pointerEvents='none';em.style.zIndex='600';
-    em.style.fontSize=Math.max(18,Math.floor(sqPx*.55))+'px';
-    em.style.transformOrigin='center bottom';
-    document.body.appendChild(em);
-    const start=performance.now();const dur=420;
-    const step=ts=>{
-      const s=Math.min(1,(ts-start)/dur);
-      const ease=s<.5?2*s*s:(4-2*s)*s-1;
-      const cx=a.x+(t.x-a.x)*ease,cy=a.y+(t.y-a.y)*ease-Math.sin(s*Math.PI)*sqPx*.5;
-      const rot=angle-90+Math.sin(s*Math.PI)*120;
-      em.style.left=cx+'px';em.style.top=cy+'px';
-      em.style.transform='translate(-50%,-50%) rotate('+rot+'deg)';
-      em.style.opacity=s<.85?'1':(1-(s-.85)/.15)+'';
-      if(s<1)requestAnimationFrame(step); else{em.remove();cb();}
-    };requestAnimationFrame(step);
-  }else if(type==='rook'){
-    svgCannonball(a.sx,a.sy,t.sx,t.sy,cb);
-  }else if(type==='heal'){
-    // heal sign ✚ flies from bishop to target like a projectile
-    const em=document.createElement('div');em.className='atk-emoji';em.textContent='✚';
-    em.style.position='fixed';em.style.pointerEvents='none';em.style.zIndex='600';
-    em.style.color='#40e060';em.style.fontSize=Math.max(16,Math.floor(sqPx*.5))+'px';
-    em.style.transform='translate(-50%,-50%)';
-    em.style.textShadow='0 0 8px rgba(64,224,96,.8)';
-    document.body.appendChild(em);
-    const start=performance.now();const dur=400;
-    const step=ts=>{
-      const s=Math.min(1,(ts-start)/dur);
-      const ease=s<.5?2*s*s:(4-2*s)*s-1;
-      const cx=a.x+(t.x-a.x)*ease,cy=a.y+(t.y-a.y)*ease-Math.sin(s*Math.PI)*sqPx*.4;
-      em.style.left=cx+'px';em.style.top=cy+'px';
-      em.style.opacity=s<.8?'1':(1-(s-.8)/.2)+'';
-      em.style.transform='translate(-50%,-50%) scale('+(1+Math.sin(s*Math.PI)*.3)+')';
-      if(s<1)requestAnimationFrame(step);else{em.remove();flashSq(target,'heal-flash');cb();}
-    };requestAnimationFrame(step);
-  }else if(type==='bishop'){
-    // green magic bolt ✦ arcing from bishop to target
-    const em=document.createElement('div');em.className='atk-emoji';em.textContent='✦';
-    em.style.position='fixed';em.style.pointerEvents='none';em.style.zIndex='600';
-    em.style.color='#60ff80';em.style.fontSize=Math.max(18,Math.floor(sqPx*.55))+'px';
-    em.style.transform='translate(-50%,-50%)';
-    em.style.textShadow='0 0 10px rgba(96,255,128,.9),0 0 20px rgba(64,200,80,.5)';
-    document.body.appendChild(em);
-    const start=performance.now();const dur=380;
-    const step=ts=>{
-      const s=Math.min(1,(ts-start)/dur);
-      const ease=s<.5?2*s*s:(4-2*s)*s-1;
-      const cx=a.x+(t.x-a.x)*ease,cy=a.y+(t.y-a.y)*ease-Math.sin(s*Math.PI)*sqPx*.5;
-      em.style.left=cx+'px';em.style.top=cy+'px';
-      em.style.opacity=s<.85?'1':(1-(s-.85)/.15)+'';
-      em.style.transform='translate(-50%,-50%) scale('+(1+Math.sin(s*Math.PI)*.4)+') rotate('+(s*360)+'deg)';
-      if(s<1)requestAnimationFrame(step);else{em.remove();cb();}
-    };requestAnimationFrame(step);
-  }else if(type==='queen'){
-    // lightning ⚡ flying from queen to target
-    const em=document.createElement('div');em.className='atk-emoji';em.textContent='⚡';
-    em.style.position='fixed';em.style.pointerEvents='none';em.style.zIndex='600';
-    em.style.color='#ffe040';em.style.fontSize=Math.max(18,Math.floor(sqPx*.55))+'px';
-    em.style.transform='translate(-50%,-50%)';
-    em.style.textShadow='0 0 10px rgba(255,224,64,.9),0 0 20px rgba(255,200,40,.5)';
-    document.body.appendChild(em);
-    const start=performance.now();const dur=300;
-    const step=ts=>{
-      const s=Math.min(1,(ts-start)/dur);
-      const ease=s<.3?s/.3:1;
-      const cx=a.x+(t.x-a.x)*ease,cy=a.y+(t.y-a.y)*ease;
-      em.style.left=cx+'px';em.style.top=cy+'px';
-      em.style.opacity=s<.8?'1':(1-(s-.8)/.2)+'';
-      em.style.transform='translate(-50%,-50%) scale('+(1.2-s*.4)+')';
-      if(s<1)requestAnimationFrame(step);else{em.remove();cb();}
-    };requestAnimationFrame(step);
+  }else if(STRIKES[type]){
+    STRIKES[type](attacker,target,a,t,cb);   // js/utils/strikes.js
   }else if(type==='mage'){
     // the fire trajectory it just cast: the whole line it falls on, not only the tile that was aimed at
     const line=sangLineFor(attacker,target)||[target];
+    fxBody(attacker,[{transform:'none'},{transform:'translate(0,-6%)',offset:.3},{transform:'none'}],420);fxStar(fxTip(a).x,fxTip(a).y,.3,'#FFD28A',260);
     svgFireLine(a.sx,a.sy,line.map(j=>sqCenter(j)),cb);
   }else if(type==='guardian'){
     // on a cardinal hit the ball flies clear to the farthest tile it can reach, not just to the target
@@ -368,13 +265,14 @@ function attackAnim(attacker,target,type,cb){
     const path=cardinalPath(attacker,target);
     const sparks=(path||[]).map(j=>sqCenter(j));
     const end=sparks.length?sparks[sparks.length-1]:t;
-    SFX.attack();
+    SFX.attack();fxRecoil(attacker,a,t,.12);fxPuffs(a.sx,a.sy,{n:5,spread:.35,r:.07,ms:300,fill:'#CFCFD6'});
     svgSpikedBall(a.sx,a.sy,end.sx,end.sy,sparks,cb);
   }else if(type==='siege'){
     // the siege: a flaming shell, and fire spreading over the 3x3 its splash catches (svgFireShell)
-    svgFireShell(a.sx,a.sy,t.sx,t.sy,adj8(target).map(j=>sqCenter(j)),cb);
-  }else if(type==='king'){
-    emojiAnim('👑',a.x,a.y,t.x,t.y,sqPx*.3,400,cb);
+    // it leaves by the mouth of the gun on the tower's roof, which kicks back in its smoke
+    const gun={x:a.sx+sqPx*.24,y:a.sy-sqPx*.36};
+    fxRecoil(attacker,a,t,.14);fxPuffs(gun.x,gun.y,{n:8,spread:.38,r:.1,ms:520,up:.25,fill:'#B9B4AE'});
+    svgFireShell(gun.x,gun.y,t.sx,t.sy,adj8(target).map(j=>sqCenter(j)),cb);
   }else{
     flashSq(attacker,'hit-flash');setTimeout(cb,300);
   }
@@ -491,9 +389,8 @@ function executeActions(actions,color,cb){
     const ap=pieces[attacker];
     // (a Scarecrow never falls, so there is no square to leap to: the lance simply strikes it, below)
     if(action==='attack'&&ap&&ap.type==='paladin'&&pieces[target]&&!(pieces[target]&&pieces[target].type==='scarecrow')){
-      // its lance always lands: the leap plays out over the strike, and both finish together
-      setTimeout(()=>attackAnim(attacker,target,'paladin',()=>{}),80);
-      setTimeout(()=>paladinLeapAnim(attacker,target,ap.color,done),80);
+      // its charge always lands: the leap is the strike (paladinCharge in js/utils/strikes.js)
+      setTimeout(()=>{if(typeof paladinCharge==='function')paladinCharge(attacker,target,260);paladinLeapAnim(attacker,target,ap.color,done);},80);
       return;
     }
     const type=action==='heal'?'heal':(ap?.type||'pawn');

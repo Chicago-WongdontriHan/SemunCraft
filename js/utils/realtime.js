@@ -244,7 +244,7 @@ function rtShow(ev,before){
     if(!piece||(color!==viewColor()&&!(seen(from)&&seen(to))))return;
     piece.style.visibility='hidden';   // it is on its way there
     const land=()=>{const e=sqElAt(to),q=e&&e.querySelector('.piece');if(q)q.style.visibility='';};
-    animatePieceMove(from,to,type,color,false,land,type==='knight'?260:180);
+    animatePieceMove(from,to,type,color,false,land);
   });
   (ev.shots||[]).forEach(([from,to,type,heal])=>{if(seen(from)||seen(to))attackAnim(from,to,heal?'heal':type,()=>{});});
   const fallen=ev.falls||[],hits=ev.flash||[];
@@ -254,6 +254,7 @@ function rtShow(ev,before){
     fallen.forEach(([i,color,type])=>{if(seen(i)||color===myColor()){showDeath(i,color,type);SFX.fall(type);}});
   };
   if((ev.shots||[]).length)setTimeout(land,260);else land();
+  if(typeof skillFx==='function')(ev.skills||[]).forEach(s=>skillFx(...s));
   (ev.pops||[]).forEach(([i,merged])=>{if(!seen(i))return;(merged?mergeFlash:spawnFlash)(i);if(pieces[i])SFX.arrive(pieces[i].type);});
 }
 

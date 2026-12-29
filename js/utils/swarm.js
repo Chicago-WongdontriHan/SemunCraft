@@ -33,16 +33,12 @@ function castWhirl(i){
   if(over){whiteTurnCount++;movedThisTurn=-1;blackHitBy=[];orderEndsGame('w');return;}   // the turn that won it counts too
   endTurn();
 }
-// a ring of steel opening round him, and Pip going round in the middle of it
+// steel sweeping round him (js/utils/skill-fx.js), and Pip going round in the middle of it
 function whirlFx(i){
   setTimeout(()=>{
     const el=typeof sqElAt==='function'&&sqElAt(i),art=el&&el.querySelector&&el.querySelector('.piece');
     if(!art||!art.animate)return;
     art.animate([{rotate:'0deg'},{rotate:'720deg'}],{duration:520,easing:'ease-out'});
-    const ring=document.createElement('div'),b=el.getBoundingClientRect();
-    ring.className='whirl-ring';
-    ring.style.cssText='left:'+(b.left+b.width/2)+'px;top:'+(b.top+b.height/2)+'px;width:'+b.width*5+'px;height:'+b.height*5+'px';
-    document.body.appendChild(ring);
-    setTimeout(()=>ring.remove(),560);
+    if(typeof skillFx==='function')skillFx('whirl',i);
   },0);
 }

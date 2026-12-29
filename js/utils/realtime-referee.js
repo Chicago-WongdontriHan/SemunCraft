@@ -31,6 +31,7 @@ function rtRefStubs(){
   showDeath=(i,color,type)=>rtNote('falls',[i,color,type]);
   flashSq=(i,cls)=>rtNote('flash',[i,cls]);
   spawnFlash=i=>rtNote('pops',[i,0]);mergeFlash=i=>rtNote('pops',[i,1]);
+  skillFx=(kind,...at)=>rtNote('skills',[kind,...at]);
   addLog=(line,shared)=>{if(shared)sharedLog.push(line);else rtNote('own',line);};
   bigName=c=>wrName(c);
   endTurn=()=>{rtEnded=true;};

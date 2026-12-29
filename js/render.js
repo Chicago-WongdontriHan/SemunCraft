@@ -15,6 +15,7 @@ function render(){
   boardEl.style.setProperty('--tile-ring',Math.max(1,Math.round(sqPx*0.018))+'px');
   // coordinates on a clouded square take the colour of the map's weather
   boardEl.style.setProperty('--fog-text',fogStyle().text);
+  document.body.classList.toggle('beach',onBeach());   // js/utils/beach.js
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i))):new Set();
@@ -90,7 +91,7 @@ function render(){
     for(let c=0;c<COLS;c++){
       const i=idx(r,c);
       const sq=document.createElement('div');
-      const thm=THEMES[mapTheme]||THEMES.forest;
+      const thm=boardLook();
       sq.className='sq '+((r+c)%2===0?'lt':'dk');
       sq.style.background=(r+c)%2===0?thm.lt:thm.dk;
       sq.style.width=sqPx+'px'; sq.style.height=sqPx+'px';

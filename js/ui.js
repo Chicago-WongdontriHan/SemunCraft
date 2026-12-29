@@ -624,7 +624,7 @@ function drawMinimap(mm,cell){
   mm.style.height=(cell*ROWS)+'px';
   mm.style.gridTemplateColumns='repeat('+COLS+','+cell+'px)';
   // use theme colors to match the main board
-  const thm=THEMES[mapTheme]||THEMES.forest;
+  const thm=boardLook();
   const lt=thm.lt, dk=thm.dk;
   for(let r=0;r<ROWS;r++){
     for(let c=0;c<COLS;c++){
@@ -676,7 +676,7 @@ function drawMinimap(mm,cell){
           ic.textContent=info.icon;
           d.appendChild(ic);
         }else{
-          d.style.background=mmDarken(dk,0.45);
+          d.style.background=t==='sea'?'#123A70':mmDarken(dk,0.45);
         }
       }
       // piece dot

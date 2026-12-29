@@ -331,6 +331,7 @@ function recolour(svg,team){
 // type: pawn|fortified|knight|bishop|rook|queen|king|siege, color: 'w'|'b', theme: a PIECE_SETS key, size in px,
 // plain: leave out the theme's ground decoration (for small icons like the merge chart)
 function pieceSVG(type,color,theme,size,plain){
+  if(theme==='ocean'&&typeof onBeach==='function'&&onBeach())theme=typeof UNIT_ART!=='undefined'&&UNIT_ART[type]?'desert':'beach';   // js/utils/beach.js
   // combined units (the Mage) are drawn by pieces/combined/make.js and shipped as markup in units-art.js
   if(typeof UNIT_ART!=='undefined'&&UNIT_ART[type]){
     const art=UNIT_ART[type][theme]||UNIT_ART[type].forest;

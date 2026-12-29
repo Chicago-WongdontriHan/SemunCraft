@@ -668,6 +668,7 @@ SemunCraft/
     utils/ai-seats.js    -- online: adding AIs to a waiting room, each in a hidden page
     utils/ai-seat-page.js -- that hidden page: what stands in for the screen, joining the room, taking turns
     utils/ai-seat.js     -- the game as an AI is shown it, and its moves brought back to the board
+    utils/beach.js       -- the pirates' stage (4-2) drawn as a sandy island: squares, stickers, fog, what pieces stand on
     utils/realtime.js    -- online real-time games: a page's orders, the boards that come in, the wait
     utils/realtime-referee.js -- the hidden page that plays a real-time game's orders and beats
     utils/player-icons.js -- the icon a signed-in player picks, and showing players' icons

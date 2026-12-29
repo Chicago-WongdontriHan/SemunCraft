@@ -68,7 +68,7 @@ function resizeBoard(){
   const boardW=sqPx*COLS,boardH=sqPx*ROWS;
   clampViewport();
   const wrap=document.getElementById('board-wrap');
-  const thBorder=(THEMES[mapTheme]||THEMES.forest).border;
+  const thBorder=boardLook().border;
   wrap.style.borderColor=thBorder;
   // the frame is border-box, so its 3px border has to be added or it would cut the last row and column
   wrap.style.width=(frameW+6)+'px';wrap.style.height=(frameH+6)+'px';wrap.style.margin='';

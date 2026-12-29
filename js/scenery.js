@@ -272,7 +272,7 @@ function undergrowthFront(){return scNode('ug-front','0 0 100 100',UG_FRONT,'til
 
 // the drawing for one square, or null when it should stay bare
 function tileArt(i){
-  const theme=SCENERY[mapTheme]?mapTheme:'forest';
+  const theme=onBeach()?'beach':SCENERY[mapTheme]?mapTheme:'forest';
   const t=tileData[i];
   if(t){
     let kind=(t==='sandstone-spawner')?'sandstone':t;
@@ -280,6 +280,7 @@ function tileArt(i){
     // (scHash, as the ground stickers do), so no game randomness is touched and the map keeps its look
     // between renders — which is why the two can fall unevenly on a board that is otherwise mirrored.
     if(kind==='palm'&&mapTheme==='jungle'&&((scHash(ROW(i),COL(i))>>>7)&1))kind='waterhole';
+    if(kind==='rocks'&&onBeach())kind='beachrocks';
     const art=TERRAIN_ART[kind];
     return art?scNode('ob|'+kind,'0 0 100 100',art):null;
   }
@@ -307,7 +308,7 @@ const FOG_STYLE={
   desert:{solid:'#B3A99A',veil:'rgba(228,223,212,.6)',text:'rgba(71,62,50,.8)'},
   ocean:{solid:'#9CA4AC',veil:'rgba(217,222,227,.6)',text:'rgba(40,47,58,.8)'},
 };
-function fogStyle(){return FOG_STYLE[mapTheme]||FOG_STYLE.forest;}
+function fogStyle(){return FOG_STYLE[onBeach()?'beach':mapTheme]||FOG_STYLE.forest;}
 
 // the cover over a square out of sight: state 'unknown' (solid) or 'explored' (a veil)
 function fogCover(i,state){

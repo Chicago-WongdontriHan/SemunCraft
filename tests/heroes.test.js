@@ -26,7 +26,9 @@ ok('the browser sets him up as the engine does',()=>{
 // (tests/easy.test.js does the same on Easy)
 ok('skipping every turn never wins, with or without skills',()=>{
   const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
-  for(const i of stages)for(const have of [[],...trees,trees.flat()]){
+  // each line alone too; all four trees together cost more points than the campaign has stars
+  const lines=J('SKILL_TREE.flatMap(b=>[2,5,8].map(k=>skillPath(b,k).map(j=>b.skills[j].id)))');
+  for(const i of stages)for(const have of [[],...trees,...lines]){
     const lv=J('withSkills(CAMPAIGN_LEVELS['+i+'],'+JSON.stringify(have)+')'),profile=S.pickProfile(null,lv.strategy),s=E.newGame({seed:1,level:lv});
     for(let g=0;!s.over&&g<400;g++)if(s.turn==='w')E.step(s,{type:'skip'});else S.playTurn(s,{profile});
     assert.strictEqual(s.winner,'b',lv.name+' with '+have.length+' skills');

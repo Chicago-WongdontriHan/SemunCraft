@@ -50,7 +50,7 @@ const EASY={
     easyNote:'3 more Gold and 10 more turns; he starts without Gold and with one rook, makes no upgrades, and his King has 3 less Health'}),
   // the two stages against Magpie: more Gold for you, and less Health for him
   25:()=>({gold:5,turnLimit:45,black:weakHero(25,1),easyNote:'2 more Gold and 10 more turns, and Magpie has 1 less Health'}),
-  26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,2,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 2 less Health'}),
+  26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,1,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 1 less Health'}),
   // the monsters: more Gold and turns for you, less Health for them
   27:()=>({spawnLimit:10,turnLimit:60,black:less(27,3),easyNote:'1 more Gold, 10 more turns, and the Mummy has 3 less Health'}),
   // the three before the gate

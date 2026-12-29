@@ -1,7 +1,7 @@
 // ── THE SPECIAL STAR ─────────────────────────────────────────────────────────
 // A fourth star on a campaign stage, blue: win it with no skills learned, or with no more points of them than the
 // stage allows (the user, 2026-12-28). `special` on a chapter (js/utils/chapters.js) is that many points: none for
-// Chapter 2 and the bonus, 10 for Chapter 3 (a tree's three small skills), 20 for Chapter 4 (those and a strong one).
+// Chapter 2 and the bonus, 6 for Chapter 3 (the first skills of three lines), 12 for Chapter 4 (a whole line).
 // Simulated without any skills, a player who looks ahead won every stage at least 78 times in 100 and a plainer one
 // 43, so none of these asks for the impossible. Stages without a King of yours have none: skills do nothing there.
 // It is an honour, not a skill point. What counts is the skills the stage was started with.

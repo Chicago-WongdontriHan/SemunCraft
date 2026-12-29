@@ -214,7 +214,7 @@ const CAMPAIGN_LEVELS=[
     obstacles:[],
     white:[{type:'king',r:4,c:2}],
     black:[{type:'pawn',r:0,c:1},{type:'knight',r:0,c:2},{type:'pawn',r:0,c:3}],
-    skillFoes:{pip:[{type:'rook',r:0,c:4}],keep:[{type:'siege',r:0,c:0}]},   // more of them when Pip or the Royal Tower is there (js/utils/skills.js)
+    skillFoes:{pip:[{type:'rook',r:0,c:4}],keep:[{type:'siege',r:0,c:0}],wren:[{type:'rook',r:1,c:2}]},   // more of them when Pip, the Royal Tower or Wren is there (js/utils/skills.js)
     story:{where:'The edge of the sand. Three coins, half buried.',
       before:[['wren','Three Gold, sire. A coin in your hand is a pawn at your side.'],
               ['king','Then I am a King again. For three pawns, at least.']],
@@ -441,6 +441,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:3, enemyGold:0,
     par:16, turnLimit:35, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,0],[3,6]], tiles:[[3,3,'mine'],[2,1,'undergrowth'],[2,5,'undergrowth']],
+    skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}]},   // Magpie walks into the guards beside the King: he brings some too
     white:[{type:'king',r:6,c:3},{type:'knight',r:5,c:2},{type:'pawn',r:5,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:5,sword:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
     story:{where:'A thief\'s camp in the jungle. Everything in it is shiny.',
@@ -456,6 +457,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:8, enemyGold:3,
     par:28, turnLimit:60, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,1],[4,5]], tiles:[[4,3,'mine']],
+    skillFoes:{keep:[{type:'queen',r:0,c:1}],pip:[{type:'knight',r:1,c:5}],pipshield:[{type:'rook',r:0,c:6}],apprentice:[{type:'queen',r:0,c:5}]},   // as in The Gold Thief
     white:[{type:'king',r:7,c:3},{type:'rook',r:6,c:2},{type:'knight',r:6,c:4},{type:'bishop',r:7,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:6,shield:true,sword:true,captain:true}},{type:'rook',r:0,c:2},{type:'rook',r:0,c:4},{type:'knight',r:1,c:2},{type:'pawn',r:1,c:3,fortified:true},{type:'bishop',r:1,c:4}],
     story:{where:'The harbour behind the wall, in fog. Somebody is whistling.',
@@ -522,6 +524,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:3, turnLimit:20,
     winType:'survive', surviveTurns:20, goal:'Protect your King for 20 turns', challenge:{type:'beachClear',n:5},
     obstacles:[[4,2]], tiles:seaAround(7,8,2),
+    skillFoes:{keep:[{type:'bishop',r:2,c:5}]},   // on the beach already: with the Royal Tower and Heavy Stones, skipping every turn won on Easy
     white:[{type:'king',r:5,c:3},{type:'rook',r:4,c:3},{type:'knight',r:4,c:4},{type:'bishop',r:5,c:4}],
     black:[],
     waves:[{turn:2,units:[['knight',2,2],['pawn',2,4]]},

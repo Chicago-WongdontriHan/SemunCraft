@@ -96,6 +96,8 @@ function applyOriginal(a,s){
   if(a.type==='order')game.run('placeOrder('+a.from+','+a.to+','+a.turns+')');
   else if(a.type==='fortify')game.run('fortifyAt('+a.from+')');
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
+  else if(a.type==='stance')game.run('switchStance('+a.from+')');
+  else if(a.type==='blink')game.run('castBlink('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
   else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+(a.piece?','+q(a.piece):'')+')');
   else if(a.type==='recruit')game.run('setKingMode('+a.from+','+q(a.piece)+');handleClick('+a.to+')');
@@ -304,7 +306,7 @@ section('campaign levels vs the campaign AI',stats=>{
     if(enemy==='master')LEVELS[level].enemy='hunter';
     for(let seed=1;seed<=SEEDS;seed++)playClassic({seed,level},'campaign level '+(level+1)+' seed '+seed,stats);
     // again with the skills of each branch, and with all of them
-    const tree=game.get('SKILL_TREE').map(b=>b.skills.map(x=>x.id));
+    const tree=game.get('SKILL_TREE').map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)]);
     [...tree,tree.flat()].forEach((have,k)=>{
       game.run('skillsLearned=()=>'+q(have)+';');
       for(let seed=1;seed<=Math.ceil(SEEDS/10);seed++)playClassic({seed:seed+100*k,level},'campaign level '+(level+1)+' with '+have.length+' skills, seed '+seed,stats);
@@ -361,6 +363,23 @@ section('the monsters, against every kind of piece',stats=>{
   }
   if(!fell||!cycles){console.log('     '+fell+' monsters fell, '+cycles+' games went round every pattern');failures++;}
   return fell+' monsters fell, '+cycles+' games went round every pattern';
+});
+// Pip's Powers (js/utils/hero-rules.js): heroes with every mix of them, in the thick of random positions
+section('a hero with the Powers, from mid-game positions',stats=>{
+  const flags=['sword','captain','stance','pierce','far','cleave','smash','crash','blink','quick','swap'];let mixed=0;
+  for(const fog of[false,true])for(const theme of THEMES)for(let seed=1;seed<=SEEDS;seed++)
+    playClassic({seed:seed+900,theme,difficulty:'easy',fog,scatter:true,plant:s=>{
+      const pick=E.makeRandom(seed*41+(fog?5:9));
+      s.board.forEach((p,i)=>{
+        if(!p||p.color!=='w'||p.type!=='pawn'||p.fortified)return;
+        const hero={hp:6,shield:false};mixed++;
+        for(const f of flags)if(pick()<(f==='captain'?.2:.6))hero[f]=true;
+        E.makeHero(p,hero);
+      });
+      game.set('pieces',JSON.parse(JSON.stringify(s.board)));
+    }},'powers '+theme+' seed '+seed,stats);
+  if(!mixed||!stats.blink||!stats.stance){console.log('     no hero blinked or changed stance');failures++;}
+  return mixed+' heroes';
 });
 // Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
 // turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay

@@ -119,7 +119,7 @@ function recruitAt(to,piece){
 }
 // what is in hand, and any skill half aimed, is put away
 function dropHand(){
-  scryMode=meteorMode=targetMode=false;scrySrc=meteorSrc=targetSrc=-1;
+  scryMode=meteorMode=targetMode=blinkMode=false;scrySrc=meteorSrc=targetSrc=blinkSrc=-1;
   selectedPieces=new Set();kingSelected=false;kingRecruit=null;
 }
 

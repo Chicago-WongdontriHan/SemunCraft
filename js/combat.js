@@ -569,7 +569,7 @@ function siegeSplash(attacker,target,color){
 
 function applyActions(actions,color){
   if(typeof replayShots==='function')replayShots(actions);   // js/utils/replay-record.js
-  const msgs=[];
+  const msgs=[],blows=[];
   actions.forEach(({attacker,target,action})=>{
     if(over||(bigGame&&!pieces[attacker]))return;   // (its side went out earlier in the volley)
     if(action==='heal'){
@@ -651,8 +651,10 @@ function applyActions(actions,color){
       }
       // the Siege's shell bursts over the 3x3 around the square it hit (siegeSplash)
       if(ap&&ap.type==='siege'&&!over)msgs.push(...siegeSplash(attacker,target,color));
+      if(ap&&ap.hero){if(!over)msgs.push(...heroBlow(attacker,target,color));if(ap.hero.smash)blows.push({attacker,target,t});}
     }
   });
+  msgs.push(...heroShoves(blows,color));   // the hero's Powers (js/utils/hero-moves.js)
   if(msgs.length)addLog((bigGame?wrName(color):color==='w'?'W':'B')+': '+msgs.join(', '),true);
   render();
 }

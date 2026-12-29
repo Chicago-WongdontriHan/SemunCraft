@@ -35,7 +35,7 @@ function undoLast(){
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
   undoLoad(structuredClone(undoStack[undoStack.length-1]));
   turn='w';over=false;thinking=false;turnPlaying=false;campaignUndone=true;campaignDefeat='';
-  scryMode=false;meteorMode=false;orderTurns=0;targetMode=false;targetSrc=-1;kingSelected=false;kingRecruit=null;selectedPieces=new Set();
+  scryMode=false;meteorMode=false;blinkMode=false;orderTurns=0;targetMode=false;targetSrc=-1;kingSelected=false;kingRecruit=null;selectedPieces=new Set();
   document.getElementById('thinking-dot').classList.remove('on');
   document.getElementById('turn-counter').textContent='Turn '+turnCountText();
   document.getElementById('log').textContent=logLines.join(' · ');

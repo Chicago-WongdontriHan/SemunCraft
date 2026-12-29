@@ -41,16 +41,18 @@ function queenRange(i){
 // a pawn, helmeted or not, strikes only the four squares diagonally beside it (2026-12-27), though it still
 // moves and merges in all 8 directions (pawnRange in js/engine.js)
 function pawnRange(i){
-  if(pieces[i]&&pieces[i].hero&&pieces[i].hero.captain)return adj8(i);   // Captain Pip strikes all round
+  if(pieces[i]&&pieces[i].hero)return SemunHero.range(bossView(),i);   // where his skills reach (js/utils/hero-rules.js)
   return adj8(i).filter(j=>ROW(j)!==ROW(i)&&COL(j)!==COL(i));
 }
 // the enemies a player sees straight beside the pawn on i, ahead, behind or to a side, which it can't strike:
 // the board marks them (pawnBlockMark in js/render.js) and a tap on one says why (handleClick in js/actions.js)
 function pawnBlocked(i){
   const p=pieces[i];
-  if(!p||p.type!=='pawn'||(p.hero&&p.hero.captain))return [];
-  return adj8(i).filter(j=>(ROW(j)===ROW(i)||COL(j)===COL(i))&&isFoe(pieces[j],p.color)&&squareSeen(j)&&!isConcealedFrom(j,p.color));
+  if(!p||p.type!=='pawn')return [];
+  const hits=p.hero?pawnRange(i):null;
+  return adj8(i).filter(j=>(hits?!hits.includes(j):ROW(j)===ROW(i)||COL(j)===COL(i))&&isFoe(pieces[j],p.color)&&squareSeen(j)&&!isConcealedFrom(j,p.color));
 }
+const heroBlockedMsg=p=>'Pip can’t hit it: he strikes '+(p.cross?'straight':'diagonally')+' now'+(p.hero.stance?'. Switch his stance first':'');
 const PAWN_BLOCKED_MSG='This pawn can’t hit it: pawns attack only diagonally';
 // the free square beside a pawn from which it could strike `goal`, or -1: how the built-in AIs bring a pawn
 // to bear, since a step straight at an enemy leaves it with nothing to hit (pawnStrikeStep in js/engine.js)
@@ -150,6 +152,7 @@ function getDragDests(i){
     // a fortified pawn merges only with a pawn, into a Rook: its helmet was paid for (mergeResultType)
     const strikes=pawnRange(i);
     adj8(i).forEach(j=>{const t=pieces[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(p,t))merge.add(j);}else if(isFoe(t,p.color)&&strikes.includes(j))attack.add(j);});
+    if(p.hero)strikes.forEach(j=>{if(isFoe(pieces[j],p.color))attack.add(j);});   // Piercing Thrust reaches past the squares beside him
     // first move: allow a 2-tile push, dead ahead (toward enemy king side) or sideways along its own rank
     if(chessMoves()){move.clear();chessPawnMoves(i).forEach(j=>move.add(j));}
     else if(p.firstMove){

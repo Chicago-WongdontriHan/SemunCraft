@@ -69,9 +69,10 @@ const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
 // Magpie, the enemy's hero in the campaign (`hero` on a black pawn). Pip counts as a plain pawn, as he did when
-// Chapter 4 was tuned
-const heroWorth=p=>1+.4*p.maxHp+(p.hero.sword?1.2:0)+(p.hero.captain?1:0);
-const full=p=>p.hero&&p.color==='b'?heroWorth(p):p.type==='pawn'&&p.fortified?FORTIFIED:(VALUE[p.type]||0);
+// Chapter 4 was tuned, until he has any of the skill tree's Powers (js/utils/hero-rules.js): then he is worth hunting
+const heroWorth=p=>1+.4*p.maxHp+(p.hero.sword?1.2:0)+(p.hero.captain?1:0)
+  +(p.hero.pierce?.8:0)+(p.hero.cleave?.6:0)+(p.hero.smash?.4:0)+(p.hero.blink?1:0);
+const full=p=>p.hero&&(p.color==='b'||p.hero.pierce||p.hero.cleave||p.hero.blink)?heroWorth(p):p.type==='pawn'&&p.fortified?FORTIFIED:(VALUE[p.type]||0);
 const worth=p=>full(p)*(.3+.7*p.hp/p.maxHp);
 const isSide=p=>!!p&&(p.color==='w'||p.color==='b');   // not the training ground's Scarecrow
 

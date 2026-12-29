@@ -42,7 +42,7 @@ const ENCY_PIECES=[
     more:['Lose him and you lose the game.','Spawns pawns beside him, and orders your upgrades.']},
   {art:'pip',type:'pawn',hero:true,name:'Pip',from:[],how:'Campaign only: the Pip Joins skill',hp:'2 to 6',
     move:'As a pawn.',attack:'As a pawn. The Captain Pip skill lets Pip strike in all 8 directions.',
-    more:['Never merges and never wears a helmet.','If Pip falls, Pip is back on the next stage.']},
+    more:['Never merges and never wears a helmet.','The Powers skills teach Pip to change stance, strike through a line, hit beside the target, push it, and Blink over walls and enemies.','If Pip falls, Pip is back on the next stage.']},
   {art:'magpie',type:'pawn',color:'b',hero:true,name:'Magpie',from:[],how:'Campaign only: the enemy’s hero, in Chapters 3 and 4',hp:'4 to 6',
     move:'As a pawn.',attack:'As a pawn, but every hit does 2 damage. In Chapter 4 Magpie strikes in all 8 directions.',
     more:['The thief who took the Gold from the crown.','Never merges and never wears a helmet.','Tap Magpie during a stage to see what he can do.']},

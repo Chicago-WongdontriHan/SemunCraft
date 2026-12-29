@@ -11,6 +11,8 @@
 
 // the campaign's monsters (js/utils/boss-rules.js), one set of rules for this engine and the browser game
 const Boss=typeof module!=='undefined'&&module.exports?require('./utils/boss-rules.js'):root.SemunBoss;
+// how the campaign's hero strikes with the skill tree's Powers (js/utils/hero-rules.js), shared the same way
+const Hero=typeof module!=='undefined'&&module.exports?require('./utils/hero-rules.js'):root.SemunHero;
 const bossView=s=>({C:s.cols,R:s.rows,B:s.board,blocked:j=>s.blocked[j],sea:j=>s.tiles[j]==='sea'});
 
 // ── DATA ─────────────────────────────────────────────────────────────────────
@@ -492,8 +494,8 @@ function stripReach(s,i){
   }
   return out;
 }
-// a pawn strikes only the four squares diagonally beside it, Captain Pip all eight (pawnRange in js/movement.js)
-function pawnRange(s,i){const p=s.board[i];if(p&&p.hero&&p.hero.captain)return geo(s).adj8[i];const c=s.cols,r=Math.floor(i/c);return geo(s).adj8[i].filter(j=>Math.floor(j/c)!==r&&j%c!==i%c);}
+// a pawn strikes only the four squares diagonally beside it, a hero where his skills reach (pawnRange in js/movement.js)
+function pawnRange(s,i){const p=s.board[i];if(p&&p.hero)return Hero.range(bossView(s),i);const c=s.cols,r=Math.floor(i/c);return geo(s).adj8[i].filter(j=>Math.floor(j/c)!==r&&j%c!==i%c);}
 // the free square beside a pawn from which it could strike `goal`, or -1 (pawnStrikeStep in js/movement.js)
 function pawnStrikeStep(s,i,goal){
   const j=geo(s).adj8[i].find(k=>!s.board[k]&&!s.blocked[k]&&pawnRange(s,k).includes(goal));
@@ -689,6 +691,7 @@ function getDests(s,i){
     // a fortified pawn merges only with a pawn, into a Rook (movement.js)
     const strikes=pawnRange(s,i);
     g.adj8[i].forEach(j=>{const t=B[j];if(!t)move.add(j);else if(t.color===p.color){if(mergeResultType(s,p,t))merge.add(j);}else if(strikes.includes(j))attack.add(j);});
+    if(p.hero)strikes.forEach(j=>{if(isFoe(B[j],p.color))attack.add(j);});   // Piercing Thrust reaches past the squares beside him
     // first move: two squares dead ahead (toward the enemy side), or two squares along its own rank
     // either way, both the passed-over square and the landing square clear
     if(chessLevel(s)){move.clear();chessPawnMoves(s,i).forEach(j=>move.add(j));}
@@ -907,6 +910,8 @@ function tickResearch(s,own,events){
 //   fortify   a pawn becomes a fortified pawn, 3 HP, for 1 Gold (from === to)
 //   scry      a bishop with both its mana lights a 3x3 it cannot see
 //   unsiege   siege tower splits back into rooks (from === to)
+//   stance    a hero with Switch Stance strikes straight instead of diagonally, or back; it costs nothing (from === to)
+//   blink     a hero with Blink is on another square at once, one he sees
 //   skip      pass the turn
 // Not modelled yet: group moves, free right-click targeting, animals.
 function legalActions(s,opts){
@@ -931,6 +936,10 @@ function legalActions(s,opts){
     // any plain pawn can be fortified for 1 Gold
     // (not one whose helmet a bishop has stripped: that one stays bare for good)
     if(p.type==='pawn'&&!p.hero&&!p.fortified&&!p.stripped&&goldAllowed&&spawnRemaining(s,color)>=1)out.push({type:'fortify',from:i,to:i});
+    // a hero's Powers (js/utils/hero-rules.js)
+    if(p.hero&&p.hero.stance&&!p.hero.captain)out.push({type:'stance',from:i,to:i});
+    if(p.hero&&!Hero.blinkWait(p,clock(s,color)))
+      Hero.blinkTo(bossView(s),i,j=>s.tiles[j]==='undergrowth').forEach(j=>out.push({type:'blink',from:i,to:j}));
     // a bishop with both its mana can light any 3x3 on the board, seen or not
     if(p.type==='bishop'&&(p.mana||0)>=2)
       for(let j=0;j<B.length;j++)out.push({type:'scry',from:i,to:j});
@@ -1070,8 +1079,48 @@ function siegeSplash(s,attacker,target,color,events){
   }
 }
 
-function applyAttacks(s,acts,color,events){
+// a hero's Powers (js/utils/hero-moves.js mirrors these three): one more hit of his blow, on the enemy at j
+function heroHit(s,j,attacker,color,events){
+  const B=s.board,q=B[j];
+  q.hp-=1;standUp(q,1);
+  if(q.fortified)q.lastHitTurn=clock(s,color);
+  q.exposedAt=j;
+  if(color==='w'&&q.hp>0)s.hitBy.push({target:j,attacker});
+  const killed=q.hp<=0;
+  if(events)events.push({type:'attack',from:attacker,to:j,damage:1,hp:q.hp,killed,power:true});
+  if(killed){
+    B[j]=null;
+    if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
+    else if(q.type==='king'){s.over=true;s.winner=color;}
+  }
+}
+// Piercing Thrust and Wide Swing: the enemies a blow lands on besides its target
+function heroBlow(s,attacker,target,color,events){
+  for(const j of Hero.also(bossView(s),attacker,target))if(!s.over&&isFoe(s.board[j],color))heroHit(s,j,attacker,color,events);
+}
+// Smash, once every other shot has landed: `blows` are {attacker, target, t (who was hit)}
+function heroShoves(s,blows,color,events){
   const B=s.board;
+  for(const{attacker,target,t}of blows){
+    if(s.over||B[target]!==t||!B[attacker])continue;   // it fell
+    const sh=Hero.shove(bossView(s),attacker,target);
+    if(!sh)continue;
+    if(sh.to>=0){
+      delete s.targets[t.color][target];
+      B[target]=null;B[sh.to]=t;
+      if(t.type==='pawn')t.firstMove=false;
+      delete t.unmoved;
+      s.hitBy.forEach(h=>{if(h.target===target)h.target=sh.to;});
+      if(events)events.push({type:'shove',from:target,to:sh.to});
+    }else if(B[attacker].hero.crash){
+      heroHit(s,target,attacker,color,events);
+      if(!s.over&&sh.into>=0&&isFoe(B[sh.into],color))heroHit(s,sh.into,attacker,color,events);
+    }
+  }
+}
+
+function applyAttacks(s,acts,color,events){
+  const B=s.board,blows=[];
   for(const{attacker,target,action}of acts){
     if(s.over)return;
     const t=B[target];
@@ -1144,7 +1193,9 @@ function applyAttacks(s,acts,color,events){
     }
     // the Siege's shell bursts over the 3x3 around the square it hit (siegeSplash)
     if(ap&&ap.type==='siege'&&!s.over)siegeSplash(s,attacker,target,color,events);
+    if(ap&&ap.hero){if(!s.over)heroBlow(s,attacker,target,color,events);if(ap.hero.smash)blows.push({attacker,target,t});}
   }
+  heroShoves(s,blows,color,events);
 }
 
 // checkCampaignWin in campaign.js, from White's side: 'win', 'lose' or null. The objectives are
@@ -1273,6 +1324,19 @@ function applyAction(s,a,events){
       s.meteors.push({tiles:meteorBox(s,anchor),turns:METEOR_TURNS,color});
       s.moved=a.from;                       // the Mage spent the turn casting instead of shooting
       events.push({type:'meteor',from:a.from,to:anchor});
+      return false;
+    }
+    case'stance':                           // it costs nothing: the turn goes on
+      if(p.cross)delete p.cross;else p.cross=true;
+      events.push({type:'stance',at:a.from});
+      return true;
+    case'blink':{
+      const friend=B[a.to];                 // Trade Places: the friend there takes his square
+      delete tg[a.from];delete tg[a.to];
+      p.firstMove=false;delete p.order;p.blinked=clock(s,color);
+      if(friend){if(friend.type==='pawn')friend.firstMove=false;delete friend.order;delete friend.unmoved;}
+      B[a.from]=friend;B[a.to]=p;s.moved=a.to;
+      events.push({type:'blink',from:a.from,to:a.to});
       return false;
     }
     case'spawn':
@@ -1406,6 +1470,7 @@ function runOrders(s,own,events){
         else if(t.type==='king'){s.over=true;s.winner=p.color;}
       }
       if(p.type==='siege'&&!s.over)siegeSplash(s,i,to,p.color,events);   // an ordered shell bursts too
+      if(p.hero){if(!s.over)heroBlow(s,i,to,p.color,events);if(p.hero.smash)heroShoves(s,[{attacker:i,target:to,t}],p.color,events);}
       p.rolled=true;   // the strike was its attack on the new square: no second shot from the old one (holdsFire)
     }else if(!t&&(d.move.has(to)||(p.type==='siege'&&geo(s).adj8[i].includes(to)&&!s.blocked[to]))){
       delete s.targets[p.color][i];
@@ -2035,7 +2100,7 @@ const SemunEngine={
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries
-  getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
+  makeHero,getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
   UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,mineRate,
   // helpers and data

@@ -410,7 +410,7 @@ function tutLoadStage(again){
   over=true;thinking=false;
   closeKingChooser();closePieceChooser();closeUpgradeCard();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
-  scryMode=false;meteorMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;
+  scryMode=false;meteorMode=false;blinkMode=false;targetMode=false;targetSrc=-1;scrySrc=-1;meteorSrc=-1;
   setupLevel(lv);
   gameMode='tutorial';difficulty='tutorial';
   (b.has||[]).forEach(h=>{

@@ -4,7 +4,7 @@ const assert=require('assert'),E=require('../js/engine.js'),S=require('../rl/scr
 const game=require('./original-game.js').loadOriginalGame();
 const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
-const stages=J('Object.keys(HARD).map(Number)'),trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
+const stages=J('Object.keys(HARD).map(Number)'),trees=J('SKILL_TREE.map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)])');
 
 ok('every stage of Chapter 3 has a Hard version that says what it changes, on free squares of its own board',()=>{
   assert.deepStrictEqual([...stages].sort((a,b)=>a-b),J('CAMPAIGN_CHAPTERS[2].levels').sort((a,b)=>a-b));

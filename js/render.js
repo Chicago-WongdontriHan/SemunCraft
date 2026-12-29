@@ -25,7 +25,7 @@ function render(){
   const pawnUp=dragging?dragSrc:selectedPieces.size===1&&!kingSelected&&!targetMode?[...selectedPieces][0]:-1;   // the piece in hand
   // compute range highlight for single selected piece
   let selDests=null;
-  if(selectedPieces.size===1&&!dragging&&!kingSelected&&!targetMode){
+  if(selectedPieces.size===1&&!dragging&&!kingSelected&&!targetMode&&!(typeof blinkMode!=='undefined'&&blinkMode)){
     const selIdx=[...selectedPieces][0];
     const selP=pieces[selIdx];
     if(selP&&selP.color===mc)selDests=getDragDests(selIdx);
@@ -41,7 +41,8 @@ function render(){
     const was=orderMarks.get(q.order.to);      // two orders on one square: the one arriving first is the one drawn
     if(!was||q.order.turns<was.turns)orderMarks.set(q.order.to,{piece:q,turns:q.order.turns,from:k});}
   // scrying: every square out of sight the bishop can light, drawn over the fog (scryArea in actions.js)
-  const scryZone=typeof scryMode!=='undefined'&&scryMode&&scrySrc>=0?scryArea(scrySrc):null;
+  // (and every square a hero can Blink to: js/utils/hero-moves.js)
+  const scryZone=typeof blinkMode!=='undefined'&&blinkMode?new Set(blinkTargets(blinkSrc)):typeof scryMode!=='undefined'&&scryMode&&scrySrc>=0?scryArea(scrySrc):null;
   const scryMark=(sq,i)=>{if(scryZone&&scryZone.has(i)){sq.classList.add('scry-zone');const m=document.createElement('span');m.className='scry-mark';sq.appendChild(m);}};
   // aiming a meteor: the 7x7 around the Mage, which any 2x2 it lands on has to lie inside (meteorArea)
   const meteorZone=typeof meteorMode!=='undefined'&&meteorMode&&meteorSrc>=0?meteorArea(meteorSrc):null;
@@ -78,6 +79,8 @@ function render(){
   };
   // the piece the action guide is for: the one being dragged, else the one selected
   const guideSrc=dragging&&dragDests?dragSrc:selDests?[...selectedPieces][0]:-1;
+  const heroUp=guideSrc>=0&&pieces[guideSrc]&&pieces[guideSrc].hero;   // where a hero who has a stance or a reach of his own strikes from here
+  const heroReach=new Set(heroUp&&(heroUp.stance||heroUp.pierce)&&!blinkMode?pawnRange(guideSrc):[]);
   const bushes=new Set(guideSrc>=0?bushAims(guideSrc):targetMode&&targetSrc>=0?bushAims(targetSrc):[]);   // to be aimed at blind
   const pipW=Math.max(2,Math.floor(sqPx*.10))+'px';
   const pipH=Math.max(2,Math.floor(sqPx*.07))+'px';
@@ -174,6 +177,7 @@ function render(){
       if(lit)sq.classList.add('scry-lit');
       // a tutorial scarecrow board: every square its piece can hit (tutReachAt in js/tutorial.js)
       if(typeof tutReachAt==='function'&&tutReachAt(i))sq.classList.add('tut-reach');
+      if(heroReach.has(i)&&!isTileBlocked(i))sq.classList.add('hero-reach');
       // action guide: what the tapped or dragged piece can do on this square (drawn over the piece below)
       let guide=null;
       if(dragging&&dragDests){

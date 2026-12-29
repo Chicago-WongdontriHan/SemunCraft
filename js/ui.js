@@ -35,6 +35,14 @@ const UI_ICONS={
   longStride:'<path d="M4 20 L19 5"/><path d="M12 4.5 H19.5 V12"/><path d="M4 13v7h7"/>',
   // the helmet broken at speed, on the skill tree's Swift Strip (js/utils/skills.js)
   swiftStrip:'<path d="M8.5 15 C8.5 9.5 11 6 15 6 C19 6 21 9.5 21 15"/><path d="M7.5 16.5 H13 M17 16.5 H22"/><path d="M15.4 6 L13.4 9.4 L16.4 11.6 L14 16"/><path d="M2.5 8h4M2 12h4M2.5 16h2.5"/>',
+  // Pip's Powers (js/utils/hero-moves.js): the two stances, a thrust through, a swing, a push, a crash, a blink
+  stancePlus:'<path d="M12 3v18M3 12h18"/><path d="M9.5 5.5 L12 3 L14.5 5.5M9.5 18.5 L12 21 L14.5 18.5M5.5 9.5 L3 12 L5.5 14.5M18.5 9.5 L21 12 L18.5 14.5"/>',
+  stanceX:'<path d="M5 5l14 14M19 5L5 19"/><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/>',
+  pierce:'<path d="M4 20 L20 4"/><path d="M14 4h6v6"/><circle cx="8" cy="9" r="2"/><circle cx="15" cy="16" r="2"/>',
+  cleave:'<path d="M4 15 C5 7 14 3 20 7"/><path d="M16.5 4.5 L20 7 L17.5 10.5"/><circle cx="12" cy="16.5" r="3"/>',
+  smash:'<path d="M3 12h9"/><path d="M8.5 8 L12.5 12 L8.5 16"/><rect x="15" y="7" width="6" height="10" rx="1.5"/>',
+  crash:'<path d="M12 3l2 5 5-2-2 5 5 1-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-1-2-5 5 2z"/>',
+  blink:'<circle cx="6" cy="17" r="2.6" stroke-dasharray="2.4 2"/><path d="M8.5 14 C10 9 12 8 15 8"/><path d="M18.5 3.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L14 8l3.3-1.2z"/>',
   // a coin, on the skill tree's Gold skills (js/utils/skills.js)
   coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.8 10.2h4.4M9.8 13.8h4.4"/>',
   prev:'<path d="M14.5 6l-6 6 6 6"/>',
@@ -96,7 +104,7 @@ function anyMergeReady(){
 // spring's Extract or a bishop's Scry, an order for anything that can move, and Merge when a pair is
 // ready. Everything else is put away rather than shown greyed out. render() calls this as well, so the
 // panel follows every tap.
-const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','delay-box','btn-skip'];
+const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','btn-stance','delay-box','btn-skip'];
 function syncPieceButtons(){
   const locked=over||thinking||!isMyTurn();
   syncRestart(locked);
@@ -126,8 +134,15 @@ function syncPieceButtons(){
   }
   // the piece's own action: a bishop scries, a Mage summons a meteor
   const scry=!!sel&&sel.type==='bishop',meteor=!!sel&&sel.type==='mage';
-  const spBtn=show('btn-special',scry||meteor);
-  if(spBtn){
+  const hero=sel&&sel.color===myColor()&&sel.hero;   // Pip's Powers (js/utils/hero-moves.js)
+  const stBtn=show('btn-stance',!!hero&&hero.stance&&!hero.captain);
+  if(stBtn){stBtn.disabled=locked||half;stBtn.innerHTML=uiLabel(sel.cross?'stanceX':'stancePlus',stanceLabel(sel));}
+  const spBtn=show('btn-special',scry||meteor||(!!hero&&hero.blink));
+  if(spBtn&&hero){
+    spBtn.disabled=locked||half||blinkWait(selIdx)>0;
+    spBtn.classList.toggle('active-mode',blinkMode);
+    spBtn.innerHTML=uiLabel('blink',blinkMode?'Pick a square':blinkLabel(selIdx));
+  }else if(spBtn){
     spBtn.disabled=locked||half||!((scry&&(sel.mana||0)>=2)||(meteor&&(sel.mana||0)>=METEOR_MANA));
     spBtn.classList.toggle('active-mode',!!scryMode||!!meteorMode);
     const label=scry?'Scry (2)':'Meteor ('+METEOR_MANA+')';
@@ -443,7 +458,7 @@ function restartLevel(){
   if(!campaignLevel||isTutorialActive()||over||thinking||!isMyTurn())return;
   closeKingChooser();closePieceChooser();
   const bc=document.getElementById('bishop-choice');if(bc)bc.remove();
-  scryMode=false;meteorMode=false;orderTurns=0;
+  scryMode=false;meteorMode=false;blinkMode=false;orderTurns=0;
   startCampaignLevel(campaignLevelId);
 }
 document.addEventListener('keydown',e=>{   // Esc keeps playing, and does nothing else on the board behind

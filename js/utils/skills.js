@@ -1,5 +1,5 @@
 // ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
-// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in four trees,
+// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in five trees,
 // each skill opening the ones its arrows lead to (skillNeeds); Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
@@ -56,6 +56,18 @@ const SKILL_TREE=[
     {id:'captain',at:[1,3],needs:['pipsword','pipboots'],name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'},
     {id:'pipshield',at:[0,4],needs:['pipboots'],name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has 2 more Health.',line:'Pip +2 Health'},
     {id:'apprentice',at:[2,4],needs:['wrencharm'],name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'}]},
+  // what Pip can do besides (the user, 2026-12-29: splash, push, piercing, a change of stance, a teleport): js/utils/hero-rules.js.
+  // The whole tree needs him (`needs` on the tree itself)
+  {name:'Powers',tint:'violet',needs:'pip',skills:[
+    {id:'stance',at:[0,0],name:'Switch Stance',art:'pip-w',icon:'stancePlus',text:'A free button switches where Pip strikes: diagonally or straight. Captain Pip strikes all round and has no need of it.',line:'Pip changes stance'},
+    {id:'cleave',at:[1,0],name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},
+    {id:'pierce',at:[0,1],needs:['stance'],name:'Piercing Thrust',art:'pip-w',icon:'pierce',text:'Pip strikes 2 squares far, through anyone in the way. Every other enemy on that line takes 1 damage.',line:'Pip pierces 2 squares'},
+    {id:'blink',at:[2,1],name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square up to 2 away, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
+    {id:'smash',at:[1,2],needs:['cleave'],name:'Smash',art:'pip-w',icon:'smash',text:'Pip’s hit pushes his target 1 square straight away from him, if that square is free. Monsters don’t budge.',line:'Pip pushes his target'},
+    {id:'quick',at:[2,2],needs:['blink'],name:'Quick Blink',art:'pip',icon:'blink',text:'Blink is ready again after 3 turns, not 5.',line:'Blink every 3 turns'},
+    {id:'far',at:[0,3],needs:['pierce','smash'],name:'Long Thrust',art:'pip-sw',icon:'pierce',text:'Piercing Thrust reaches 3 squares, as far as you can see.',line:'Pip pierces 3 squares'},
+    {id:'crash',at:[1,4],needs:['smash'],name:'Crash',art:'pip-sw',icon:'crash',text:'A target that Smash can’t push takes 1 more damage, and so does an enemy standing right behind it.',line:'pushed into something: 1 more damage'},
+    {id:'swap',at:[2,4],needs:['quick'],name:'Trade Places',art:'pip-s',icon:'refresh',text:'Pip can Blink onto a piece of yours too, even the King. They trade places, and that piece can still attack this turn.',line:'Pip can trade places'}]},
 ];
 const skillCost=(b,k)=>ROW_COST[b.skills[k].at[1]];
 // which skills of its tree this one needs learned first
@@ -79,7 +91,7 @@ function skillsLearned(){
   // points go, and the points of what is then too dear come back
   for(const b of SKILL_TREE)b.skills.forEach((s,k)=>{
     const want=b.skills.some((x,j)=>picks.includes(x.id)&&skillPath(b,j).includes(k)),need=skillNeeds(b,k);
-    if(!want||skillCost(b,k)>left||!need.every(j=>out.includes(b.skills[j].id)))return;
+    if(!want||skillCost(b,k)>left||(b.needs&&!out.includes(b.needs))||!need.every(j=>out.includes(b.skills[j].id)))return;
     out.push(s.id);left-=skillCost(b,k);
   });
   return out;
@@ -133,7 +145,7 @@ function withSkills(lv,have){
   for(const id in lv.skillFoes||{})if(has(id))out.black=out.black.concat(lv.skillFoes[id]);
   if(has('pip')&&!lv.chessMoves){   // not in Chapter 1's bonus, whose two courts are even
     const at=guardSquare(out,king,true);
-    if(at)out.white=out.white.concat(Object.assign({type:'pawn'},at,{hero:{hp:2+has('pipmeal')+has('pipboots')+2*has('pipshield'),shield:has('pipshield'),sword:has('pipsword'),captain:has('captain')}}));
+    if(at)out.white=out.white.concat(Object.assign({type:'pawn'},at,{hero:{hp:2+has('pipmeal')+has('pipboots')+2*has('pipshield'),shield:has('pipshield'),sword:has('pipsword'),captain:has('captain'),...Object.fromEntries(SKILL_TREE.find(b=>b.needs==='pip').skills.filter(s=>has(s.id)).map(s=>[s.id,true]))}}));
   }
   const friends=[['guard','knight'],['keep','rook'],['squire','pawn'],['digger','pawn']];
   if(!lv.chessMoves)friends.unshift(['wren','bishop'],['apprentice','bishop']);
@@ -165,7 +177,9 @@ function withSkills(lv,have){
 // hitDamage, mergeResultType)
 function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
 function heroName(color){return color==='b'?'Magpie':'Pip';}   // the enemy's hero is Magpie: `hero` on a level's black pieces
-function heroText(h,color){return heroName(color)+': hits for '+(h.sword?2:1)+(h.captain?' in every direction':', diagonally')+', never merges';}
+// `p`, the piece, tells his stance
+function heroText(h,color,p){return heroName(color)+': hits for '+(h.sword?2:1)+(h.captain?' in every direction':p&&p.cross?', straight':', diagonally')+(h.far?' through 3 squares':h.pierce?' through 2 squares':'')
+  +(h.cleave?' · also beside his target':'')+(h.smash?' · pushes it':'')+' · never merges';}
 // the free square nearest the King, behind him first, or in front of him first (`front`); never a mine, a spring or a goal
 function guardSquare(lv,king,front){
   const taken=new Set([...lv.white,...(lv.black||[])].map(p=>p.r+','+p.c)
@@ -183,7 +197,7 @@ function guardSquare(lv,king,front){
 function skillsLine(lv){
   const have=skillsLearned();
   if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest in Chapter 1: they work on stages with a King':'';
-  const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;
+  const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'&&!b.needs):SKILL_TREE;
   const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');
   return [...new Set(lines)].map(x=>x+(lines.filter(y=>y===x).length>1?' ×2':'')).join(' · ');
@@ -194,7 +208,7 @@ function skillsLine(lv){
 // diablo 2"): a tab at the side for each tree, square icons joined by arrows (in the game's own colours), and a
 // box that describes the skill under the mouse. A tap on a skill keeps it in that box, where it is learned, so a
 // tap to read never spends a point.
-let skillShown=null,skillTab=0;
+let skillShown=null,skillTab=0,skillTapped=0;
 // the stone is 3 columns wide and 5 rows deep, 300 x 480 in the grooves' own units. A groove goes straight down to a
 // skill in the same column, or out of the side of the one it comes from and down into the next column's; it is lit
 // once that one is learned, and two of them can share the last stretch
@@ -219,11 +233,13 @@ function hideSkillTree(){
 function skillBlock(b,k){
   const have=skillsLearned(),s=b.skills[k],left=skillPointsLeft();
   if(have.includes(s.id))return 'learned';
+  if(b.needs&&!have.includes(b.needs))return 'Requires '+skillNamed(b.needs);   // another tree's (Powers: Pip)
   const need=skillNeeds(b,k).filter(j=>!have.includes(b.skills[j].id));
   if(need.length)return 'Requires '+needsText(b,need);
   const short=skillCost(b,k)-left;
   return short>0?short+' more point'+(short===1?'':'s')+' needed':'';
 }
+function skillNamed(id){return SKILL_TREE.flatMap(b=>b.skills).find(s=>s.id===id).name;}
 function pointsText(n){return n+' point'+(n===1?'':'s');}
 function skillGrooves(b,have){
   const line=(g,cls)=>'<path class="'+cls+'" d="'+g.d+'"/>',on=g=>have.includes(b.skills[g.from].id),grooves=skillGrooveList(b).sort((x,y)=>on(x)-on(y));
@@ -234,7 +250,7 @@ function skillGrooves(b,have){
 }
 function renderSkillTree(){
   const left=skillPointsLeft(),have=skillsLearned(),b=SKILL_TREE[skillTab];
-  document.getElementById('skill-points').innerHTML='<span>Skill choices<br>remaining</span><b>'+left+'</b>';
+  document.getElementById('skill-points').innerHTML='<span>Points<br>left</span><b>'+left+'</b>';
   document.getElementById('skill-tabs').innerHTML=SKILL_TREE.map((t,n)=>{
     const got=t.skills.filter(s=>have.includes(s.id)).length,can=t.skills.some((s,k)=>!skillBlock(t,k));
     return '<button type="button" role="tab" class="skill-tab" aria-selected="'+(n===skillTab)+'" onclick="pickSkillTab('+n+')">'
@@ -263,7 +279,7 @@ function renderSkillCard(id){
 }
 function skillCardHtml(id,need){
   const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
-  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage.</p>';
+  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage. Double-click a skill to learn it.</p>';
   const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=need||skillBlock(b,k);
   return '<b>'+s.name+'</b><p>'+s.text+'</p>'
     +(why==='learned'?'<span class="skill-state">Learned</span>'
@@ -271,14 +287,23 @@ function skillCardHtml(id,need){
         +'<button type="button" class="skill-btn" onclick="learnSkill(\''+s.id+'\')"'+(why?' disabled':'')+'>Learn · '+pointsText(skillCost(b,k))+'</button>');
 }
 function pickSkillTab(n){skillTab=n;skillShown=null;renderSkillTree();}
-function pickSkill(id){skillShown=id;renderSkillTree();}
+// a second tap on the same skill right after the first learns it, if it can be (the user, 2026-12-29); the tree is drawn
+// again between the two, so a dblclick would never reach the button
+const SKILL_DOUBLE_MS=400;
+function pickSkill(id){
+  const now=Date.now(),twice=skillShown===id&&now-skillTapped<SKILL_DOUBLE_MS;
+  skillShown=id;skillTapped=twice?0:now;
+  if(twice&&learnSkill(id))return;
+  renderSkillTree();
+}
 // the mouse over a skill describes it, and leaving it goes back to the one picked (a finger only picks)
 function peekSkill(e,id){if(e.pointerType==='mouse')renderSkillCard(id||skillShown);}
 function learnSkill(id){
   const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
-  if(!b||skillBlock(b,b.skills.findIndex(s=>s.id===id)))return;
+  if(!b||skillBlock(b,b.skills.findIndex(s=>s.id===id)))return false;
   saveSkills([...skillsLearned(),id]);
   SFX.extract();
   renderSkillTree();
+  return true;
 }
 function resetSkills(){saveSkills([]);renderSkillTree();}

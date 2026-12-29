@@ -297,6 +297,7 @@ function runOrders(own){
       }
       // an ordered shell bursts over the 3x3 too (siegeSplash in js/combat.js)
       if(p.type==='siege'&&!over){const notes=siegeSplash(i,to,p.color);if(notes.length)addLog('Splash: '+notes.join(', '),true);}
+      if(p.hero){const notes=over?[]:heroBlow(i,to,p.color);if(p.hero.smash)notes.push(...heroShoves([{attacker:i,target:to,t}],p.color));if(notes.length)addLog(notes.join(', '),true);}
       p.rolled=true;   // the strike was its attack on the new square: no second shot from the old one (heldFire)
     }else if(!t&&(d.move.has(to)||(p.type==='siege'&&adj8(i).includes(to)&&!isTileBlocked(to)))){
       delete tgts[i];

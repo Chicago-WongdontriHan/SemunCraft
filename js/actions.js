@@ -377,6 +377,7 @@ function handleClick(i,additive,pt){
     if(meteorSrc>=0&&meteorReach(meteorSrc,a))castMeteor(meteorSrc,a);else cancelMeteor();
     return;
   }
+  if(blinkMode){if(blinkTargets(blinkSrc).includes(i))castBlink(blinkSrc,i);else cancelBlink();return;}   // js/utils/hero-moves.js
   const ki=pieces.findIndex(q=>q&&q.color===mc&&q.type==='king');
   // click-to-move: if exactly one friendly piece is selected and the clicked tile is
   // a valid move/attack/merge destination for it, execute the action
@@ -393,7 +394,7 @@ function handleClick(i,additive,pt){
         executeDrop(srcI,i,dests);
         return;
       }
-      if(pawnBlocked(srcI).includes(i)){setStatus(PAWN_BLOCKED_MSG);return;}   // the pawn stays in hand
+      if(pawnBlocked(srcI).includes(i)){setStatus(sp.hero?heroBlockedMsg(sp):PAWN_BLOCKED_MSG);return;}   // the pawn stays in hand
     }
   }
   if(p&&p.color===mc&&p.type==='siege'){
@@ -446,11 +447,11 @@ function handleClick(i,additive,pt){
     const gSz=selectedPieces.size;
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
     const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
-    setStatus(hero?heroText(hero,p.color):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    setStatus(hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();
-  if(p&&p.hero&&p.color!==mc&&squareSeen(i)){SFX.speak(p);setStatus(heroText(p.hero,p.color));}   // tap Magpie to hear him, and what he can do
+  if(p&&p.hero&&p.color!==mc&&squareSeen(i)){SFX.speak(p);setStatus(heroText(p.hero,p.color,p));}   // tap Magpie to hear him, and what he can do
 }
 
 // ── PAWN: FORTIFYING ──────────────── ────────────────────────────────────────
@@ -483,6 +484,7 @@ function doSpecial(){
   const i=selectedPieces.size===1?[...selectedPieces][0]:-1;
   const p=i<0?null:pieces[i];
   if(p&&p.type==='mage'){startMeteor();return;}
+  if(p&&p.hero){startBlink();return;}
   startScry();
 }
 
@@ -589,11 +591,11 @@ function autoStrip(color){
 // A Scry, Meteor or target lock that has been picked but not aimed yet. Cancel (the right panel's
 // button, or Esc) puts it away with nothing spent, the piece still in hand. A Scry needs it most: every
 // square of the board is a target, so no tap on the board can call it off.
-function skillPending(){return scryMode||meteorMode||targetMode;}
+function skillPending(){return scryMode||meteorMode||targetMode||blinkMode;}
 function cancelSkill(){
   if(!skillPending())return;
-  scryMode=meteorMode=targetMode=false;
-  scrySrc=meteorSrc=targetSrc=-1;
+  scryMode=meteorMode=targetMode=blinkMode=false;
+  scrySrc=meteorSrc=targetSrc=blinkSrc=-1;
   render();syncUI();setStatus(selectedPieces.size?'Tap a marker to act, or drag the piece':'Your turn');
 }
 
@@ -784,6 +786,11 @@ function pieceChoices(i){
   if(p.type==='pawn'){
     if(p.stripped)out.push(['strip','Helmet stripped',false,()=>{}]);   // says why there's no Fortify
     else if(!p.hero&&!p.fortified&&goldAllowed())out.push(['fortify','Fortify (1 Gold)',spawnRemaining()>=1,()=>fortifyAt(i)]);
+    // a hero's Powers (js/utils/hero-moves.js); on an upright phone the panel right under the board has the same two
+    // buttons, and these would cover it
+    if(p.hero&&innerWidth<=480)return out;
+    if(p.hero&&p.hero.stance&&!p.hero.captain)out.push([p.cross?'stanceX':'stancePlus',stanceLabel(p),true,()=>switchStance(i)]);
+    if(p.hero&&p.hero.blink)out.push(['blink',blinkLabel(i),!blinkWait(i),()=>{selectedPieces=new Set([i]);startBlink();}]);
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);
@@ -826,7 +833,7 @@ function syncDelayChip(i){
 function syncPieceChooser(){
   const i=selectedPieces.size===1&&!kingSelected?[...selectedPieces][0]:-1,p=i>=0?pieces[i]:null;
   const up=!!p&&p.color===myColor()&&!dragging&&!over&&!thinking&&isMyTurn()
-    &&!scryMode&&!meteorMode&&!targetMode;
+    &&!skillPending();
   syncDelayChip(up?i:-1);
   const choices=up?pieceChoices(i):[];
   if(!choices.length){dropPieceChooser();return;}
@@ -844,7 +851,7 @@ function syncPieceChooser(){
     document.body.appendChild(box);pieceChooser=box;
   }
   const sq=sqElAt(i);if(!sq){closePieceChooser();return;}
-  const reach=({bishop:2,rook:2,queen:2,mage:2,knight:2})[p.type]||1;
+  const reach=({bishop:2,rook:2,queen:2,mage:2,knight:2})[p.type]||(p.hero&&p.hero.pierce?2:1);
   const r=sq.getBoundingClientRect(),bw=pieceChooser.offsetWidth,bh=pieceChooser.offsetHeight;
   const below=r.bottom+reach*r.height+8,above=r.top-reach*r.height-8-bh;
   const rises=pawnForward(p.color)<0,behind=rises?below:above,ahead=rises?above:below;   // White pushes up, Black down

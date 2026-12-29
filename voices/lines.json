@@ -1,0 +1,114 @@
+{
+ "pawn": [
+  "Yes, sire?",
+  "Ready!",
+  "Where to?",
+  "I can do it!",
+  "Stop poking me!",
+  "I am small, not deaf!"
+ ],
+ "fortified": [
+  "Helmet on!",
+  "Let them come.",
+  "Standing firm.",
+  "Shield up!",
+  "Mind the helmet!",
+  "That is my good ear."
+ ],
+ "knight": [
+  "To horse!",
+  "Ready to ride!",
+  "Shall we charge?",
+  "Whoa, boy!",
+  "You are scaring the horse!",
+  "He kicks, you know."
+ ],
+ "bishop": [
+  "Bless you.",
+  "Who needs healing?",
+  "Peace, my friend.",
+  "I hear you.",
+  "Patience is a virtue.",
+  "I shall pray for you."
+ ],
+ "rook": [
+  "Solid as stone.",
+  "I stand guard.",
+  "Hmm. Move me.",
+  "The walls hold.",
+  "Stop knocking.",
+  "Nobody is home."
+ ],
+ "queen": [
+  "You may speak.",
+  "Your Queen listens.",
+  "At last.",
+  "Leave it to me.",
+  "Do not touch the gown.",
+  "I have beheaded for less."
+ ],
+ "king": [
+  "What news?",
+  "The crown is listening.",
+  "Speak, my friend.",
+  "For the kingdom.",
+  "I am the King, you know.",
+  "Guards!"
+ ],
+ "king-m": [
+  "Bring me my masons!",
+  "Let us build.",
+  "Stone upon stone.",
+  "What shall we raise?",
+  "Mind the towers!",
+  "I am the King, you know."
+ ],
+ "siege": [
+  "Loaded and ready.",
+  "Point me at a wall.",
+  "Boom?",
+  "Rolling out.",
+  "Careful. I am loaded.",
+  "Do not touch the fuse!"
+ ],
+ "mage": [
+  "The fire awaits.",
+  "I was reading.",
+  "Shall it burn?",
+  "I see all.",
+  "Want to be a frog?",
+  "That is one spark too many."
+ ],
+ "paladin": [
+  "My lance is yours.",
+  "For honor!",
+  "Name the target.",
+  "We ride as one.",
+  "There are two of us in here.",
+  "Honor has its limits."
+ ],
+ "guardian": [
+  "None shall pass.",
+  "I am the wall.",
+  "At your side.",
+  "I am watching.",
+  "You shall not pass either.",
+  "I never sleep. Because of you."
+ ],
+ "pip": [
+  "Pip here!",
+  "On it, sire!",
+  "Me? Really?",
+  "For the King!",
+  "Hey, that tickles!",
+  "I am a hero now!"
+ ],
+ "magpie": [
+  "Magpie, at your service.",
+  "Shiny crown. Mine soon.",
+  "Catch me first.",
+  "Missing some Gold?",
+  "Hands off the hood!",
+  "Poke me again and I take the spoon."
+ ]
+}

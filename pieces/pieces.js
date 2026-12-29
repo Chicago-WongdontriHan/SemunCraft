@@ -7,7 +7,7 @@
 //   bishop  tall pointed mitre with a green healing cross, holding a crook staff
 //   rook    castle tower with battlements and a door
 //   queen   slim gown, long hair, a tall three-point crown and a sceptre
-//   king    the broadest piece: square-shouldered robe, beard, flat crown with a cross
+//   king    the chess king: a flared crown under a cross, beard, red cape with white trim, sceptre
 //   siege   a stub tower with a cannon barrel out of the roof
 //   scarecrow  the training ground's target dummy: a sack head under a straw hat, arms out on a pole
 //   mage, paladin, guardian  combined units drawn by pieces/combined/make.js and shipped as markup
@@ -24,14 +24,14 @@
 const PIECE_SETS={};
 
 const PIECE_TEAMS={
-  w:{body:'#FFF4DA',shade:'#EAD3A4',ring:'#F5C443',line:'#3A2614',halo:'rgba(35,22,8,.55)',eye:'#2A1A10',sclera:null,shine:.45},
-  b:{body:'#3E3858',shade:'#2B2640',ring:'#E4533D',line:'#140F1F',halo:'rgba(255,246,222,.92)',eye:'#1A1426',sclera:'#FFFFFF',shine:.18},
+  w:{body:'#FFF4DA',shade:'#EAD3A4',ring:'#F5C443',line:'#3A2614',halo:'rgba(35,22,8,.55)',eye:'#2A1A10',sclera:null,cape:'#B8322F',shine:.45},
+  b:{body:'#3E3858',shade:'#2B2640',ring:'#E4533D',line:'#140F1F',halo:'rgba(255,246,222,.92)',eye:'#1A1426',sclera:'#FFFFFF',cape:'#B8322F',shine:.18},
 };
 
 // Red and Blue, for games of 3 and 4 online (js/utils/big-game.js): one bold colour each, whatever the type, so that
 // four sides are told apart at a glance
-PIECE_TEAMS.r={body:'#E8604C',shade:'#BE4233',ring:'#FFB3A0',line:'#3A100A',halo:'rgba(255,236,226,.9)',eye:'#2A0C08',sclera:'#FFFFFF',shine:.35};
-PIECE_TEAMS.u={body:'#5B9BEF',shade:'#3A74C4',ring:'#BFE0FF',line:'#0C1E3E',halo:'rgba(232,244,255,.92)',eye:'#0A1830',sclera:'#FFFFFF',shine:.35};
+PIECE_TEAMS.r={body:'#E8604C',shade:'#BE4233',ring:'#FFB3A0',line:'#3A100A',halo:'rgba(255,236,226,.9)',eye:'#2A0C08',sclera:'#FFFFFF',cape:'#8E1F16',shine:.35};
+PIECE_TEAMS.u={body:'#5B9BEF',shade:'#3A74C4',ring:'#BFE0FF',line:'#0C1E3E',halo:'rgba(232,244,255,.92)',eye:'#0A1830',sclera:'#FFFFFF',cape:'#1F4E96',shine:.35};
 
 // slight per-type tint of the team colour, as [body, shade]: each type keeps one hue
 // in both teams (knight blue, bishop green, rook brick, queen pink, king gold, siege stone),
@@ -106,19 +106,19 @@ const PIECE_SHAPES={
       +pieceStroke('M43 60 C46 65 54 65 57 60','{metal}',2.5)+'<circle cx="50" cy="66" r="3.2" fill="{gem}" stroke="{line}" stroke-width="2"/>',
     crown:'<path d="M37 36 L34 10 L43 23 L50 4 L57 23 L66 10 L63 36 Z" fill="{metal}" stroke="{line}" stroke-width="3.5" stroke-linejoin="round"/>'
       +[[34,9,4],[50,3,4.4],[66,9,4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="{gem}" stroke="{line}" stroke-width="2.2"/>`).join('')},
-  king:{ring:32,shine:[27,74],
-    // the broadest piece: wide robe on square shoulders
-    body:'<path d="M12 86 L17 64 C20 55 33 51 50 51 C67 51 80 55 83 64 L88 86 Z"/><circle cx="50" cy="40" r="13"/>',
-    eyes:[[45,39],[55,39]],blush:[[40,44],[60,44]],
-    // fur collar and a beard
-    detail:pieceStroke('M22 60 C36 68 64 68 78 60','#FFFDF5',5)
-      +[[36,64],[50,66],[64,64]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.5" fill="{line}"/>`).join('')
-      +'<path d="M41 45 C43 58 57 58 59 45 C54 49 46 49 41 45 Z" fill="{shade}" stroke="{line}" stroke-width="2" stroke-linejoin="round"/>',
-    // a low, wide crown with three gems, and the cross above it
-    crown:'<path d="M31 32 L31 22 C31 10 69 10 69 22 L69 32 Z" fill="{metal}" stroke="{line}" stroke-width="3.5" stroke-linejoin="round"/>'
-      +'<path d="M31 24 H69" stroke="{line}" stroke-width="2.5"/>'
-      +[[40,28],[50,28],[60,28]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="{gem}" stroke="{line}" stroke-width="2.2"/>`).join('')
-      +pieceStroke('M50 3 V13 M44 8 H56','{metal}',4)},
+  // the classic chess king (the user, 2026-12-29, of four drawn from it: the round crown over a wide robe looked
+  // Tibetan rather than European): a flared crown under a cross, a beard, a cape trimmed with ermine and a sceptre
+  king:{ring:31,shine:[43,76],
+    back:pieceStroke('M84 84 V36','{metal}',4)+'<circle cx="84" cy="30" r="6" fill="{gem}" stroke="{line}" stroke-width="3.4"/>'
+      +pieceStroke('M84 17 V24 M80.5 20 H87.5','{metal}',3),
+    body:'<path d="M20 86 C22 72 29 60 40 55 L60 55 C71 60 78 72 80 86 Z"/><circle cx="50" cy="42" r="13.5"/>',
+    eyes:[[45,40],[55,40]],blush:[[40,45],[60,45]],
+    detail:'<path d="M20 86 C22 72 29 60 40 55 L46 58 C41 66 39 76 39 86 Z M80 86 C78 72 71 60 60 55 L54 58 C59 66 61 76 61 86 Z" fill="{cape}" stroke="{line}" stroke-width="3.4" stroke-linejoin="round"/>'
+      +pieceStroke('M46 60 C41.5 67 40 76 40 84 M54 60 C58.5 67 60 76 60 84','#FFFDF5',4.4)
+      +'<path d="M40 45 C41 60 47 63 50 65 C53 63 59 60 60 45 C55 50 45 50 40 45 Z" fill="{shade}" stroke="{line}" stroke-width="2.2" stroke-linejoin="round"/>',
+    crown:pieceStroke('M50 2 V15 M44.5 6.5 H55.5','{metal}',4.5)
+      +'<path d="M35.5 33 L31 21 C40.5 14 59.5 14 69 21 L64.5 33 Z" fill="{metal}" stroke="{line}" stroke-width="3.4" stroke-linejoin="round"/>'
+      +[41,50,59].map(x=>`<circle cx="${x}" cy="26" r="2.1" fill="{gem}" stroke="{line}" stroke-width="1.6"/>`).join('')},
   siege:{ring:24,shine:[38,70],
     // a rook squeezed down to a stub tower, with the barrel drawn into the body so the outline
     // wraps tower and barrel as one shape; the details below paint the barrel iron
@@ -261,17 +261,18 @@ for(const c of 'ru')PIECE_TINTS[c]=new Proxy({},{get:()=>[PIECE_TEAMS[c].body,PI
 PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 
 // The King once his side has Masonry (the user, 2026-12-28): a mural crown, the battlement of stone and gold that is
-// heraldry's crown for builders, a little tower on each shoulder, and a gold hem and medal on the robe
+// heraldry's crown for builders, a little tower at each side in place of his sceptre, and a gold medal
 {
   const king=PIECE_SHAPES.king;
-  const tower=x=>`M${x-10} 68 L${x-10} 47 H${x-5} V51 H${x-2.5} V47 H${x+2.5} V51 H${x+5} V47 H${x+10} L${x+10} 68 Z`;
+  const tower=x=>`M${x-10} 78 L${x-10} 57 H${x-5} V61 H${x-2.5} V57 H${x+2.5} V61 H${x+5} V57 H${x+10} L${x+10} 78 Z`;
   const mural='M28 33 L26 8 H36 V15 H43.5 V6 H56.5 V15 H64 V8 H74 L72 33 Z';
   PIECE_SHAPES['king-m']=Object.assign({},king,{
-    halo:king.body+[17,83].map(x=>`<path d="${tower(x)}"/>`).join('')+`<path d="${mural}"/>`,
-    detail:pieceStroke('M15 80 C32 86 68 86 85 80','{metal}',4)+king.detail
-      +'<path d="M50 67 V72" stroke="{line}" stroke-width="3"/><circle cx="50" cy="75" r="5" fill="{metal}" stroke="{line}" stroke-width="2.5"/><circle cx="50" cy="75" r="1.8" fill="{gem}"/>'
-      +[17,83].map(x=>`<path d="${tower(x)}" fill="#C9C2B4" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>`
-        +`<path d="M${x-2.5} 63 V58 A2.5 2.5 0 0 1 ${x+2.5} 58 V63 Z" fill="{line}"/>`).join(''),
+    back:'',   // the towers stand where the sceptre would
+    halo:king.body+[21,79].map(x=>`<path d="${tower(x)}"/>`).join('')+`<path d="${mural}"/>`,
+    detail:king.detail
+      +'<path d="M50 66 V73" stroke="{line}" stroke-width="3"/><circle cx="50" cy="76" r="5" fill="{metal}" stroke="{line}" stroke-width="2.5"/><circle cx="50" cy="76" r="1.8" fill="{gem}"/>'
+      +[21,79].map(x=>`<path d="${tower(x)}" fill="#C9C2B4" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>`
+        +`<path d="M${x-2.5} 73 V68 A2.5 2.5 0 0 1 ${x+2.5} 68 V73 Z" fill="{line}"/>`).join(''),
     crown:`<path d="${mural}" fill="{metal}" stroke="{line}" stroke-width="3.5" stroke-linejoin="round"/>`
       +'<path d="M28 25 H72" stroke="{line}" stroke-width="2.5"/><path d="M36 19 H43 M57 19 H64" stroke="{line}" stroke-width="1.8" stroke-linecap="round"/>'
       +[[39,29],[50,29],[61,29]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="{gem}" stroke="{line}" stroke-width="2"/>`).join('')

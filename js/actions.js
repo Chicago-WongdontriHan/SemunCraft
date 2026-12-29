@@ -790,8 +790,8 @@ function pieceChoices(i){
     // buttons, and these would cover it
     if(p.hero&&innerWidth<=480)return out;
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push([p.cross?'stanceX':'stancePlus',stanceLabel(p),true,()=>switchStance(i)]);
-    if(p.hero&&p.hero.whirl)out.push(['whirl',whirlLabel(i),!whirlWait(i),()=>castWhirl(i)]);   // js/utils/swarm.js
-    if(p.hero&&p.hero.blink)out.push(['blink',blinkLabel(i),!blinkWait(i),()=>{selectedPieces=new Set([i]);startBlink();}]);
+    if(p.hero&&p.hero.whirl)out.push(['whirl','Whirlwind',!whirlWait(i),()=>castWhirl(i),whirlWait(i)]);   // js/utils/swarm.js
+    if(p.hero&&p.hero.blink)out.push(['blink','Blink',!blinkWait(i),()=>{selectedPieces=new Set([i]);startBlink();},blinkWait(i)]);
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);
@@ -839,13 +839,13 @@ function syncPieceChooser(){
   const choices=up?pieceChoices(i):[];
   if(!choices.length){dropPieceChooser();return;}
   // rebuilt only when the piece or what it offers changes, so a tap in progress survives a re-render
-  const key=i+'|'+choices.map(c=>c[0]+c[1]+(c[2]?'+':'-')).join(',');
+  const key=i+'|'+choices.map(c=>c[0]+c[1]+(c[2]?'+':'-')+(c[4]||'')).join(',');
   if(!pieceChooser||pieceChooser.dataset.key!==key){
     dropPieceChooser();
     const box=document.createElement('div');box.id='piece-choice';box.dataset.key=key;
-    choices.forEach(([icon,label,enabled,act])=>{
+    choices.forEach(([icon,label,enabled,act,wait])=>{   // wait: turns until a power of Pip's is ready again
       const b=document.createElement('button');
-      b.className='king-choice-btn';b.innerHTML=uiLabel(icon,label);b.disabled=!enabled;
+      b.className='king-choice-btn';b.innerHTML=powerLabel(icon,label,wait);b.disabled=!enabled;
       b.onclick=e=>{e.stopPropagation();if(!over&&!thinking&&isMyTurn())act();};
       box.appendChild(b);
     });

@@ -633,7 +633,7 @@ SemunCraft/
     utils/pirates.js    -- the pirate stage: Black's pieces in pirate dress, and the boats on their way ashore
     utils/press-goal.js -- Chapter 3's enemies going for whoever stands on the goal, for both as well
     utils/swarm-rules.js -- how the swarm of Pip Alone moves, for the browser and the engine alike
-    utils/swarm.js      -- its turn in the browser, and Pip's Whirlwind
+    utils/swarm.js      -- its turn in the browser, and Pip's Whirlwind (while a power rests, its button shows the turns left first: `powerLabel` in hero-moves.js)
     utils/boss-rules.js -- how the campaign's monsters fight, for the browser and the engine alike
     utils/boss.js       -- a monster's turn in the browser
     utils/boss-art.js   -- the monsters' drawings, marks, blows, sounds and their box in the left panel

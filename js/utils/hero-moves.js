@@ -80,13 +80,18 @@ function heroBadges(i){
   return out.map(([icon,name,w],k)=>'<div class="hero-ready'+(w?' resting':'')+'" style="'+(k?'left':'right')+':2%" title="'+name+(w?' in '+w:' ready')+'">'+(w?'<b>'+w+'</b>':uiLabel(icon,''))+'</div>').join('');
 }
 
+// What a power's button says: its sign and name, or, while it rests, the turns left in place of the sign, so that the
+// number comes first and is never cut off (the user, 2026-12-29: "I cannot see how many turns left from the button")
+function powerLabel(icon,name,w){
+  return w?'<b class="wait-turns" title="Ready in '+w+(w>1?' turns':' turn')+'">'+w+'</b><span>'+name+'</span>':uiLabel(icon,name);
+}
+
 // ── Blink: his move, to any square he sees ─────────────────────────────
 let blinkMode=false,blinkSrc=-1;
 function blinkWait(i){return SemunHero.blinkWait(pieces[i],whiteTurnCount);}
 function blinkTargets(i){
   return SemunHero.blinkTo(bossView(),i,j=>tileData[j]==='undergrowth');
 }
-function blinkLabel(i){const w=blinkWait(i);return w?'Blink in '+w:'Blink';}
 function startBlink(){
   const i=[...selectedPieces][0],p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||blinkWait(i)>0)return;

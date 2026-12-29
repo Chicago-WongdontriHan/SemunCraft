@@ -141,13 +141,13 @@ function syncPieceButtons(){
   const stBtn=show('btn-stance',!!hero&&(hero.whirl||hero.stance&&!hero.captain));
   if(stBtn&&hero.whirl){   // only on the stage of the swarm (js/utils/swarm.js)
     stBtn.disabled=locked||half||blinkMode||whirlWait(selIdx)>0;
-    stBtn.innerHTML=uiLabel('whirl',whirlLabel(selIdx));
+    stBtn.innerHTML=powerLabel('whirl','Whirlwind',whirlWait(selIdx));
   }else if(stBtn){stBtn.disabled=locked||half;stBtn.innerHTML=uiLabel(sel.cross?'stanceX':'stancePlus',stanceLabel(sel));}
   const spBtn=show('btn-special',scry||meteor||(!!hero&&hero.blink));
   if(spBtn&&hero){
     spBtn.disabled=locked||half||blinkWait(selIdx)>0;
     spBtn.classList.toggle('active-mode',blinkMode);
-    spBtn.innerHTML=uiLabel('blink',blinkMode?'Pick a square':blinkLabel(selIdx));
+    spBtn.innerHTML=blinkMode?uiLabel('blink','Pick a square'):powerLabel('blink','Blink',blinkWait(selIdx));
   }else if(spBtn){
     spBtn.disabled=locked||half||!((scry&&(sel.mana||0)>=2)||(meteor&&(sel.mana||0)>=METEOR_MANA));
     spBtn.classList.toggle('active-mode',!!scryMode||!!meteorMode);

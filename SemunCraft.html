@@ -1123,7 +1123,7 @@ button:disabled:has(.wait-turns){opacity:1;}button:disabled .wait-turns+span{opa
 
 /* a campaign level's goal square: the gate to reach, or the floor to hold */
 .sq.goal-tile.gate{border-radius:0;}
-.sq.gate>.gate-art{z-index:2;}   /* over the fog, under a piece */
+.sq.fog>:is(.gate-art,.loot){z-index:10;}   /* the gate, and a camp's Gold, show through the fog */
 .sq.goal-tile{box-shadow:inset 0 0 0 calc(var(--tile-ring,1.5px) + 2px) var(--gold-lit),inset 0 0 14px rgba(240,201,74,.5);
   animation:goalPulse 1.6s ease-in-out infinite;}
 @keyframes goalPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}

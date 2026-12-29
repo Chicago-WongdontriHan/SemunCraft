@@ -26,5 +26,5 @@ const GATE_HALF=
 function gateArt(i){
   if(!campaignLevel||!campaignLevel.gate||!campaignLevel.squares.some(([r,c])=>idx(r,c)===i))return null;
   const right=COL(i)>Math.min(...campaignLevel.squares.map(([,c])=>c));
-  return scNode('gate'+right,'0 0 100 100',right?'<g transform="translate(100 0) scale(-1 1)">'+GATE_HALF+'</g>':GATE_HALF);
+  return scNode('gate'+right,'0 0 100 100',right?'<g transform="translate(100 0) scale(-1 1)">'+GATE_HALF+'</g>':GATE_HALF,'tile-art gate-art');
 }

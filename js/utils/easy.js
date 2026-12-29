@@ -62,7 +62,7 @@ const EASY={
       {turn:18,units:[['knight',0,3],['pawn',0,1],['pawn',0,5],['pawn',6,1],['pawn',6,5]]},
       {turn:23,units:[['knight',3,0],['knight',3,6],['pawn',0,3],['pawn',6,2],['pawn',6,4]]}]}),
   32:()=>({easyNote:'Pip has 2 more Health',
-    white:[{type:'pawn',r:7,c:0,hero:Object.assign({},CAMPAIGN_LEVELS[32].white[0].hero,{hp:6})},CAMPAIGN_LEVELS[32].white[1]]}),
+    white:[{type:'pawn',r:7,c:0,hero:Object.assign({},CAMPAIGN_LEVELS[32].white[0].hero,{hp:7})},CAMPAIGN_LEVELS[32].white[1]]}),
   33:()=>({easyNote:'Pip has 2 more Health, and one knight fewer',
     white:[{type:'pawn',r:0,c:2,hero:{hp:7}}],black:CAMPAIGN_LEVELS[33].black.slice(0,5)}),
   34:()=>({easyNote:'Pip has 4 more Health, and fewer of them come',   // much fewer, or much more Health, and skipping every turn wins

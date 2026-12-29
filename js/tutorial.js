@@ -242,7 +242,7 @@ const TUT_LESSONS=[
        focus:()=>tW('rook')[0],done:c=>tW('siege').length>=1&&c.ready},
       {text:'It shoots 2 to 4 squares straight, never the square beside it, lobbed over everything: <b>2 damage</b> where it lands and <b>1 on all 8 squares around</b>, yours included. A new piece holds its fire the turn it is made: press <b>Skip turn</b>.',
        focus:()=>tW('siege')[0],done:c=>!tFoes().length&&c.ready},
-      {text:'It moves one square at a time, and only by order, a turn ahead: drag it to a square beside it. It doesn\'t roll yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does your tower roll.',
+      {text:'It moves one square at a time, and only by order, a turn ahead: tap it, then a square beside it. It doesn\'t roll yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does your tower roll.',
        focus:()=>tW('siege')[0],done:c=>c.ev('order').length>0&&c.ready},
       {text:'The enemy moved, then your tower <b>rolled</b>. With an enemy in reach it would fire when you end this turn; on the turn you give the order it holds its fire. To get your Rooks back, <b>unsiege</b> it: right-click it, or tap it twice. Each Rook keeps the tower\'s HP.',
        focus:()=>tW('siege')[0]??-1,done:c=>!tW('siege').length&&c.ready},

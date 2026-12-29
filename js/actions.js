@@ -391,7 +391,10 @@ function handleClick(i,additive,pt){
       const dests=getDragDests(srcI);
       // in a level without merging, tapping an ally the piece could merge with just selects that ally
       const refused=campaignLevel&&campaignLevel.noMerge&&dests.merge.has(i);
-      const orderable=orderTurns>0&&sp.type==='pawn'&&orderTargets(srcI).has(i);
+      // a Siege's one square is always an order (the user, 2026-12-29: clicking it only put the Siege down); where a piece
+      // is seen to stand, the tap is for that piece, and only dragging the Siege there reserves the square
+      const free=!p||(p.color!==mc&&!squareSeen(i));
+      const orderable=(orderTurns>0&&sp.type==='pawn'||sp.type==='siege'&&free)&&orderTargets(srcI).has(i);
       if(!refused&&(orderable||bushAims(srcI).includes(i)||dests.move.has(i)||dests.attack.has(i)||dests.merge.has(i)||dests.heal.has(i))){
         selectedPieces=new Set();
         executeDrop(srcI,i,dests);
@@ -406,7 +409,7 @@ function handleClick(i,additive,pt){
       unsiegePiece(i);
     }else{
       selectedPieces=new Set([i]);SFX.speak(p);render();
-      setStatus('Siege tower selected — tap again (or right-click) to unsiege');
+      setStatus('Siege Tower: tap a square beside it to roll there next turn, or tap it again to unsiege');
     }
     return;
   }

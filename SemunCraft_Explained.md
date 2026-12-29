@@ -120,7 +120,7 @@ start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state
   hand (`dropStaleDelay`). While it is on, the squares the pawn can reserve are ringed amber instead of green,
   and the pawn can't merge.
 - **The Siege Tower** has no Delay button, but its one-square roll, its only way to move, is still an order
-  underneath: drag it to a square beside it and it gets there at the start of your next turn.
+  underneath: tap it and then an empty square beside it, or drag it there, and it gets there at the start of your next turn.
 - **What it costs**: the **whole turn**, so there is **one order a turn** (the user, 2026-12-27). The turn passes by
   itself as soon as the order is given (`placeOrder`; in the engine the `order` action simply ends the turn). Under
   the hood it is still an order budget of one a turn, `ORDER_COST` saying what an order takes of it, now all of it.

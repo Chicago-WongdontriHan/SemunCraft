@@ -25,7 +25,7 @@ ok('the browser sets him up as the engine does',()=>{
 });
 // a 7x7 board with Pip in the middle (d4, square 24) and pawns or others where the case puts them
 const D=24,board=(hero,foes,extra)=>{
-  const s=E.newGame({seed:1,level:{id:0,name:'x',desc:'',goal:'x',cols:7,rows:7,theme:'forest',winType:'destroy_all',turnLimit:50,mapCheatDefault:true,obstacles:[],allowSpawn:false,
+  const s=E.newGame({seed:1,level:{id:0,name:'x',desc:'',goal:'x',cols:7,rows:7,theme:'forest',winType:'destroy_all',turnLimit:50,mapCheatDefault:false,obstacles:[],allowSpawn:false,
     white:[{type:'king',r:6,c:0},{type:'pawn',r:3,c:3,hero:Object.assign({hp:4},hero)}],black:[{type:'king',r:0,c:3}]}});
   for(const[i,type,hp]of foes)s.board[i]={type,color:'b',hp:hp||4,maxHp:hp||4};
   if(extra)extra(s);
@@ -82,6 +82,11 @@ ok('Blink: to any free square his side sees, not only his own two',()=>{
   assert(!can().includes(6)&&!can().includes(13));             // the top right corner, 3 away from him: nobody sees it
   const far=can(t=>{t.board[20]={type:'rook',color:'w',hp:4,maxHp:4};});
   assert(far.includes(6)&&far.includes(13)&&!far.includes(20)&&!far.includes(0));   // a rook over there does
+});
+ok('Blink with Map Cheat on: any free square of the board',()=>{
+  const s=board({blink:true},[[1,'rook']]);s.fog=false;
+  const can=E.legalActions(s).filter(a=>a.type==='blink').map(a=>a.to);
+  assert.strictEqual(can.length,s.board.filter(p=>!p).length);
 });
 ok('Trade Places: the King comes out and Pip stands in',()=>{
   const s=board({blink:true,swap:true},[],t=>{t.board[22]=t.board[42];t.board[42]=null;});

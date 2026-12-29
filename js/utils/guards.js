@@ -30,7 +30,7 @@ function guardMarker(){
   const put=(sq,cls,html)=>{const e=document.createElement('span');e.className=cls;e.innerHTML=html||'';sq.appendChild(e);};
   return(sq,i)=>{
     const seen=tileVisibility(i)==='visible';
-    if(seen&&walk.has(i))put(sq,next.has(i)?'guard-walk next':'guard-walk');
+    if(seen&&walk.has(i)&&!pieces[i])put(sq,next.has(i)?'guard-walk next':'guard-walk');
     if(seen&&hit.has(i))put(sq,'guard-hit');
     if(held<0?i===loot:i===held)put(sq,held<0?'loot':'loot held',LOOT_ART);
   };

@@ -57,8 +57,8 @@ function blinkWait(p,turn){
   if(!p||!p.hero||!p.hero.blink)return Infinity;
   return p.blinked===undefined?0:Math.max(0,p.blinked+(p.hero.quick?QUICK_REST:BLINK_REST)-turn);
 }
-// the squares he can Blink to: any free one his side sees now (`seen`; Map Cheat shows more but lets him go no
-// farther), over whatever is in the way, but not a bush, which nobody sees into; with Trade Places also any square a
+// the squares he can Blink to: any free one his side sees now (`seen`; with Map Cheat on that is the
+// whole board, the user, 2026-12-29), over whatever is in the way, but not a bush, which nobody sees into; with Trade Places also any square a
 // friend stands on (the user, 2026-12-29: "blink anywhere within my team's sight reaches"; it was his own 2 squares)
 function blinkTo(v,i,bush,seen){
   const out=[],p=v.B[i],free=j=>!v.B[j]||(p.hero.swap&&j!==i&&v.B[j].color===p.color);

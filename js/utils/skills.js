@@ -43,7 +43,7 @@ const SKILL_TREE=[
     {id:'pip',at:[1,0],cost:2,name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
     {id:'pipmeal',at:[0,1],cost:4,needs:['pip'],name:'Big Breakfast',art:'pip',icon:'healthUp',text:'Pip has 2 more Health.',line:'Pip +2 Health'},
     {id:'pipsword',at:[1,1],cost:3,needs:['pip'],name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
-    {id:'blink',at:[2,1],cost:4,needs:['pip'],power:true,name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square your team can see, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
+    {id:'blink',at:[2,1],cost:4,needs:['pip'],power:true,name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square your team can see (any at all with Map Cheat on), over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
     {id:'pipshield',at:[0,2],cost:5,needs:['pipmeal'],name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has another 2 Health.',line:'Pip +2 Health'},
     {id:'quick',at:[2,2],cost:4,needs:['blink'],power:true,name:'Quick Blink',art:'pip',icon:'blink',text:'Blink is ready again after 3 turns, not 5.',line:'Blink every 3 turns'},
     {id:'cleave',at:[1,3],cost:3,needs:['pipsword'],power:true,name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},

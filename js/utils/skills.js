@@ -8,7 +8,7 @@
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
 // Three small skills open a tree and three strong ones close it (the user, 2026-12-28: small ones first, so that the
 // tree doesn't make Chapter 2 too easy, while Chapter 3 is really hard without the strong ones). 40 points a tree, 160
-// for everything, of 69 stars. All the upgrades that other games research are here, so the campaign has no research of
+// for everything, of 75 stars. All the upgrades that other games research are here, so the campaign has no research of
 // its own (the user, 2026-12-28).
 const SKILL_COST=[2,4,4,8,10,12];
 const SKILL_NEEDS=[[],[0],[0],[1,2],[1,2],[3,4]];   // which skills of its tree each one needs
@@ -133,7 +133,8 @@ function withSkills(lv,have){
 // Pip's Health (`hero.hp`), and the flags his skills set on the piece; the rules read them (makeHero in js/engine.js, pawnRange,
 // hitDamage, mergeResultType)
 function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
-function heroText(h){return 'Pip: hits for '+(h.sword?2:1)+(h.captain?' in every direction':', diagonally')+', never merges';}
+function heroName(color){return color==='b'?'Magpie':'Pip';}   // the enemy's hero is Magpie: `hero` on a level's black pieces
+function heroText(h,color){return heroName(color)+': hits for '+(h.sword?2:1)+(h.captain?' in every direction':', diagonally')+', never merges';}
 // the free square nearest the King, behind him first, or in front of him first (`front`); never a mine, a spring or a goal
 function guardSquare(lv,king,front){
   const taken=new Set([...lv.white,...(lv.black||[])].map(p=>p.r+','+p.c)

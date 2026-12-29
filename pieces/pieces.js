@@ -143,12 +143,53 @@ PIECE_SHAPES.fortified=Object.assign({},PIECE_SHAPES.pawn,{
 PIECE_TINTS.w.fortified=PIECE_TINTS.w.pawn;
 PIECE_TINTS.b.fortified=PIECE_TINTS.b.pawn;
 
-// Pip, the campaign's hero: the same pawn dressed as the King's squire (the user, 2026-12-28: medieval, like the other
-// pieces), in a red hood whose point flops to one side and a shoulder cape with a dagged hem, with whatever his skills
-// have given him so far: a red heater shield bearing the King's crown for the buckler (s), a knight's longsword in steel
-// (w), a captain's plumed helm, open at the face, over the hood (c). heroArt names the drawing: pip, pip-s, pip-w,
-// pip-sw, pip-swc
-const PIP_RED='#C8372D',PIP_DARK='#962820',PIP_STEEL='#C9D2DB';
+// The campaign's two heroes. Pip, yours (the user, 2026-12-29: silvery armor and a bigger sword; until then the hood
+// below, which "looks like a thief"): the same pawn as a small knight, in silver plate over a red cape, an open helm
+// with a red tuft and a longsword at the side from the start. Skills add a heater shield with the King's crown for the
+// steel buckler (s), a gold-hilted greatsword (w), a captain's gold-banded helm with a great plume, and gold on the
+// shoulders (c). heroArt names the drawing: pip, pip-s, pip-w, pip-sw, pip-swc...
+// Magpie, the enemy's hero: the hood Pip wore, its point flopped to one side, and a shoulder cape with a dagged hem,
+// with the same three things to carry: magpie, magpie-s, ...
+const PIP_RED='#C8372D',PIP_DARK='#962820',PIP_STEEL='#C9D2DB',PIP_SILVER='#DCE4EC',PIP_GREY='#94A2B1';
+const PIP_SHIELD='<path d="M16.5 61 H43.5 V71.5 C43.5 81 38.5 87 30 91 C21.5 87 16.5 81 16.5 71.5 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M20 64.4 H40 V71.8 C40 79 36.4 83.7 30 87 C23.6 83.7 20 79 20 71.8 Z" fill="none" stroke="{metal}" stroke-width="2" stroke-linejoin="round"/>'
+  +'<path d="M24 79 L23 69.5 L27 73 L30 67.5 L33 73 L37 69.5 L36 79 Z" fill="{metal}" stroke="{line}" stroke-width="1.8" stroke-linejoin="round"/>';
+// a knight's longsword in steel: Pip's own from the start, and the one Magpie's sword skill gives him
+const PIP_SWORD=pieceStroke('M80 68 V79','{wood}',5)
+  +'<circle cx="80" cy="83" r="4.2" fill="{metal}" stroke="{line}" stroke-width="2.6"/>'
+  +'<path d="M80 12 L85.5 21 L85 63 L75 63 L74.5 21 Z" fill="'+PIP_STEEL+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+  +'<path d="M80 24 V56" stroke="#8E99A6" stroke-width="2.4" stroke-linecap="round"/>'
+  +pieceStroke('M69 68 C73 65 87 65 91 68','{metal}',4.5);
+
+// ── Pip ──
+const PIP_GREATSWORD=pieceStroke('M82 68 V80','{wood}',6)
+  +'<circle cx="82" cy="84.5" r="5.2" fill="{gem}" stroke="{line}" stroke-width="2.8"/>'
+  +'<path d="M82 -5 L91.5 8 L90 62 L74 62 L72.5 8 Z" fill="#E4ECF4" stroke="{line}" stroke-width="3.4" stroke-linejoin="round"/>'
+  +'<path d="M82 9 V57" stroke="{metal}" stroke-width="4" stroke-linecap="round"/>'
+  +'<path d="M77 12 L78 54" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>'
+  +pieceStroke('M66 70 C69 64 95 64 98 70','{metal}',6);
+const PIP_CAPE='M36 66 C27 69 23.5 77 23 86 L75 86 C74.5 77 72 69 64 66 Z';
+const PIP_ARMOR='M32 86 C32 75 40 67 50 67 C60 67 66 75 66 86 Z';
+const PIP_BASIN='M50 35 C39 35 32 43 32 53.5 C32 60 34.5 65.5 39.5 69 L60.5 69 C65.5 65.5 68 60 68 53.5 C68 43 61 35 50 35 Z';
+const pipArmor=gold=>'<path d="M50 73 V84" stroke="'+PIP_GREY+'" stroke-width="2.6" stroke-linecap="round"/>'
+  +pieceStroke('M38 79 C45 82 55 82 62 79',gold?'{metal}':PIP_GREY,2.4)
+  +'<path d="M57.5 76 C57 70.5 60.5 67.5 65 68 C70 68.5 73 72 72.5 77 C68 79.5 62 79 57.5 76 Z" fill="'+(gold?'{metal}':PIP_SILVER)+'" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>'
+  +'<path d="M62 72.6 C63.3 71.4 65 71 66.6 71.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/>';
+const PIP_BUCKLER='<circle cx="31" cy="74" r="11" fill="'+PIP_SILVER+'" stroke="{line}" stroke-width="3.2"/>'
+  +'<circle cx="31" cy="74" r="7" fill="none" stroke="'+PIP_GREY+'" stroke-width="2.2"/>'
+  +'<circle cx="31" cy="74" r="3.6" fill="{metal}" stroke="{line}" stroke-width="2.2"/>';
+// the open helm, round the face; the tuft of red on it, or the captain's band of gold and great plume
+const PIP_PLUME='<path d="M50 33 C52 16 40 1 21 5 C26 8 24 11 16.5 12.5 C23 14.5 22.5 19 17 23.5 C28 20.5 40 23 45 33 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M28 9.5 C37 10 44 18 46.5 28" fill="none" stroke="'+PIP_DARK+'" stroke-width="2.4" stroke-linecap="round"/>';
+const PIP_TUFT='<path d="M51 36 C52 29 47 23.5 39 24.5 C42 27 41 29 37.5 30.5 C41 31.5 43.5 33 45 37 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>';
+const pipBasin=cap=>(cap?PIP_PLUME:PIP_TUFT)
+  +'<path d="'+PIP_BASIN+' M50 46.5 C43 46.5 38.5 50 38.5 55 C38.5 60.5 43.5 64.5 50 64.5 C56.5 64.5 61.5 60.5 61.5 55 C61.5 50 57 46.5 50 46.5 Z" fill-rule="evenodd" fill="'+PIP_SILVER+'" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>'
+  +'<path d="M37 47 C38.5 42.5 41.5 40 45.5 38.8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".95"/>'
+  +'<path d="M64.6 50 C65 56 63.5 61 60 65" fill="none" stroke="'+PIP_GREY+'" stroke-width="2.4" stroke-linecap="round"/>'
+  +(cap?pieceStroke('M35 48 C41 41.5 59 41.5 65 48','{metal}',4)+'<circle cx="50" cy="42.6" r="3.4" fill="{gem}" stroke="{line}" stroke-width="2.2"/>'
+    :'<circle cx="34.6" cy="56" r="2" fill="{metal}" stroke="{line}" stroke-width="1.6"/><circle cx="65.4" cy="56" r="2" fill="{metal}" stroke="{line}" stroke-width="1.6"/>');
+
+// ── Magpie ──
 // hood and cape in one outline; under the helm the point is tucked away
 const pipHoodD=tip=>(tip?'M45 36.4 C43 29 33 25.5 25.5 31 C31 32 34.5 36.5 35.5 43':'M50 35.5 C43 35.5 37.5 39 35.5 43')
   +' C33.6 46 33 50 33 54 C33 59 34 62.5 36 65.5 C31 68.5 29 73 28.5 79 L34.5 75.5 L39 81.5 L44.5 76.5 L50 82.5 L55.5 76.5 L61 81.5 L65.5 75.5 L71.5 79 C71 73 69 68.5 64 65.5'
@@ -158,14 +199,6 @@ const pipHood=tip=>'<path d="'+pipHoodD(tip)+' M50 45.5 C43.5 45.5 39 49.5 39 54
   +(tip?'<path d="M37.5 44.5 C36.8 39 34 34.5 31 32" fill="none" stroke="'+PIP_DARK+'" stroke-width="2.4" stroke-linecap="round"/>'
     +'<path d="M55 39.5 C59.5 41 62.3 45 63 50" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".4"/>':'')
   +'<circle cx="50" cy="71" r="3" fill="{metal}" stroke="{line}" stroke-width="2"/>';
-const PIP_SHIELD='<path d="M16.5 61 H43.5 V71.5 C43.5 81 38.5 87 30 91 C21.5 87 16.5 81 16.5 71.5 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
-  +'<path d="M20 64.4 H40 V71.8 C40 79 36.4 83.7 30 87 C23.6 83.7 20 79 20 71.8 Z" fill="none" stroke="{metal}" stroke-width="2" stroke-linejoin="round"/>'
-  +'<path d="M24 79 L23 69.5 L27 73 L30 67.5 L33 73 L37 69.5 L36 79 Z" fill="{metal}" stroke="{line}" stroke-width="1.8" stroke-linejoin="round"/>';
-const PIP_SWORD=pieceStroke('M80 68 V79','{wood}',5)
-  +'<circle cx="80" cy="83" r="4.2" fill="{metal}" stroke="{line}" stroke-width="2.6"/>'
-  +'<path d="M80 12 L85.5 21 L85 63 L75 63 L74.5 21 Z" fill="'+PIP_STEEL+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
-  +'<path d="M80 24 V56" stroke="#8E99A6" stroke-width="2.4" stroke-linecap="round"/>'
-  +pieceStroke('M69 68 C73 65 87 65 91 68','{metal}',4.5);
 const PIP_HELM_D='M33.5 53 C32.5 40 39 30.5 50 26 C61 30.5 67.5 40 66.5 53 L60.5 51 C57 46.5 43 46.5 39.5 51 Z';
 const PIP_HELM='<path d="M50 27 C51 14 41 5.5 27 9 C30.5 11.5 28.5 14 23.5 15.5 C28 17 27.5 20.5 24 23.5 C32 21.5 40 22.5 46 28.5 Z" fill="'+PIP_RED+'" stroke="{line}" stroke-width="2.8" stroke-linejoin="round"/>'
   +'<path d="'+PIP_HELM_D+'" fill="'+PIP_STEEL+'" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
@@ -173,14 +206,20 @@ const PIP_HELM='<path d="M50 27 C51 14 41 5.5 27 9 C30.5 11.5 28.5 14 23.5 15.5 
   +'<path d="M38.5 43 C39.5 38.5 42 35 45 33" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>'
   +pieceStroke('M37 49 C43 44 57 44 63 49','{metal}',2.8)
   +'<circle cx="50" cy="27" r="3" fill="{metal}" stroke="{line}" stroke-width="2.2"/>';
-for(const k of ['','s','w','sw','swc']){
-  const pawn=PIECE_SHAPES.pawn,name='pip'+(k?'-'+k:''),cap=k.includes('c');
-  PIECE_SHAPES[name]=Object.assign({},pawn,{back:k.includes('w')?PIP_SWORD:pawn.back,
-    detail:pipHood(!cap)+(k.includes('s')?PIP_SHIELD:pawn.detail),
+const HERO_KITS=['','s','w','sw','c','sc','wc','swc'];
+for(const k of HERO_KITS){
+  const pawn=PIECE_SHAPES.pawn,at=k?'-'+k:'',cap=k.includes('c'),shield=k.includes('s'),sword=k.includes('w');
+  PIECE_SHAPES['pip'+at]=Object.assign({},pawn,{shine:[31,74],blush:[[42,60],[58,60]],back:sword?PIP_GREATSWORD:PIP_SWORD,
+    body:'<path d="'+PIP_CAPE+'" fill="'+PIP_RED+'"/><path d="'+PIP_ARMOR+'" fill="'+PIP_SILVER+'"/><circle cx="50" cy="54" r="14"/>',
+    halo:'<path d="'+PIP_CAPE+'"/><path d="'+PIP_BASIN+'"/>',
+    detail:pipArmor(cap)+pipBasin(cap)+(shield?PIP_SHIELD:PIP_BUCKLER)});
+  PIECE_SHAPES['magpie'+at]=Object.assign({},pawn,{back:sword?PIP_SWORD:pawn.back,
+    detail:pipHood(!cap)+(shield?PIP_SHIELD:pawn.detail),
     halo:pawn.body+'<path d="'+pipHoodD(!cap)+'"/>'+(cap?'<path d="'+PIP_HELM_D+'"/>':'')},cap?{crown:PIP_HELM}:{});
-  PIECE_TINTS.w[name]=PIECE_TINTS.w.pawn;PIECE_TINTS.b[name]=PIECE_TINTS.b.pawn;
+  for(const c of 'wb')PIECE_TINTS[c]['pip'+at]=PIECE_TINTS[c]['magpie'+at]=PIECE_TINTS[c].pawn;
 }
-function heroArt(h){const k=(h.shield?'s':'')+(h.sword?'w':'')+(h.captain?'c':'');return 'pip'+(k?'-'+k:'');}
+// Pip fights for White and Magpie for Black, so a piece's colour says which of them it is
+function heroArt(h,color){const k=(h.shield?'s':'')+(h.sword?'w':'')+(h.captain?'c':'');return (color==='b'?'magpie':'pip')+(k?'-'+k:'');}
 
 // the training ground's target dummy: a burlap sack head with stitched X eyes under a straw hat banded
 // in the team's colour, a patched shirt with its arms out along the crossbar, straw sticking out of the
@@ -236,7 +275,7 @@ PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 // what a type of `color` is drawn as while it moves or falls, when only its type is known
 function typeArt(type,color){return type==='king'&&typeof hasUpgrade==='function'&&hasUpgrade(color,'masonry')?'king-m':type;}
 // what a piece on the board is drawn as: a fortified pawn keeps type 'pawn' and wears the helmet
-function pieceArt(p){return p.hero?heroArt(p.hero):p.fortified?'fortified':typeArt(p.type,p.color);}
+function pieceArt(p){return p.hero?heroArt(p.hero,p.color):p.fortified?'fortified':typeArt(p.type,p.color);}
 
 // a piece's palette: the team's colours, tinted for its type, over the map set's metal, wood and gems
 function pieceColors(type,color,theme){

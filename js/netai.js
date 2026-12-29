@@ -191,7 +191,7 @@ function netAiMove(level,chain){
   const told=netAiDescribe(a,p,events,leftSeen);
   addLog(told?'Black '+told:UNSEEN_LOG);
   render();
-  if(a.type==='move'&&p)animatePieceMove(a.from,a.to,p.type,'b',true,()=>{},p.type==='knight'?260:180);
+  if(a.type==='move'&&p)animatePieceMove(a.from,a.to,pieceArt(p),'b',true,()=>{},p.type==='knight'?260:180);
   else if(a.type==='spawn'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive('pawn');}
   else if(a.type==='recruit'){spawnFlash(a.to);if(squareSeen(a.to))SFX.arrive(a.piece);}
   else if(a.type==='merge'||a.type==='unsiege'){
@@ -212,7 +212,7 @@ function netAiDescribe(a,p,events,leftSeen){
   const at=i=>squareSeen(i)?sqName(i):'out of sight';
   const toSeen=a.to!==undefined&&squareSeen(a.to);
   switch(a.type){
-    case'move':return leftSeen||toSeen?p.type+' '+(leftSeen?sqName(a.from):'out of sight')+'→'+at(a.to):'';
+    case'move':return leftSeen||toSeen?(p.hero?heroName(p.color):p.type)+' '+(leftSeen?sqName(a.from):'out of sight')+'→'+at(a.to):'';
     case'merge':{const m=events.find(e=>e.type==='merge');return toSeen?'merges → '+(m?m.piece:'')+'@'+sqName(a.to):'';}
     case'spawn':return toSeen?'spawns@'+sqName(a.to):'';
     case'recruit':return toSeen?'recruits a '+a.piece+'@'+sqName(a.to):'';

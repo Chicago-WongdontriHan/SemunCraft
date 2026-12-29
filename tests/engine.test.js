@@ -495,6 +495,32 @@ section('Pip the hero',()=>{
   if(E.clone(s).board[12].hero===undefined)fail('a clone loses the hero');
 });
 
+// Magpie, the enemy's hero: `hero` on a black piece, by the same rules, and the stage that ends with him (destroy_hero)
+section('Magpie, the enemy hero',()=>{
+  const board=(hero,white,more)=>E.newGame({seed:1,level:{cols:5,rows:5,theme:'jungle',enemy:'turtle',winType:'destroy_hero',allowSpawn:true,obstacles:[],turnLimit:30,
+    white:[{type:'king',r:4,c:4},...white],black:[{type:'pawn',r:2,c:2,hero},...(more||[])]}});
+  for(const[hero,hit,reach]of[[{hp:4},1,4],[{hp:5,sword:true},2,4],[{hp:6,shield:true,sword:true,captain:true},2,8]]){
+    const near=[[1,1],[1,2],[1,3],[2,1],[2,3],[3,1],[3,2],[3,3]].map(([r,c])=>({type:'siege',r,c}));
+    const s=board(hero,near);
+    if(s.board[12].hp!==hero.hp||s.board[12].maxHp!==hero.hp)fail('health '+s.board[12].hp);
+    if(E.getDests(s,12).attack.size!==reach)fail(JSON.stringify(hero)+' reaches '+E.getDests(s,12).attack.size);
+    const t=board(hero,[{type:'siege',r:1,c:1}]),was=t.board[6].hp;
+    E.step(t,{type:'skip'});E.step(t,{type:'skip'});
+    if(was-t.board[6].hp!==hit)fail(JSON.stringify(hero)+' hits for '+(was-t.board[6].hp));
+  }
+  const s=board({hp:4},[],[{type:'pawn',r:2,c:1}]);
+  E.step(s,{type:'skip'});
+  if(E.legalActions(s).some(a=>a.type==='merge'&&(a.from===12||a.to===12)))fail('Magpie can merge');
+  if(E.legalActions(s).some(a=>a.type==='fortify'&&a.from===12))fail('Magpie can be fortified');
+  // his fall wins it, whoever else is left; theirs does not
+  const t=board({hp:1},[{type:'rook',r:4,c:2}],[{type:'rook',r:0,c:0}]);
+  E.step(t,{type:'skip'});
+  if(!t.over||t.winner!=='w')fail('his fall did not win the stage');
+  const u=board({hp:4},[{type:'rook',r:4,c:0}],[{type:'pawn',r:2,c:0}]);
+  E.step(u,{type:'skip'});
+  if(u.over)fail('a guard counted for him');
+});
+
 section('speed',()=>{
   const pick=E.makeRandom(1);
   let steps=0,games=0;const t0=Date.now();

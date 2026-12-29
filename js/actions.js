@@ -442,10 +442,11 @@ function handleClick(i,additive,pt){
     const gSz=selectedPieces.size;
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
     const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
-    setStatus(hero?heroText(hero):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    setStatus(hero?heroText(hero,p.color):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();
+  if(p&&p.hero&&p.color!==mc&&squareSeen(i)){SFX.speak(p);setStatus(heroText(p.hero,p.color));}   // tap Magpie to hear him, and what he can do
 }
 
 // ── PAWN: FORTIFYING ──────────────── ────────────────────────────────────────

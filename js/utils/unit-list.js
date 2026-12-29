@@ -4,9 +4,9 @@
 // own. AI vs AI, a replay and an observer's view count both sides.
 // render() calls renderUnitList after everything that changes the board; the box keeps its size and scrolls.
 function escapeName(s){return s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');}
-const UNIT_ORDER=['king','queen','guardian','mage','paladin','siege','rook','bishop','knight','pip','helmet','pawn'];
+const UNIT_ORDER=['king','queen','guardian','mage','paladin','siege','rook','bishop','knight','pip','magpie','helmet','pawn'];
 const UNIT_NAMES={siege:'Siege Tower',helmet:'Helmet pawn'};
-function unitKind(p){return p.hero?'pip':p.fortified?'helmet':p.type;}
+function unitKind(p){return p.hero?heroName(p.color).toLowerCase():p.fortified?'helmet':p.type;}
 function unitName(kind){return UNIT_NAMES[kind]||kind[0].toUpperCase()+kind.slice(1);}
 // [{kind, p: one of them, n: how many}], the strongest kind first
 function unitCounts(color){

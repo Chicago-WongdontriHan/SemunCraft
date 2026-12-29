@@ -68,7 +68,10 @@ const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,deepMine:3.4,longStride:2
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
-const full=p=>p.type==='pawn'&&p.fortified?FORTIFIED:(VALUE[p.type]||0);
+// Magpie, the enemy's hero in the campaign (`hero` on a black pawn). Pip counts as a plain pawn, as he did when
+// Chapter 4 was tuned
+const heroWorth=p=>1+.4*p.maxHp+(p.hero.sword?1.2:0)+(p.hero.captain?1:0);
+const full=p=>p.hero&&p.color==='b'?heroWorth(p):p.type==='pawn'&&p.fortified?FORTIFIED:(VALUE[p.type]||0);
 const worth=p=>full(p)*(.3+.7*p.hp/p.maxHp);
 const isSide=p=>!!p&&(p.color==='w'||p.color==='b');   // not the training ground's Scarecrow
 

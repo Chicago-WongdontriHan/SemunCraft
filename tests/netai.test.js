@@ -82,7 +82,7 @@ const stats={},t0=Date.now();
 const LEVELS=game.get('CAMPAIGN_LEVELS'),KINGS=LEVELS.map((lv,i)=>i).filter(i=>LEVELS[i].enemy==='master'),LEVEL_GAMES=8*KINGS.length;
 for(let n=-LEVEL_GAMES;n<GAMES;n++){
   const level=n<0?KINGS[-n%KINGS.length]:-1;
-  const seed=n<0?1000-n:n+1,theme=['forest','jungle','desert','ocean'][(n+800)%4],difficulty=n<0?'campaign':['easy','medium','hard','trained','rush','strip','guardians','master'][n%8],fog=n>=0&&n%4===0;
+  const seed=n<0?1000-n:n+1,theme=['forest','jungle','desert','ocean'][(n+800)%4],difficulty=n<0?'campaign':['easy','medium','hard','trained','rush','strip','guardians','master'][n%8],fog=n<0?LEVELS[level].mapCheatDefault===false:n%4===0;
   game.created.length=0;
   game.setRandom(E.makeRandom(seed));
   const pickBlack=E.makeRandom(seed*104729+7);

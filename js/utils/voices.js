@@ -31,9 +31,11 @@ const PIECE_LINES={
     cue:t=>{sfxTone({f:480,to:240,t,d:.08,vol:.6});sfxBell(1568,t+.05,.35,.12);}},
   guardian:{sex:'m',pitch:.6,rate:.92,hz:95,say:['None shall pass.','I am the wall.','At your side.','I am watching.'],cross:['You shall not pass either.','I never sleep. Because of you.'],
     cue:t=>{sfxTone({f:130,to:60,t,d:.2,vol:.6});sfxTone({f:430,to:220,t:t+.1,d:.08,vol:.5});}},
-  // the hero of the campaign (js/utils/skills.js)
+  // the heroes of the campaign (js/utils/skills.js): yours, and the enemy's, who answers when you tap him
   pip:{sex:'m',pitch:1.9,rate:1.2,hz:270,say:['Pip here!','On it, sire!','Me? Really?','For the King!'],cross:['Hey, that tickles!','I am a hero now!'],
     cue:t=>[660,880].forEach((f,k)=>sfxTone({type:'triangle',f,t:t+k*.07,d:.08,vol:.35}))},
+  magpie:{sex:'m',pitch:.95,rate:1.25,hz:180,say:['Magpie, at your service.','Shiny crown. Mine soon.','Catch me first.','Missing some Gold?'],cross:['Hands off the hood!','Poke me again and I take the spoon.'],
+    cue:t=>[1320,990].forEach((f,k)=>sfxTone({type:'square',f,t:t+k*.06,d:.06,vol:.14}))},
 };
 const CROSS_AFTER=4;   // this many answers in a row from one piece, and the next ones are cross
 
@@ -73,7 +75,7 @@ function babble(kind,text){
 
 // ── speaking ─────────────────────────────────────────────────────────────────
 let speaking=null,lastSpoke={piece:null,line:'',count:0};   // `speaking` keeps the line alive: Chrome drops one nobody holds
-function voiceKind(p){const k=p.hero?'pip':pieceArt(p);return PIECE_LINES[k]?k:'pawn';}
+function voiceKind(p){const k=p.hero?heroName(p.color).toLowerCase():pieceArt(p);return PIECE_LINES[k]?k:'pawn';}
 function pickLine(p,kind){
   const again=lastSpoke.piece===p,count=again?lastSpoke.count+1:1,L=PIECE_LINES[kind];
   const list=(count>CROSS_AFTER?L.cross:L.say).filter(x=>x!==lastSpoke.line);   // never the same line twice running

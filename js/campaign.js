@@ -422,6 +422,39 @@ const CAMPAIGN_LEVELS=[
               ['king','Then we go home, and we spend it on people.']],
       lose:[['mirror','Sit. The chair is yours as much as mine.']]},
   },
+  // Magpie, the enemy's hero (the user, 2026-12-29: "some stage fights against enemy hero"): the thief in the hood, once
+  // in Chapter 3 and once at full strength in Chapter 4. No King of his, so nothing he loses comes back, and the scripted
+  // AI plays him: his fall ends the stage (`destroy_hero`), so it never walks him into pieces that only wait.
+  {
+    id:25, name:'The Gold Thief', desc:'The thief who emptied the crown. He hits for 2. Beat him, and his guards don\'t matter.',
+    cols:7, rows:7, theme:'jungle', enemy:'master', strategy:'balanced',
+    allowSpawn:true, gold:3, enemyGold:0,
+    par:16, turnLimit:35, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
+    obstacles:[[3,0],[3,6]], tiles:[[3,3,'mine'],[2,1,'undergrowth'],[2,5,'undergrowth']],
+    white:[{type:'king',r:6,c:3},{type:'knight',r:5,c:2},{type:'pawn',r:5,c:4}],
+    black:[{type:'pawn',r:0,c:3,hero:{hp:5,sword:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
+    story:{where:'A thief\'s camp in the jungle. Everything in it is shiny.',
+      before:[['magpie','A crown full of Gold, and nobody watching it. What was I supposed to do?'],
+              ['pip','That is him, sire! The one who took it! Let me have a word with him.']],
+      win:[['magpie','All right, all right! It is not even here. The King at the citadel has it.'],
+           ['pip','He dropped his spoon collection, sire. Some of them are ours.']],
+      lose:[['magpie','Finders keepers.']]},
+  },
+  {
+    id:26, name:'Magpie\'s Revenge', desc:'He is back with a shield, a helm and an escort, and he strikes in every direction.',
+    cols:7, rows:8, theme:'ocean', enemy:'master', strategy:'balanced', mapCheatDefault:false,
+    allowSpawn:true, gold:8, enemyGold:3,
+    par:28, turnLimit:60, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
+    obstacles:[[3,1],[4,5]], tiles:[[4,3,'mine']],
+    white:[{type:'king',r:7,c:3},{type:'rook',r:6,c:2},{type:'knight',r:6,c:4},{type:'bishop',r:7,c:4}],
+    black:[{type:'pawn',r:0,c:3,hero:{hp:6,shield:true,sword:true,captain:true}},{type:'rook',r:0,c:2},{type:'rook',r:0,c:4},{type:'knight',r:1,c:2},{type:'pawn',r:1,c:3,fortified:true},{type:'bishop',r:1,c:4}],
+    story:{where:'The harbour behind the wall, in fog. Somebody is whistling.',
+      before:[['magpie','Remember me? I got a helm, a shield and a raise.'],
+              ['pip','I remember you too. Mind the fog, sire. He likes it.']],
+      win:[['pip','He says he is done with crowns, sire. He asked if we need a locksmith.'],
+           ['king','Ask me again when I have counted the spoons.']],
+      lose:[['magpie','I will take the crown now. And the cushion.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -461,6 +494,7 @@ const SPEAKERS={
   pip:{name:'Pip',type:'pip',color:'w'},
   wren:{name:'Wren',type:'bishop',color:'w'},
   mirror:{name:'Mirror King',type:'king',color:'b'},
+  magpie:{name:'Magpie',type:'magpie',color:'b'},   // the enemy's hero: the thief who took the crown's Gold
 };
 function storyLine(who,line,px){
   const s=SPEAKERS[who]||SPEAKERS.king;
@@ -580,6 +614,7 @@ function setupLevel(lv){
     if(pd.type==='pawn')pieces[i].firstMove=true;
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
     if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Easy (js/utils/easy.js)
+    if(pd.hero)makeHero(pieces[i],pd.hero);   // Magpie, the enemy's hero
   });
   // reset game variables
   turn='w'; over=false; thinking=false; logLines=[]; kingSelected=false;
@@ -618,6 +653,7 @@ function setupLevel(lv){
 // A level's result, from White's side. Every kind of objective is read off the board and the turn
 // count, so campaignResult in engine.js can answer with exactly the same rules.
 //   destroy_all   no enemy piece left        destroy_king  no enemy King left
+//   destroy_hero  Magpie, the enemy's hero, has fallen
 //   reach         one of yours (of reachType, if set) stands on a goal square
 //   survive       you are still there after surviveTurns turns
 //   hold          you stand on a goal square once those turns are up
@@ -645,6 +681,7 @@ function checkCampaignWin(midTurn){
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){
     if(!pieces.some(p=>p&&p.color==='b'&&p.type==='king'))return 'win';
   }
+  if(lv.winType==='destroy_hero'&&!pieces.some(p=>p&&p.color==='b'&&p.hero))return 'win';
   if((lv.white||[]).some(p=>p.type==='king')){
     if(!pieces.some(p=>mine(p)&&p.type==='king')){campaignDefeat='Your King has fallen';return 'lose';}
   }

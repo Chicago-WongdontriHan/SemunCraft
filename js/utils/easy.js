@@ -48,8 +48,12 @@ const EASY={
   23:()=>({gold:13,enemyGold:0,turnLimit:85,black:weakKing(23,2,p=>p.type==='knight'||p.type==='pawn'&&p.c===4),easyNote:'3 more Gold and 10 more turns; he starts without Gold, his knight or one helmet, and his King has 2 less Health'}),
   24:()=>({gold:15,enemyGold:0,enemyUpgrades:false,turnLimit:100,black:weakKing(24,3,p=>p.type==='rook'&&p.c===5),desc:'Everything you have learned, against the King behind the mirror.',
     easyNote:'3 more Gold and 10 more turns; he starts without Gold and with one rook, makes no upgrades, and his King has 3 less Health'}),
+  // the two stages against Magpie: more Gold for you, and less Health for him
+  25:()=>({gold:5,turnLimit:45,black:weakHero(25,1),easyNote:'2 more Gold and 10 more turns, and Magpie has 1 less Health'}),
+  26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,2,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 2 less Health'}),
 };
 function weakKing(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.type==='king'?Object.assign({},p,{plus:-n}):p);}
+function weakHero(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.hero?Object.assign({},p,{hero:Object.assign({},p.hero,{hp:p.hero.hp-n})}):p);}
 
 function easyPicked(){try{return localStorage.getItem(EASY_STORE)==='1';}catch(e){return false;}}
 function pickEasy(on){try{localStorage.setItem(EASY_STORE,on?'1':'0');}catch(e){}}

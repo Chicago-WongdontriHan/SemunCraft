@@ -153,7 +153,7 @@ function newGame(o){
   return s;
 }
 
-// Pip, the campaign's hero (js/utils/skills.js): a pawn with more Health, who never merges and wears no helmet, and
+// Pip, the campaign's hero (js/utils/skills.js), and Magpie, the enemy's (`hero` on a level's black pieces): a pawn with more Health, who never merges and wears no helmet, and
 // whose skills are on `hero`: {hp, shield, sword, captain} (makeHero in js/campaign.js)
 function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
 function makePiece(type,color,s){const hp=maxHpOf(s,type,color);return{type,color,hp,maxHp:hp};}   // with `s`, the Health upgrade counts
@@ -1114,7 +1114,7 @@ function applyAttacks(s,acts,color,events){
 }
 
 // checkCampaignWin in campaign.js, from White's side: 'win', 'lose' or null. The objectives are
-// destroy_all, destroy_king, reach, survive and hold, plus protect (a piece you must not lose).
+// destroy_all, destroy_king, destroy_hero, reach, survive and hold, plus protect (a piece you must not lose).
 // midTurn: asked by a kill, mid-fight (applyAttacks, siegeSplash, runOrders, runMeteors). An objective
 // met or lost still ends the level at once, but the deadline waits until the fighting is done, so the
 // last turn's volley fires in full; finishTurn judges it after the volley and the upkeep that follows.
@@ -1132,6 +1132,7 @@ function campaignResult(s,midTurn){
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){
     if(!B.some(p=>p&&p.color==='b'&&p.type==='king'))return'win';
   }
+  if(lv.winType==='destroy_hero'&&!B.some(p=>p&&p.color==='b'&&p.hero))return'win';
   if((lv.white||[]).some(p=>p.type==='king')&&!B.some(p=>p&&p.color==='w'&&p.type==='king'))return'lose';
   if(lv.winType==='destroy_all'&&!B.some(p=>p&&p.color==='b'))return'win';
   // so many of them beaten: all that started or came in since (reinforce), less those still standing

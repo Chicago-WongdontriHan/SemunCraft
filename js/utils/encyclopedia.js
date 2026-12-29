@@ -43,6 +43,9 @@ const ENCY_PIECES=[
   {art:'pip',type:'pawn',hero:true,name:'Pip',from:[],how:'Campaign only: the Pip Joins skill',hp:'2 to 6',
     move:'As a pawn.',attack:'As a pawn. The Captain Pip skill lets Pip strike in all 8 directions.',
     more:['Never merges and never wears a helmet.','If Pip falls, Pip is back on the next stage.']},
+  {art:'magpie',type:'pawn',color:'b',hero:true,name:'Magpie',from:[],how:'Campaign only: the enemy’s hero, in Chapters 3 and 4',hp:'4 to 6',
+    move:'As a pawn.',attack:'As a pawn, but every hit does 2 damage. In Chapter 4 Magpie strikes in all 8 directions.',
+    more:['The thief who took the Gold from the crown.','Never merges and never wears a helmet.','Tap Magpie during a stage to see what he can do.']},
 ];
 const encyNames={pawn:'Pawn',fortified:'Fortified Pawn',knight:'Knight',bishop:'Bishop',rook:'Rook'};
 
@@ -116,7 +119,7 @@ function encyBoard(e){
     out+='<rect x="'+x+'" y="'+y+'" width="10" height="10" fill="'+(hit.includes(i)?'#A8402F':(x+y)/10%2?'#2C4420':'#3A5729')+'"/>';
     if(move.includes(i))out+='<circle cx="'+(x+5)+'" cy="'+(y+5)+'" r="2.7" fill="#A6F07A" stroke="#16240C" stroke-width=".8"/>';
   }
-  return '<div class="ency-board"><svg viewBox="0 0 90 90" role="img" aria-label="Where the '+e.name+' moves and attacks">'+out+'</svg><div class="ency-mid">'+pieceSVG(e.art,'w','forest',22,true)+'</div></div>';
+  return '<div class="ency-board"><svg viewBox="0 0 90 90" role="img" aria-label="Where the '+e.name+' moves and attacks">'+out+'</svg><div class="ency-mid">'+pieceSVG(e.art,e.color||'w','forest',22,true)+'</div></div>';
 }
 
 // ── the pages ────────────────────────────────────────────────────────────────
@@ -133,10 +136,10 @@ function encyCard(art,name,tag,body,id){
 }
 const encyHead=t=>'<h4 class="ency-head">'+t+'</h4>';
 const ENCY_PAGES={
-  pieces:()=>'<div class="ency-index">'+ENCY_PIECES.map(e=>'<button type="button" onclick="encyJump(\''+e.art+'\')" title="'+e.name+'" aria-label="'+e.name+'">'+pieceSVG(e.art,'w','forest',36,true)+'</button>').join('')+'</div>'
+  pieces:()=>'<div class="ency-index">'+ENCY_PIECES.map(e=>'<button type="button" onclick="encyJump(\''+e.art+'\')" title="'+e.name+'" aria-label="'+e.name+'">'+pieceSVG(e.art,e.color||'w','forest',36,true)+'</button>').join('')+'</div>'
     +'<div class="ency-key"><span><i class="k-move"></i>moves</span><span><i class="k-hit"></i>attacks</span></div>'
     +ENCY_PIECES.map(e=>encyCard(encyBoard(e),e.name,(e.hp||(e.helmet?FORTIFIED_HP:STATS[e.type].hp))+' HP',
-      '<p class="ency-from">'+pieceSVG(e.art,'w','forest',44,true)+'<span>'+encyHow(e)+'</span></p>'
+      '<p class="ency-from">'+pieceSVG(e.art,e.color||'w','forest',44,true)+'<span>'+encyHow(e)+'</span></p>'
       +'<p><b>Moves</b> '+encySay(e.move)+'</p><p><b>Attacks</b> '+encySay(e.attack)+'</p>'
       +encySay(e.more).map(x=>'<p>'+x+'</p>').join(''),e.art)).join(''),
   upgrades:()=>'<p class="ency-intro">Your King researches these during a game, one at a time. Starting one uses your turn, and it lasts for the rest of the game. In the campaign they are skills instead.</p>'

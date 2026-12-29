@@ -545,7 +545,7 @@ const CAMPAIGN_LEVELS=[
   // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind and Blink, whatever was learned; what else his two trees teach comes on top (swarmHero in js/utils/skills.js). Tuned by
   // simulation.
   {
-    id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip for his Whirlwind, which hits everyone within 2 squares and heals him 1 for each that falls, and Blink. His Hero and Powers skills work here too.',
+    id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip for his Whirlwind, which hits everyone within 2 squares and heals him 1 for each that falls, and Blink. His Hero skills work here too.',
     cols:7, rows:7, theme:'ocean', swarm:true,
     allowSpawn:false, par:32, turnLimit:50,
     winType:'defeat', defeat:50, goal:'Beat all 50 of the swarm', challenge:{type:'heroHealth',n:6},

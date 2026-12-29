@@ -1,5 +1,5 @@
 // ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
-// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in five trees,
+// Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in five trees (the two about Pip and his friends share the Hero tab),
 // each skill opening the ones its arrows lead to (skillNeeds); Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
@@ -46,7 +46,7 @@ const SKILL_TREE=[
     {id:'stones',at:[1,4],needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'}]},
   // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero. His two lines
   // both start from him; the third is Wren's, the story's Bishop, and needs none of his
-  {name:'Hero',tint:'green',skills:[
+  {name:'Hero',group:'Hero',tab:'Party',tint:'green',skills:[
     {id:'pip',at:[0,0],name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
     {id:'pipmeal',at:[0,1],needs:['pip'],name:'Big Breakfast',art:'pip',icon:'healthUp',text:'Pip has 1 more Health.',line:'Pip +1 Health'},
     {id:'pipsword',at:[1,1],needs:['pip'],name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
@@ -58,7 +58,7 @@ const SKILL_TREE=[
     {id:'apprentice',at:[2,4],needs:['wrencharm'],name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'}]},
   // what Pip can do besides (the user, 2026-12-29: splash, push, piercing, a change of stance, a teleport): js/utils/hero-rules.js.
   // The whole tree needs him (`needs` on the tree itself)
-  {name:'Powers',tint:'violet',needs:'pip',skills:[
+  {name:'Powers',group:'Hero',tab:'Powers',tint:'violet',needs:'pip',skills:[
     {id:'stance',at:[0,0],name:'Switch Stance',art:'pip-w',icon:'stancePlus',text:'A free button switches where Pip strikes: diagonally or straight. Captain Pip strikes all round and has no need of it.',line:'Pip changes stance'},
     {id:'cleave',at:[1,0],name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},
     {id:'pierce',at:[0,1],needs:['stance'],name:'Piercing Thrust',art:'pip-w',icon:'pierce',text:'Pip strikes 2 squares far, through anyone in the way. Every other enemy on that line takes 1 damage.',line:'Pip pierces 2 squares'},
@@ -204,7 +204,7 @@ function guardSquare(lv,king,front){
 // the same where Pip stands alone: what he has there, his Health with the skills' own, and what they add
 function swarmLine(lv,have){
   const adds=SKILL_TREE.find(b=>b.needs==='pip').skills.filter(s=>have.includes(s.id)&&!['stance','blink','swap'].includes(s.id)).map(s=>s.name);
-  return ['Pip has '+lv.white.find(p=>p.hero).hero.hp+' Health, hits for 2 all round, Whirlwind, Blink',...adds].join(' · ')+(adds.length?'':'. More from the Powers tab');
+  return ['Pip has '+lv.white.find(p=>p.hero).hero.hp+' Health, hits for 2 all round, Whirlwind, Blink',...adds].join(' · ')+(adds.length?'':'. More from the Hero tab');
 }
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
@@ -267,10 +267,17 @@ function skillGrooves(b,have){
 function renderSkillTree(){
   const left=skillPointsLeft(),have=skillsLearned(),b=SKILL_TREE[skillTab];
   document.getElementById('skill-points').innerHTML='<span>Points<br>left</span><b>'+left+'</b>';
-  document.getElementById('skill-tabs').innerHTML=SKILL_TREE.map((t,n)=>{
+  // trees of one `group` share a tab: its name on top and a half for each (the user, 2026-12-29: Hero and Powers are both his)
+  const tab=(t,n)=>{
     const got=t.skills.filter(s=>have.includes(s.id)).length,can=t.skills.some((s,k)=>!skillBlock(t,k));
     return '<button type="button" role="tab" class="skill-tab" aria-selected="'+(n===skillTab)+'" onclick="pickSkillTab('+n+')">'
-      +t.name+'<small>'+got+' / '+t.skills.length+(can?' <i title="A skill here can be learned">✦</i>':'')+'</small></button>';
+      +(t.tab||t.name)+'<small>'+got+' / '+t.skills.length+(can?' <i title="A skill here can be learned">✦</i>':'')+'</small></button>';
+  };
+  document.getElementById('skill-tabs').innerHTML=SKILL_TREE.map((t,n)=>{
+    if(!t.group)return tab(t,n);
+    const mates=SKILL_TREE.filter(x=>x.group===t.group);
+    return mates[0]!==t?'':'<div class="skill-group'+(b.group===t.group?' on':'')+'" role="group" aria-label="'+t.group+'"><b>'+t.group+'</b><div>'
+      +mates.map(x=>tab(x,SKILL_TREE.indexOf(x))).join('')+'</div></div>';
   }).join('');
   const stone=document.getElementById('skill-stone');
   stone.className='tint-'+b.tint;

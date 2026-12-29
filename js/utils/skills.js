@@ -36,7 +36,7 @@ const SKILL_TREE=[
     {id:'lances',at:[0,4],cost:5,name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
     {id:'blades',at:[0,5],cost:5,needs:['lances'],name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'},
     {id:'stones',at:[1,5],cost:6,needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'},
-    {id:'stride',at:[2,5],cost:5,name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'}]},
+    {id:'stride',at:[2,5],cost:5,name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see (the whole board with Map Cheat on). Their attacks stay the same.',line:'Long Stride'}]},
   // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero. Wren, the story's
   // Bishop, needs none of his
   {name:'Hero',tint:'green',skills:[

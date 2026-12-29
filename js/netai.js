@@ -103,7 +103,7 @@ function netAiPreload(){
 function netAiSnapshot(){
   // a campaign level's own rules (no merging, no spawning, its objective) go with the snapshot
   return SemunEngine.fromSnapshot({cols:COLS,rows:ROWS,theme:mapTheme,mode:'classic',board:pieces,tiles:tileData,turn:'b',
-    level:campaignLevel||null,byHand:{w:true},aiSight:{w:false,b:aiSightLimited('b')},   // Black's targets only what it sees (js/state.js)
+    level:campaignLevel||null,fog:!mapCheat,byHand:{w:true},aiSight:{w:false,b:aiSightLimited('b')},   // Black's targets only what it sees (js/state.js)
     turnCount:{w:whiteTurnCount,b:blackTurnCount},spawns:{w:spawnHistory.length,b:blackSpawnHistory.length},
     // what Black merged earlier this same turn still holds its fire, whatever it does next (until 2026-12-28 it was forgotten here, and fired)
     moved:blackMovedThisTurn,

@@ -339,7 +339,7 @@ const TUT_LESSONS=[
     {title:'Long Stride',board:{cols:7,rows:7,upgrades:[],has:['longStride']},
      white:[{type:'king',r:6,c:6},{type:'rook',r:6,c:1},{type:'pawn',r:2,c:2,first:false}],black:[],
      prompts:[
-      {text:'A Rook, a Bishop or a Queen moves 2 squares. With <b>Long Stride</b> (2 Gold, 4 turns) they move <b>any distance</b>, as in chess, but only as far as your side can <b>see</b>. It is already researched here: your pawn lights the way, so send the Rook up to the ringed square in one move.',
+      {text:'A Rook, a Bishop or a Queen moves 2 squares. With <b>Long Stride</b> (2 Gold, 4 turns) they move <b>any distance</b>, as in chess, but only as far as your side can <b>see</b> (with Map Cheat on, that is the whole line). It is already researched here: your pawn lights the way, so send the Rook up to the ringed square in one move.',
        focus:()=>tAt(1,1),done:c=>tW('rook').some(i=>ROW(i)<=2)&&c.ready},
      ],
      outro:'They still stop at the first piece or obstacle in the way, and a piece that moves still <b>holds its fire</b> that turn. Their attacks reach no farther than before. Keep pawns ahead to open the lines.'},

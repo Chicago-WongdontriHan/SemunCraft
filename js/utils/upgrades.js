@@ -131,7 +131,7 @@ const UPGRADE_TEXT={
   health:{name:'Health +1',icon:'healthUp',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP. Once ready, you can research it once more, for a second kind.'},
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
   deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
-  longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see. Their attacks stay the same.'},
+  longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see: the whole line with Map Cheat on. Their attacks stay the same.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
 // Deep Mine is a pickaxe over gold, and Long Stride an arrow across the board. A box wears a piece only once one is picked for it.

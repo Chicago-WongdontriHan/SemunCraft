@@ -534,8 +534,9 @@ function slide(s,i,dirs,len,out){
 function chessLevel(s){return !!(s.level&&s.level.chessMoves);}
 // how far a rook, a bishop or a queen slides: 2, or the whole line there or with Long Stride
 function slideReach(s,p){return chessLevel(s)||hasUpgrade(s,p.color,'longStride')?Math.max(s.rows,s.cols):2;}
-// Long Stride ends where its side's sight does (on a chess level the whole line is open)
-function beyondSight(s,p,k,j){return k>2&&!chessLevel(s)&&!visible(s,j,p.color);}
+// Long Stride ends where its side's sight does (on a chess level the whole line is open), unless a person plays the side
+// (byHand) with Map Cheat on (no fog)
+function beyondSight(s,p,k,j){return k>2&&!chessLevel(s)&&!(!s.fog&&s.byHand&&s.byHand[p.color])&&!visible(s,j,p.color);}
 function chessPawnMoves(s,i){
   const g=geo(s),p=s.board[i],fwd=p.color==='w'?-1:1,r=rowOf(s,i),c=colOf(s,i),out=[];
   for(let k=1;k<=(p.firstMove?2:1);k++){

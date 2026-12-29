@@ -7,8 +7,9 @@
 function chessMoves(){ return !!(campaignLevel&&campaignLevel.chessMoves); }
 // how far a rook, a bishop or a queen slides: 2 squares, or the whole line there or with the Long Stride upgrade
 function slideReach(p){ return chessMoves()||hasUpgrade(p.color,'longStride')?Math.max(ROWS,COLS):2; }
-// Long Stride ends where its side's sight does, Map Cheat or not (on a chess level the whole line is open)
-function beyondSight(p,s,j){ return s>2&&!chessMoves()&&!visibleTo(j,p.color); }
+// Long Stride ends where its side's sight does (on a chess level the whole line is open). With Map Cheat on, the player
+// sees the whole board, so the player's own pieces go as far as the line is open (the user, 2026-12-29). An AI side never does.
+function beyondSight(p,s,j){ return s>2&&!chessMoves()&&!(mapCheat&&!watchOnly()&&p.color===myColor())&&!visibleTo(j,p.color); }
 function chessPawnMoves(i){
   const p=pieces[i],fwd=p.color==='w'?-1:1,out=[];
   for(let s=1;s<=(p.firstMove?2:1);s++){

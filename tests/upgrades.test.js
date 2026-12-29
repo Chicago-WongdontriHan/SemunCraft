@@ -209,6 +209,19 @@ section('Long Stride: rooks, bishops and queens slide as far as their side sees,
   }
 });
 
+section('Long Stride with Map Cheat on: a side played by hand goes the whole line, an AI side stays in its sight',()=>{
+  for(const c of ['w','b'])for(const fog of [false,true])for(const hand of [false,true]){
+    const s=blank(),from=at(6,2);
+    for(let i=0;i<s.board.length;i++)s.board[i]=null;
+    s.fog=fog;s.byHand={w:hand,b:hand};s.upgrades[c].longStride=true;
+    s.board[from]={type:'rook',color:c,hp:4,maxHp:4};
+    const d=E.getDests(s,from),open=hand&&!fog;
+    for(const r of [3,1,0])if(d.move.has(at(r,2))!==open)fail(c+' rook to row '+r+(hand?' by hand':' by an AI')+(fog?' in the fog':' with Map Cheat'));
+    s.board[at(1,2)]={type:'pawn',color:c==='w'?'b':'w',hp:1,maxHp:1};
+    if(E.getDests(s,from).move.has(at(0,2))||E.getDests(s,from).attack.has(at(1,2)))fail('it should stop before a piece, and shoot no farther');
+  }
+});
+
 section("the campaign skill Swift Strip: a bishop strips two helmets a turn instead of one",()=>{
   for(const swift of [false,true])for(const mana of [2,1]){
     const s=blank();s.upgrades.w.swiftStrip=swift;

@@ -241,7 +241,7 @@ function renderResources(){
 // ── INTRO ────────────────────────────────────────────────────────────────────
 // The title screen's menu, in order of importance: one gold button for what to do next, the three ways to
 // play under it (Campaign on a first visit, Play vs AI, Multiplayer), and the tools in a small row (Tutorial
-// once it has been played, Training, AI vs AI). On a first visit the gold button is the tutorial; after that it
+// once it has been played, AI vs AI, Replays). On a first visit the gold button is the tutorial; after that it
 // is the campaign's next level, straight to its briefing (whose own button goes on to the whole list).
 // Play vs AI's setup screen is showSpSetup()/hideSpSetup(), in js/game.js next to the state it reads and
 // writes (spMapId, spDifficulty).
@@ -366,20 +366,29 @@ MENUS.forEach(id=>{
 // Menu and the logo ask once more while a game against the AI, a campaign level or an online match is being
 // played. The tutorial, the training ground, AI vs AI, observing and a finished game have nothing to lose: straight out.
 function gameToLose(){return !over&&!trainingMode&&!watchOnly()&&!isTutorialActive();}
-let leaveTo='menu';   // or 'campaign'
+let leaveTo='menu';   // or 'campaign' or 'training'
 const LEAVE_TEXTS=['This ends the match for your opponent too.','You will have to start this level again.','This game will be lost.'];
 function fitLeaveText(){keepSize(document.getElementById('leave-text'),'',LEAVE_TEXTS,(el,x)=>{el.textContent=x;});}   // js/utils/fit-size.js
 // `to`: 'campaign' for the campaign's page, which a stage's button at the top of the panel leads to (the user, 2026-12-29)
 function leaveToMenu(to){
-  leaveTo=to==='campaign'?to:'menu';
+  leaveTo=to==='campaign'||to==='training'?to:'menu';
   if(!gameToLose()){leaveNow();return;}
-  document.getElementById('leave-go').textContent=leaveTo==='campaign'?'Campaign':'Main menu';
+  document.getElementById('leave-go').textContent={campaign:'Campaign',training:'Training'}[leaveTo]||'Main menu';
   document.getElementById('leave-text').textContent=LEAVE_TEXTS[pvpActive?0:campaignLevel?1:2];
   document.getElementById('leave-ask').classList.add('show');
   fitLeaveText();
   document.getElementById('leave-stay').focus();
 }
-function leaveNow(){closeMenu('leave-ask');if(leaveTo==='campaign')goCampaign();else goIntro();}
+function leaveNow(){
+  closeMenu('leave-ask');
+  if(leaveTo==='campaign')goCampaign();
+  else{goIntro();if(leaveTo==='training')startTraining();}
+}
+// Settings → Training (the user, 2026-12-29: off the main menu); from a game it asks first, as Menu does
+function openTraining(){
+  MENUS.forEach(closeMenu);
+  if(!trainingMode)leaveToMenu('training');
+}
 function onStage(){return !!campaignLevel&&!isTutorialActive();}
 function panelLeave(){leaveToMenu(onStage()?'campaign':'menu');}
 // from a stage to the campaign's page, on the stage's own chapter

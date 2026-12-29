@@ -31,4 +31,8 @@ function refitSizes(){
   if(document.getElementById('skill-tree').classList.contains('show'))renderSkillCard(skillShown);
 }
 window.addEventListener('resize',()=>requestAnimationFrame(refitSizes));
-if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{keptSizes=new Map();refitSizes();});
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>{
+  const again=()=>{keptSizes=new Map();refitSizes();};
+  // a font already kept by the browser can arrive before the scripts these boxes need
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',again,{once:true});else again();
+});

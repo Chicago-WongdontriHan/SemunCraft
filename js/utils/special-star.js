@@ -1,10 +1,9 @@
 // ── THE SPECIAL STAR ─────────────────────────────────────────────────────────
-// A fourth star on a campaign stage, blue: win it with no skills learned, or with no more points of them than the
-// stage allows (the user, 2026-12-28). `special` on a chapter (js/utils/chapters.js) is that many points: none for
-// Chapter 2 and the bonus, 12 for Chapter 4 (a whole line). Chapter 3's is 'hard': won on
-// Hard with any skills (js/utils/hard.js; the user, 2026-12-29). Those won there before, with 10 points or fewer, stay.
-// Simulated without any skills, a player who looks ahead won every stage at least 78 times in 100 and a plainer one
-// 43, so none of these asks for the impossible. Stages without a King of yours have none: skills do nothing there.
+// A fourth star on a campaign stage, blue: won on Hard, with any skills (js/utils/hard.js; the user, 2026-12-29), where
+// `special` on its chapter (js/utils/chapters.js) is 'hard', in Chapters 2 to 4. Where it is a number, as for Chapter
+// 1's bonus, the stage is won with no more points of skills than that (the user, 2026-12-28). It was a number in every
+// chapter at first, and the stars won that way stay. Stages without a King of yours have none, as skills do nothing there, but
+// for the one where Pip stands alone.
 // It is an honour, not a skill point. What counts is the skills the stage was started with.
 const SPECIAL_STORE='semuncraft_campaign_special';   // {place in CAMPAIGN_LEVELS: true}
 let campaignSkillSpent=0;                            // the points in skills as this stage was started (startCampaignLevel)
@@ -12,7 +11,7 @@ let campaignSkillSpent=0;                            // the points in skills as 
 // the most points of skills it may be won with (Infinity where it asks for Hard instead), or -1 for a stage that has no special star
 function specialLimit(i){
   const ch=CAMPAIGN_CHAPTERS[chapterOf(i)],lv=CAMPAIGN_LEVELS[i];
-  return ch&&ch.special!==undefined&&(lv.white||[]).some(p=>p.type==='king')?(ch.special==='hard'?Infinity:ch.special):-1;
+  return ch&&ch.special!==undefined&&(lv.swarm||(lv.white||[]).some(p=>p.type==='king'))?(ch.special==='hard'?Infinity:ch.special):-1;
 }
 function specialStars(){
   try{return JSON.parse(localStorage.getItem(SPECIAL_STORE)||'{}')||{};}catch(e){return {};}

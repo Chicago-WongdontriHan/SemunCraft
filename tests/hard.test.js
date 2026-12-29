@@ -6,37 +6,46 @@ const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
 const stages=J('Object.keys(HARD).map(Number)'),trees=J('SKILL_TREE.map(b=>[...(b.needs?[b.needs]:[]),...b.skills.map(x=>x.id)])');
 
-ok('every stage of Chapter 3 has a Hard version that says what it changes, on free squares of its own board',()=>{
-  assert.deepStrictEqual([...stages].sort((a,b)=>a-b),J('CAMPAIGN_CHAPTERS[2].levels').sort((a,b)=>a-b));
+ok('every stage of Chapters 2 to 4 where skills count has a Hard version that says what it changes, on free squares of its own board',()=>{
+  assert.deepStrictEqual([...stages].sort((a,b)=>a-b),J('CAMPAIGN_CHAPTERS.slice(1).flatMap(ch=>ch.levels).filter(i=>specialLimit(i)>=0)').sort((a,b)=>a-b));
   for(const i of stages){
     const lv=J('campaignStage('+i+',"hard")');
     assert(lv.hard&&lv.hardNote&&!lv.easy,lv.name);
     const at=[...lv.white,...lv.black,...lv.obstacles.map(([r,c])=>({r,c}))].map(p=>p.r+','+p.c);
     assert.strictEqual(new Set(at).size,at.length,lv.name);
+    assert(lv.white.some(p=>p.type==='king'||lv.swarm&&p.hero)&&(!lv.par||lv.par<=lv.turnLimit),lv.name);
+    const s=E.newGame({seed:1,level:lv});
+    for(const p of s.board)assert(!p||p.hp>0&&p.hp<=p.maxHp,lv.name);
     const shut=new Set(lv.obstacles.map(String));
     for(const w of lv.waves||[]){
       const land=w.units.map(([,r,c])=>r+','+c);
       assert.strictEqual(new Set(land).size,land.length,lv.name);
-      assert(w.turn<lv.surviveTurns&&land.every(x=>!shut.has(x)),lv.name);
+      assert(w.turn<(lv.surviveTurns||lv.turnLimit)&&land.every(x=>!shut.has(x)),lv.name);
     }
-    if(lv.waves){
+    if(lv.swarm)assert.strictEqual(lv.defeat,lv.black.length+lv.waves.reduce((k,w)=>k+w.units.length,0),lv.name);
+    if(lv.waves&&lv.winType==='hold'){
       assert(lv.defeat<lv.waves.reduce((k,w)=>k+w.units.length,0)&&lv.goal.includes('beat '+lv.defeat),lv.name);
       assert(lv.hardNote.includes(String(lv.defeat)),lv.name);
     }
   }
 });
-ok('it opens once the chapter is won, and a stage without Hard is played on Normal',()=>{
+ok('it opens once its own chapter is won, and a stage without Hard is played on Normal',()=>{
   const progress=list=>game.run('loadCampaignProgress=()=>('+JSON.stringify(Object.fromEntries(list.map(i=>[i,1])))+');hardPicked=()=>true;easyPicked=()=>false;');
-  progress(stages.slice(1));assert.strictEqual(game.run('stagePick('+stages[1]+')'),false);
-  progress(stages);assert.strictEqual(game.run('stagePick('+stages[1]+')'),'hard');
+  const three=J('CAMPAIGN_CHAPTERS[2].levels');
+  progress(three.slice(1));assert.strictEqual(game.run('stagePick('+three[1]+')'),false);
+  progress(three);assert.strictEqual(game.run('stagePick('+three[1]+')'),'hard');
   assert.strictEqual(game.run('stagePick(21)'),false);
+  progress(J('CAMPAIGN_PATH'));assert.strictEqual(game.run('stagePick(21)'),'hard');
+  assert.strictEqual(game.run('stagePick(0)'),false);
 });
-ok('the blue star of Chapter 3 is for Hard, with any skills; Chapter 4 still counts them',()=>{
+ok('the blue star is for Hard, with any skills; the bonus stage still counts them',()=>{
   const earn=(i,pick,spent)=>game.run('campaignLevel=campaignStage('+i+','+JSON.stringify(pick)+');campaignLevelId='+i+';campaignSkillSpent='+spent+';earnSpecialStar('+i+')');
   assert.strictEqual(earn(16,'hard',160),true);
   assert.strictEqual(earn(16,false,0),false);
-  assert.strictEqual(earn(21,false,game.run('specialLimit(21)')),true);
-  assert.strictEqual(earn(21,false,game.run('specialLimit(21)')+1),false);
+  assert.strictEqual(earn(21,'hard',160),true);
+  assert.strictEqual(earn(21,false,0),false);
+  assert.strictEqual(earn(6,false,0),true);
+  assert.strictEqual(earn(6,false,2),false);
   game.run('campaignLevel=campaignStage(16,"hard");campaignUndone=true;');
   assert.strictEqual(game.run('earnSpecialStar(16)'),false);   // nor with Undo
   game.run('campaignUndone=false;');

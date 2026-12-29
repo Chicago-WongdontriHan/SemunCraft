@@ -46,6 +46,7 @@ function waveTurnsLeft(wave){return wave.turn-whiteTurnCount;}
 function nextWave(){return campaignLevel&&(campaignLevel.waves||[]).find(w=>waveTurnsLeft(w)>0);}
 // the status line on White's turns: what is coming, or how long is left to hold
 function waveStatus(){
+  if(campaignLevel&&campaignLevel.loot)return guardStatus();   // js/utils/guards.js
   if(!campaignLevel||!campaignLevel.waves)return '';
   const h=campaignLevel.swarm?pieces.findIndex(p=>p&&p.color==='w'&&p.hero&&p.hero.whirl):-1;
   return (h<0?'':whirlWait(h)?whirlLabel(h)+' turn'+(whirlWait(h)>1?'s':'')+' · ':'Whirlwind ready · ')+waveWords();

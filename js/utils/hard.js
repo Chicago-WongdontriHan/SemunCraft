@@ -54,6 +54,11 @@ const HARD={
   // Chapter 4: his army is bigger and richer, yours has less Gold and fewer turns
   21:()=>({gold:6,enemyGold:8,turnLimit:30,obstacles:[[2,3]],hardNote:'3 less Gold and half the turns; he has 6 more Gold, two queens, a rook and helmets, and a rock in front of his King',
     black:[foe('king',0,3,{plus:2}),foe('queen',0,1),foe('rook',0,2),foe('queen',0,4),helmFoe(1,2),foe('knight',1,3),helmFoe(1,4)]}),
+  32:()=>({hardNote:'a rook walks where a knight did, another rook guards the Gold, and you have 11 turns fewer. Only his own skills help Pip here',turnLimit:24,
+    black:CAMPAIGN_LEVELS[32].black.map((p,k)=>k===0?Object.assign({},p,{type:'rook'}):p).concat(foe('rook',1,1))}),
+  34:()=>({hardNote:'Pip starts with 1 less Health, and more of them come, with a queen at the end. Only his own skills help him here',
+    white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[34].white[0].hero,{hp:7})})],
+    waves:CAMPAIGN_LEVELS[34].waves.map((w,k)=>k<3?w:{turn:w.turn,units:[[k===4?'queen':'rook',0,1],...w.units]})}),
   30:()=>({skillFoes:{},hardNote:'the first boats land after your first turn, and there are more rooks and queens in them',
     waves:[{turn:1,units:[['knight',2,2],['rook',2,4]]},{turn:3,units:[['rook',2,3],['knight',3,1]]},{turn:6,units:[['siege',2,3],['queen',3,5]]},{turn:8,units:[['rook',5,1],['rook',2,4],['knight',2,2]]},{turn:11,units:[['queen',2,2],['queen',4,5]]},{turn:14,units:[['siege',2,3],['rook',6,5],['queen',2,1]]},{turn:17,units:[['queen',2,4],['queen',4,1],['rook',6,5]]}]}),
   22:()=>({enemyGold:9,par:30,turnLimit:36,hardNote:'34 turns fewer; he has 7 more Gold, two Siege Towers, a queen, another rook and helmets',
@@ -92,6 +97,7 @@ function stagePick(i){return hardPicked()&&hardOpen(i)?'hard':easyPicked();}
 // the objective in the panel beside the board, counting: 'Hold the mine for 12 turns, beaten 2 of 3'. On a phone it is one
 // line, cut where it ends, so the count takes the place of the words it stands for.
 function countedGoal(lv){
-  if(lv.swarm)return 'Beat the swarm: '+Math.min(campaignBeaten(),lv.defeat)+' of '+lv.defeat;   // js/utils/swarm.js
+  if(lv.loot)return SemunGuards.holder(pieces)>=0?'Get out with the Gold':'Take the Gold';   // js/utils/guards.js
+  if(lv.swarm&&lv.winType==='defeat')return 'Beat the swarm: '+Math.min(campaignBeaten(),lv.defeat)+' of '+lv.defeat;   // js/utils/swarm.js
   return lv.hard&&lv.defeat?levelGoal(lv).replace(/, and beat .*/,', beaten '+Math.min(campaignBeaten(),lv.defeat)+' of '+lv.defeat):levelGoal(lv);
 }

@@ -61,6 +61,13 @@ const EASY={
       {turn:10,units:[['pawn',0,2],['pawn',0,4],['pawn',6,2],['pawn',6,4],['knight',3,0],['knight',3,6]]},{turn:13,units:[['rook',0,3],['pawn',1,0],['pawn',1,6],['pawn',5,0],['pawn',5,6],['pawn',0,1],['pawn',0,5],['knight',6,3]]},
       {turn:18,units:[['knight',0,3],['pawn',0,1],['pawn',0,5],['pawn',6,1],['pawn',6,5]]},
       {turn:23,units:[['knight',3,0],['knight',3,6],['pawn',0,3],['pawn',6,2],['pawn',6,4]]}]}),
+  32:()=>({easyNote:'Pip has 2 more Health',
+    white:[{type:'pawn',r:7,c:0,hero:Object.assign({},CAMPAIGN_LEVELS[32].white[0].hero,{hp:6})},CAMPAIGN_LEVELS[32].white[1]]}),
+  33:()=>({easyNote:'Pip has 2 more Health, and one knight fewer',
+    white:[{type:'pawn',r:0,c:2,hero:{hp:7}}],black:CAMPAIGN_LEVELS[33].black.slice(0,5)}),
+  34:()=>({easyNote:'Pip has 4 more Health, and fewer of them come',   // much fewer, or much more Health, and skipping every turn wins
+    white:[{type:'pawn',r:3,c:3,hero:Object.assign({},CAMPAIGN_LEVELS[34].white[0].hero,{hp:12})}],
+    waves:CAMPAIGN_LEVELS[34].waves.map((w,k)=>k===3?{turn:w.turn,units:w.units.slice(0,2)}:w)}),
   30:()=>({gold:5,easyNote:'2 more Gold, and fewer pirates in the boats',
     waves:[{turn:2,units:[['pawn',2,2],['pawn',2,4]]},{turn:4,units:[['knight',2,3],['pawn',3,1]]},{turn:7,units:[['siege',2,3],['pawn',3,5]]},{turn:9,units:[['rook',5,1],['knight',2,4]]},{turn:12,units:[['queen',2,2],['knight',4,5]]},{turn:15,units:[['siege',2,3],['rook',6,5]]},{turn:17,units:[['queen',2,4],['rook',4,1]]}]}),
 };

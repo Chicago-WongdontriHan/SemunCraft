@@ -115,7 +115,7 @@ function saveSkills(list){
 function withSkills(lv,have){
   have=have||skillsLearned();
   const king=(lv.white||[]).find(p=>p.type==='king');
-  if(lv.swarm&&have.length)return Object.assign({},lv,{white:lv.white.map(p=>p.hero?Object.assign({},p,{hero:swarmHero(p.hero,have)}):p)});
+  if(pipAlone(lv)&&have.length)return Object.assign({},lv,{white:lv.white.map(p=>p.hero?Object.assign({},p,{hero:swarmHero(p.hero,have)}):p)});
   if(!have.length||!king)return lv;
   const has=id=>have.includes(id),out=Object.assign({},lv);
   // Loose Change is worth more on a purse that never grows
@@ -156,9 +156,12 @@ function withSkills(lv,have){
 }
 // Pip where he stands alone (the user, 2026-12-29: "I expected more abilities by the hero ... even after I allocate skill
 // points"): what the stage gives him, and on top of it the Health of the Hero tree and all his powers
+// a stage of Pip's own, where his skills count without a King: the swarm, the bridge and the thief's night
+function pipAlone(lv){return !!(lv.swarm||lv.loot);}
 const SWARM_HEALTH={pipmeal:2,pipshield:2};
 function swarmHero(hero,have){
-  return {...hero,...powerFlags(have),hp:hero.hp+have.reduce((n,id)=>n+(SWARM_HEALTH[id]||0),0)};
+  const party={...(have.includes('pipsword')&&{sword:true}),...(have.includes('captain')&&{captain:true})};
+  return {...hero,...party,...powerFlags(have),hp:hero.hp+have.reduce((n,id)=>n+(SWARM_HEALTH[id]||0),0)};
 }
 // Pip's Health (`hero.hp`), and the flags his skills set on the piece; the rules read them (makeHero in js/engine.js, pawnRange,
 // hitDamage, mergeResultType)
@@ -182,14 +185,15 @@ function guardSquare(lv,king,front){
 }
 // the same where Pip stands alone: what he has there, his Health with the skills' own, and what they add
 function swarmLine(lv,have){
-  const adds=SKILL_TREE.flatMap(b=>b.skills).filter(s=>s.power&&have.includes(s.id)&&s.id!=='blink').map(s=>s.name);
-  return ['Pip has '+lv.white.find(p=>p.hero).hero.hp+' Health, hits for 2 all round, Whirlwind, Blink',...adds].join(' · ')+(adds.length?'':'. More from the Hero tab');
+  const kit=lv.white.find(p=>p.hero).hero;
+  const adds=SKILL_TREE.flatMap(b=>b.skills).filter(s=>s.power&&have.includes(s.id)&&!(s.id==='blink'&&kit.blink)).map(s=>s.name);
+  return ['Pip has '+kit.hp+' Health, '+(kit.sword?'hits for 2':'hits for 1')+(kit.captain?' all round':'')+(kit.whirl?', Whirlwind':'')+(kit.blink?', Blink':''),...adds].join(' · ')+(adds.length?'':'. More from the Hero tab');
 }
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
   const have=skillsLearned();
   if(!(lv.white||[]).some(p=>p.type==='king')){
-    if(lv.swarm)return swarmLine(lv,have);
+    if(pipAlone(lv))return swarmLine(lv,have);
     return have.length?'rest here: they work on stages with a King':'';
   }
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'):SKILL_TREE;

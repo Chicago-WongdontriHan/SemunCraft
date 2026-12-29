@@ -50,9 +50,10 @@ function render(){
   // a pending meteor rings every one of its four tiles in fire, through the fog and for both sides —
   // the whole point is that its target sees it coming (meteors in js/state.js)
   const bossMark=bossMarker();   // a campaign monster's marks (js/utils/boss-art.js), seen through the fog too
+  const guardMark=guardMarker();   // a camp's guards, and the Gold (js/utils/guards.js)
   const boatMark=boatMarker();   // pirates on their way ashore (js/utils/pirates.js)
   const meteorMark=(sq,i)=>{
-    bossMark(sq,i);boatMark(sq,i);
+    bossMark(sq,i);boatMark(sq,i);guardMark(sq,i);
     const m=meteors.find(mm=>mm.tiles.includes(i));
     if(!m)return;
     sq.classList.add('meteor-ring');
@@ -66,7 +67,7 @@ function render(){
   // a campaign stage's goal squares (the gate to reach, the floor to hold) and a wave about to land
   // (js/utils/waves.js), through the fog too: a stage may start with Map Cheat off
   const campaignMark=(sq,i)=>{
-    if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i))sq.classList.add('goal-tile');
+    if(campaignLevel&&campaignLevel.squares&&campaignLevel.squares.some(([gr,gc])=>idx(gr,gc)===i)){sq.classList.add('goal-tile');if(campaignLevel.planks)sq.classList.add('planks');}
     const wave=waves.get(i);
     if(!wave)return;
     sq.classList.add('wave-dest');

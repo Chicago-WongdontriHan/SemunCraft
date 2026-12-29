@@ -11,7 +11,7 @@ let campaignSkillSpent=0;                            // the points in skills as 
 // the most points of skills it may be won with (Infinity where it asks for Hard instead), or -1 for a stage that has no special star
 function specialLimit(i){
   const ch=CAMPAIGN_CHAPTERS[chapterOf(i)],lv=CAMPAIGN_LEVELS[i];
-  return ch&&ch.special!==undefined&&(lv.swarm||(lv.white||[]).some(p=>p.type==='king'))?(ch.special==='hard'?Infinity:ch.special):-1;
+  return ch&&ch.special!==undefined&&(pipAlone(lv)||(lv.white||[]).some(p=>p.type==='king'))?(ch.special==='hard'?Infinity:ch.special):-1;
 }
 function specialStars(){
   try{return JSON.parse(localStorage.getItem(SPECIAL_STORE)||'{}')||{};}catch(e){return {};}

@@ -566,6 +566,61 @@ const CAMPAIGN_LEVELS=[
            ['wren','Drink this. He is waiting for you before he goes in.']],
       lose:[['mirror','One pawn. I sent all of mine, and I would do it again.']]},
   },
+  // Pip on his own, one stage in each chapter before the swarm of the last (the user, 2026-12-29, agreed): get into a camp
+  // and out again with the Gold (js/utils/guard-rules.js), get home, and hold a bridge. The first and the last give him a
+  // kit of their own, and his Hero skills come on top (pipAlone in js/utils/skills.js). Tuned by simulation.
+  {
+    id:32, name:'The Night Thief', desc:'Guards walk along the dots, next to the big one. Red squares are where they can hit you now. Take the Gold and carry it out: then they all wake. Blink jumps to any square you or Wren can see.',
+    cols:7, rows:8, theme:'desert', loot:[1,3],
+    allowSpawn:false, par:14, turnLimit:35,
+    winType:'steal', squares:[[7,0]], goal:'Take the Gold, then get out', challenge:{type:'heroHealth',n:3},
+    obstacles:[[2,1],[2,5],[4,0],[4,1],[4,3],[4,4],[4,6]], tiles:[],
+    white:[{type:'pawn',r:7,c:0,hero:{hp:4,sword:true,blink:true}},{type:'bishop',r:7,c:6}],
+    black:[{type:'knight',r:3,c:0,beat:[[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[3,6],[3,5],[3,4],[3,3],[3,2],[3,1]]},
+      {type:'pawn',r:0,c:2,beat:[[0,2],[0,3],[0,4],[1,4],[2,4],[2,3],[2,2],[1,2]]},
+      {type:'rook',r:5,c:2,beat:[[5,2],[5,3],[5,4],[5,5],[5,4],[5,3]]},
+      {type:'pawn',r:1,c:6,beat:[[1,6],[2,6],[3,6],[2,6]]},
+      {type:'knight',r:6,c:3,beat:[[6,3],[6,4],[6,5],[6,4],[6,3],[6,2],[6,1],[6,2]]}],
+    story:{where:'A camp between the dunes, long after dark. One tent is much better guarded than the rest.',
+      before:[['pip','A chest with our crown on it, sire. They are all awake, but none of them looks down.'],
+              ['wren','I will watch from the far corner. Where I can see, you can Blink.']],
+      win:[['king','That is my Gold. I did not ask how, Pip.'],['pip','Quietly, sire. Then not quietly at all.']],
+      lose:[['mirror','A small thief with my own face. Put the chest back.']]},
+  },
+  {
+    id:33, name:'Pip Runs Home', desc:'Pip is behind their lines. Reach a gold square at the gate. You don\'t have to beat anyone.',
+    cols:6, rows:8, theme:'forest',
+    allowSpawn:false, par:14, turnLimit:22,
+    winType:'reach', squares:[[7,2],[7,3]], goal:'Bring Pip to the gate', challenge:{type:'heroHealth',n:3},
+    obstacles:[[2,1],[2,4],[4,2],[4,5],[5,4]], tiles:[],
+    white:[{type:'pawn',r:0,c:2,hero:{hp:5}}],
+    black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:4},{type:'knight',r:4,c:1},{type:'knight',r:5,c:3},{type:'rook',r:6,c:5},{type:'knight',r:6,c:1}],
+    story:{where:'The far side of the wood. Pip went to count them, and they noticed.',
+      before:[['pip','Eleven, twelve... oh. They are counting me.'],
+              ['king','Never mind the fighting, Pip. Run for the gate!']],
+      win:[['pip','There are a lot of them, sire. I lost count, but I kept my hat.']],
+      lose:[['mirror','A pawn, alone, on my side of the wood. Thank you for coming.']]},
+  },
+  {
+    id:34, name:'Hold the Bridge', desc:'They all move at once. Be on the bridge when 12 turns are up. Tap Pip for his Whirlwind: it hits everyone within 2 squares and heals him 1 for each that falls.',
+    cols:7, rows:7, theme:'jungle', swarm:true,
+    allowSpawn:false, turnLimit:12,
+    winType:'hold', surviveTurns:12, squares:[[2,3],[3,3],[4,3]], goal:'Hold the bridge for 12 turns',
+    planks:true, second:{type:'beaten',n:12}, challenge:{type:'heroHealth',n:5},
+    obstacles:[], tiles:[2,3,4].flatMap(r=>[0,1,2,4,5,6].map(c=>[r,c,'sea'])),
+    white:[{type:'pawn',r:3,c:3,hero:{hp:8,shield:true,sword:true,captain:true,whirl:true}}],
+    black:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:4}],
+    waves:[{turn:1,units:[['pawn',6,2],['pawn',6,4]]},
+      {turn:3,units:[['knight',0,3],['pawn',0,1],['pawn',6,3]]},
+      {turn:5,units:[['rook',6,3],['pawn',6,1],['pawn',0,5]]},
+      {turn:7,units:[['knight',0,2],['knight',6,4],['pawn',0,4],['pawn',6,2]]},
+      {turn:9,units:[['rook',6,3],['rook',0,3],['knight',6,2],['pawn',0,4]]}],
+    story:{where:'A plank bridge over the brown river. The King is across. The others are not.',
+      before:[['king','Twelve turns, Pip, and our people are over. Can you hold it alone?'],
+              ['pip','It is one pawn wide, sire. It was made for me.']],
+      win:[['wren','They are all across. You can put the sword down now.'],['pip','I can\'t, actually. My hand won\'t open.']],
+      lose:[['mirror','One bridge, one pawn. Now I have the bridge.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -585,6 +640,7 @@ const CHALLENGES={
   topPiece:{text:()=>'A Guardian, Mage or Paladin of yours at the end',met:()=>pieces.some(p=>p&&p.color==='w'&&['guardian','mage','paladin'].includes(p.type))},
   heroHealth:{text:c=>'Pip ends with '+c.n+' Health or more',met:c=>pieces.some(p=>p&&p.color==='w'&&p.hero&&p.hp>=c.n)},
   beachClear:{text:c=>'At most '+c.n+' pirates ashore at the end',met:c=>pieces.filter(p=>p&&p.color==='b').length<=c.n},
+  beaten:{text:c=>'Beat '+c.n+' or more of them',met:c=>campaignBeaten()>=c.n},
   underTurns:{text:c=>'Win within '+c.n+' turns',met:c=>whiteTurnCount<=c.n},
 };
 function levelChallenge(lv){return lv.challenge||{type:'noLoss'};}
@@ -593,8 +649,8 @@ function challengeMet(lv){const c=levelChallenge(lv),h=CHALLENGES[c.type];return
 // the three conditions, as [text, met] pairs, for the briefing card and the result card
 function levelStars(lv,won){
   const list=[['Win the battle',!!won],
-    // a level won by lasting has no early win to ask for
-    lv.waves&&lv.surviveTurns?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
+    // a level won by lasting has no early win to ask for, and one without a King names its own `second`
+    lv.second?[CHALLENGES[lv.second.type].text(lv.second),!!won&&CHALLENGES[lv.second.type].met(lv.second)]:lv.waves&&lv.surviveTurns?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
       :['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
     [challengeText(lv),!!won&&challengeMet(lv)]].slice(0,lv.easy?EASY_STARS:3);   // js/utils/easy.js
   // two stars at most with help: the third stays empty even when all of its conditions were met
@@ -740,6 +796,7 @@ function setupLevel(lv){
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
     if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Easy (js/utils/easy.js)
     if(pd.hero)makeHero(pieces[i],pd.hero);   // Magpie, the enemy's hero
+    if(pd.beat)SemunGuards.make(pieces[i],pd,COLS);   // a guard's way round (js/utils/guard-rules.js)
     if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))pieces[i].unmoved=true;
   });
   // reset game variables
@@ -780,6 +837,7 @@ function setupLevel(lv){
 //   destroy_all   no enemy piece left        destroy_king  no enemy King left
 //   destroy_hero  Magpie, the enemy's hero, has fallen
 //   reach         one of yours (of reachType, if set) stands on a goal square
+//   steal         Pip stands on a goal square with the Gold he fetched from `loot` (js/utils/guard-rules.js); lost if he falls
 //   survive       you are still there after surviveTurns turns
 //   hold          you stand on a goal square once those turns are up
 //   slay          the monster (`boss`) has fallen, whoever else is still there
@@ -798,6 +856,10 @@ function checkCampaignWin(midTurn){
   if(lv.protect&&!pieces.some(p=>mine(p)&&p.type===lv.protect)){campaignDefeat='You lost the one you had to keep';return 'lose';}
   const onGoal=t=>(lv.squares||[]).some(([r,c])=>{const p=pieces[idx(r,c)];return mine(p)&&(!t||p.type===t);});
   if(lv.winType==='reach'&&onGoal(lv.reachType))return 'win';
+  if(lv.winType==='steal'){
+    if(!pieces.some(p=>mine(p)&&p.hero)){campaignDefeat='Pip was caught';return 'lose';}
+    if((lv.squares||[]).some(([r,c])=>{const p=pieces[idx(r,c)];return mine(p)&&p.loot;}))return 'win';
+  }
   if((lv.winType==='survive'||lv.winType==='hold')&&whiteTurnCount>=(lv.surviveTurns||lv.turnLimit)){
     if(lv.winType==='survive')return 'win';
     if(onGoal(null)&&campaignBeaten()>=(lv.defeat||0))return 'win';   // `defeat`: and so many of them beaten too (Hard)

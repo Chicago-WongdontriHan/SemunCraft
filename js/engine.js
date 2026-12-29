@@ -17,6 +17,8 @@ const Press=typeof module!=='undefined'&&module.exports?require('./utils/press-g
 const Hero=typeof module!=='undefined'&&module.exports?require('./utils/hero-rules.js'):root.SemunHero;
 // and how a swarm comes on (js/utils/swarm-rules.js)
 const Swarm=typeof module!=='undefined'&&module.exports?require('./utils/swarm-rules.js'):root.SemunSwarm;
+// and how a camp's guards walk (js/utils/guard-rules.js)
+const Guards=typeof module!=='undefined'&&module.exports?require('./utils/guard-rules.js'):root.SemunGuards;
 const bossView=s=>({C:s.cols,R:s.rows,B:s.board,blocked:j=>s.blocked[j],sea:j=>s.tiles[j]==='sea'});
 
 // ── DATA ─────────────────────────────────────────────────────────────────────
@@ -148,6 +150,7 @@ function newGame(o){
       if(pd.fortified){p.fortified=true;p.hp=FORTIFIED_HP;p.maxHp=FORTIFIED_HP;}
       if(pd.plus){p.hp+=pd.plus;p.maxHp+=pd.plus;}
       if(pd.hero)makeHero(p,pd.hero);
+      if(pd.beat)Guards.make(p,pd,s.cols);
       if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))p.unmoved=true;   // may still castle
       s.board[pd.r*s.cols+pd.c]=p;
     }));
@@ -1216,6 +1219,10 @@ function campaignResult(s,midTurn){
   const onGoal=t=>(lv.squares||[]).some(([r,c])=>{const p=B[r*s.cols+c];return mine(p)&&(!t||p.type===t);});
   const beaten=()=>(lv.black||[]).length+(s.entered||0)-B.filter(p=>p&&p.color==='b').length;
   if(lv.winType==='reach'&&onGoal(lv.reachType))return'win';
+  if(lv.winType==='steal'){   // Pip on a goal square with the Gold (js/utils/guard-rules.js)
+    if(!B.some(p=>mine(p)&&p.hero))return'lose';
+    if((lv.squares||[]).some(([r,c])=>{const p=B[r*s.cols+c];return mine(p)&&p.loot;}))return'win';
+  }
   if((lv.winType==='survive'||lv.winType==='hold')&&s.turnCount.w>=(lv.surviveTurns||lv.turnLimit)){
     if(lv.winType==='survive')return'win';
     if(onGoal(null)&&beaten()>=(lv.defeat||0))return'win';   // `defeat`: and so many of them beaten too (Hard)
@@ -2061,6 +2068,12 @@ function swarmTurn(s,events){
   waveIn(s,events);
 }
 
+// Black's turn on a level with `loot` (guardAct in js/utils/guards.js): the guards walk, or all come for Pip
+function guardTurn(s,events){
+  for(const m of Guards.turn(bossView(s),s.level.loot,i=>aiRange(s,i,s.board[i].type),i=>getDests(s,i).move).moves)
+    events.push({type:'move',from:m.from,to:m.to,piece:s.board[m.to].type});
+}
+
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
 // ai.js): Easy rook rush, the Hard strategy picked at game start, or the campaign AI.
 // Like step(), it changes the state in place and returns what happened.
@@ -2071,6 +2084,7 @@ function botTurn(s){
   bossTurn(s,events);
   if(s.over)return events;
   if(s.level&&s.level.swarm)swarmTurn(s,events);
+  else if(s.level&&s.level.loot)guardTurn(s,events);
   else if(chessLevel(s))chessAI(s,events);
   else if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)

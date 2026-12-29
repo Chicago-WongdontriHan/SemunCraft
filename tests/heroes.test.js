@@ -115,4 +115,33 @@ ok('the swarm: everyone out of reach moves at once, nearer, and holds his fire',
   assert(at().length===3&&at().every(i=>i>=7)&&s.moved<0,at().join());
   assert.strictEqual(s.board.find(p=>p&&p.hero).hp,10);
 });
+ok('the camp: guards walk their beats all at once, wake when Pip has the Gold, and he wins by carrying it out',()=>{
+  const at=J('CAMPAIGN_LEVELS.findIndex(l=>l.loot)'),lv=J('CAMPAIGN_LEVELS['+at+']'),C=lv.cols,sq=([r,c])=>r*C+c;
+  const shut=new Set(lv.obstacles.map(sq));
+  for(const p of lv.black)if(p.beat)p.beat.forEach((b,k)=>{
+    const a=p.beat[(k+1)%p.beat.length];
+    assert(!shut.has(sq(b))&&Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]))===1,'a beat goes one square at a time, round');
+  });
+  let s=E.newGame({seed:1,level:lv});
+  const foes=()=>s.board.map((p,i)=>p&&p.color==='b'?i:-1).filter(i=>i>=0).sort((a,b)=>a-b).join();
+  E.step(s,{type:'skip'});E.botTurn(s);
+  assert.strictEqual(foes(),lv.black.map(p=>sq(p.beat[1])).sort((a,b)=>a-b).join());
+  s=E.newGame({seed:1,level:lv});
+  const i=s.board.findIndex(p=>p&&p.hero),pip=s.board[i];
+  s.board[i]=null;pip.hp=pip.maxHp=30;s.board[sq([2,3])]=pip;
+  E.step(s,{type:'move',from:sq([2,3]),to:sq(lv.loot)});assert(!pip.loot);
+  E.botTurn(s);assert(pip.loot===true&&!s.over);
+  s.board[sq(lv.loot)]=null;s.board[sq([6,0])]=pip;s.turn='w';
+  E.step(s,{type:'move',from:sq([6,0]),to:sq(lv.squares[0])});
+  assert.strictEqual(s.winner,'w');
+  // without the Gold the way out is only a square, and without Pip the night is lost
+  s=E.newGame({seed:1,level:lv});E.step(s,{type:'skip'});assert(!s.over);
+  s.board[s.board.findIndex(p=>p&&p.hero)]=null;E.botTurn(s);assert.strictEqual(s.winner,'b');
+});
+ok('each chapter has one stage of Pip alone, not its last, and only Chapter 1 leaves his skills out',()=>{
+  const solo=J('CAMPAIGN_CHAPTERS.map(ch=>ch.levels.filter(i=>CAMPAIGN_LEVELS[i].white.some(p=>p.hero)))');
+  assert.deepStrictEqual(solo,[[33],[32],[34],[31]]);
+  assert.deepStrictEqual(J('CAMPAIGN_CHAPTERS.map(ch=>ch.levels[ch.levels.length-1])').filter(i=>solo.flat().includes(i)),[]);
+  assert.deepStrictEqual(solo.flat().map(i=>game.run('pipAlone(CAMPAIGN_LEVELS['+i+'])')),[false,true,true,true]);
+});
 console.log(n+'/'+n+' checks passed');

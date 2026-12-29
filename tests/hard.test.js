@@ -13,7 +13,7 @@ ok('every stage of Chapters 2 to 4 where skills count has a Hard version that sa
     assert(lv.hard&&lv.hardNote&&!lv.easy,lv.name);
     const at=[...lv.white,...lv.black,...lv.obstacles.map(([r,c])=>({r,c}))].map(p=>p.r+','+p.c);
     assert.strictEqual(new Set(at).size,at.length,lv.name);
-    assert(lv.white.some(p=>p.type==='king'||lv.swarm&&p.hero)&&(!lv.par||lv.par<=lv.turnLimit),lv.name);
+    assert(lv.white.some(p=>p.type==='king'||(lv.swarm||lv.loot)&&p.hero)&&(!lv.par||lv.par<=lv.turnLimit),lv.name);
     const s=E.newGame({seed:1,level:lv});
     for(const p of s.board)assert(!p||p.hp>0&&p.hp<=p.maxHp,lv.name);
     const shut=new Set(lv.obstacles.map(String));
@@ -22,8 +22,8 @@ ok('every stage of Chapters 2 to 4 where skills count has a Hard version that sa
       assert.strictEqual(new Set(land).size,land.length,lv.name);
       assert(w.turn<(lv.surviveTurns||lv.turnLimit)&&land.every(x=>!shut.has(x)),lv.name);
     }
-    if(lv.swarm)assert.strictEqual(lv.defeat,lv.black.length+lv.waves.reduce((k,w)=>k+w.units.length,0),lv.name);
-    if(lv.waves&&lv.winType==='hold'){
+    if(lv.swarm&&lv.winType==='defeat')assert.strictEqual(lv.defeat,lv.black.length+lv.waves.reduce((k,w)=>k+w.units.length,0),lv.name);
+    if(lv.waves&&lv.winType==='hold'&&!lv.swarm){
       assert(lv.defeat<lv.waves.reduce((k,w)=>k+w.units.length,0)&&lv.goal.includes('beat '+lv.defeat),lv.name);
       assert(lv.hardNote.includes(String(lv.defeat)),lv.name);
     }

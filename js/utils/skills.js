@@ -6,53 +6,56 @@
 // are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE) with the time they were made (SKILLS_AT), and
 // on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
-// Three trees of 8 to 12 skills, one a tab, each made of separate lines (the user, 2026-12-29: "I don't like one tab has
-// small tabs in the skill and so many skills": 45 in five trees became 30, weak ones merged or left out). `at` is a
-// skill's [column, row] on the stone, `needs` the one its arrow comes from, `cost` its points; whatever comes later on a
-// line costs no less. A tree's skills are listed so that whatever one needs stands before it. All the upgrades that other
-// games research are here, so the campaign has no research of its own (the user, 2026-12-28).
-// `power` is something Pip can do besides (splash, push, piercing, a teleport: js/utils/hero-rules.js): it needs him,
-// without an arrow, and is a flag on his `hero`, as are the ones in `also`.
+// Three trees of 8 to 12 skills, one a tab (the user, 2026-12-29: "I don't like one tab has small tabs in the skill and so
+// many skills": 45 in five trees became 30, weak ones merged or left out), branching as Diablo 2's do over six rows (the
+// user, the same day, after a few hours as short lines: "the skill tree branch should look like more of diablo 2"): a
+// skill forks into others, an arrow reaches down past empty rows, two of them meet in one skill, and a few stand alone.
+// `at` is a skill's [column, row] on the stone, `needs` the ones its arrows come from, `cost` its points; whatever comes
+// later on a branch costs no less than the first. A tree's skills are listed row by row, so that whatever one needs
+// stands before it. All the upgrades that other games research are here, so the campaign has no research of its own (the
+// user, 2026-12-28).
+// `power` is something Pip can do besides (splash, push, piercing, a teleport: js/utils/hero-rules.js): a flag on his
+// `hero`, as are the ones in `also`.
 const SKILL_TREE=[
   {name:'Treasury',tint:'amber',skills:[
     {id:'purse',at:[0,0],cost:3,name:'Loose Change',art:'pawn',icon:'coin',text:'Start with 1 more Gold. In Chapter 2, where Gold never grows, 2 more.',line:'+1 Gold',fixedLine:'+2 Gold'},
-    {id:'flask',at:[1,0],cost:3,name:'Elixir Flask',art:'guardian',icon:'extract',text:'Start with 2 more Elixir.',line:'+2 Elixir'},
-    {id:'digger',at:[2,0],cost:3,name:'Extra Hands',art:'pawn',icon:'spawn',text:'One more pawn stands by your King from the start.',line:'a pawn by your King'},
-    {id:'vault',at:[0,2],cost:6,needs:['purse'],name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
-    {id:'barrel',at:[1,2],cost:5,needs:['flask'],name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
-    {id:'mines',at:[2,2],cost:4,needs:['digger'],name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
-    {id:'mud',at:[0,4],cost:4,name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
-    {id:'masonry',at:[2,4],cost:6,needs:['mines'],name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
+    {id:'flask',at:[2,0],cost:3,name:'Elixir Flask',art:'guardian',icon:'extract',text:'Start with 2 more Elixir.',line:'+2 Elixir'},
+    {id:'digger',at:[1,1],cost:3,needs:['purse'],name:'Extra Hands',art:'pawn',icon:'spawn',text:'One more pawn stands by your King from the start.',line:'a pawn by your King'},
+    {id:'vault',at:[0,2],cost:5,needs:['purse'],name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
+    {id:'barrel',at:[2,2],cost:5,needs:['flask'],name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
+    {id:'mines',at:[1,3],cost:4,needs:['digger'],name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
+    {id:'mud',at:[2,4],cost:4,needs:['mines'],name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
+    {id:'masonry',at:[0,5],cost:6,needs:['vault','mines'],name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
   {name:'Army',tint:'red',skills:[
-    {id:'armor',at:[0,0],cost:4,name:'Royal Armor',art:'king',icon:'healthUp',text:'Your King has 2 more Health.',line:'King +2 Health'},
-    {id:'squire',at:[1,0],cost:3,name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
-    {id:'horses',at:[2,0],cost:6,name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
-    {id:'kingsword',at:[0,1],cost:5,needs:['armor'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
-    {id:'guard',at:[1,1],cost:5,needs:['squire'],name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
-    {id:'stride',at:[2,1],cost:5,name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'},
-    {id:'keep',at:[1,2],cost:6,needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'},
-    {id:'lances',at:[1,3],cost:5,name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
-    {id:'blades',at:[0,4],cost:5,needs:['lances'],name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'},
-    {id:'stones',at:[2,4],cost:6,needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'}]},
+    {id:'armor',at:[1,0],cost:4,name:'Royal Armor',art:'king',icon:'healthUp',text:'Your King has 2 more Health.',line:'King +2 Health'},
+    {id:'squire',at:[2,0],cost:3,name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
+    {id:'guard',at:[2,1],cost:5,needs:['squire'],name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
+    {id:'horses',at:[0,2],cost:6,needs:['armor'],name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
+    {id:'kingsword',at:[1,3],cost:5,needs:['armor','guard'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
+    {id:'keep',at:[2,3],cost:6,needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'},
+    {id:'lances',at:[0,4],cost:5,name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
+    {id:'blades',at:[0,5],cost:5,needs:['lances'],name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'},
+    {id:'stones',at:[1,5],cost:6,needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'},
+    {id:'stride',at:[2,5],cost:5,name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'}]},
   // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero. Wren, the story's
   // Bishop, needs none of his
   {name:'Hero',tint:'green',skills:[
-    {id:'pip',at:[0,0],cost:2,name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
-    {id:'wren',at:[2,0],cost:5,name:'Wren Joins',art:'bishop',icon:'spawn',text:'Wren, a Bishop with 2 more Health, stands by your King from the start. If she falls, she is back on the next stage.',line:'Wren joins'},
+    {id:'pip',at:[1,0],cost:2,name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
     {id:'pipmeal',at:[0,1],cost:4,needs:['pip'],name:'Big Breakfast',art:'pip',icon:'healthUp',text:'Pip has 2 more Health.',line:'Pip +2 Health'},
     {id:'pipsword',at:[1,1],cost:3,needs:['pip'],name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
-    {id:'apprentice',at:[2,1],cost:6,needs:['wren'],name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'},
+    {id:'blink',at:[2,1],cost:4,needs:['pip'],power:true,name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square your team can see, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
     {id:'pipshield',at:[0,2],cost:5,needs:['pipmeal'],name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has another 2 Health.',line:'Pip +2 Health'},
-    {id:'captain',at:[1,2],cost:5,needs:['pipsword'],name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'},
-    {id:'cleave',at:[0,3],cost:3,power:true,name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},
-    {id:'pierce',at:[1,3],cost:6,power:true,also:['far'],name:'Piercing Thrust',art:'pip-sw',icon:'pierce',text:'Pip strikes 3 squares far, as far as you can see, through anyone in the way. Every other enemy on that line takes 1 damage.',line:'Pip pierces 3 squares'},
-    {id:'blink',at:[2,3],cost:4,power:true,name:'Blink',art:'pip',icon:'blink',text:'As his move, Pip appears on any free square your team can see, over walls and enemies, but not in undergrowth. Ready again 5 turns later.',line:'Pip can Blink'},
-    {id:'smash',at:[0,4],cost:6,needs:['cleave'],power:true,also:['crash'],name:'Smash',art:'pip-w',icon:'smash',text:'Pip’s hit pushes his target 1 square straight away. If something is in the way, the target and an enemy behind it take 1 more damage. Monsters don’t budge.',line:'Pip pushes his target'},
-    {id:'quick',at:[2,4],cost:4,needs:['blink'],power:true,name:'Quick Blink',art:'pip',icon:'blink',text:'Blink is ready again after 3 turns, not 5.',line:'Blink every 3 turns'}]},
+    {id:'quick',at:[2,2],cost:4,needs:['blink'],power:true,name:'Quick Blink',art:'pip',icon:'blink',text:'Blink is ready again after 3 turns, not 5.',line:'Blink every 3 turns'},
+    {id:'cleave',at:[1,3],cost:3,needs:['pipsword'],power:true,name:'Wide Swing',art:'pip-w',icon:'cleave',text:'Pip’s hit also deals 1 damage to enemies right beside his target, but not to those diagonal to it.',line:'Pip hits beside his target too'},
+    {id:'wren',at:[0,4],cost:5,name:'Wren Joins',art:'bishop',icon:'spawn',text:'Wren, a Bishop with 2 more Health, stands by your King from the start. If she falls, she is back on the next stage.',line:'Wren joins'},
+    {id:'captain',at:[2,4],cost:5,needs:['cleave'],name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'},
+    {id:'apprentice',at:[0,5],cost:6,needs:['wren'],name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'},
+    {id:'pierce',at:[1,5],cost:5,needs:['cleave','captain'],power:true,also:['far'],name:'Piercing Thrust',art:'pip-sw',icon:'pierce',text:'Pip strikes 3 squares far, as far as you can see, through anyone in the way. Every other enemy on that line takes 1 damage.',line:'Pip pierces 3 squares'},
+    {id:'smash',at:[2,5],cost:5,needs:['captain'],power:true,also:['crash'],name:'Smash',art:'pip-w',icon:'smash',text:'Pip’s hit pushes his target 1 square straight away. If something is in the way, the target and an enemy behind it take 1 more damage. Monsters don’t budge.',line:'Pip pushes his target'}]},
 ];
 const skillCost=(b,k)=>b.skills[k].cost;
 // which skills of its tree this one needs learned first
-const skillNeeds=(b,k)=>(b.skills[k].needs||(b.skills[k].power?['pip']:[])).map(id=>b.skills.findIndex(x=>x.id===id));
+const skillNeeds=(b,k)=>(b.skills[k].needs||[]).map(id=>b.skills.findIndex(x=>x.id===id));
 // what a skill of the 45 is now, for picks made before: those left out give their points back (Lookout, Long View, Swift
 // Strip, Sturdy Pawns, Veterans, Switch Stance, Trade Places)
 const SKILL_MERGED={pocket:'purse',bottle:'flask',crown:'armor',staff:'lances',pipboots:'pipmeal',wrencharm:'wren',far:'pierce',crash:'smash'};
@@ -208,13 +211,13 @@ function skillsLine(lv){
 // box that describes the skill under the mouse. A tap on a skill keeps it in that box, where it is learned, so a
 // tap to read never spends a point.
 let skillShown=null,skillTab=0,skillTapped=0;
-// the stone is 3 columns wide and 5 rows deep, 300 x 480 in the grooves' own units. A groove goes straight down to a
+// the stone is 3 columns wide and 6 rows deep, 300 x 480 in the grooves' own units. A groove goes straight down to a
 // skill in the same column, or out of the side of the one it comes from and down into the next column's; it is lit
 // once that one is learned, and two of them can share the last stretch
 function skillGrooveList(b){
-  return b.skills.flatMap((s,k)=>(s.needs?skillNeeds(b,k):[]).map(from=>{
-    const [c,r]=s.at,[c0,r0]=b.skills[from].at,x=c*100+50,x0=c0*100+50,end=' V'+(r*96+1);
-    return {from,d:c===c0?'M'+x+' '+(r0*96+73)+end:'M'+(x0+(c>c0?26:-26))+' '+(r0*96+30)+' H'+x+end};
+  return b.skills.flatMap((s,k)=>skillNeeds(b,k).map(from=>{
+    const [c,r]=s.at,[c0,r0]=b.skills[from].at,x=c*100+50,x0=c0*100+50,end=' V'+(r*80+1);
+    return {from,d:c===c0?'M'+x+' '+(r0*80+62)+end:'M'+(x0+(c>c0?26:-26))+' '+(r0*80+25)+' H'+x+end};
   }));
 }
 function showSkillTree(){
@@ -257,7 +260,7 @@ function renderSkillTree(){
   stone.className='tint-'+b.tint;
   stone.innerHTML=skillGrooves(b,have)+b.skills.map((s,k)=>{
     const why=skillBlock(b,k),cls=why==='learned'?' learned':why?' shut':' open';
-    return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" style="left:'+(s.at[0]*100/3)+'%;top:'+(s.at[1]*20)+'%"'
+    return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" style="left:'+(s.at[0]*100/3)+'%;top:'+(s.at[1]*100/6)+'%"'
       +' onclick="pickSkill(\''+s.id+'\')" onpointerenter="peekSkill(event,\''+s.id+'\')" onpointerleave="peekSkill(event)"'
       +' aria-label="'+s.name+', '+(why==='learned'?'learned':pointsText(skillCost(b,k)))+'">'
       +'<span class="skill-tile"><span class="skill-art">'+(s.up?'<svg viewBox="0 0 48 48">'+UPGRADE_ART[s.up]+'</svg>':pieceSVG(s.art,'w','forest',44,true))+'</span><i>'+uiLabel(s.icon,'')+'</i>'

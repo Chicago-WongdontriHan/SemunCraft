@@ -17,10 +17,15 @@ ok('three trees of 8 to 12 skills, each with a name, an ID and a square of its o
     for(const s of b.skills)assert(s.cost>=2&&s.cost<=6&&(s.needs||[]).every(id=>b.skills.find(x=>x.id===id).cost<=s.cost),s.name);
   }
 });
-ok('every tree is made of separate lines, and arrows end on a skill further down',()=>{
+ok('every tree branches as in Diablo 2: forks, arrows past empty rows, two that meet; and arrows end on a skill further down',()=>{
   for(const b of tree){
     const at=id=>b.skills.findIndex(s=>s.id===id);
-    assert(b.skills.filter(s=>!s.needs).length>=4,b.name);
+    const needs=b.skills.flatMap(s=>s.needs||[]);
+    assert(b.skills.filter(s=>!s.needs).length>=2,b.name);
+    assert(new Set(needs).size<needs.length,b.name+' has no fork');
+    assert(b.skills.some(s=>(s.needs||[]).length>1),b.name+' has no join');
+    assert(b.skills.some(s=>(s.needs||[]).some(id=>s.at[1]-b.skills[at(id)].at[1]>1)),b.name+' has no long arrow');
+    assert(b.skills.every(s=>s.at[0]<3&&s.at[1]<6),b.name);
     b.skills.forEach((s,k)=>(s.needs||[]).forEach(id=>{
       const p=b.skills[at(id)];assert(p&&at(id)<k&&p.at[1]<s.at[1]&&Math.abs(p.at[0]-s.at[0])<2,s.name);
       // no other skill stands under the arrow: down s's column, below its parent's row
@@ -32,10 +37,10 @@ ok('picks from the old trees become what they were merged into, and what was lef
   assert.deepStrictEqual(learned(['purse','pocket','flask','bottle','vault'],40),['purse','flask','vault']);
   assert.deepStrictEqual(learned(['crown','armor','shields','veterans','horses'],40),['armor','horses']);
   assert.deepStrictEqual(learned(['watch','view','strip','staff','lances'],40),['lances']);
-  assert.deepStrictEqual(learned(['pip','pipmeal','pipboots','stance','pierce','far','swap'],40),['pip','pipmeal','pierce']);
+  assert.deepStrictEqual(learned(['pip','pipmeal','pipboots','stance','pierce','far','swap'],40),['pip','pipmeal','pipsword','cleave','captain','pierce']);
   assert.deepStrictEqual(learned(['crown'],4),['armor']);
   for(const id of J('Object.keys(SKILL_MERGED)'))assert(!ids.includes(id)&&ids.includes(J('SKILL_MERGED')[id]),id);
-  for(const id of ids){const got=learned([id],87);assert(got.includes(id));assert(got.length<5,id);}
+  for(const id of ids){const got=learned([id],87);assert(got.includes(id));assert(got.length<7,id);}
 });
 ok('nothing is learned past the points there are',()=>{
   for(const p of [0,1,2,7,30,83]){learned(ids,p);assert(J('skillsSpent(skillsLearned())')<=p);}
@@ -64,8 +69,8 @@ ok('Pip’s powers need him, and are learned along with him',()=>{
   learned([],20);
   assert.strictEqual(block('blink'),'Requires Pip Joins');
   assert.deepStrictEqual(learned(['pip','blink'],20),['pip','blink']);
-  assert.strictEqual(block('quick'),'');assert.strictEqual(block('smash'),'Requires Wide Swing');
-  assert.deepStrictEqual(learned(['smash'],20),['pip','cleave','smash']);
+  assert.strictEqual(block('quick'),'');assert.strictEqual(block('smash'),'Requires Captain Pip');
+  assert.deepStrictEqual(learned(['smash'],20),['pip','pipsword','cleave','captain','smash']);
   const hero=level(['pip','pierce','cleave','smash'],J('CAMPAIGN_LEVELS.findIndex(l=>l.name==="The Outer Isle")')).white.find(p=>p.hero).hero;
   assert(hero.pierce&&hero.far&&hero.smash&&hero.crash&&!hero.blink);
 });

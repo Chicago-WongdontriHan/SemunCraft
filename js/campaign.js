@@ -441,7 +441,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:3, enemyGold:0,
     par:16, turnLimit:35, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,0],[3,6]], tiles:[[3,3,'mine'],[2,1,'undergrowth'],[2,5,'undergrowth']],
-    skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}],smash:[{type:'queen',r:1,c:1}]},   // Magpie walks into the guards beside the King: he brings some too
+    skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}],smash:[{type:'queen',r:1,c:1}],pierce:[{type:'rook',r:0,c:5}]},   // Magpie walks into the guards beside the King: he brings some too
     white:[{type:'king',r:6,c:3},{type:'knight',r:5,c:2},{type:'pawn',r:5,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:5,sword:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
     story:{where:'A thief\'s camp in the jungle. Everything in it is shiny.',

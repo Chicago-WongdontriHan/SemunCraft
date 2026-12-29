@@ -22,6 +22,17 @@ class_name = "RoomList"
 name = "PLAYERS"
 class_name = "Players"
 
+# comments to the developer (utils/comments.js), read with read-comments.js
+[[d1_databases]]
+binding = "COMMENTS"
+database_name = "semuncraft-comments"
+database_id = "2e11482c-1880-4fbd-b7ac-f3669687842c"
+
+[[ratelimits]]
+name = "COMMENT_LIMIT"
+namespace_id = "2901"
+simple = { limit = 4, period = 60 }
+
 # the Firebase project whose Google sign-ins the server accepts (utils/auth.js); `wrangler dev` uses
 # .dev.vars instead, a test project the tests sign tokens for
 [vars]

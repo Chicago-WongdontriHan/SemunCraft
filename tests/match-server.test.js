@@ -668,6 +668,20 @@ function upgradeStatus(origin){
     req.end();
   });
 }
+// comments to the developer (server/utils/comments.js): last but one, since only four a minute are taken from here
+async function comments(){
+  const send=(body,token,origin)=>account('POST','/comment',token,body,origin);
+  const run=crypto.randomBytes(3).toString('hex'),a=idToken('com-'+run),name='Com '+run;
+  await account('POST','/me/name',a,{name});
+  check((await send({words:'   '})).body.error==='empty','a comment of nothing is refused');
+  check((await send({words:'x'.repeat(1001)})).body.error==='toolong','and one that is too long');
+  const res=await send({words:'Hello '+run+'\nsecond line',name:'Me',version:'v'},undefined,'https://chicago-wongdontrihan.github.io');
+  check(res.body.sent===true&&res.headers.get('access-control-allow-origin')==='https://chicago-wongdontrihan.github.io','a guest\'s comment is taken, and the game\'s page may read the answer');
+  check((await send({words:'Signed '+run,name:'Someone else'},a)).body.sent===true,'and a signed-in player\'s');
+  check((await send({words:'again'})).body.error==='soon','a fifth within a minute has to wait');
+  check((await send({words:'x'},undefined,'https://example.com')).status===403,'another site may not send any');
+  check((await account('POST','/me/delete',a)).body.deleted,'an account with a comment can be deleted');
+}
 async function origins(){
   check(await upgradeStatus('https://example.com')===403,'another site is refused');
   check(await upgradeStatus('https://chicago-wongdontrihan.github.io')===101,'the GitHub Pages site may connect');
@@ -675,7 +689,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['comments',comments],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

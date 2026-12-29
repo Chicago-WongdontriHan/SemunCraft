@@ -1415,6 +1415,21 @@ body.replay :is(#btn-mapcheat,#btn-restart,#btn-undo){display:none !important;}
 #encyclopedia{display:none;position:fixed;inset:0;z-index:205;background:rgba(0,0,0,.8);align-items:center;justify-content:center;}
 #encyclopedia.show{display:flex;}
 #ency-box{width:min(96vw,680px);height:min(94vh,780px);box-sizing:border-box;padding:14px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);box-shadow:0 0 50px #000;font-family:var(--ui-font);color:var(--parch);}
+/* a comment to the developer (js/utils/comments.js) */
+#comment{display:none;position:fixed;inset:0;z-index:205;background:rgba(0,0,0,.8);align-items:center;justify-content:center;}
+#comment.show{display:flex;}
+#cm-box{width:min(94vw,480px);max-height:94vh;box-sizing:border-box;padding:16px 18px;display:flex;flex-direction:column;gap:12px;background:linear-gradient(var(--leather-a),var(--leather-b));border:2px solid var(--gold);border-radius:var(--ui-r);box-shadow:0 10px 40px #000;font-family:var(--ui-font);color:var(--parch);}
+#cm-box h2{margin:0;font-weight:400;font-size:var(--m-title);letter-spacing:.05em;line-height:1.15;text-align:center;color:var(--gold-lit);text-shadow:0 2px 0 #2A1706;}
+#cm-box p{margin:0;font-size:var(--m-text);line-height:1.35;text-align:center;}
+#cm-box #cm-say{font-size:var(--m-small);height:2.7em;color:var(--parch-dim);}
+#cm-box #cm-say.bad{color:#FFB3A6;}
+#cm-words{box-sizing:border-box;width:100%;height:190px;flex-shrink:1;min-height:70px;resize:none;padding:10px;border:2px solid var(--gold);border-radius:var(--ui-r);background:var(--inset);color:var(--parch);font:400 var(--m-text)/1.4 var(--ui-font);}
+#cm-words::placeholder{color:var(--parch-dim);}
+#cm-btns{display:flex;justify-content:center;gap:12px;}
+#cm-btns .skill-btn{font-size:var(--m-text);min-width:110px;}
+#cm-btns .gold{background:linear-gradient(var(--gold-lit),var(--gold));color:var(--ink);}
+#cm-btns button:disabled{opacity:.5;cursor:default;}
+@media (max-height:560px) and (orientation:landscape){#cm-box{gap:6px;padding:9px 16px;}#cm-box #cm-say{height:1.35em;}}
 #ency-box :is(h2,h3,h4,b){font-weight:400;margin:0;}
 #ency-box h2{font-size:var(--m-title);letter-spacing:.05em;line-height:1.15;text-align:center;color:var(--gold-lit);text-shadow:0 2px 0 #2A1706;}
 #ency-tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;}
@@ -2029,6 +2044,7 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
     </div>
     <div id="set-btns">
       <button class="ui-btn" id="set-ency" onclick="openEncyclopedia()">📖 Encyclopedia</button>
+      <button class="ui-btn" id="set-comment" onclick="openComment()">✉️ Comment</button>
       <button class="ui-btn" id="set-training" onclick="openTraining()">🛠 Training</button>
       <button class="ui-btn" onclick="toggleBgm()" id="btn-bgm-toggle">⏸ Pause BGM</button>
       <button class="ui-btn" id="set-reset" onclick="resetAsk()">Reset progress</button>
@@ -2044,6 +2060,20 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
     <div id="ency-tabs" role="tablist"></div>
     <div id="ency-page"></div>
     <button class="skill-btn" id="ency-back" onclick="closeMenu('encyclopedia')">↺ Back</button>
+  </div>
+</div>
+
+<!-- ── A COMMENT TO THE DEVELOPER, over Settings (js/utils/comments.js) ── -->
+<div id="comment">
+  <div id="cm-box" role="dialog" aria-modal="true" aria-labelledby="cm-title">
+    <h2 id="cm-title">Comment</h2>
+    <p>Found a problem, or have an idea? Write to the developer.</p>
+    <textarea id="cm-words" maxlength="1000" aria-label="Your comment" placeholder="Your comment" oninput="commentTyped()"></textarea>
+    <p id="cm-say" role="status"></p>
+    <div id="cm-btns">
+      <button class="skill-btn" onclick="closeMenu('comment')">↺ Back</button>
+      <button class="skill-btn gold" id="cm-send" onclick="commentSend()">Send</button>
+    </div>
   </div>
 </div>
 
@@ -2139,6 +2169,7 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
 <script src="js/utils/boss-art.js?v=20261229m"></script>
 <script src="js/utils/pirates.js?v=20261229m"></script>
 <script src="js/utils/beach.js?v=20261229m"></script>
+<script src="js/utils/comments.js?v=20261229m"></script>
 <script src="js/utils/undo.js?v=20261229m"></script>
 <script src="js/utils/camp.js?v=20261229m"></script>
 <script src="js/utils/ending.js?v=20261229m"></script>

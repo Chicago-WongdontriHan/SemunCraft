@@ -24,6 +24,7 @@
 //   POST /me/replay   {data} in, {code} out: hold a replay under a short code (utils/replays.js)
 // anyone, signed in or not:
 //   GET  /replay/<CODE>  {data}: that replay
+//   POST /comment        {words, name, version} in, {sent: true} or {error} out: a comment to the developer (utils/comments.js)
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)
 // Deploy: `wrangler deploy` in this folder (wrangler.toml). Local: `wrangler dev`.
@@ -32,6 +33,7 @@ import { Players } from './utils/players.js';
 import { Room } from './utils/room.js';
 import { RoomList } from './utils/room-list.js';
 import { bearerToken, offeredProtocols, protocolToken, verifyIdToken } from './utils/auth.js';
+import { addComment, unnameComments } from './utils/comments.js';
 import { MAX_REPLAY, isReplayCode } from './utils/replays.js';
 import { PROTOCOL, isRoomCode, newRoomCode, originAllowed } from './utils/protocol.js';
 
@@ -108,7 +110,7 @@ async function account(request, env, url, origin) {
     const data = isReplayCode(shared[1]) ? await players(env).replay(shared[1]) : null;
     return data ? reply({ data }) : reply({ error: 'gone' }, 404);
   }
-  const routes = { '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
+  const routes = { '/comment': 'POST', '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
   const method = routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
@@ -119,11 +121,23 @@ async function account(request, env, url, origin) {
   }
   if (request.method !== method) return reply({ error: 'method' }, 405);
 
-  const claims = await verifyIdToken(bearerToken(request), env);
-  if (!claims) return reply({ error: 'signin' }, 401);
+  const token = bearerToken(request), claims = token ? await verifyIdToken(token, env) : null;
   const store = players(env);
+  if (url.pathname === '/comment') {
+    // a few a minute from one address, which is counted by Cloudflare and not written down
+    if (!(await env.COMMENT_LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' })).success) return reply({ error: 'soon' });
+    const words = await request.text();
+    if (words.length > 10000) return reply({ error: 'toolong' });
+    let comment = null;
+    try { comment = JSON.parse(words); } catch (e) { /* refused as empty */ }
+    return reply(await addComment(env.COMMENTS, comment || {}, claims ? await store.lookup(claims.sub) : null));
+  }
+  if (!claims) return reply({ error: 'signin' }, 401);
   if (url.pathname === '/me') return reply(await store.profile(claims.sub));
-  if (url.pathname === '/me/delete') return reply(await store.remove(claims.sub));
+  if (url.pathname === '/me/delete') {
+    await unnameComments(env.COMMENTS, await store.lookup(claims.sub));
+    return reply(await store.remove(claims.sub));
+  }
   let body = {};
   const sent = await request.text();
   if (sent.length > (url.pathname === '/me/replay' ? MAX_REPLAY + 100 : 10000)) return reply({ error: 'toolong' }, 413);

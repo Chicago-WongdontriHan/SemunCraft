@@ -68,8 +68,8 @@ function showNextStage(){
 function chapterStages(ch){return ch.bonus===undefined?ch.levels:[...ch.levels,ch.bonus];}
 function campaignStages(){return CAMPAIGN_CHAPTERS.flatMap(chapterStages);}
 function chapterAbout(c,open){
-  return '<b>Chapter '+(c+1)+': '+CAMPAIGN_CHAPTERS[c].name+'</b>'
-    +(open||!c?CAMPAIGN_CHAPTERS[c].desc:'<span class="skill-need">Win every stage of '+CAMPAIGN_CHAPTERS[c-1].name+' to open this chapter.</span>');
+  return landBanner(CAMPAIGN_CHAPTERS[c].theme)+'<b>Chapter '+(c+1)+': '+CAMPAIGN_CHAPTERS[c].name+'</b>'
+    +(open||!c?'<span>'+CAMPAIGN_CHAPTERS[c].desc+'</span>':'<span class="skill-need">Win every stage of '+CAMPAIGN_CHAPTERS[c-1].name+' to open this chapter.</span>');
 }
 // the same height on every chapter's tab (js/utils/fit-size.js); the page is on screen only after it is drawn
 function fitChapterAbout(){
@@ -87,10 +87,11 @@ function renderCampaignSelect(){
   sk.innerHTML='Skill Tree <small>'+pointsText(pts)+' to spend</small>';
   document.getElementById('campaign-tabs').innerHTML=CAMPAIGN_CHAPTERS.map((ch,c)=>{
     const all=chapterStages(ch),open=all.some(i=>levelUnlocked(i,progress)),got=all.reduce((n,i)=>n+(progress[i]||0),0);
-    return '<button type="button" role="tab" class="chapter-tab'+(open?'':' shut')+'" aria-selected="'+(chapterOpen===c)+'" onclick="pickChapter('+c+')" aria-label="Chapter '+(c+1)+', '+ch.name+(open?'':', locked')+'">'
-      +'<span class="chapter-art">'+pieceSVG(ch.art,'w',ch.theme,40,true)+'</span><b>'+['I','II','III','IV','V','VI'][c]+'</b><small>'+(open?'★ '+got+'/'+3*all.length:'Locked')+'</small></button>';
+    return '<button type="button" role="tab" class="chapter-tab land-'+ch.theme+(open?'':' shut')+'" aria-selected="'+(chapterOpen===c)+'" onclick="pickChapter('+c+')" aria-label="Chapter '+(c+1)+', '+ch.name+(open?'':', locked')+'">'
+      +landScene(ch.theme)+'<span class="chapter-art">'+pieceSVG(ch.art,'w',ch.theme,40,true)+'</span><b>'+['I','II','III','IV','V','VI'][c]+'</b><small>'+(open?'★ '+got+'/'+3*all.length:'Locked')+'</small></button>';
   }).join('');
   const ch=CAMPAIGN_CHAPTERS[chapterOpen];
+  setLand(document.getElementById('campaign-select-box'),ch.theme);   // js/utils/chapter-land.js
   const open=chapterStages(ch).some(i=>levelUnlocked(i,progress));
   document.getElementById('chapter-about').innerHTML=chapterAbout(chapterOpen,open);
   fitChapterAbout();

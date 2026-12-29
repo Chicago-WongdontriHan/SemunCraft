@@ -618,6 +618,7 @@ function showBriefing(i){
   mapTheme=CAMPAIGN_LEVELS[i].theme; // the portraits are drawn in the map's own piece set
   const box=document.getElementById('briefing-box');
   fillBriefing(box,i);
+  setLand(box,mapTheme);   // in the colours of its land (js/utils/chapter-land.js)
   document.getElementById('campaign-select').classList.remove('show');
   document.getElementById('briefing').classList.add('show');
   fitBriefing();

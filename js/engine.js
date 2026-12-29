@@ -11,6 +11,8 @@
 
 // the campaign's monsters (js/utils/boss-rules.js), one set of rules for this engine and the browser game
 const Boss=typeof module!=='undefined'&&module.exports?require('./utils/boss-rules.js'):root.SemunBoss;
+// Chapter 3's enemies going for whoever stands on the goal (js/utils/press-goal.js), shared the same way
+const Press=typeof module!=='undefined'&&module.exports?require('./utils/press-goal.js'):root.SemunPress;
 // how the campaign's hero strikes with the skill tree's Powers (js/utils/hero-rules.js), shared the same way
 const Hero=typeof module!=='undefined'&&module.exports?require('./utils/hero-rules.js'):root.SemunHero;
 // and how a swarm comes on (js/utils/swarm-rules.js)
@@ -1812,7 +1814,17 @@ function reactiveAI(s,events){
 //   hunter (default) walk at White's King, or the nearest piece when there is none
 //   turtle            hold the ground they were given and only answer threats
 //   raider            go for White's weakest piece instead of the King
+// `toGoal` on a level: while White stands on one of its squares, Black presses that piece (js/utils/press-goal.js)
+function pressGoal(s,events){
+  if(!s.level||!s.level.toGoal)return false;
+  const movers=[];s.board.forEach((p,i)=>{if(p&&p.color==='b'&&p.type!=='siege'&&!p.boss&&!s.acted.includes(i))movers.push(i);});
+  const go=Press.plan({C:s.cols,R:s.rows,B:s.board,blocked:i=>!!s.blocked[i],range:(i,type)=>aiRange(s,i,type)},s.level.squares,movers);
+  if(go===undefined)return false;
+  if(go){const p=s.board[go.from];if(p.type==='pawn')p.firstMove=false;botMove(s,go.from,go.to,events);}
+  return true;
+}
 function campaignAI(s,events){
+  if(pressGoal(s,events))return;
   if(reactiveAI(s,events))return;
   const profile=(s.level&&s.level.enemy)||'hunter';
   if(profile==='turtle')return;

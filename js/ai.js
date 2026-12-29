@@ -377,9 +377,24 @@ function reactiveAI(){
   return false;
 }
 
+// `toGoal` on a level: while White stands on one of its squares, Black presses that piece (pressGoal in engine.js)
+function pressGoal(){
+  if(!campaignLevel||!campaignLevel.toGoal)return false;
+  const movers=[];pieces.forEach((p,i)=>{if(p&&p.color==='b'&&p.type!=='siege'&&!p.boss&&!blackActed.has(i))movers.push(i);});
+  const go=SemunPress.plan({C:COLS,R:ROWS,B:pieces,blocked:i=>isTileBlocked(i),range:aiRange},campaignLevel.squares,movers);
+  if(go===undefined)return false;
+  if(!go){finishBlackTurn();return true;}
+  const p=pieces[go.from];if(p.type==='pawn')p.firstMove=false;
+  pieces[go.to]=p;pieces[go.from]=null;delete p.unmoved;
+  addLog('Black advances');blackLastFrom=go.from;blackLastTo=go.to;
+  render();animatePieceMove(go.from,go.to,p.type,'b',true,()=>{},p.type==='knight'?260:180);
+  blackMovedThisTurn=go.to;
+  setTimeout(()=>finishBlackTurn(),280);return true;
+}
 function campaignAI(){
   // campaign AI: no spawning; answer threats, then move by the level's enemy profile — hunter walks at
   // the King, turtle holds its ground, raider goes for your weakest piece (campaignAI in engine.js)
+  if(pressGoal())return;
   if(reactiveAI())return;
   const profile=(campaignLevel&&campaignLevel.enemy)||'hunter';
   if(profile==='turtle'){finishBlackTurn();return;}

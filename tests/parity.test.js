@@ -332,6 +332,17 @@ section('campaign levels vs the campaign AI',stats=>{
     LEVELS[level].enemy=enemy;
   }
 });
+// Chapter 3's enemies go for whoever stands on the goal (js/utils/press-goal.js): a strong piece of every kind there, so
+// that they press it for many turns. White keeps skipping, or moves at random like everywhere else.
+section('Chapter 3: a strong piece on the goal',stats=>{
+  for(let level=0;level<LEVELS.length;level++)if(LEVELS[level].toGoal)for(const prefer of['skip',undefined])for(let seed=1;seed<=SEEDS;seed++)
+    playClassic({seed,level,prefer,plant:s=>{
+      const type=['pawn','knight','bishop','rook','queen','paladin','guardian'][seed%7],h=E.STATS[type].maxHp+6,goals=LEVELS[level].squares,[r,c]=goals[seed%goals.length];
+      const p={type,color:'w',hp:h,maxHp:h};if(type==='bishop')p.mana=2;
+      s.board[r*s.cols+c]=p;
+      game.set('pieces',s.board.map(p=>E.copyPiece?E.copyPiece(p):JSON.parse(JSON.stringify(p))));
+    }},'the goal held, level '+(level+1)+' seed '+seed,stats);
+});
 // The monsters (js/utils/boss-rules.js), each against a full army of White's, so that they live through all their
 // patterns, are hit by every kind of piece (the Paladin's lance and the meteor too) and often fall.
 section('the monsters, against every kind of piece',stats=>{

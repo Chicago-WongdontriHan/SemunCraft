@@ -31,17 +31,17 @@ const EASY={
   14:()=>({spawnLimit:6,turnLimit:55,black:less(14,1,p=>p.r===3),easyNote:'2 more Gold, 10 more turns, one knight fewer, and '+LESS1}),
   15:()=>({spawnLimit:11,turnLimit:60,black:less(15,1,p=>p.type==='pawn'&&p.c===3),desc:'A queen, two rooks and two helmets. Hold near your King, then strike back.',easyNote:'2 more Gold, 10 more turns, one helmet fewer, and the queen and rooks have 1 less Health'}),
   // Chapter 3: more Gold, smaller waves (on the same turns, or near them)
-  16:()=>({gold:4,easyNote:'3 more Gold, and a smaller last wave',
-    waves:[{turn:2,units:[['knight',0,2],['pawn',0,4]]},{turn:4,units:[['rook',0,3]]},{turn:7,units:[['rook',3,6]]}]}),
-  17:()=>({gold:4,easyNote:'2 more Gold, and smaller waves',
-    waves:[{turn:2,units:[['knight',0,2]]},{turn:4,units:[['pawn',0,3]]},{turn:6,units:[['bishop',0,3]]},{turn:8,units:[['rook',4,6]]},{turn:11,units:[['rook',0,3]]}]}),
-  18:()=>({gold:8,easyNote:'5 more Gold, and smaller waves',skillFoes:{pip:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:4}]},   // or Pip, left on the mine, lasts alone
-    waves:[{turn:2,units:[['knight',4,0]]},{turn:5,units:[['knight',1,6]]},{turn:8,units:[['rook',2,0],['knight',4,0]]},{turn:11,units:[['rook',2,6],['knight',4,6]]},{turn:13,units:[['rook',1,0],['rook',2,6]]}]}),
-  19:()=>({gold:8,easyNote:'6 more Gold, and smaller waves',
-    waves:[{turn:1,units:[['pawn',0,3,true]]},{turn:5,units:[['pawn',0,2,true],['pawn',0,4,true]]},{turn:9,units:[['rook',0,3]]},{turn:12,units:[['pawn',0,2,true],['pawn',0,4,true]]}],
+  16:()=>({gold:6,easyNote:'5½ more Gold, and smaller waves',
+    waves:[{turn:2,units:[['knight',0,2]]},{turn:4,units:[['rook',0,3],['knight',2,0]]},{turn:7,units:[['rook',3,6]]}]}),
+  17:()=>({gold:8,easyNote:'5½ more Gold, and smaller waves',
+    waves:[{turn:3,units:[['knight',0,2]]},{turn:5,units:[['rook',0,5]]},{turn:8,units:[['bishop',3,6]]},{turn:11,units:[['rook',0,3]]},{turn:13,units:[['pawn',0,4]]}]}),
+  18:()=>({gold:9,easyNote:'6 more Gold, and smaller waves',skillFoes:{pip:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:4}]},   // or Pip, left on the mine, lasts alone
+    waves:[{turn:2,units:[['knight',4,0],['bishop',5,0]]},{turn:5,units:[['rook',0,5]]},{turn:8,units:[['rook',0,1],['knight',0,4]]},{turn:11,units:[['rook',0,6],['knight',0,5]]},{turn:15,units:[['rook',1,0]]}]}),
+  19:()=>({gold:10,easyNote:'9 more Gold, and smaller waves',
+    waves:[{turn:2,units:[['pawn',1,6,true],['pawn',0,2,true]]},{turn:5,units:[['pawn',0,2,true],['pawn',0,1,true]]},{turn:9,units:[['rook',0,3]]},{turn:13,units:[['pawn',0,3,true]]}],
     story:Object.assign({},CAMPAIGN_LEVELS[19].story,{win:[['pip','I counted every helmet, sire. Nobody is wearing them now.']]})}),
-  20:()=>({gold:8,easyNote:'5 more Gold, and smaller waves',
-    waves:[{turn:2,units:[['knight',0,1]]},{turn:5,units:[['bishop',4,0]]},{turn:8,units:[['rook',3,6]]},{turn:12,units:[['rook',0,2]]},{turn:16,units:[['knight',0,5]]},{turn:20,units:[['rook',5,0],['rook',5,6]]}]}),
+  20:()=>({gold:10,easyNote:'6 more Gold, and smaller waves',
+    waves:[{turn:3,units:[['rook',4,6]]},{turn:6,units:[['knight',0,2]]},{turn:9,units:[['rook',1,0],['rook',1,6]]},{turn:12,units:[['rook',0,5]]},{turn:17,units:[['pawn',5,6]]},{turn:22,units:[['rook',3,0]]}]}),
   // Chapter 4: more Gold for you, less for him, and a weaker King
   21:()=>({gold:12,enemyGold:0,turnLimit:70,black:weakKing(21,2),easyNote:'3 more Gold and 10 more turns; he starts without Gold, and his King has 2 less Health'}),
   22:()=>({gold:11,enemyGold:0,turnLimit:80,black:weakKing(22,2,p=>p.type==='rook'),easyNote:'3 more Gold and 10 more turns; he starts without Gold or his rook, and his King has 2 less Health'}),

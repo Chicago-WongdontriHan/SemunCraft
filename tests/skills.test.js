@@ -96,6 +96,18 @@ ok('a second quick tap learns a skill, one tap or a slow second one only shows i
   assert.deepStrictEqual(tap('keep',900),['armor']);
   assert.deepStrictEqual(tap('keep',100),['armor']);   // not without the ones before it
 });
+ok('a learned skill goes back by a double tap or its button, with those that need it, and gives their points back',()=>{
+  const points=60;learned(['pip','pipsword','cleave','captain','blink','purse'],points);
+  const left=()=>J('skillPointsLeft()'),was=left();
+  assert(J('skillCardHtml("cleave")').includes('Also takes back Captain Pip')&&J('skillCardHtml("cleave")').includes('+8 points'));
+  assert(J('unlearnSkill("cleave")'));
+  assert.deepStrictEqual(J('skillsLearned()').sort(),['blink','pip','pipsword','purse']);
+  assert.strictEqual(left(),was+8);
+  assert.strictEqual(J('unlearnSkill("cleave")'),false);
+  assert.deepStrictEqual(learned(['armor'],20),['armor']);
+  game.run('__now+=5000;pickSkill("armor")');assert.deepStrictEqual(J('skillsLearned()'),['armor']);
+  game.run('__now+=200;pickSkill("armor")');assert.deepStrictEqual(J('skillsLearned()'),[]);
+});
 ok('where Pip stands alone, his Health and Powers come on top of what the stage gives him',()=>{
   const at=J('CAMPAIGN_LEVELS.findIndex(l=>l.swarm)'),hero=have=>level(have,at).white[0].hero,bare=hero([]);
   assert(bare.whirl&&bare.blink&&bare.captain&&bare.sword);

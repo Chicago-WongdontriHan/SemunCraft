@@ -284,25 +284,27 @@ function renderSkillCard(id){
   card.innerHTML=skillCardHtml(id);
   // as tall as the longest skill's, still locked (js/utils/fit-size.js)
   keepSize(card,'',()=>[skillCardHtml(null),...SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>
-    skillCardHtml(s.id,skillNeeds(b,k).length?'Requires '+needsText(b,skillNeeds(b,k)):'9 more points needed')))],(c,x)=>{c.innerHTML=x;});
+    skillCardHtml(s.id,skillNeeds(b,k).length?'Requires '+needsText(b,skillNeeds(b,k)):'9 more points needed'))),...SKILL_TREE.flatMap(b=>b.skills.map(s=>skillCardHtml(s.id,'',true)))],(c,x)=>{c.innerHTML=x;});
 }
-function skillCardHtml(id,need){
+function skillCardHtml(id,need,all){   // `all`: as if every skill were learned, to measure the box
   const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
-  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage. Double-click a skill to learn it.</p>';
-  const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=need||skillBlock(b,k);
+  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage. Double-click a skill to learn it, or to take it back.</p>';
+  const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=all?'learned':need||skillBlock(b,k);
+  const falls=why==='learned'?skillFalls(b,k,all?b.skills.map(x=>x.id):skillsLearned()):[],others=falls.filter(x=>x!==s).map(x=>x.name);
   return '<b>'+s.name+'</b><p>'+s.text+'</p>'
-    +(why==='learned'?'<span class="skill-state">Learned</span>'
+    +(why==='learned'?(others.length?'<span class="skill-need">Also takes back '+others.join(', ').replace(/, ([^,]*)$/,' and $1')+'</span>':'<span class="skill-state">Learned</span>')
+      +'<button type="button" class="skill-btn" onclick="unlearnSkill(\''+s.id+'\')">Take back · +'+pointsText(falls.reduce((n,x)=>n+x.cost,0))+'</button>'
       :(why?'<span class="skill-need">'+why+'</span>':'')
         +'<button type="button" class="skill-btn" onclick="learnSkill(\''+s.id+'\')"'+(why?' disabled':'')+'>Learn · '+pointsText(skillCost(b,k))+'</button>');
 }
 function pickSkillTab(n){skillTab=n;skillShown=null;renderSkillTree();}
-// a second tap on the same skill right after the first learns it, if it can be (the user, 2026-12-29); the tree is drawn
+// a second tap on the same skill right after the first learns it, if it can be, or takes a learned one back (the user, 2026-12-29); the tree is drawn
 // again between the two, so a dblclick would never reach the button
 const SKILL_DOUBLE_MS=400;
 function pickSkill(id){
   const now=Date.now(),twice=skillShown===id&&now-skillTapped<SKILL_DOUBLE_MS;
   skillShown=id;skillTapped=twice?0:now;
-  if(twice&&learnSkill(id))return;
+  if(twice&&(learnSkill(id)||unlearnSkill(id)))return;
   renderSkillTree();
 }
 // the mouse over a skill describes it, and leaving it goes back to the one picked (a finger only picks)
@@ -312,6 +314,18 @@ function learnSkill(id){
   if(!b||skillBlock(b,b.skills.findIndex(s=>s.id===id)))return false;
   saveSkills([...skillsLearned(),id]);
   SFX.extract();
+  renderSkillTree();
+  return true;
+}
+// a learned skill and the learned ones that can't stand without it, which all go back together
+function skillFalls(b,k,have){return b.skills.filter((s,j)=>have.includes(s.id)&&skillPath(b,j).includes(k));}
+// takes a learned skill back, for all its points: by the button in the box, or a double-click (the user, 2026-12-29)
+function unlearnSkill(id){
+  const have=skillsLearned(),b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
+  if(!b||!have.includes(id))return false;
+  const gone=skillFalls(b,b.skills.findIndex(s=>s.id===id),have).map(s=>s.id);
+  saveSkills(have.filter(x=>!gone.includes(x)));
+  SFX.select();
   renderSkillTree();
   return true;
 }

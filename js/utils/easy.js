@@ -56,6 +56,9 @@ const EASY={
   // the three before the gate
   28:()=>({spawnLimit:11,turnLimit:65,black:less(28,1),desc:'A Guardian, a Mage and a Paladin. Your Gold does not grow.',easyNote:'3 more Gold, 10 more turns, and '+LESS1}),
   29:()=>({turnLimit:60,black:less(29,3),easyNote:'10 more turns, and the Kraken has 3 less Health'}),
+  31:()=>({defeat:29,goal:'Beat all 29 of the swarm',easyNote:'a smaller swarm, 29 of them',
+    waves:[{turn:2,units:[['pawn',6,2],['pawn',6,3],['pawn',6,4]]},{turn:4,units:[['pawn',1,0],['pawn',3,0],['pawn',5,0],['pawn',3,6]]},{turn:7,units:[['knight',0,3],['pawn',0,1],['pawn',0,5],['pawn',6,1],['pawn',6,5]]},
+      {turn:10,units:[['pawn',0,2],['pawn',0,4],['pawn',6,2],['pawn',6,4],['knight',3,0],['knight',3,6]]},{turn:13,units:[['rook',0,3],['pawn',1,0],['pawn',1,6],['pawn',5,0],['pawn',5,6],['pawn',0,1],['pawn',0,5],['knight',6,3]]}]}),
   30:()=>({gold:5,easyNote:'2 more Gold, and fewer pirates in the boats',
     waves:[{turn:2,units:[['pawn',2,2],['pawn',2,4]]},{turn:4,units:[['knight',2,3],['pawn',3,1]]},{turn:7,units:[['siege',2,3],['pawn',3,5]]},{turn:9,units:[['rook',5,1],['knight',2,4]]},{turn:12,units:[['queen',2,2],['knight',4,5]]},{turn:15,units:[['siege',2,3],['rook',6,5]]},{turn:17,units:[['queen',2,4],['rook',4,1]]}]}),
 };

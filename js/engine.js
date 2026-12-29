@@ -13,6 +13,8 @@
 const Boss=typeof module!=='undefined'&&module.exports?require('./utils/boss-rules.js'):root.SemunBoss;
 // how the campaign's hero strikes with the skill tree's Powers (js/utils/hero-rules.js), shared the same way
 const Hero=typeof module!=='undefined'&&module.exports?require('./utils/hero-rules.js'):root.SemunHero;
+// and how a swarm comes on (js/utils/swarm-rules.js)
+const Swarm=typeof module!=='undefined'&&module.exports?require('./utils/swarm-rules.js'):root.SemunSwarm;
 const bossView=s=>({C:s.cols,R:s.rows,B:s.board,blocked:j=>s.blocked[j],sea:j=>s.tiles[j]==='sea'});
 
 // ── DATA ─────────────────────────────────────────────────────────────────────
@@ -912,6 +914,7 @@ function tickResearch(s,own,events){
 //   unsiege   siege tower splits back into rooks (from === to)
 //   stance    a hero with Switch Stance strikes straight instead of diagonally, or back; it costs nothing (from === to)
 //   blink     a hero with Blink is on another square at once, one he sees
+//   whirl     a hero with the Whirlwind strikes every enemy within 2 squares (from === to)
 //   skip      pass the turn
 // Not modelled yet: group moves, free right-click targeting, animals.
 function legalActions(s,opts){
@@ -938,6 +941,7 @@ function legalActions(s,opts){
     if(p.type==='pawn'&&!p.hero&&!p.fortified&&!p.stripped&&goldAllowed&&spawnRemaining(s,color)>=1)out.push({type:'fortify',from:i,to:i});
     // a hero's Powers (js/utils/hero-rules.js)
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push({type:'stance',from:i,to:i});
+    if(p.hero&&!Hero.whirlWait(p,clock(s,color)))out.push({type:'whirl',from:i,to:i});
     if(p.hero&&!Hero.blinkWait(p,clock(s,color)))
       Hero.blinkTo(bossView(s),i,j=>s.tiles[j]==='undergrowth').forEach(j=>out.push({type:'blink',from:i,to:j}));
     // a bishop with both its mana can light any 3x3 on the board, seen or not
@@ -1080,14 +1084,14 @@ function siegeSplash(s,attacker,target,color,events){
 }
 
 // a hero's Powers (js/utils/hero-moves.js mirrors these three): one more hit of his blow, on the enemy at j
-function heroHit(s,j,attacker,color,events){
+function heroHit(s,j,attacker,color,events,dmg=1){
   const B=s.board,q=B[j];
-  q.hp-=1;standUp(q,1);
+  q.hp-=dmg;standUp(q,dmg);
   if(q.fortified)q.lastHitTurn=clock(s,color);
   q.exposedAt=j;
   if(color==='w'&&q.hp>0)s.hitBy.push({target:j,attacker});
   const killed=q.hp<=0;
-  if(events)events.push({type:'attack',from:attacker,to:j,damage:1,hp:q.hp,killed,power:true});
+  if(events)events.push({type:'attack',from:attacker,to:j,damage:dmg,hp:q.hp,killed,power:true});
   if(killed){
     B[j]=null;
     if(s.level){const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}}
@@ -1337,6 +1341,18 @@ function applyAction(s,a,events){
       if(friend){if(friend.type==='pawn')friend.firstMove=false;delete friend.order;delete friend.unmoved;}
       B[a.from]=friend;B[a.to]=p;s.moved=a.to;
       events.push({type:'blink',from:a.from,to:a.to});
+      return false;
+    }
+    case'whirl':{                           // castWhirl in js/utils/swarm.js
+      let fell=0;
+      p.firstMove=false;delete p.order;p.whirled=clock(s,color);s.moved=a.from;
+      events.push({type:'whirl',at:a.from});
+      for(const j of Hero.whirlOver(bossView(s),a.from)){
+        if(s.over||!isFoe(B[j],color))continue;
+        heroHit(s,j,a.from,color,events,Hero.WHIRL_HIT);
+        if(!B[j])fell++;
+      }
+      p.hp=Math.min(p.maxHp,p.hp+fell);
       return false;
     }
     case'spawn':
@@ -2026,6 +2042,13 @@ function bossTurn(s,events){
   for(const to of did.rose){s.entered++;events.push({type:'enter',to,piece:'pawn'});}
 }
 
+// Black's turn on a `swarm` level (swarmAct in js/utils/swarm.js): everyone moves, and the wave due comes in too
+function swarmTurn(s,events){
+  for(const m of Swarm.march(bossView(s),i=>aiRange(s,i,s.board[i].type),i=>getDests(s,i).move))
+    events.push({type:'move',from:m.from,to:m.to,piece:s.board[m.to].type});
+  waveIn(s,events);
+}
+
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
 // ai.js): Easy rook rush, the Hard strategy picked at game start, or the campaign AI.
 // Like step(), it changes the state in place and returns what happened.
@@ -2035,7 +2058,8 @@ function botTurn(s){
   const events=[];
   bossTurn(s,events);
   if(s.over)return events;
-  if(chessLevel(s))chessAI(s,events);
+  if(s.level&&s.level.swarm)swarmTurn(s,events);
+  else if(chessLevel(s))chessAI(s,events);
   else if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)
     if(s.level)campaignAI(s,events);

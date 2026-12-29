@@ -12,6 +12,7 @@
 const ALL=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
 const SIGHT=2;                     // as far as any pawn sees
 const BLINK_REST=5,QUICK_REST=3;   // how many turns after one Blink the next is ready
+const WHIRL_REST=4,WHIRL_HIT=2;    // the Whirlwind, which only the stage of the swarm gives him (`hero.whirl`)
 const at=(v,r,c)=>r<0||c<0||r>=v.R||c>=v.C?-1:r*v.C+c;
 const wall=(v,i)=>v.blocked(i)&&!v.sea(i);   // shots fly over the open sea
 const reach=h=>h.far?3:h.pierce?2:1;
@@ -68,7 +69,19 @@ function blinkTo(v,i,bush){
   return out;
 }
 
-const SemunHero={range,also,shove,blinkWait,blinkTo,BLINK_REST,QUICK_REST};
+// The Whirlwind (the user, 2026-12-29: a "special ability given just for that stage"): WHIRL_HIT damage to every enemy
+// within his sight, over walls, and 1 Health back for each that falls. Turns until it is ready, and the squares it covers
+function whirlWait(p,turn){
+  if(!p||!p.hero||!p.hero.whirl)return Infinity;
+  return p.whirled===undefined?0:Math.max(0,p.whirled+WHIRL_REST-turn);
+}
+function whirlOver(v,i){
+  const out=[],r=Math.floor(i/v.C),c=i%v.C;
+  for(let dr=-SIGHT;dr<=SIGHT;dr++)for(let dc=-SIGHT;dc<=SIGHT;dc++){const j=at(v,r+dr,c+dc);if(j>=0&&j!==i)out.push(j);}
+  return out;
+}
+
+const SemunHero={range,also,shove,blinkWait,blinkTo,whirlWait,whirlOver,BLINK_REST,QUICK_REST,WHIRL_REST,WHIRL_HIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=SemunHero;
 else root.SemunHero=SemunHero;
 })(typeof globalThis!=='undefined'?globalThis:this);

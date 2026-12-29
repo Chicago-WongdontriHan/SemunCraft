@@ -42,6 +42,7 @@ const UI_ICONS={
   cleave:'<path d="M4 15 C5 7 14 3 20 7"/><path d="M16.5 4.5 L20 7 L17.5 10.5"/><circle cx="12" cy="16.5" r="3"/>',
   smash:'<path d="M3 12h9"/><path d="M8.5 8 L12.5 12 L8.5 16"/><rect x="15" y="7" width="6" height="10" rx="1.5"/>',
   crash:'<path d="M12 3l2 5 5-2-2 5 5 1-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-1-2-5 5 2z"/>',
+  whirl:'<circle cx="12" cy="12" r="2.6"/><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9M21 12l-2.6-2.4M21 12l2-2.8M3 12l2.6 2.4M3 12l-2 2.8"/><path d="M7.2 7.2a6.8 6.8 0 0 1 4.8-1.6M16.8 16.8a6.8 6.8 0 0 1-4.8 1.6"/>',
   blink:'<circle cx="6" cy="17" r="2.6" stroke-dasharray="2.4 2"/><path d="M8.5 14 C10 9 12 8 15 8"/><path d="M18.5 3.5l1.2 3.3 3.3 1.2-3.3 1.2-1.2 3.3-1.2-3.3L14 8l3.3-1.2z"/>',
   // a coin, on the skill tree's Gold skills (js/utils/skills.js)
   coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.8 10.2h4.4M9.8 13.8h4.4"/>',
@@ -137,8 +138,12 @@ function syncPieceButtons(){
   const hero=sel&&sel.color===myColor()&&sel.hero;   // Pip's Powers (js/utils/hero-moves.js)
   const stBtn=show('btn-stance',!!hero&&hero.stance&&!hero.captain);
   if(stBtn){stBtn.disabled=locked||half;stBtn.innerHTML=uiLabel(sel.cross?'stanceX':'stancePlus',stanceLabel(sel));}
-  const spBtn=show('btn-special',scry||meteor||(!!hero&&hero.blink));
-  if(spBtn&&hero){
+  const spBtn=show('btn-special',scry||meteor||(!!hero&&(hero.blink||hero.whirl)));
+  if(spBtn&&hero&&hero.whirl){   // only on the stage of the swarm (js/utils/swarm.js)
+    spBtn.disabled=locked||half||whirlWait(selIdx)>0;
+    spBtn.classList.remove('active-mode');
+    spBtn.innerHTML=uiLabel('whirl',whirlLabel(selIdx));
+  }else if(spBtn&&hero){
     spBtn.disabled=locked||half||blinkWait(selIdx)>0;
     spBtn.classList.toggle('active-mode',blinkMode);
     spBtn.innerHTML=uiLabel('blink',blinkMode?'Pick a square':blinkLabel(selIdx));

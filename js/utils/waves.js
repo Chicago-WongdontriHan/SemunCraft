@@ -48,6 +48,7 @@ function nextWave(){return campaignLevel&&(campaignLevel.waves||[]).find(w=>wave
 function waveStatus(){
   if(!campaignLevel||!campaignLevel.waves)return '';
   const w=nextWave(),left=(campaignLevel.surviveTurns||0)-whiteTurnCount;
+  if(!w&&campaignLevel.winType==='defeat')return 'That was the last wave: '+(campaignLevel.defeat-campaignBeaten())+' left';
   if(!w)return 'That was the last wave. Hold '+left+' more turn'+(left===1?'':'s');
   const t=waveTurnsLeft(w);
   return t>waveNotice()?'Next wave in '+t+' turns':cap1(waveNames(w))+(t===1?' landing after this turn':' landing in '+t+' turns');

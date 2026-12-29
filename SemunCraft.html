@@ -1078,6 +1078,8 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 /* every square out of sight the bishop can light glows through the fog; the 3x3 a click would light
    (under a mouse pointer) glows brighter */
 .sq.scry-zone{cursor:crosshair;}
+.whirl-ring{position:fixed;z-index:60;pointer-events:none;translate:-50% -50%;border-radius:50%;border:5px solid rgba(226,240,255,.95);box-shadow:0 0 18px 4px rgba(150,205,255,.8),inset 0 0 26px rgba(190,225,255,.7);animation:whirl-ring .55s ease-out forwards;}   /* js/utils/swarm.js */
+@keyframes whirl-ring{from{scale:.15;opacity:1;}70%{opacity:.9;}to{scale:1;opacity:0;}}
 .sq.hero-reach{box-shadow:inset 0 0 0 calc(var(--tile-ring,1.5px) + 1px) rgba(255,120,80,.75);}   /* where Pip strikes from here (js/utils/hero-moves.js) */
 .scry-mark{position:absolute;inset:0;z-index:10;pointer-events:none;border-radius:inherit;background:rgba(127,200,255,.16);
   box-shadow:inset 0 0 0 calc(var(--tile-ring,1.5px) + 1.5px) rgba(127,200,255,.9);}
@@ -2065,6 +2067,7 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
 <script src="js/utils/big-game.js?v=20261228zzy"></script>
 <script src="js/utils/boss-rules.js?v=20261228zzy"></script>
 <script src="js/utils/hero-rules.js?v=20261228zzy"></script>
+<script src="js/utils/swarm-rules.js?v=20261228zzy"></script>
 <script src="js/utils/fit-size.js?v=20261228zzy"></script>
 <script src="js/utils/upgrades.js?v=20261228zzy"></script>
 <script src="js/utils/unit-list.js?v=20261228zzy"></script>
@@ -2088,6 +2091,7 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
 <script src="js/combat.js?v=20261228zzy"></script>
 <script src="js/utils/boss.js?v=20261228zzy"></script>
 <script src="js/utils/hero-moves.js?v=20261228zzy"></script>
+<script src="js/utils/swarm.js?v=20261228zzy"></script>
 <script src="js/utils/meteor.js?v=20261228zzy"></script>
 <script src="js/animals.js?v=20261228zzy"></script>
 <script src="js/actions.js?v=20261228zzy"></script>

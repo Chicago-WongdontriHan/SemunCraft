@@ -37,5 +37,6 @@ function stagePick(i){return hardPicked()&&hardOpen(i)?'hard':easyPicked();}
 // the objective in the panel beside the board, counting: 'Hold the mine for 12 turns, beaten 2 of 3'. On a phone it is one
 // line, cut where it ends, so the count takes the place of the words it stands for.
 function countedGoal(lv){
+  if(lv.swarm)return 'Beat the swarm: '+Math.min(campaignBeaten(),lv.defeat)+' of '+lv.defeat;   // js/utils/swarm.js
   return lv.hard&&lv.defeat?levelGoal(lv).replace(/, and beat .*/,', beaten '+Math.min(campaignBeaten(),lv.defeat)+' of '+lv.defeat):levelGoal(lv);
 }

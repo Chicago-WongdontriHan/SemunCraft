@@ -179,7 +179,7 @@ function makeHero(p,hero){p.hero=hero;p.hp=p.maxHp=hero.hp;}
 function heroName(color){return color==='b'?'Magpie':'Pip';}   // the enemy's hero is Magpie: `hero` on a level's black pieces
 // `p`, the piece, tells his stance
 function heroText(h,color,p){return heroName(color)+': hits for '+(h.sword?2:1)+(h.captain?' in every direction':p&&p.cross?', straight':', diagonally')+(h.far?' through 3 squares':h.pierce?' through 2 squares':'')
-  +(h.cleave?' · also beside his target':'')+(h.smash?' · pushes it':'')+' · never merges';}
+  +(h.cleave?' · also beside his target':'')+(h.smash?' · pushes it':'')+(h.whirl?' · Whirlwind: 2 damage to all within 2 squares':'')+' · never merges';}
 // the free square nearest the King, behind him first, or in front of him first (`front`); never a mine, a spring or a goal
 function guardSquare(lv,king,front){
   const taken=new Set([...lv.white,...(lv.black||[])].map(p=>p.r+','+p.c)
@@ -196,7 +196,7 @@ function guardSquare(lv,king,front){
 // 'King +2 Health · Knights hit for 2', for the briefing
 function skillsLine(lv){
   const have=skillsLearned();
-  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?'rest here: they work on stages with a King':'';
+  if(!(lv.white||[]).some(p=>p.type==='king'))return have.length?lv.swarm?'rest here: Pip fights with what this stage gives him':'rest here: they work on stages with a King':'';
   const trees=lv.chessMoves?SKILL_TREE.filter(b=>b.name!=='Hero'&&!b.needs):SKILL_TREE;
   const lines=trees.flatMap(b=>b.skills).filter(s=>have.includes(s.id)).map(s=>lv.spawnLimit&&s.fixedLine||s.line);
   if(Object.keys(lv.skillFoes||{}).some(id=>have.includes(id)))lines.push('more enemies come too');

@@ -32,7 +32,8 @@ const CAMPS={
   25:{where:'Magpie\'s old hideout, full of spoons.',say:[['pip','He wears the hood I used to wear, sire.'],['king','Then you can both see who has grown out of it.']]},
   26:{where:'A quiet cove, away from the wall.',say:[['wren','Did you have to let him keep the cushion?'],['king','A thief with a cushion sits down sooner.']]},
   27:{where:'Outside the tomb. The lid is shut, twice.',say:[['pip','He only wanted his Gold back, sire. Like us.'],['king','Then he will understand why we did not stay.']]},
-  28:{where:'Under the arch of the gate, out of the wind.',say:[['wren','He has nobody better to send, sire.'],['king','Then he will have to come himself.']]},
+  31:{where:'The gate, from the inside. Pip is asleep on his feet.',say:[['king','All of them, and one of you.'],['pip','There was only one of me to send, sire.']]},
+  28:{where:'Under the arch of the gate, out of the wind.',say:[['wren','He has nobody better to send, sire.'],['king','Then he will send everybody.']]},
 };
 const CAMP_ANY={where:'A small fire, and a quiet hour.',say:[['wren','Everyone is fed. Everyone is counted.'],['king','Then rest. We go on when you are ready.']]};
 let campWon=-1,campNext=-1;

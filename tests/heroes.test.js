@@ -95,4 +95,18 @@ ok('skipping every turn never wins, with or without skills',()=>{
     assert.strictEqual(s.winner,'b',lv.name+' with '+have.length+' skills');
   }
 });
+ok('Whirlwind: 2 damage to everyone within 2 squares, 1 Health back for each that falls, then 4 turns of rest',()=>{
+  const s=board({whirl:true},[[16,'pawn',1],[22,'knight',4],[10,'rook',2],[21,'rook',4]]);   // the last is 3 squares away
+  const pip=s.board[D],can=()=>E.legalActions(s).some(a=>a.type==='whirl');
+  pip.hp=1;E.step(s,{type:'whirl',from:D,to:D});
+  assert.deepStrictEqual(hp(s,D,16,22,10,21),[3,0,2,0,4]);
+  for(let k=0;k<4;k++){s.turn='w';assert.strictEqual(can(),k===3,'turn '+k);E.step(s,{type:'skip'});}
+});
+ok('the swarm: everyone out of reach moves at once, nearer, and holds his fire',()=>{
+  const s=E.newGame({seed:1,level:J('campaignStage(CAMPAIGN_LEVELS.findIndex(l=>l.swarm),false)')}),at=()=>s.board.map((p,i)=>p&&p.color==='b'?i:-1).filter(i=>i>=0);
+  assert.deepStrictEqual(at(),[2,3,4]);
+  E.step(s,{type:'skip'});E.botTurn(s);
+  assert(at().length===3&&at().every(i=>i>=7)&&s.moved<0,at().join());
+  assert.strictEqual(s.board.find(p=>p&&p.hero).hp,10);
+});
 console.log(n+'/'+n+' checks passed');

@@ -589,6 +589,7 @@ function aiAct(){
   aiActRest();
 }
 function aiActRest(){
+  if(campaignLevel&&campaignLevel.swarm){swarmAct();return;}   // the whole crowd at once (js/utils/swarm.js)
   // a level's next enemies come in once the last are gone, and that is Black's turn (js/campaign.js)
   // (a pawn that moves by Delay takes the turn its own way: campaignDelayAI)
   if(campaignLevel&&(campaignReinforce()||campaignDelayAI())){setTimeout(()=>finishBlackTurn(),280);return;}

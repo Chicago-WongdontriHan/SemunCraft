@@ -4,11 +4,11 @@
 // beside him on the board (pieceChoices in js/actions.js) and in the panel (syncPieceButtons in js/ui.js).
 
 // one more hit of a hero's blow, on an enemy at j; returns the log's note
-function heroHit(j,attacker,color,why){
+function heroHit(j,attacker,color,why,dmg=1){
   const q=pieces[j];
-  q.hp-=1;flashSq(j,'hit-flash');
-  const qs=standUp(q,1);
-  if(q.boss)dmgPop(j,1);
+  q.hp-=dmg;flashSq(j,'hit-flash');
+  const qs=standUp(q,dmg);
+  if(q.boss)dmgPop(j,dmg);
   if(q.fortified)q.lastHitTurn=whiteTurnCount;
   q.exposedAt=j;
   if(color==='w'&&q.hp>0)blackHitBy.push({target:j,attacker});
@@ -19,7 +19,7 @@ function heroHit(j,attacker,color,why){
     else if(q.type==='king')over=true;
     return q.type+'@'+sqName(j)+' ✕ ('+why+')';
   }
-  return (q.type==='scarecrow'?scarecrowHit(j,q,1,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' ('+why+')';
+  return (q.type==='scarecrow'?scarecrowHit(j,q,dmg,qs):q.type+'@'+sqName(j)+' '+q.hp+'HP')+' ('+why+')';
 }
 // Piercing Thrust and Wide Swing: the enemies a blow lands on besides its target
 function heroBlow(attacker,target,color){

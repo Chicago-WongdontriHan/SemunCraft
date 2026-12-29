@@ -97,6 +97,7 @@ function applyOriginal(a,s){
   else if(a.type==='fortify')game.run('fortifyAt('+a.from+')');
   else if(a.type==='scry')game.run('castScry('+a.from+','+a.to+')');
   else if(a.type==='stance')game.run('switchStance('+a.from+')');
+  else if(a.type==='whirl')game.run('castWhirl('+a.from+')');
   else if(a.type==='blink')game.run('castBlink('+a.from+','+a.to+')');
   else if(a.type==='meteor')game.run('castMeteor('+a.from+','+a.to+')');
   else if(a.type==='research')game.run('startResearch('+q(a.upgrade)+(a.piece?','+q(a.piece):'')+')');
@@ -380,6 +381,15 @@ section('a hero with the Powers, from mid-game positions',stats=>{
     }},'powers '+theme+' seed '+seed,stats);
   if(!mixed||!stats.blink||!stats.stance){console.log('     no hero blinked or changed stance');failures++;}
   return mixed+' heroes';
+});
+// Pip alone against the swarm (js/utils/swarm-rules.js): everyone moves at once, and the Whirlwind
+section('the swarm, and the Whirlwind',stats=>{
+  const at=LEVELS.findIndex(l=>l.swarm);
+  for(let seed=1;seed<=SEEDS*3;seed++)playClassic({seed,level:at,prefer:seed%2?'whirl':undefined},'swarm seed '+seed,stats);
+  for(let seed=1;seed<=SEEDS*2;seed++)playClassic({seed,level:at,prefer:'whirl',plant:s=>{   // tough enough to meet every wave
+    s.board.forEach(p=>{if(p&&p.hero)p.hp=p.maxHp=60;});game.set('pieces',JSON.parse(JSON.stringify(s.board)));
+  }},'swarm, long, seed '+seed,stats);
+  if(!stats.whirl){console.log('     no Whirlwind');failures++;}
 });
 // Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
 // turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay

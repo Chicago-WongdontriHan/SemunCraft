@@ -541,6 +541,29 @@ const CAMPAIGN_LEVELS=[
               ['king','And a boat, Pip. We were short of a boat.']],
       lose:[['wren','They took the crown, and the soup.']]},
   },
+  // Pip alone against a swarm (the user, 2026-12-29), just before the end. The whole crowd moves at once
+  // (js/utils/swarm-rules.js), and Pip is the stage's own: a Captain with the Whirlwind, whatever was learned. Tuned by
+  // simulation. On its briefing the skills rest, as there is no King (withSkills).
+  {
+    id:31, name:'Pip Alone', desc:'They all move at once. Tap Pip, then Whirlwind: it hits everyone within 2 squares, and each that falls gives him 1 Health.',
+    cols:7, rows:7, theme:'ocean', swarm:true,
+    allowSpawn:false, par:24, turnLimit:40,
+    winType:'defeat', defeat:35, goal:'Beat all 35 of the swarm', challenge:{type:'heroHealth',n:6},
+    obstacles:[[2,1],[4,5]], tiles:[],
+    white:[{type:'pawn',r:3,c:3,hero:{hp:10,shield:true,sword:true,captain:true,whirl:true}}],
+    black:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:3},{type:'pawn',r:0,c:4}],
+    waves:[{turn:2,units:[['pawn',6,2],['pawn',6,4],['knight',6,3]]},
+      {turn:4,units:[['pawn',1,0],['pawn',3,0],['pawn',5,0],['pawn',1,6],['pawn',3,6],['pawn',5,6]]},
+      {turn:7,units:[['knight',0,3],['knight',6,3],['pawn',0,1],['pawn',0,5],['pawn',6,1],['pawn',6,5]]},
+      {turn:10,units:[['pawn',0,2],['pawn',0,4],['pawn',6,2],['pawn',6,4],['knight',3,0],['knight',3,6],['rook',0,3]]},
+      {turn:13,units:[['rook',0,3],['rook',6,3],['pawn',1,0],['pawn',1,6],['pawn',5,0],['pawn',5,6],['pawn',0,1],['pawn',0,5],['knight',3,0],['knight',3,6]]}],
+    story:{where:'The causeway to the citadel, at low tide. The King is through the gate. Pip is not.',
+      before:[['king','They are all coming, Pip. The whole Court.'],
+              ['pip','Then go, sire. Somebody has to hold the road, and I know how they walk: they all have my face.']],
+      win:[['pip','That was all of them, sire. I counted. Then I sat down.'],
+           ['wren','Drink this. He is waiting for you before he goes in.']],
+      lose:[['mirror','One pawn. I sent all of mine, and I would do it again.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -558,6 +581,7 @@ const CHALLENGES={
   holding:{text:c=>'A pawn on the '+c.tile+' at the end',met:c=>heldTiles('w',c.tile).length===tileData.filter(t=>t===c.tile).length},
   holdingAll:{text:()=>'Pawns on the mine and the spring at the end',met:()=>['mine','spring'].every(tile=>CHALLENGES.holding.met({tile}))},
   topPiece:{text:()=>'A Guardian, Mage or Paladin of yours at the end',met:()=>pieces.some(p=>p&&p.color==='w'&&['guardian','mage','paladin'].includes(p.type))},
+  heroHealth:{text:c=>'Pip ends with '+c.n+' Health or more',met:c=>pieces.some(p=>p&&p.color==='w'&&p.hero&&p.hp>=c.n)},
   beachClear:{text:c=>'At most '+c.n+' pirates ashore at the end',met:c=>pieces.filter(p=>p&&p.color==='b').length<=c.n},
   underTurns:{text:c=>'Win within '+c.n+' turns',met:c=>whiteTurnCount<=c.n},
 };
@@ -568,7 +592,7 @@ function challengeMet(lv){const c=levelChallenge(lv),h=CHALLENGES[c.type];return
 function levelStars(lv,won){
   const list=[['Win the battle',!!won],
     // a level won by lasting has no early win to ask for
-    lv.waves?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
+    lv.waves&&lv.surviveTurns?[CHALLENGES.kingSafe.text(),!!won&&CHALLENGES.kingSafe.met()]
       :['Win within '+levelPar(lv)+' turns',!!won&&whiteTurnCount<=levelPar(lv)],
     [challengeText(lv),!!won&&challengeMet(lv)]].slice(0,lv.easy?EASY_STARS:3);   // js/utils/easy.js
   // two stars at most with help: the third stays empty even when all of its conditions were met
@@ -635,7 +659,7 @@ function fillBriefing(box,i,pick=stagePick(i)){
   where.textContent=st.where||'';where.style.display=st.where?'block':'none';
   at('lines').innerHTML=storyLines(st.before);
   at('goal').innerHTML='<b>Objective</b> '+levelGoal(lv)
-    +(levelTurnLimit(lv)&&!lv.waves?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
+    +(levelTurnLimit(lv)&&!(lv.waves&&lv.surviveTurns)?' · <span class="story-dim">'+levelTurnLimit(lv)+' turns to do it</span>':'');
   at('stars').innerHTML=levelStars(lv,false)
     .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(stars):specialBriefing(i));
   at('level').innerHTML=easyChoice(i,lv,pick);
@@ -799,7 +823,7 @@ function checkCampaignWin(midTurn){
     if(!anyWhite){campaignDefeat='Your army is gone';return 'lose';}
   }
   // the deadline: once your turns are spent the level is lost (campaignResult in engine.js)
-  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat=lv.waves&&onGoal(null)?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves?'None of yours stood on the '+(lv.tiles.length>1?'mine or the spring':lv.tiles[0][2])+' at the end':'Out of turns';return 'lose';}
+  if(!midTurn&&lv.turnLimit&&whiteTurnCount>=lv.turnLimit){campaignDefeat=lv.winType==='defeat'&&lv.waves?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves&&onGoal(null)?'You beat only '+campaignBeaten()+' of the '+lv.defeat:lv.waves?'None of yours stood on the '+(lv.tiles.length>1?'mine or the spring':lv.tiles[0][2])+' at the end':'Out of turns';return 'lose';}
   return null; // game continues
 }
 

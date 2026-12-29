@@ -484,6 +484,7 @@ function doSpecial(){
   const i=selectedPieces.size===1?[...selectedPieces][0]:-1;
   const p=i<0?null:pieces[i];
   if(p&&p.type==='mage'){startMeteor();return;}
+  if(p&&p.hero&&p.hero.whirl){castWhirl(i);return;}   // js/utils/swarm.js
   if(p&&p.hero){startBlink();return;}
   startScry();
 }
@@ -790,6 +791,7 @@ function pieceChoices(i){
     // buttons, and these would cover it
     if(p.hero&&innerWidth<=480)return out;
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push([p.cross?'stanceX':'stancePlus',stanceLabel(p),true,()=>switchStance(i)]);
+    if(p.hero&&p.hero.whirl)out.push(['whirl',whirlLabel(i),!whirlWait(i),()=>castWhirl(i)]);   // js/utils/swarm.js
     if(p.hero&&p.hero.blink)out.push(['blink',blinkLabel(i),!blinkWait(i),()=>{selectedPieces=new Set([i]);startBlink();}]);
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;

@@ -18,7 +18,8 @@ let rtPaceChoice=5;
 try{const n=Number(localStorage.getItem(RT_STORE));if(RT_PACES.includes(n))rtPaceChoice=n;}catch(e){}
 function rtPick(secs){if(!secs)return;rtPaceChoice=secs;try{localStorage.setItem(RT_STORE,secs);}catch(e){}}
 
-// {pace, last: the last board sent, ready: when this page may move (performance.now), wait: how long that was,
+// {show: what the last order chosen will do, for realtime-queue.js, waited: the one sent had to wait,
+//  pace, last: the last board sent, ready: when this page may move (performance.now), wait: how long that was,
 //  sent: the order on its way, queued: the one that goes when it may, moved: when it last did anything, refused: how many
 //  orders in a row were, by: whose move the last board shows, n: the game's count, fell: boards held while a meteor falls,
 //  referee, at, side of the match for the referee, frame, inbox}
@@ -104,6 +105,7 @@ function rtOrder(k,...a){
     if(orderTurns>0&&pieces[from]&&pieces[from].type==='pawn')order.d=orderTurns;
     if(selectedPieces.size>=2&&selectedPieces.has(from))order.g=[...selectedPieces];
   }
+  if(k!=='aim')rt.show=rtQueueShow(order,from,to);   // to be drawn while it waits (realtime-queue.js)
   dropHand();orderTurns=0;rt.moved=performance.now();
   if(k==='aim')conn.send(JSON.stringify(order));   // aiming is no move
   else if(rt.sent||performance.now()<rt.ready){rt.queued=order;SFX.select();}
@@ -112,7 +114,7 @@ function rtOrder(k,...a){
   return true;
 }
 function rtSend(order){
-  rt.queued=null;rt.sent=order;rt.sentAt=performance.now();
+  rt.waited=!!rt.queued;rt.queued=null;rt.sent=order;rt.sentAt=performance.now();
   if(conn&&conn.open)conn.send(JSON.stringify(order));
 }
 // who stands on a square, for the referee to know that it is still so
@@ -162,7 +164,7 @@ function rtAct(pic,action){
 function rtRefused(msg){
   if(!rt.sent||rt.sent.id!==msg.id)return;
   const order=rt.sent;rt.sent=null;
-  if(msg.wait>0){rt.ready=performance.now()+msg.wait;rt.queued=order;return;}   // a moment too soon: it goes by itself
+  if(msg.wait>0){rt.ready=performance.now()+msg.wait;rt.queued=rt.queued||order;return;}   // a moment too soon: it goes by itself, or the one chosen since
   rt.refused++;
   SFX.tick();
   setStatus(msg.why==='taken'?'Someone was there first — choose another move':'That can’t be done any more — choose another move');
@@ -190,6 +192,8 @@ function rtTake(msg){
     logLines=[];exploredTiles=new Set();mapCheat=pvpWatching();
     replayReceived(null,true);hideGameOver();
   }
+  if(isOut(me))rt.queued=null;
+  const lost=rtQueueLost();
   scans=(msg.rt.sc||[]).filter(s=>bigGame?sameTeam(s.color,me)&&!pvpWatching():s.color===me);
   if(bigGame){
     if(fresh)bigGame.ended=false;
@@ -225,6 +229,7 @@ function rtTake(msg){
       }
     }
   }else{render();syncUI();rtStatus();}
+  if(lost)SFX.tick();
   if(!fresh)rtShow(ev,before);
 }
 // every side's Gold: the turns are everyone's, and what was spent is in goldSpent
@@ -263,14 +268,16 @@ function rtWaiting(){return !rt.last||!!rt.sent||performance.now()<rt.ready;}
 function rtStatus(){
   if(!rtOn()||over||pvpWatching()||performance.now()<(rt.hush||0))return;
   if(isOut(myColor())){setStatus('You are out · the others play on');return;}
-  const left=Math.ceil((rt.ready-performance.now())/1000),idle=performance.now()-rt.moved;
-  if(rt.queued)setStatus(left>0?'Your move goes in '+left+' s':'Your move is on its way');
+  const left=Math.ceil(((rt.queued?rtGoesAt():rt.ready)-performance.now())/1000),idle=performance.now()-rt.moved;
+  const what='Your '+({skip:'Skip',research:'research'}[rt.queued&&rt.queued.k]||'move');
+  if(rt.queued)setStatus(left===Infinity?what+' goes when the game starts':left>0?what+' goes in '+left+' s':what+' is on its way');
   else if(idle>RT_WARN&&!rtWaiting())setStatus('Move or press Skip: out in '+Math.max(0,Math.ceil((RT_OUT-idle)/1000))+' s');
   else if(skillPending()||selectedPieces.size||kingSelected||dragging)return;   // what to do with it is on the line
   else setStatus(rt.last&&left>0?(whiteTurnCount||rt.wait!==3000?'You can move again in '+left+' s':'Starts in '+left):'Your turn');
 }
 let rtShown='';
 function rtRing(){
+  rtQueueDraw();
   const el=document.getElementById('rt-ring');if(!el)return;
   const on=rtOn()&&!over&&!pvpWatching()&&!!rt.last&&!isOut(myColor());
   el.style.display=on?'':'none';

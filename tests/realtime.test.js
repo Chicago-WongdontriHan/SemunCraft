@@ -177,6 +177,59 @@ const SECS=+process.env.SECONDS||150;
   same('the King’s fall ends it',[T.last().over,T.last().winner],[true,'w']);
   same('no errors to the end',T.errors,[]);
 }
+{ // the move that waits, as its player's page shows it (js/utils/realtime-queue.js)
+  const T=table({w:'',b:''}),{G,idx:I}=T;T.run(3600);T.beat=1e12;
+  const W=G.w,q=()=>W.run('rtQueued()'),brief=()=>{const x=q();return x&&[x.show.does,x.show.from,x.show.to,Math.ceil(x.left/1000)];};
+  const clear='pieces.fill(null);tileData.fill("");',kings={[I(8,0)]:piece('king','w'),[I(0,8)]:piece('king','b')};
+  const put=(s,more='')=>T.put(clear+Object.entries({...kings,...s}).map(([i,p])=>'pieces['+i+']='+p).join(';')+more);
+  const drop=(a,b)=>{W.run('executeDrop('+a+','+b+',getDragDests('+a+'))');W.flush();};
+  const wait=()=>{W.run('doSkip()');T.run(400);};   // a move just made: the next has to wait
+  const army={[I(6,4)]:piece('rook','w'),[I(5,5)]:piece('rook','b'),[I(6,0)]:piece('knight','w'),[I(7,0)]:piece('pawn','w'),[I(6,6)]:piece('pawn','w'),[I(6,7)]:piece('pawn','w'),
+    [I(4,2)]:piece('bishop','w',{mana:2}),[I(3,3)]:piece('knight','w',{hp:1}),[I(2,6)]:piece('mage','w',{mana:2}),[I(7,3)]:piece('siege','w')};
+  put(army,';elixir.w=5;goldSpent.w=-9');
+  same('nothing waits at first',q(),null);
+  drop(I(6,4),I(6,3));same('a move that may go at once is not drawn',q(),null);
+  T.run(600);same('nor once it is made',q(),null);
+  put(army);
+  drop(I(6,4),I(6,3));same('a move chosen while waiting is',brief(),['move',I(6,4),I(6,3),4]);
+  same('and nobody else’s page has it',G.b.run('rtQueued()'),null);
+  T.run(2000);same('its clock counts down',brief(),['move',I(6,4),I(6,3),2]);
+  drop(I(6,0),I(4,1));same('another chosen takes its place',brief(),['move',I(6,0),I(4,1),2]);
+  const n=T.states.length;T.run(3000);
+  same('it goes, once',[T.states.length-n,T.last().pieces[I(4,1)].type,T.last().pieces[I(6,4)].type],[1,'knight','rook']);same('and its drawing with it',q(),null);
+  // every other kind of action
+  T.run(5000);put(army);wait();
+  const kind=(what,code,want)=>{W.run(code);W.flush();same(what,brief()&&brief().slice(0,3),want);};
+  kind('a merge','executeDrop('+I(6,0)+','+I(7,0)+',getDragDests('+I(6,0)+'))',['merge',I(6,0),I(7,0)]);
+  kind('a spawn','kingSelected=true;handleClick('+I(7,1)+')',['spawn',I(8,0),I(7,1)]);
+  kind('a helmet','fortifyAt('+I(7,0)+')',['fortify',I(7,0),I(7,0)]);
+  kind('a siege taken apart','unsiegePiece('+I(7,3)+')',['unsiege',I(7,3),I(7,3)]);
+  kind('a siege rolling','executeDrop('+I(7,3)+','+I(7,4)+',getDragDests('+I(7,3)+'))',['move',I(7,3),I(7,4)]);
+  kind('Scry','castScry('+I(4,2)+','+I(2,2)+')',['scry',I(4,2),I(2,2)]);same('with its nine squares',q().show.area.length,9);
+  kind('a meteor','castMeteor('+I(2,6)+','+I(2,7)+')',['meteor',I(2,6),I(2,7)]);same('with its four',q().show.area.length,4);
+  kind('Skip','doSkip()',['skip',-1,-1]);
+  kind('research','startResearch("deepMine")',['research',-1,-1]);same('and which',q().show.what,'deepMine');
+  kind('a group','selectedPieces=new Set(['+I(6,6)+','+I(6,7)+']);executeDrop('+I(6,6)+','+I(5,6)+',getDragDests('+I(6,6)+'))',['move',I(6,6),I(5,6)]);
+  same('all of it',q().show.spots,[[I(6,6),I(5,6)],[I(6,7),I(5,7)]]);
+  // a strike, and an enemy who isn't seen
+  T.run(8000);put({[I(6,4)]:piece('rook','w'),[I(6,6)]:piece('rook','b')});wait();
+  drop(I(6,4),I(6,6));same('a strike',brief()&&brief()[0],'attack');
+  T.run(8000);put({[I(6,4)]:piece('rook','w'),[I(6,6)]:piece('rook','b')});wait();
+  W.run('squareSeen=(was=>i=>i!=='+I(6,6)+'&&was(i))(squareSeen);bushAims=()=>[];__o=rtQueueShow({id:1,k:"drop",a:['+I(6,4)+','+I(6,6)+']},'+I(6,4)+','+I(6,6)+')');
+  same('an enemy out of sight is not given away',W.run('__o.does'),'move');
+  // the piece falls before its move comes
+  T.run(8000);put({[I(6,4)]:piece('rook','w')});wait();
+  drop(I(6,4),I(6,3));check(!!q(),'a move waits again');
+  T.put('pieces['+I(6,4)+']=null');
+  same('it goes with its piece',[q(),W.run('rt.queued')],[null,null]);
+  const m=T.moved.length;T.run(6000);same('and is never sent',T.moved.length,m);
+  // the end of the game, with a move waiting
+  put({[I(6,4)]:piece('rook','w')});wait();drop(I(6,4),I(6,3));check(!!q(),'one more waits');
+  T.R.run('over=true;rtBook.winner="w"');T.put('');same('the end takes it away',q(),null);
+  // leaving: nothing is left to draw
+  W.run('rtStop()');same('nor after leaving',q(),null);
+  same('no errors',T.errors,[]);
+}
 { // four, and the host goes: another page referees, and the others play on
   const T=table({w:'easy',b:'easy',r:'',u:'easy'},{teams:{w:1,b:2,r:3,u:4}});T.run(12000);
   const n=T.last().rt.T;T.leave('w');T.run(8000);

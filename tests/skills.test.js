@@ -33,6 +33,17 @@ ok('every tree branches as in Diablo 2: forks, arrows past empty rows, two that 
     }));
   }
 });
+ok('every sideways stretch of a groove has its own arrowhead, and two that meet keep a line each',()=>{
+  tree.forEach((b,t)=>{
+    const g=J('SKILL_TREE.map(skillGrooveList)['+t+']');let n=0;
+    b.skills.forEach(s=>{
+      const mine=(s.needs||[]).map(()=>g[n++]);
+      (s.needs||[]).forEach((id,k)=>assert.strictEqual(!!mine[k].tip,b.skills.find(x=>x.id===id).at[0]!==s.at[0],s.name));
+      const lane=x=>(x.d.match(/H([\d.]+)/)||x.d.match(/M([\d.]+)/))[1];
+      assert.strictEqual(new Set(mine.map(lane)).size,mine.length,s.name);
+    });
+  });
+});
 ok('picks from the old trees become what they were merged into, and what was left out is paid back',()=>{
   assert.deepStrictEqual(learned(['purse','pocket','flask','bottle','vault'],40),['purse','flask','vault']);
   assert.deepStrictEqual(learned(['crown','armor','shields','veterans','horses'],40),['armor','horses']);

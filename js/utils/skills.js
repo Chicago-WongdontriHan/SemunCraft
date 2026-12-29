@@ -213,11 +213,19 @@ function skillsLine(lv){
 let skillShown=null,skillTab=0,skillTapped=0;
 // the stone is 3 columns wide and 6 rows deep, 300 x 480 in the grooves' own units. A groove goes straight down to a
 // skill in the same column, or out of the side of the one it comes from and down into the next column's; it is lit
-// once that one is learned, and two of them can share the last stretch
+// once that one is learned. Every sideways stretch has an arrowhead of its own (`tip`), and where two skills lead to one
+// each keeps its own line down to it, side by side (the user, 2026-12-29: "explicitly show horizontal arrows to show
+// which is required to which")
+const GROOVE_LANE=10;
 function skillGrooveList(b){
   return b.skills.flatMap((s,k)=>skillNeeds(b,k).map(from=>{
-    const [c,r]=s.at,[c0,r0]=b.skills[from].at,x=c*100+50,x0=c0*100+50,end=' V'+(r*80+1);
-    return {from,d:c===c0?'M'+x+' '+(r0*80+62)+end:'M'+(x0+(c>c0?26:-26))+' '+(r0*80+25)+' H'+x+end};
+    const [c,r]=s.at,[c0,r0]=b.skills[from].at,both=s.needs.length>1,side=Math.sign(c0-c);
+    // of two that meet, the one from beside takes the lane on its own side, and the one from above the other
+    const other=both?s.needs.map(id=>b.skills.find(x=>x.id===id).at[0]-c).find(d=>d):0;
+    const x=c*100+50+(both?GROOVE_LANE*(side||-Math.sign(other)):0),x0=c0*100+50-side*26,y=r0*80+25,end=' V'+(r*80+1);
+    if(!side)return {from,d:'M'+x+' '+(r0*80+62)+end};
+    const m=(x0+x)/2,w=-side*10;
+    return {from,d:'M'+x0+' '+y+' H'+x+end,tip:'M'+(m-w)+' '+(y-10)+' L'+(m+w)+' '+y+' L'+(m-w)+' '+(y+10)+' Z'};
   }));
 }
 function showSkillTree(){
@@ -246,7 +254,8 @@ function skillGrooves(b,have){
   return '<svg class="skill-grooves" viewBox="0 0 300 480" preserveAspectRatio="none" aria-hidden="true"><defs>'
     +['off','on'].map(x=>'<marker id="skill-tip-'+x+'" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path class="tip-'+x+'" d="M0 0 L10 5 L0 10 Z"/></marker>').join('')
     +'</defs>'+grooves.map(g=>line(g,'cut')).join('')
-    +grooves.map(g=>line(g,'run'+(on(g)?' on':''))).join('')+'</svg>';
+    +grooves.map(g=>line(g,'run'+(on(g)?' on':''))).join('')
+    +grooves.filter(g=>g.tip).map(g=>'<path class="side-tip tip-'+(on(g)?'on':'off')+'" d="'+g.tip+'"/>').join('')+'</svg>';
 }
 function renderSkillTree(){
   const left=skillPointsLeft(),have=skillsLearned(),b=SKILL_TREE[skillTab];

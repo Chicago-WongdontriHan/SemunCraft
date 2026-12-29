@@ -231,7 +231,7 @@ function playPvp(opts,label,stats){
     stats.strip=(stats.strip||0)+E.step(s,a).filter(e=>e.type==='strip').length;
     // the receiving client runs its start-of-turn upkeep when the state arrives (onPeerData)
     // (also when a meteor has just taken a King: the game is over, but the engine still does that upkeep)
-    if(game.get('turn')!==mover){const r=game.get('turn');load(r);game.run('turnUpkeep()');save(r);}
+    if(game.get('turn')!==mover){const r=game.get('turn');load(r);game.run('turnUpkeep();landingShots(turn,()=>{})');game.flush();save(r);}
     const o=game.ctx.__snap();
     if(!check(label+': after action '+n+' '+q(a),
       {board:o.board,tiles:o.tiles,over:o.over,turn:o.turn,winner:origWinner(o),

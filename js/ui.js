@@ -146,7 +146,7 @@ function syncPieceButtons(){
   }else if(stBtn){stBtn.disabled=locked||half;stBtn.innerHTML=uiLabel(sel.cross?'stanceX':'stancePlus',stanceLabel(sel));}
   const spBtn=show('btn-special',scry||meteor||(!!hero&&hero.blink));
   if(spBtn&&hero){
-    spBtn.disabled=locked||half||blinkWait(selIdx)>0;
+    spBtn.disabled=locked||half||blinkWait(selIdx)>0||!!pieces[selIdx].landed;
     spBtn.classList.toggle('active-mode',blinkMode);
     spBtn.innerHTML=blinkMode?uiLabel('blink','Pick a square'):powerLabel('blink','Blink',blinkWait(selIdx));
   }else if(spBtn){

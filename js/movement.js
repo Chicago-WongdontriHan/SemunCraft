@@ -286,6 +286,7 @@ function getDragDests(i){
   // undergrowth: an enemy hidden in cover can't be attacked (for both sides) — except by a delayed
   // order arriving on its very square, which discovers it regardless; rawAttack keeps those in
   // (runOrders in js/game.js), while attack itself stays filtered for everything else
+  if(p.landed){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
   const rawAttack=new Set(attack);
   for(const j of [...attack]){if(isConcealedFrom(j,p.color)||inkHides(i,j))attack.delete(j);}
   return{move,merge,attack,heal,rawAttack};

@@ -202,6 +202,9 @@ function startWhiteTurn(){
 function beginWhiteTurn(){
   tickScans('w');tickFlares('w');runMeteors('w');
   turnUpkeep('w');
+  landingShots('w',openWhiteTurn);   // whoever came in by order fires before you choose
+}
+function openWhiteTurn(){
   if(over){   // an order that came due ended it
     const mine=pieces.some(q=>q&&q.color===myColor()&&q.type==='king');
     syncUI();render();
@@ -253,7 +256,7 @@ function turnUpkeep(own){
   }
   // the orders that come due are carried out here, at the head of the turn, so the board has settled
   // before its side decides what else to do. A siege tower that rolled last turn may fire again now.
-  for(let i=0;i<ROWS*COLS;i++){const p=pieces[i];if(p&&p.rolled&&(!own||p.color===own))delete p.rolled;}
+  for(let i=0;i<ROWS*COLS;i++){const p=pieces[i];if(p&&(!own||p.color===own)){delete p.rolled;delete p.landed;}}
   movedGroup=[];                         // last turn's group has long since fired, or not
   tickResearch(own);                     // an upgrade that comes due is ready before the orders go off
   runOrders(own);
@@ -299,14 +302,15 @@ function runOrders(own){
       if(p.type==='siege'&&!over){const notes=siegeSplash(i,to,p.color);if(notes.length)addLog('Splash: '+notes.join(', '),true);}
       if(p.hero){const notes=over?[]:heroBlow(i,to,p.color);if(p.hero.smash)notes.push(...heroShoves([{attacker:i,target:to,t}],p.color));if(notes.length)addLog(notes.join(', '),true);}
       p.rolled=true;   // the strike was its attack on the new square: no second shot from the old one (heldFire)
+      if(p.type!=='siege')p.landed=true;   // the order was carried out: no move of its own this turn (js/utils/landing.js)
     }else if(!t&&(d.move.has(to)||(p.type==='siege'&&adj8(i).includes(to)&&!isTileBlocked(to)))){
       delete tgts[i];
       if(p.type==='pawn')p.firstMove=false;
       pieces[to]=p;pieces[i]=null;
-      // it arrives at the head of its own turn and fires from here at the end of it (runOrders in js/engine.js),
-      // having held its fire on its old square the turn before, its moving turn (heldFire); only a Siege,
-      // which spent the turn rolling, keeps its guns quiet one turn more, until turnUpkeep clears this
-      if(p.type==='siege')p.rolled=true;
+      // it fires from here at once and does not move again this turn (js/utils/landing.js), having held its fire on
+      // its old square the turn before, its moving turn (heldFire); only a Siege, which spent the turn rolling,
+      // keeps its guns quiet one turn more, until turnUpkeep clears this
+      if(p.type==='siege')p.rolled=true;else p.landed=true;
       flashSq(to,'order-flash');
       // an enemy's arrival is told only where you can see it
       if(squareSeen(to)){SFX.move();addLog(p.type+' moves to '+sqName(to)+' as ordered');}
@@ -395,6 +399,7 @@ function endTurn(){
     // Training: the same hand-over, with both sides in the same seat
     const mover=turn;
     const actions=computeActions(mover).filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker)); dropBushAims(mover);   // an aim at a bush is one shot
+    landedClear(mover);
     const passTurn=()=>{
       thinking=false;turnPlaying=false;
       // the training ground has nothing to win: a king falling is just one more thing to watch
@@ -412,7 +417,11 @@ function endTurn(){
     const begin=()=>{
       tickScans(turn);tickFlares(turn);
       const meteorWinner=runMeteors(turn);   // a meteor may take either king, not only the loser's
-      if(trainingMode)turnUpkeep(turn);   // orders, mana and mending for the side taking over
+      if(!trainingMode){open(meteorWinner);return;}
+      turnUpkeep(turn);   // orders, mana and mending for the side taking over
+      landingShots(turn,()=>open(meteorWinner));
+    };
+    const open=meteorWinner=>{
       if(trainingMode&&over){over=false;trainKingFell();}
       if(over){orderEndsGame(meteorWinner||turn);return;}
       broadcastState(null);syncUI();render();
@@ -427,6 +436,7 @@ function endTurn(){
     }
   }else{
     const wActions=computeActions('w').filter(a=>a.attacker!==justMoved&&!heldFire(a.attacker)); dropBushAims('w');   // an aim at a bush is one shot
+    landedClear('w');
     // Black used to fire here too, reactively, before it had even chosen its own move — so nothing was
     // ever excluded from that pass, and whatever Black went on to do (move, spawn, let an order land)
     // got a free shot no White piece ever gets. Fixed by giving Black the exact same one-shot-per-own-
@@ -440,6 +450,9 @@ function endTurn(){
       tickScans('b');tickFlares('b');
       const meteorWinner=runMeteors('b');
       turnUpkeep('b');
+      landingShots('b',()=>openBlack(meteorWinner));
+    };
+    const openBlack=meteorWinner=>{
       if(over){
         if(campaignLevel){const cr=checkCampaignWin();setTimeout(()=>handleCampaignEnd(cr||(meteorWinner==='w'?'win':'lose')),600);}
         else{setStatus(meteorWinner==='w'?'White wins! ♔':'Black wins! ♚');(meteorWinner===myColor()?SFX.win:SFX.lose)();syncUI();
@@ -482,6 +495,7 @@ function finishBlackTurn(){
   creditResources('b');
   const strips=autoStrip('b');
   const bActions=computeActions('b').filter(a=>a.attacker!==justMovedB&&!heldFire(a.attacker));
+  landedClear('b');
   blackActed=new Set(bActions.map(a=>a.attacker));
   const proceed=()=>{
     if(over){thinking=false;orderEndsGame('b');return;}

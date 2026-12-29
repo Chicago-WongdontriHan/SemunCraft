@@ -168,7 +168,12 @@ function rtRefBeat(at){
       tickScans(c);tickFlares(c);
       meteors.filter(m=>m.color===c&&m.turns<=1).forEach(m=>rtNote('boxes',m.tiles));
       runMeteors(c);
-      if(!over&&!isOut(c))turnUpkeep(c);
+      if(over||isOut(c))return;
+      turnUpkeep(c);
+      const shots=landingActs(c);   // whoever came in by order fires as they land
+      if(!shots.length)return;
+      (rtNews.shots=rtNews.shots||[]).push(...shots.map(x=>[x.attacker,x.target,pieces[x.attacker].type,0]));
+      applyActions(shots,c);
     });
   }
   mapCheat=false;

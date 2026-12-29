@@ -760,6 +760,7 @@ function getDests(s,i){
   }
   // rawAttack keeps a concealed square in: a delayed order arriving there still discovers whoever
   // stands on it (runOrders), while attack itself stays filtered for everything else
+  if(p.landed){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
   const rawAttack=new Set(attack);
   for(const j of [...attack])if(concealed(s,j,p.color)||inkHides(s,i,j))attack.delete(j);
   return{move,merge,attack,heal,rawAttack};
@@ -947,7 +948,7 @@ function legalActions(s,opts){
     // a hero's Powers (js/utils/hero-rules.js)
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push({type:'stance',from:i,to:i});
     if(p.hero&&!Hero.whirlWait(p,clock(s,color)))out.push({type:'whirl',from:i,to:i});
-    if(p.hero&&!Hero.blinkWait(p,clock(s,color)))
+    if(p.hero&&!p.landed&&!Hero.blinkWait(p,clock(s,color)))
       Hero.blinkTo(bossView(s),i,j=>s.tiles[j]==='undergrowth',j=>!s.fog||visible(s,j,color)).forEach(j=>out.push({type:'blink',from:i,to:j}));
     // a bishop with both its mana can light any 3x3 on the board, seen or not
     if(p.type==='bishop'&&(p.mana||0)>=2)
@@ -979,7 +980,10 @@ function legalActions(s,opts){
       if(s.orderLeft[color]<orderCost(q.type))continue;
       for(const[k]of all)if(k!==i)B[k]=null;          // the square is reserved, not fought over
       // a siege tower moves only this way, one square and a turn later, and cannot fire the turn it moves
+      // (one that came in by order this turn may be ordered on: that is next turn's move)
+      const landed=q.landed;delete q.landed;
       const dests=q.type==='siege'?g.adj8[i].filter(j=>!s.blocked[j]):[...getDests(s,i).move];
+      if(landed)q.landed=true;
       for(const[k,p2]of all)B[k]=p2;                  // and everyone goes back where they were
       dests.forEach(j=>{for(let k=1;k<=MAX_DELAY;k++)out.push({type:'order',from:i,to:j,turns:k});});
     }
@@ -1012,11 +1016,11 @@ function legalActions(s,opts){
 }
 
 // ── RULES: AUTO-ATTACKS (computeActions / applyActions in combat.js) ─────────
-function computeActions(s,color){
+function computeActions(s,color,only){   // only: just these pieces' shots (landingShots)
   const g=geo(s),B=s.board,targets=s.targets[color],fog=sightLimited(s,color);
   const acts=[],targeted=new Set();
   for(let i=0;i<B.length;i++){
-    const p=B[i];if(!p||p.color!==color)continue;
+    const p=B[i];if(!p||p.color!==color||(only&&!only(p)))continue;
     // aimed at a bush by hand: that is its shot, whoever is in there or nobody
     if(targets[i]!==undefined&&bushAims(s,i).includes(targets[i])){
       targeted.add(targets[i]);
@@ -1402,7 +1406,16 @@ function holdsFire(p){return !!(p&&(p.rolled||(p.order&&p.order.turns===1)));}
 function volley(s,color,justMoved){
   const acts=computeActions(s,color).filter(a=>a.attacker!==justMoved&&!holdsFire(s.board[a.attacker]));
   dropBushAims(s,color);
+  if(!s.over)for(const p of s.board)if(p&&p.color===color)delete p.landed;   // its turn is over: next turn it may move again
   return acts;
+}
+// A piece that came in by order fires as it lands, before its side does anything (the user, 2026-12-29; until then at
+// the end of that turn). That is its shot for the turn; with nobody in reach it may still fire at the end.
+// (landingShots in js/utils/landing.js)
+function landingShots(s,color,events){
+  const acts=computeActions(s,color,p=>p.landed&&!p.rolled);
+  for(const a of acts)s.board[a.attacker].rolled=true;
+  applyAttacks(s,acts,color,events);
 }
 function finishTurn(s,color,events){
   const B=s.board;
@@ -1461,9 +1474,10 @@ function upkeep(s,own,events){
     }
   }
   // the orders that come due are carried out here, at the head of the turn, before that side moves
-  for(let i=0;i<B.length;i++){const p=B[i];if(p&&p.rolled&&(!own||p.color===own))delete p.rolled;}
+  for(let i=0;i<B.length;i++){const p=B[i];if(p&&(!own||p.color===own)){delete p.rolled;delete p.landed;}}
   tickResearch(s,own,events);   // research that comes due is ready before the side moves (UPGRADES)
   runOrders(s,own,events);
+  for(const c of own?[own]:['w','b'])if(!s.over)landingShots(s,c,events);
   if(!own||own==='w')s.orderLeft.w=ORDER_BUDGET;
   if(!own||own==='b')s.orderLeft.b=ORDER_BUDGET;
 }
@@ -1497,16 +1511,15 @@ function runOrders(s,own,events){
       if(p.type==='siege'&&!s.over)siegeSplash(s,i,to,p.color,events);   // an ordered shell bursts too
       if(p.hero){if(!s.over)heroBlow(s,i,to,p.color,events);if(p.hero.smash)heroShoves(s,[{attacker:i,target:to,t}],p.color,events);}
       p.rolled=true;   // the strike was its attack on the new square: no second shot from the old one (holdsFire)
+      if(p.type!=='siege')p.landed=true;   // the order was carried out: no move of its own this turn (the user, 2026-12-29)
     }else if(!t&&(d.move.has(to)||(p.type==='siege'&&geo(s).adj8[i].includes(to)&&!s.blocked[to]))){
       delete s.targets[p.color][i];
       if(p.type==='pawn')p.firstMove=false;
       B[to]=p;B[i]=null;
-      // the order comes due at the head of its own side's turn (upkeep), so the piece has already arrived by
-      // the time that turn's volley goes off, and fires from its new square, not the one it left — having held
-      // its fire there the turn before, its moving turn (holdsFire). Only a Siege holds it one turn more: it
-      // spent this one rolling (the user, 2026-10-02 — every arrival holding fire, tried 2026-09-28, was the
-      // wrong reading of "attack only after the move is done")
-      if(p.type==='siege')p.rolled=true;
+      // it fires from here at once (landingShots), having held its fire on its old square the turn before, its moving
+      // turn (holdsFire), and does not move again this turn (getDests). Only a Siege keeps quiet: it spent this
+      // turn rolling (the user, 2026-10-02)
+      if(p.type==='siege')p.rolled=true;else p.landed=true;
       if(events)events.push({type:'move',from:i,to,piece:p.type});
     }
   }
@@ -1982,7 +1995,7 @@ function waveIn(s,events){
 
 // A pawn that moves by Delay (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with the nearest
 // White piece in its reach, it stands and fires; otherwise it orders a step toward the nearest one, which it takes at the
-// head of Black's next turn, firing from there at the end of it. True if Black has such a pawn: that is its turn.
+// head of Black's next turn, firing as it lands. True if Black has such a pawn: that is its turn.
 function delayAI(s,events){
   const B=s.board;
   let any=false;

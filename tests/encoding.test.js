@@ -6,7 +6,7 @@
 const path=require('path'),{spawn}=require('child_process');
 const E=require('../js/engine.js');
 const {createEncoder,potential,LATEST,LAYOUTS,CHANNELS,V2_CHANNEL_INDEX:CH2,V2_SLOT,V3_SLOT,V3_CHANNEL}=require('../rl/encoding.js');
-const LEVELS=require('../rl/levels.js')();
+const LEVELS=require('../rl/levels.js')().filter(l=>!l.chessMoves);   // (no network plays the stage of long chess moves, which have no slot)
 
 const enc=createEncoder({grid:11});                 // the latest, version 3 (version 2 and the bishop's Strip)
 const enc2=createEncoder({grid:11,version:2});      // the networks trained 2026-09-15 to 2026-10-03

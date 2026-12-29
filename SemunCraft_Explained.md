@@ -142,11 +142,13 @@ start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state
   (`runOrders`, from `turnUpkeep`, mirrored in the engine's `upkeep`). The move plays out where you can
   watch it, so the rest of the turn is decided on the board as it then stands. Then:
   - the square is **empty and still reachable** → the piece moves there (and the square flashes amber),
-    and it **fires from its new square** at the end of that same turn, never from the one it left: the
-    order lands at the head of its side's turn, so it has already arrived by the time that side's volley
-    goes off (2026-10-02). Only a **Siege Tower** holds its fire that turn — it spent the turn rolling.
-    (On 2026-09-28 every arriving piece was made to hold its fire; that was the wrong reading of "attack
-    only after the move is done" and was put back);
+    and it **fires as it lands**, before its player can do anything (2026-12-29, the user: "the piece should
+    attack immediately before the players start to make any action on that turn"; `landingShots` in
+    `js/utils/landing.js` and `js/engine.js`; from 2026-10-02 until then it fired at the end of that turn). The
+    turn opens once the shot has landed. That is its one shot of the turn; with nobody in reach as it lands, it may
+    still fire at the end. Only a **Siege Tower** holds its fire that turn: it spent the turn rolling;
+  - either way, once the order is carried out the pawn **can't move or merge again that turn** (the user, the same day;
+    `landed` on the piece, cleared as the turn ends). The other pieces can, and the pawn may be given its next order;
   - an **enemy** stands there and it is in reach → the move becomes an **attack** (1 damage — it can
     finish a game), and that strike is the piece's **one shot** that turn: it doesn't fire again in the
     volley from the square it never left. A siege tower's ordered square is always the one beside it,
@@ -186,7 +188,7 @@ start of your next turn (`MAX_DELAY`, `ORDER_BUDGET`, `ORDER_TYPES` in `js/state
 
 ## Turn Flow (Single-Player)
 
-1. **White's orders come due**: the ones that counted down to nought move or strike, before anything else, and the board is left for White to read.
+1. **White's orders come due**: the ones that counted down to nought move or strike, and whoever came in fires, before anything else, and the board is left for White to read.
 1. **White's turn**: Player moves/merges/spawns/heals/sets a target — or books a delayed order, which leaves the turn in hand until the order budget runs out.
 2. **White auto-attacks** fire (excluding the piece that moved or healed).
 3. **Black's orders come due**, newborn highlights clear and its bishops/Mages regain mana — the same start-of-turn upkeep White just had, now for Black.
@@ -339,7 +341,7 @@ Four chapters, each adding one thing to the last (the user's plan, 2026-12-28; `
   **The upgrades of the other games are here, and nowhere else in the campaign** (2026-12-28, the user: "so that user never upgrade in game"): Chapter 4 had the Upgrades panel for a day and lost it. Health and Attack +1 name whole lists of pieces here (`upgrades.w.healths`, `upgrades.w.attacks`, read by `upgradeFor`), not one kind each. Masonry works from the King's own chooser. Only the Mirror King of the last stage still researches (`enemyUpgrades`).
 
   A skill changes only what a level starts with: `withSkills` returns a copy of the level with more `gold` or `elixir`, `plus` health on pieces, a Knight, a Rook or Pip more, and `startUpgrades`, which `setupLevel` and the engine's `newGame` both read; the rules are untouched. Skills work **only on levels with a King of yours** (Chapters 2 to 4 and the bonus): with a little more Health, skipping every turn won five of Chapter 1's fights.
-- **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it lands and fires in the same turn, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
+- **A pawn that moves by Delay** (`delay` on a wave; `campaignDelayAI`, `delayAI`): it orders a step toward your nearest piece each turn, so it fires as it lands, and holds its ground to fire once one is diagonally beside it. Its target square is drawn on the board, which no other enemy order is. Level 1's last wave is one of these, and the answer is an order of your own to a square diagonal to its target.
 - A level's own pieces can wear a helmet (`fortified:true`).
 - Whoever **started** the level with a King loses it by losing him — a level where only you have a King is not already won.
 - You lose if all your pieces (or your King, on levels with Kings) are destroyed, **or if the level's turns run out**. The deadline is a rule, checked in `checkCampaignWin` (campaign.js) and mirrored in `campaignResult` (engine.js), so the engine ends a level exactly where the game does.
@@ -679,6 +681,7 @@ SemunCraft/
     utils/player-icons.js -- the icon a signed-in player picks, and showing players' icons
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account
     utils/meteor.js     -- A meteor's fall and blast, and the turn waiting for it (landMeteors)
+    utils/landing.js    -- A piece that came in by order: it fires as it lands, and moves no more that turn
     utils/map-tiles.js  -- the maps as tiles to tap, for Play vs AI and the lobby
     utils/fit-size.js   -- menus and pop-ups keep one size, their longest text's (keepSize)
     utils/friends.js    -- Friends: the lobby's list and requests, the line to the match

@@ -380,12 +380,12 @@ function attackAnim(attacker,target,type,cb){
   }
 }
 
-function computeActions(color){
+function computeActions(color,only){   // only: just these pieces' shots (landingShots)
   const targets=sideTargets(color);
   const actions=[];
   const targeted=new Set();
   for(let i=0;i<ROWS*COLS;i++){
-    const p=pieces[i];if(!p||p.color!==color)continue;
+    const p=pieces[i];if(!p||p.color!==color||(only&&!only(p)))continue;
     if(p.dummy)continue;   // a tutorial target (js/tutorial.js): it stands there and never fires
     // aimed at a bush by hand: that is its shot, whoever is in there or nobody (bushAims in js/movement.js)
     if(targets[i]!==undefined&&bushAims(i).includes(targets[i])){

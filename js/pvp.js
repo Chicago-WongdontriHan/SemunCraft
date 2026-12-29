@@ -76,12 +76,15 @@ function takeState(msg){
   // you lit), so the page passing the turn, which ticks for the side taking over, has none of yours to tick
   if(begin){ bigBegin(); return; }
   if(isMyTurn()){
-    if(bigGame){ if(!bigMyTurn())return; }
-    else{
-      tickScans(turn);turnUpkeep();
-      if(over){ orderEndsGame(turn); return; }   // an order that came due took the other King (until 2026-12-29 neither page was told)
-    }
+    if(bigGame){ bigMyTurn(pvpTurnOpen); return; }
+    tickScans(turn);turnUpkeep();
+    // an order that came due may have taken the other King (until 2026-12-29 neither page was told)
+    landingShots(turn,()=>{ if(over)orderEndsGame(turn);else pvpTurnOpen(); });
+    return;
   }
+  pvpTurnOpen();
+}
+function pvpTurnOpen(){
   render(); syncUI();
   if(bigGame){ setStatus(bigStatus()); return; }
   setStatus(isMyTurn()?(turnClockNote||'Your turn'):pvpWaitText());

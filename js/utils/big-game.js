@@ -130,16 +130,18 @@ function bigBegin(){
     if(over){bigFinish(true);return;}
     if(isOut(turn)){turn=nextSide(turn);bigBegin();return;}
     broadcastState(null);
-    if(isMyTurn()&&!bigMyTurn())return;
-    syncUI();render();setStatus(bigStatus());
+    const open=()=>{syncUI();render();setStatus(bigStatus());};
+    if(isMyTurn())bigMyTurn(open);else open();
   });
 }
-// the head of this player's own turn; false if their orders ended the game, or their own King with it
-function bigMyTurn(){
+// the head of this player's own turn, then `open`, unless their orders ended the game, or their own King with it
+function bigMyTurn(open){
   tickScans(turn);turnUpkeep();
-  if(over){bigFinish(true);return false;}
-  if(isOut(turn)){turn=nextSide(turn);bigBegin();return false;}
-  return true;
+  landingShots(turn,()=>{
+    if(over){bigFinish(true);return;}
+    if(isOut(turn)){turn=nextSide(turn);bigBegin();return;}
+    open();
+  });
 }
 function bigStatus(){
   if(isMyTurn())return turnClockNote||'Your turn';

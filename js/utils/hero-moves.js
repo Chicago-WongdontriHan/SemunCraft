@@ -90,6 +90,7 @@ function powerLabel(icon,name,w){
 let blinkMode=false,blinkSrc=-1;
 function blinkWait(i){return SemunHero.blinkWait(pieces[i],whiteTurnCount);}
 function blinkTargets(i){
+  if(pieces[i].landed)return [];   // he came in by order this turn (js/utils/landing.js)
   return SemunHero.blinkTo(bossView(),i,j=>tileData[j]==='undergrowth',j=>mapCheat||visibleTo(j,pieces[i].color));
 }
 function startBlink(){

@@ -437,14 +437,15 @@ const CAMPAIGN_LEVELS=[
   // in Chapter 3 and once at full strength in Chapter 4. No King of his, so nothing he loses comes back, and the scripted
   // AI plays him: his fall ends the stage (`destroy_hero`), so it never walks him into pieces that only wait.
   {
-    id:25, name:'The Gold Thief', desc:'The thief who emptied the crown. He hits for 2. Beat him, and his guards don\'t matter.',
+    id:25, name:'The Gold Thief', desc:'The thief who emptied the crown. He hits for 2, in every direction. Beat him, and his guards don\'t matter.',
     cols:7, rows:7, theme:'jungle', enemy:'master', strategy:'balanced',
     allowSpawn:true, gold:3, enemyGold:0,
     par:16, turnLimit:35, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,0],[3,6]], tiles:[[3,3,'mine'],[2,1,'undergrowth'],[2,5,'undergrowth']],
     skillFoes:{guard:[{type:'knight',r:0,c:1}],keep:[{type:'rook',r:1,c:2}],apprentice:[{type:'rook',r:1,c:4}],smash:[{type:'queen',r:1,c:1}],pierce:[{type:'rook',r:0,c:5}]},   // Magpie walks into the guards beside the King: he brings some too
     white:[{type:'king',r:6,c:3},{type:'knight',r:5,c:2},{type:'pawn',r:5,c:4}],
-    black:[{type:'pawn',r:0,c:3,hero:{hp:5,sword:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
+    // (all 8 directions and 1 more Health since 2026-12-29: he may no longer slip away on the turn an order brings him in)
+    black:[{type:'pawn',r:0,c:3,hero:{hp:6,sword:true,captain:true}},{type:'rook',r:0,c:2},{type:'knight',r:0,c:4},{type:'pawn',r:1,c:3}],
     story:{where:'A thief\'s camp in the jungle. Everything in it is shiny.',
       before:[['magpie','A crown full of Gold, and nobody watching it. What was I supposed to do?'],
               ['pip','That is him, sire! The one who took it! Let me have a word with him.']],
@@ -453,7 +454,7 @@ const CAMPAIGN_LEVELS=[
       lose:[['magpie','Finders keepers.']]},
   },
   {
-    id:26, name:'Magpie\'s Revenge', desc:'He is back with a shield, a helm and an escort, and he strikes in every direction.',
+    id:26, name:'Magpie\'s Revenge', desc:'He is back with a shield, a helm and an escort, and he still strikes in every direction.',
     cols:7, rows:8, theme:'ocean', enemy:'master', strategy:'balanced', mapCheatDefault:false,
     allowSpawn:true, gold:8, enemyGold:3,
     par:28, turnLimit:60, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},

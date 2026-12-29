@@ -162,7 +162,7 @@ function executeDrop(from,to,dests){
     const mc=myColor();
     const groupEligible=[...selectedPieces].filter(si=>{
       const sp=pieces[si];
-      return sp&&sp.color===mc&&(sp.type==='pawn'||sp.type==='knight');
+      return sp&&sp.color===mc&&!sp.landed&&(sp.type==='pawn'||sp.type==='knight');
     }).slice(0,3);
     if(groupEligible.length>=2){
       const dr=ROW(to)-ROW(from), dc=COL(to)-COL(from);
@@ -451,7 +451,7 @@ function handleClick(i,additive,pt){
     const gSz=selectedPieces.size;
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
     const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
-    setStatus(hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    setStatus(gSz===1&&pieces[[...selectedPieces][0]].landed?LANDED_MSG:hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();
@@ -727,12 +727,13 @@ function dropStaleDelay(){
 // gone — and if it is still there, the move becomes a strike instead (runOrders in js/game.js).
 function orderTargets(i){
   const p=pieces[i];if(!p)return new Set();
-  const saved=[];
+  const landed=p.landed,saved=[];delete p.landed;   // one that came in by order this turn may be ordered on
   for(let k=0;k<ROWS*COLS;k++){if(k!==i&&pieces[k]){saved.push([k,pieces[k]]);pieces[k]=null;}}
   // a siege tower has no move of its own: its one square is always ordered, and reached a turn later
   const m=p.type==='siege'
     ? new Set(adj8(i).filter(j=>!isTileBlocked(j)))
     : getDragDests(i).move;
+  if(landed)p.landed=true;
   for(const[k,q]of saved)pieces[k]=q;
   return m;
 }
@@ -799,7 +800,7 @@ function pieceChoices(i){
     if(p.hero&&innerWidth<=480)return out;
     if(p.hero&&p.hero.stance&&!p.hero.captain)out.push([p.cross?'stanceX':'stancePlus',stanceLabel(p),true,()=>switchStance(i)]);
     if(p.hero&&p.hero.whirl)out.push(['whirl','Whirlwind',!whirlWait(i),()=>castWhirl(i),whirlWait(i)]);   // js/utils/swarm.js
-    if(p.hero&&p.hero.blink)out.push(['blink','Blink',!blinkWait(i),()=>{selectedPieces=new Set([i]);startBlink();},blinkWait(i)]);
+    if(p.hero&&p.hero.blink)out.push(['blink','Blink',!blinkWait(i)&&!p.landed,()=>{selectedPieces=new Set([i]);startBlink();},blinkWait(i)]);
   }else if(p.type==='bishop'){
     const ready=(p.mana||0)>=2;
     out.push(['scry',ready?'Scry (2 mana)':'Scry (needs 2 mana)',ready,()=>{selectedPieces=new Set([i]);startScry();}]);

@@ -316,7 +316,7 @@ section('an AI side attacks only what it sees; reading where the enemy stands is
   if(E.legalActions(m.s).filter(a=>a.type==='meteor').length<=meteors.length)fail('without aiSight the Mage should have more Meteor squares');
 });
 
-section('a piece arriving by delayed order fires from its new square at the end of that same turn; a rolling Siege does not',()=>{
+section('a piece arriving by delayed order fires at once, before its side acts, and does not move again that turn; a rolling Siege does neither',()=>{
   const board=()=>{
     const s=E.newGame({seed:3,mode:'classic',theme:'forest',aiSight:{w:false,b:false}});
     s.board.fill(null);s.tiles.fill('');s.blocked.fill(false);s.targets={w:{},b:{}};s.springs={};
@@ -333,10 +333,23 @@ section('a piece arriving by delayed order fires from its new square at the end 
   if(s.turn==='w')skip(s);                       // White's turn ends with the pawn still at home
   skip(s);                                        // Black's turn ends; White's turn begins, and the order lands
   if(!(s.board[at(5,5)]&&s.board[at(5,5)].type==='pawn'))fail('the ordered pawn did not arrive at the head of its turn');
-  if(s.board[at(4,4)].hp!==4)fail('the Knight was hit before the pawn had even had its turn');
-  if(s.board[at(5,5)].rolled)fail('a pawn arriving by order was marked as holding its fire');
-  skip(s);                                        // the same turn ends: it fires from the square it arrived on
-  if(!s.board[at(4,4)]||s.board[at(4,4)].hp!==3)fail('the pawn that arrived by order did not fire that same turn (Knight at '+(s.board[at(4,4)]?s.board[at(4,4)].hp:'none')+' HP)');
+  if(s.turn!=='w'||!s.board[at(4,4)]||s.board[at(4,4)].hp!==3)fail('the pawn did not fire as it landed (Knight at '+(s.board[at(4,4)]?s.board[at(4,4)].hp:'none')+' HP)');
+  const own=E.legalActions(s).filter(a=>a.from===at(5,5));
+  if(own.some(a=>a.type==='move'||a.type==='merge'))fail('a pawn that came in by order may move again that turn');
+  if(!own.some(a=>a.type==='order'))fail('a pawn that came in by order can not be given its next order');
+  if(!E.legalActions(s).some(a=>a.type==='move'&&a.from===at(8,0)))fail('the rest of the side can not move');
+  skip(s);                                        // the same turn ends: it has had its shot
+  if(!s.board[at(4,4)]||s.board[at(4,4)].hp!==3)fail('the pawn that fired as it landed fired again at the end of the turn');
+  skip(s);
+  if(!E.legalActions(s).some(a=>a.type==='move'&&a.from===at(5,5)))fail('the pawn can not move the turn after');
+  // nobody in reach as it lands: it still has its shot at the end of the turn
+  const u=board();
+  u.board[at(6,6)]={type:'pawn',color:'w',hp:1,maxHp:1};
+  E.step(u,{type:'order',from:at(6,6),to:at(5,5),turns:1},{trusted:true});
+  skip(u);
+  u.board[at(4,4)]={type:'knight',color:'b',hp:4,maxHp:4};
+  skip(u);
+  if(!u.board[at(4,4)]||u.board[at(4,4)].hp!==3)fail('a pawn that found nobody as it landed lost its shot for the turn');
   // a Siege's order is a roll to the square beside it, and it spends that turn rolling
   const t=board();
   t.board[at(6,6)]={type:'siege',color:'w',hp:6,maxHp:6,sieged:true};

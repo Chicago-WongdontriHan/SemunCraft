@@ -56,7 +56,7 @@ const ENCY_RULES=()=>[
     ['Attacks','attackUp','After your action, every piece of yours with an enemy in range fires by itself, once. The piece that just moved or healed holds its fire. A hit does 1 damage unless the piece says otherwise.'],
     ['Choosing a target','target','Drag a piece onto an enemy to aim it there: that is your turn. Right-click the piece, then the enemy, to aim without using the turn. With no target chosen, a piece picks the enemy King first, then usually the weakest enemy.'],
     ['Merging','merge','Drag a piece onto a friend beside it to make a stronger one at full HP. The Pieces tab shows every recipe.'],
-    ['Delay','delay','Books a pawn’s next move for the start of your next turn. Giving the order uses this turn, and the pawn holds its fire until it arrives. If an enemy is standing there by then, the pawn strikes it instead.'],
+    ['Delay','delay','Books a pawn’s next move for the start of your next turn. Giving the order uses this turn, and the pawn holds its fire until it arrives. It fires as it lands, before you do anything, and can’t move again that turn. If an enemy is standing on the square by then, the pawn strikes it instead.'],
   ]],
   ['Gold and Elixir',[
     ['Gold','coin','You start with '+GOLD_START+' and earn a sixth of a Gold each turn. It pays for pawns, helmets and upgrades. Campaign stages set their own amounts.'],

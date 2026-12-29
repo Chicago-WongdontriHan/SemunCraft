@@ -521,6 +521,50 @@ section('Magpie, the enemy hero',()=>{
   if(u.over)fail('a guard counted for him');
 });
 
+// js/utils/boss-rules.js: one very strong enemy that marks the squares it will hit, and strikes them after White's turn
+section('the monsters: marks a turn ahead, patterns that change, and no way round their Health',()=>{
+  const sea=[0,1,2,3,4,5,6].flatMap(c=>[[0,c,'sea'],[1,c,'sea']]);
+  const stage=(black,white,more)=>E.newGame({seed:1,level:Object.assign({cols:7,rows:7,theme:'desert',winType:'slay',obstacles:[],white:[{type:'king',r:6,c:0,plus:90},...(white||[])],black:[black]},more)});
+  const mummy={type:'mummy',r:2,c:3},kraken={type:'kraken',r:0,c:3,lairs:[[0,3],[1,1]]};
+  const at=s=>s.board.findIndex(p=>p&&p.boss),turn=s=>{E.step(s,{type:'skip'});return s.over?[]:E.botTurn(s);};
+  // nothing is ever hit that was not marked the turn before, and everything marked is
+  for(const[m,more]of[[mummy,{}],[kraken,{theme:'ocean',tiles:sea}]]){
+    const s=stage(m,[{type:'king',r:6,c:6,plus:90}],more),seen=[];
+    for(let n=0;n<40;n++){
+      const b=s.board[at(s)].boss,due=new Set(b.marks.filter(k=>k.turns===1).flatMap(k=>k.tiles)),stood=[42,48].filter(i=>due.has(i));
+      seen.push(b.phase);
+      const hit=turn(s).filter(e=>e.boss).map(e=>e.to);
+      if(hit.join()!==stood.join())fail(m.type+' turn '+n+' hit '+hit+', marked '+stood);
+    }
+    for(let n=0;n<36;n++)if(seen[n+4]!==(seen[n]+1)%3){fail(m.type+' changes its pattern on the wrong turn: '+seen.join(''));break;}
+  }
+  // the lance does 3 and the Paladin stays where it is; a clone's monster is its own
+  let s=stage(mummy,[{type:'paladin',r:4,c:4}]);
+  const copy=E.clone(s);E.step(s,{type:'target',from:32,to:17});
+  if(s.board[17].hp!==15||s.board[32]===null)fail('the lance left '+s.board[17].hp+' Health');
+  s.board[17].boss.marks.push({tiles:[1],turns:1,dmg:1,look:'wraps'});
+  if(copy.board[17].hp!==18||copy.board[17].boss.marks.length)fail('a clone shares its monster');
+  // a piece on a grave keeps it shut; the other opens
+  s=stage(mummy);for(let n=0;n<12&&!s.board[at(s)].boss.rise.length;n++)turn(s);
+  const[g1,g2]=s.board[at(s)].boss.rise;s.board[g1]={type:'rook',color:'w',hp:9,maxHp:9};
+  E.step(s,{type:'skip'});E.botTurn(s);
+  if(!s.board[g1]||s.board[g1].type!=='rook')fail('a pawn climbed out under a rook');
+  if(!s.board.some((p,i)=>p&&p.color==='b'&&p.type==='pawn'))fail('no pawn climbed out of the free grave '+g2);
+  // the monster falls and the stage is won, pawns of its own or not
+  s.board[at(s)].hp=1;s.board[at(s)+(at(s)>41?-7:7)]={type:'queen',color:'w',hp:5,maxHp:5};E.step(s,{type:'skip'});
+  if(s.winner!=='w')fail('the monster fell and the stage was not won');
+  // through the ink only a piece within 2 squares hits it; a rock keeps the wave off the two squares behind it
+  s=stage(kraken,[{type:'rook',r:3,c:3}],{theme:'ocean',tiles:sea,obstacles:[[3,5]]});
+  s.board[24].hp=99;s.board[3].hp=s.board[3].maxHp=999;let inked=0,waves=0;
+  for(let n=0;n<24;n++){
+    const p=s.board[at(s)],b=p.boss;
+    if(b.ink){inked++;if(E.getDests(s,24).attack.has(at(s)))fail('a rook 3 squares away sees through the ink');}
+    for(const m of b.marks)if(m.look==='wave'){waves++;if([33,40].some(j=>m.tiles.includes(j)))fail('the wave wets the squares behind a rock');}
+    turn(s);
+  }
+  if(!inked||!waves)fail('no ink ('+inked+') or no wave ('+waves+')');
+});
+
 section('speed',()=>{
   const pick=E.makeRandom(1);
   let steps=0,games=0;const t0=Date.now();

@@ -7,7 +7,7 @@
 // one says where it is played. `special` is the special star's limit (js/utils/special-star.js). A bonus opens when its chapter is won and nothing waits for it.
 const CAMPAIGN_CHAPTERS=[
   {name:'Small Fights',art:'pawn',theme:'forest',desc:'No King, no Gold: win with the pieces you have.',levels:[0,1,2,3,4,8,9,10],bonus:6,special:0},
-  {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15],special:0},
+  {name:'The King Returns',art:'king',theme:'desert',desc:'The King makes pawns again. Spend his Gold well.',levels:[12,5,13,14,15,27],special:0},
   {name:'Hold the Land',art:'guardian',theme:'jungle',desc:'Hold mines and springs against wave after wave. Bring strong skills.',levels:[16,17,18,19,25,20],special:10},
   {name:'Take His Crown',art:'queen',theme:'ocean',desc:'He has a King too: bring him down.',levels:[21,22,26,23,24],special:20},
 ];
@@ -114,6 +114,7 @@ function renderCampaignSelect(){
 // words. A lesson of the tutorial borrows campaignLevel, and has its own card for what to do. Called by
 // renderResources; the words are the stage's, not the turn's, so the box keeps its size.
 function renderStageGoal(){
+  renderBossBox();   // a monster's Health and what it is doing (js/utils/boss-art.js)
   const box=document.getElementById('stage-goal');if(!box)return;
   const lv=isTutorialActive()?null:campaignLevel;
   box.hidden=!lv;

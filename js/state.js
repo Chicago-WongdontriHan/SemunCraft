@@ -261,6 +261,7 @@ function tileVisibility(i){
 // whether `color` can see tile i right now, Map Cheat or not: a bishop's scry is on it, or one of its
 // pieces is within 2 of it (3 for a Guardian, or for a bishop along its diagonals), or it lies along its Mage's own fire (visible in js/engine.js)
 function visibleTo(i,color){
+  if(pieces[i]&&pieces[i].boss)return true;   // a monster is seen from anywhere
   if(scryLit(i,color))return true; // a bishop is looking at it
   for(let j=0;j<ROWS*COLS;j++){
     const p=pieces[j];

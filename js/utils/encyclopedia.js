@@ -85,6 +85,11 @@ const ENCY_RULES=()=>[
     ['Castling','masonry','On Clash in the Dunes only: a King who hasn’t moved goes 2 squares toward a Rook that hasn’t either, and the Rook crosses over. The way must be clear, and no enemy may have the King’s squares in range. Neither fires that turn.'],
     ['Waves','spawn','In Chapter 3 enemies arrive on set turns. Red shapes show where they will land, and the number is how many turns are left.'],
   ]],
+  ['Monsters',[
+    ['How a monster fights','target','A monster changes its way of attacking every 4 turns. It marks the squares it will hit in red a turn or two ahead, and strikes them right after your turn. Step off them in time. The number is how many turns are left.'],
+    ['Hurting a monster','attackUp','A monster never merges. A Paladin does '+SemunBoss.PALADIN_HIT+' damage to it instead of destroying it, and a Meteor its usual '+METEOR_DAMAGE+'. At half HP it marks more squares each turn.'],
+    ...Object.values(SemunBoss.KINDS).filter(k=>CAMPAIGN_LEVELS.some(lv=>(lv.black||[]).some(p=>SemunBoss.KINDS[p.type]===k))).map(k=>['The '+k.name,k.sign,k.cycle.map(c=>'<b>'+c.name+'</b>: '+c.tip).join('<br>')]),
+  ]],
   ['Replays',[
     ['Watching a game again','next','Every game against the AI or online is saved when it ends: '+REPLAY_RECENT+' of the latest, and up to '+REPLAY_KEPT+' you mark to keep. Watch and share them from Replays on the main menu.'],
   ]],
@@ -96,6 +101,8 @@ const ENCY_RULES=()=>[
 const ENCY_ICONS={
   target:'<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
   star:'<path d="M12 3.5l2.6 5.5 6 .8-4.4 4.1 1.1 6L12 17l-5.3 2.9 1.1-6-4.4-4.1 6-.8z"/>',
+  mummy:'<path d="M6 20C5 9 7 4 12 4s7 5 6 16"/><path d="M8.5 9h7v4h-7z"/><path d="M8 16h8M8 19h8M10.5 11h.1M13.5 11h.1"/>',
+  kraken:'<path d="M8 13C6 8 8 4 12 4s6 4 4 9"/><path d="M9 13c0 4-5 2-5 5 0 2 3 2 3 0M15 13c0 4 5 2 5 5 0 2-3 2-3 0M12 13v7M10.3 9.5h.1M13.7 9.5h.1"/>',
   hide:'<path d="M5 20C5 10 10 5 20 4c0 10-5 15-13 14"/><path d="M5 20c2-5 5-8 9-10"/>',
 };
 function encyIcon(id){return ENCY_ICONS[id]?UI_LINE+ENCY_ICONS[id]+'</svg>':uiLabel(id,'');}

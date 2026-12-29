@@ -42,7 +42,7 @@ function mineRate(color){return hasUpgrade(color,'deepMine')?2:1;}
 function hitDamage(ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
-  if(ap.type==='paladin')return t.hp;
+  if(ap.type==='paladin')return t.boss?SemunBoss.PALADIN_HIT:t.hp;   // no lance fells a monster at a blow
   if(ap.hero&&ap.hero.sword)return 2;   // Pip's Sword (js/utils/skills.js)
   return upgradeFor(color,'attack',ap.type)?2:1;
 }

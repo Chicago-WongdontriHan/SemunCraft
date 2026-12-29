@@ -63,17 +63,21 @@ function pawnStrikeStep(i,goal){
 // right-click aiming (js/render.js) and the tutorial's scarecrow boards (js/tutorial.js) mark them
 function fireRange(i){
   const t=pieces[i]&&pieces[i].type;
+  if(pieces[i]&&pieces[i].boss)return [];   // a monster strikes only what it marked (bossAct in js/utils/boss.js)
   return t==='queen'?queenRange(i):t==='mage'?mageRange(i):t==='siege'?siegeRange(i):t==='rook'?rookRange(i)
     :t==='guardian'?guardianRange(i):(t==='knight'||t==='paladin')?kJumps(i):t==='bishop'?bishopRange(i):t==='pawn'?pawnRange(i):adj8(i);
 }
 
 function isTileBlocked(i){
   const t=tileData[i];if(!t)return false;
-  if(t==='sandstone-spawner')return true;
+  if(t==='sandstone-spawner'||t==='sea')return true;
   const th=THEMES[mapTheme];if(!th)return false;
   const info=th.tiles[t];
   return !!(info&&info.block);
 }
+
+// the open sea of a campaign stage (`sea` tiles): nothing walks on it, but shots fly over it, and the Kraken is in it
+function stopsShot(i){return tileData[i]!=='sea'&&isTileBlocked(i);}
 
 // Undergrowth (jungle): whatever stands in it is hidden from a side, even a piece right next to it. From a
 // person (playedByHand) it stays hidden for as long as it stands there, whatever it does (the user, 2026-12-28): no
@@ -122,6 +126,9 @@ function isConcealedFrom(i,color){
   return !!p&&p.color!==color&&inCover(i,color);
 }
 
+// the Kraken's ink: a piece more than 2 squares away can't aim at it (js/utils/boss-rules.js)
+function inkHides(i,j){return !!(pieces[j]&&pieces[j].boss)&&SemunBoss.inked(bossView(),i,j);}
+
 // such an enemy isn't drawn at all, Map Cheat or not, until it fights from its bush or is hit in it: from then on it
 // shows half-transparent for as long as it stays on that square (the user, 2026-12-28). Seen so, it is still in
 // cover: nothing fires at it by itself. Where nobody is playing against it (AI vs AI, the training ground, an observer), always faint.
@@ -160,8 +167,8 @@ function getDragDests(i){
     }
   }else if(p.type==='knight'){
     kJumps(i).forEach(j=>{
-      if(isTileBlocked(j))return; // cannot land on blocked tile
       const t=pieces[j];
+      if(isTileBlocked(j)&&!t)return; // cannot land on blocked tile
       if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);
     });
     // merge: adjacent AND L-jump locations (knight teleports to merge without spending turn)
@@ -173,8 +180,8 @@ function getDragDests(i){
     // an L-jump, exactly like the knight it was — but its strike always finishes the kill, and it
     // steps onto the square that clears (applyActions in js/combat.js); it merges with nothing further
     kJumps(i).forEach(j=>{
-      if(isTileBlocked(j))return;
       const t=pieces[j];
+      if(isTileBlocked(j)&&!t)return;
       if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);
     });
   }else if(p.type==='bishop'){
@@ -185,9 +192,9 @@ function getDragDests(i){
       for(let far=slideReach(p),s=1;s<=Math.max(reach,far);s++){
         const nr=ROW(i)+dr*s,nc=COL(i)+dc*s;if(!inB(nr,nc))break;
         const j=idx(nr,nc);
-        if(isTileBlocked(j))break;
+        if(stopsShot(j))break;
         const t=pieces[j];
-        if(beyondSight(p,s,j))far=0;   // no step past the dark, though a shot may be
+        if(isTileBlocked(j)||beyondSight(p,s,j))far=0;   // no step past the dark, though a shot may be
         if(!t){if(s<=far)move.add(j);else if(s>=reach)break;}else{if(s>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
       }
     });
@@ -277,7 +284,7 @@ function getDragDests(i){
   // order arriving on its very square, which discovers it regardless; rawAttack keeps those in
   // (runOrders in js/game.js), while attack itself stays filtered for everything else
   const rawAttack=new Set(attack);
-  for(const j of [...attack]){if(isConcealedFrom(j,p.color))attack.delete(j);}
+  for(const j of [...attack]){if(isConcealedFrom(j,p.color)||inkHides(i,j))attack.delete(j);}
   return{move,merge,attack,heal,rawAttack};
 }
 

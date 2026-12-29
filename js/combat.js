@@ -411,7 +411,7 @@ function computeActions(color){
         if(color===myColor()&&!mapCheat)bEnemies=bEnemies.filter(j=>isTileVisible(j));
         else if(aiSightLimited(color))bEnemies=bEnemies.filter(j=>visibleTo(j,color));   // the AI sees no farther than you would
         // undergrowth: enemies hidden in cover can't be hit (either side)
-        bEnemies=bEnemies.filter(j=>!isConcealedFrom(j,color));
+        bEnemies=bEnemies.filter(j=>!isConcealedFrom(j,color)&&!inkHides(i,j));
         if(bEnemies.length){
           bEnemies.sort((a,b)=>{const pa=pieces[a],pb=pieces[b];if(pa.type==='king')return -1;if(pb.type==='king')return 1;return pa.hp-pb.hp;});
           actions.push({attacker:i,target:bEnemies[0],action:'attack'});
@@ -423,9 +423,9 @@ function computeActions(color){
       // fog of war: not for the Mage, whose own fire lights its trajectory as it burns down it
       if(p.type!=='mage'&&color===myColor()&&!mapCheat)enemies=enemies.filter(j=>isTileVisible(j));
       else if(p.type!=='mage'&&aiSightLimited(color))enemies=enemies.filter(j=>visibleTo(j,color));
-      enemies=enemies.filter(j=>!isConcealedFrom(j,color));
+      enemies=enemies.filter(j=>!isConcealedFrom(j,color)&&!inkHides(i,j));
       const manualTgt=targets[i];
-      const locked=manualTgt!==undefined&&isFoe(pieces[manualTgt],color)&&range.includes(manualTgt)&&!isConcealedFrom(manualTgt,color)
+      const locked=manualTgt!==undefined&&isFoe(pieces[manualTgt],color)&&range.includes(manualTgt)&&!isConcealedFrom(manualTgt,color)&&!inkHides(i,manualTgt)
         &&(!aiSightLimited(color)||p.type==='mage'||visibleTo(manualTgt,color));
       // the Paladin's lance always kills, so it fires only on a target the player locked themselves
       // (dragged onto, or right-clicked) — never one it picked on its own, the way every other piece does
@@ -518,7 +518,7 @@ function showDeath(sqIdx, color, type){
   d.className='death-piece';
   d.style.cssText='position:fixed;pointer-events:none;z-index:800;left:'+cx+'px;top:'+cy+'px;font-size:'+fs+';color:'+(color==='w'?'#fff':'#1a0e04')+';text-shadow:0 0 8px '+(color==='w'?'rgba(255,255,200,.9)':'rgba(255,100,30,.9)')+';';
   const gone=pieces[sqIdx];   // still on its square in a fight, so a hero or a helmet falls as itself
-  d.innerHTML=pieceSVG(gone&&gone.type===type&&gone.color===color?pieceArt(gone):typeArt(type,color),color,mapTheme,Math.max(16,Math.floor(sqPx*.86)));
+  d.innerHTML=pieceSVG(gone&&gone.type===type&&gone.color===color?pieceArt(gone):typeArt(type,color),color,mapTheme,Math.max(16,Math.floor(sqPx*artScale(type))));
   document.body.appendChild(d);
   setTimeout(()=>{burst.remove();d.remove();},700);
 }
@@ -587,6 +587,7 @@ function applyActions(actions,color){
       const ap=pieces[attacker];
       const dmg=hitDamage(ap,t,color);
       t.hp-=dmg;flashSq(target,'hit-flash');
+      if(t.boss)dmgPop(target,dmg);
       const stood=standUp(t,dmg);   // the Scarecrow never falls: at 0 it is back up at full health
       if(t.fortified)t.lastHitTurn=whiteTurnCount;   // its armour mends from here (turnUpkeep)
       // fighting from or into undergrowth reveals a piece for as long as it stays on that square

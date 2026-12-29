@@ -51,6 +51,8 @@ const EASY={
   // the two stages against Magpie: more Gold for you, and less Health for him
   25:()=>({gold:5,turnLimit:45,black:weakHero(25,1),easyNote:'2 more Gold and 10 more turns, and Magpie has 1 less Health'}),
   26:()=>({gold:11,enemyGold:0,turnLimit:70,black:weakHero(26,2,p=>p.type==='rook'&&p.c===4),easyNote:'3 more Gold and 10 more turns; his side starts without Gold and with one rook, and Magpie has 2 less Health'}),
+  // the monsters: more Gold and turns for you, less Health for them
+  27:()=>({spawnLimit:10,turnLimit:60,black:less(27,3),easyNote:'1 more Gold, 10 more turns, and the Mummy has 3 less Health'}),
 };
 function weakKing(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.type==='king'?Object.assign({},p,{plus:-n}):p);}
 function weakHero(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.hero?Object.assign({},p,{hero:Object.assign({},p.hero,{hp:p.hero.hp-n})}):p);}

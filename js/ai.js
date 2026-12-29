@@ -327,7 +327,7 @@ function reactiveAI(){
     }
 
     // flee: move the victim away from the attacker using its legal movement rules
-    if(victim.type==='siege')continue; // siege can't move
+    if(victim.type==='siege'||victim.boss)continue; // siege can't move, and a monster doesn't run
     let fleeDir=[];
     if(victim.type==='knight'){
       // knights only move via L-jump
@@ -386,7 +386,7 @@ function campaignAI(){
   // find nearest white piece as target for each black piece
   // exclude pieces that already auto-attacked this turn
   const allB=[];
-  for(let i=0;i<ROWS*COLS;i++){if(pieces[i]&&pieces[i].color==='b'&&pieces[i].type!=='siege'&&!blackActed.has(i))allB.push(i);}
+  for(let i=0;i<ROWS*COLS;i++){if(pieces[i]&&pieces[i].color==='b'&&pieces[i].type!=='siege'&&!pieces[i].boss&&!blackActed.has(i))allB.push(i);}
   if(!allB.length){finishBlackTurn();return;}
 
   // prioritize the white king as the strategic target (win condition in king levels)
@@ -584,6 +584,11 @@ function fallbackAI(){
 // trained network for the chosen difficulty (js/netai.js), or the built-in AI on a page without it
 function aiAct(){
   if(isTutorialActive()){tutBlackTurn();return;}
+  // a campaign monster goes first (js/utils/boss.js), and the rest of Black's pieces after it
+  if(bossHere()){bossAct(aiActRest);return;}
+  aiActRest();
+}
+function aiActRest(){
   // a level's next enemies come in once the last are gone, and that is Black's turn (js/campaign.js)
   // (a pawn that moves by Delay takes the turn its own way: campaignDelayAI)
   if(campaignLevel&&(campaignReinforce()||campaignDelayAI())){setTimeout(()=>finishBlackTurn(),280);return;}

@@ -27,6 +27,7 @@ function keepSize(el,key,list,draw){
 // arrives after them
 function refitSizes(){
   fitSpDesc();fitLeaveText();fitResetText();fitBriefing();fitCamp();fitChapterAbout();fitPvpStatus();tutFitClear();   // those not on screen do nothing
+  renderBossBox();
   if(document.getElementById('skill-tree').classList.contains('show'))renderSkillCard(skillShown);
 }
 window.addEventListener('resize',()=>requestAnimationFrame(refitSizes));

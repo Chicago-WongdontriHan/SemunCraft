@@ -7,7 +7,7 @@ function animatePieceMove(fromIdx,toIdx,pieceType,pieceColor,isBlack,cb,dur){
   const board=document.getElementById('board');
   if(!board){cb();return;}
   const fc=sqCenter(fromIdx), tc=sqCenter(toIdx);
-  const sz=Math.max(14,Math.floor(sqPx*.86));
+  const sz=Math.max(14,Math.floor(sqPx*artScale(pieceType)));
   const el=document.createElement('div');
   el.style.cssText='position:fixed;pointer-events:none;z-index:350;transform:translate(-50%,-50%);'
     +'left:'+fc.x+'px;top:'+fc.y+'px;width:'+sz+'px;height:'+sz+'px;';

@@ -9,6 +9,10 @@
 (function(root){
 'use strict';
 
+// the campaign's monsters (js/utils/boss-rules.js), one set of rules for this engine and the browser game
+const Boss=typeof module!=='undefined'&&module.exports?require('./utils/boss-rules.js'):root.SemunBoss;
+const bossView=s=>({C:s.cols,R:s.rows,B:s.board,blocked:j=>s.blocked[j],sea:j=>s.tiles[j]==='sea'});
+
 // ── DATA ─────────────────────────────────────────────────────────────────────
 const STATS={king:{hp:5,maxHp:5},pawn:{hp:1,maxHp:1},knight:{hp:4,maxHp:4},bishop:{hp:3,maxHp:3},rook:{hp:4,maxHp:4},queen:{hp:5,maxHp:5},siege:{hp:4,maxHp:4},mage:{hp:3,maxHp:3},paladin:{hp:3,maxHp:3},guardian:{hp:5,maxHp:5},scarecrow:{hp:5,maxHp:5}};
 // each theme's terrain, in the order themes.js places it: [tile, share of the board, blocks]
@@ -130,6 +134,8 @@ function newGame(o){
     (lv.obstacles||[]).forEach(([r,c])=>{if(r>=0&&r<s.rows&&c>=0&&c<s.cols)setTile(s,r*s.cols+c,obs);});
     (lv.tiles||[]).forEach(([r,c,t])=>{if(r>=0&&r<s.rows&&c>=0&&c<s.cols)setTile(s,r*s.cols+c,t);});
     [['w',lv.white],['b',lv.black]].forEach(([color,list])=>(list||[]).forEach(pd=>{
+      const monster=Boss&&Boss.make(pd,s.cols);
+      if(monster){s.board[pd.r*s.cols+pd.c]=monster;return;}
       const p=makePiece(pd.type,color,s);
       if(pd.type==='bishop')p.mana=2;
       if(pd.type==='pawn')p.firstMove=true;
@@ -178,12 +184,16 @@ function isFoe(q,color){return !!q&&q.color!==color;}
 // a tile blocks when it is the pyramid or one of the current theme's obstacles (as isTileBlocked does)
 function setTile(s,i,t){
   s.tiles[i]=t;
-  s.blocked[i]=t==='sandstone-spawner'||(!!t&&(THEME_TILES[s.theme]||[]).some(o=>o[0]===t&&o[2]));
+  s.blocked[i]=t==='sandstone-spawner'||t==='sea'||(!!t&&(THEME_TILES[s.theme]||[]).some(o=>o[0]===t&&o[2]));
 }
+
+// the open sea of a campaign stage (`sea` tiles): nothing walks on it, but shots fly over it, and the Kraken is in it
+function stopsShot(s,i){return s.blocked[i]&&s.tiles[i]!=='sea';}
 
 function copyPiece(p){
   if(!p)return p;
   const q={...p};
+  if(p.boss)q.boss=Boss.copy(p.boss);
   if(p.order)q.order={to:p.order.to,turns:p.order.turns};
   return q;
 }
@@ -380,7 +390,7 @@ function lineRange(s,i,dirs,len,thru){
   for(const[dr,dc]of dirs)for(let k=1;k<=len;k++){
     const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
     const j=nr*s.cols+nc;
-    if(s.blocked[j]){if(thru)continue;break;}
+    if(stopsShot(s,j)){if(thru)continue;break;}
     res.push(j);
   }
   return res;
@@ -401,7 +411,7 @@ function cardinalPath(s,from,to){
   const g=geo(s),dr=Math.sign(r1-r0),dc=Math.sign(c1-c0),res=[];
   for(let k=1;k<=3;k++){
     const r=r0+dr*k,c=c0+dc*k;if(!g.inB(r,c))break;
-    const j=r*s.cols+c;if(s.blocked[j])break;
+    const j=r*s.cols+c;if(stopsShot(s,j))break;
     res.push(j);
   }
   return res;
@@ -494,7 +504,7 @@ function bishopRange(s,i){
   const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[],reach=BISHOP_REACH;
   for(const[dr,dc]of DIAG)for(let k=1;k<=reach;k++){
     const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
-    const j=nr*s.cols+nc;if(s.blocked[j])break;
+    const j=nr*s.cols+nc;if(stopsShot(s,j))break;
     res.push(j);if(s.board[j])break;
   }
   return res;
@@ -545,7 +555,7 @@ function castleRookTo(s,rook,i,j){const r=s.board[rook];s.board[rook]=null;s.boa
 // a tile is visible to a side when one of its pieces is within 2 squares
 function visible(s,i,color){
   const B=s.board;
-  if(B[i]&&B[i].color===color)return true;
+  if(B[i]&&(B[i].color===color||B[i].boss))return true;   // a monster is seen from anywhere
   if(s.scans&&s.scans.some(sc=>sc.color===color&&sc.tiles.indexOf(i)>=0))return true; // a bishop is looking at it
   if(geo(s).r2[i].some(j=>B[j]&&B[j].color===color))return true;
   if(B.some((p,j)=>p&&p.color===color&&p.type==='guardian'&&cheb(s,i,j)<=3))return true;   // a farther watch
@@ -635,6 +645,7 @@ function inCover(s,i,color){
 // the squares the piece on i can fire at
 function fireRange(s,i){
   const g=geo(s),t=s.board[i].type;
+  if(s.board[i].boss)return [];   // it strikes only what it marked (bossTurn)
   return t==='queen'?g.qr[i]:t==='mage'?mageRange(s,i):t==='siege'?siegeLine(s,i):t==='rook'?lineRange(s,i,CARD,3)
     :t==='guardian'?guardianRange(s,i):(t==='knight'||t==='paladin')?g.kj[i]:t==='bishop'?bishopRange(s,i):t==='pawn'?pawnRange(s,i):g.adj8[i];
 }
@@ -651,6 +662,8 @@ function dropBushAims(s,color){
   const t=s.targets[color];
   for(const i in t)if(s.tiles[t[i]]==='undergrowth'&&!(s.board[t[i]]&&s.board[t[i]].color===color))delete t[i];
 }
+// the Kraken's ink: a piece more than 2 squares away can't aim at it
+function inkHides(s,i,j){const t=s.board[j];return !!(t&&t.boss)&&Boss.inked(bossView(s),i,j);}
 // an enemy of `color` hidden in undergrowth: it can't be targeted or attacked, though it can attack out
 function concealed(s,i,color){const p=s.board[i];return !!p&&p.color!==color&&inCover(s,i,color);}
 // counter used for bishop mana timing: single-player uses White's turn count for every bishop
@@ -689,20 +702,20 @@ function getDests(s,i){
       twoStep(fwd,0);twoStep(0,-1);twoStep(0,1);
     }
   }else if(p.type==='knight'){
-    g.kj[i].forEach(j=>{if(s.blocked[j])return;const t=B[j];if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
+    g.kj[i].forEach(j=>{const t=B[j];if(s.blocked[j]&&!t)return;if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
     // knight+rook (Guardian) merges only adjacent, like every pair with a rook in it — the L-jump reach
     // here is for pawn/knight/bishop, which teleport to merge without spending the turn
     new Set([...g.adj8[i],...g.kj[i]]).forEach(j=>{const t=B[j];if(t&&t.color===p.color&&t.type!=='rook'&&mergeResultType(s,p,t))merge.add(j);});
     g.adj8[i].forEach(j=>{const t=B[j];if(t&&t.color===p.color&&t.type==='rook'&&mergeResultType(s,p,t))merge.add(j);});
   }else if(p.type==='paladin'){
-    g.kj[i].forEach(j=>{if(s.blocked[j])return;const t=B[j];if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
+    g.kj[i].forEach(j=>{const t=B[j];if(s.blocked[j]&&!t)return;if(!t)move.add(j);else if(isFoe(t,p.color))attack.add(j);});
   }else if(p.type==='bishop'){
     const hasMana=(p.mana||0)>0,r=rowOf(s,i),c=colOf(s,i),reach=BISHOP_REACH;
     for(const[dr,dc]of DIAG)for(let far=slideReach(s,p),k=1;k<=Math.max(reach,far);k++){
       const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
-      const j=nr*s.cols+nc;if(s.blocked[j])break;
+      const j=nr*s.cols+nc;if(stopsShot(s,j))break;
       const t=B[j];
-      if(beyondSight(s,p,k,j))far=0;   // no step past the dark, though a shot may be
+      if(s.blocked[j]||beyondSight(s,p,k,j))far=0;   // no step past the dark, though a shot may be
       if(!t){if(k<=far)move.add(j);else if(k>=reach)break;}   // it moves 2, though it reaches 3
       else{if(k>reach)break;if(isFoe(t,p.color))attack.add(j);else if(hasMana&&t.color===p.color&&t.hp<t.maxHp)heal.add(j);break;}
     }
@@ -737,7 +750,7 @@ function getDests(s,i){
   // rawAttack keeps a concealed square in: a delayed order arriving there still discovers whoever
   // stands on it (runOrders), while attack itself stays filtered for everything else
   const rawAttack=new Set(attack);
-  for(const j of [...attack])if(concealed(s,j,p.color))attack.delete(j);
+  for(const j of [...attack])if(concealed(s,j,p.color)||inkHides(s,i,j))attack.delete(j);
   return{move,merge,attack,heal,rawAttack};
 }
 
@@ -863,7 +876,7 @@ function maxHpOf(s,type,color){return STATS[type].maxHp+(upgradeFor(s,color,'hea
 function hitDamage(s,ap,t,color){
   if(!ap)return 1;
   if(ap.type==='siege')return 2;
-  if(ap.type==='paladin')return t.hp;
+  if(ap.type==='paladin')return t.boss?Boss.PALADIN_HIT:t.hp;   // no lance fells a monster at a blow
   if(ap.hero&&ap.hero.sword)return 2;
   return upgradeFor(s,color,'attack',ap.type)?2:1;
 }
@@ -1001,7 +1014,7 @@ function computeActions(s,color){
       else{
         let foes=bRange.filter(j=>isFoe(B[j],color));
         if(fog)foes=foes.filter(j=>visible(s,j,color));
-        foes=foes.filter(j=>!concealed(s,j,color));
+        foes=foes.filter(j=>!concealed(s,j,color)&&!inkHides(s,i,j));
         if(foes.length){
           foes.sort((a,b)=>{const pa=B[a],pb=B[b];if(pa.type==='king')return -1;if(pb.type==='king')return 1;return pa.hp-pb.hp;});
           acts.push({attacker:i,target:foes[0],action:'attack'});
@@ -1012,11 +1025,11 @@ function computeActions(s,color){
       let foes=range.filter(j=>isFoe(B[j],color));
       // fog of war, except the Mage's own fire trajectory, which its own flame lights up
       if(fog&&p.type!=='mage')foes=foes.filter(j=>visible(s,j,color));
-      foes=foes.filter(j=>!concealed(s,j,color));
+      foes=foes.filter(j=>!concealed(s,j,color)&&!inkHides(s,i,j));
       const lock=targets[i];
       // (a lock on a target its AI can no longer see, its spotter gone, stops firing — aiSight only, so the
       // browser game's people-side rules stay as they are)
-      const locked=lock!==undefined&&isFoe(B[lock],color)&&range.includes(lock)&&!concealed(s,lock,color)
+      const locked=lock!==undefined&&isFoe(B[lock],color)&&range.includes(lock)&&!concealed(s,lock,color)&&!inkHides(s,i,lock)
         &&(!(s.aiSight&&s.aiSight[color])||p.type==='mage'||visible(s,lock,color));
       // the Paladin's lance always kills, so it fires only on a target the player locked themselves,
       // never one it picked on its own the way every other piece does (js/combat.js's computeActions)
@@ -1134,7 +1147,7 @@ function applyAttacks(s,acts,color,events){
 }
 
 // checkCampaignWin in campaign.js, from White's side: 'win', 'lose' or null. The objectives are
-// destroy_all, destroy_king, destroy_hero, reach, survive and hold, plus protect (a piece you must not lose).
+// destroy_all, destroy_king, destroy_hero, slay (the monster), reach, survive and hold, plus protect (a piece you must not lose).
 // midTurn: asked by a kill, mid-fight (applyAttacks, siegeSplash, runOrders, runMeteors). An objective
 // met or lost still ends the level at once, but the deadline waits until the fighting is done, so the
 // last turn's volley fires in full; finishTurn judges it after the volley and the upkeep that follows.
@@ -1155,6 +1168,7 @@ function campaignResult(s,midTurn){
   if(lv.winType==='destroy_hero'&&!B.some(p=>p&&p.color==='b'&&p.hero))return'win';
   if((lv.white||[]).some(p=>p.type==='king')&&!B.some(p=>p&&p.color==='w'&&p.type==='king'))return'lose';
   if(lv.winType==='destroy_all'&&!B.some(p=>p&&p.color==='b'))return'win';
+  if(lv.winType==='slay'&&!B.some(p=>p&&p.boss))return'win';
   // so many of them beaten: all that started or came in since (reinforce), less those still standing
   if(lv.winType==='defeat'&&(lv.black||[]).length+(s.entered||0)-B.filter(p=>p&&p.color==='b').length>=lv.defeat)return'win';
   if(!B.some(p=>p&&p.color==='w'))return'lose';
@@ -1693,7 +1707,7 @@ function reactiveAI(s,events){
         }
       }
     }
-    if(victim.type==='siege')continue;
+    if(victim.type==='siege'||victim.boss)continue;
     let flee;
     if(victim.type==='knight')flee=g.kj[target].filter(j=>!B[j]&&!s.blocked[j]);
     else if(victim.type==='rook')flee=[...slide(s,target,CARD,2,new Set())];
@@ -1721,7 +1735,7 @@ function campaignAI(s,events){
   if(profile==='turtle')return;
   const B=s.board,g=geo(s);
   const allB=[];
-  B.forEach((p,i)=>{if(p&&p.color==='b'&&p.type!=='siege'&&!s.acted.includes(i))allB.push(i);});
+  B.forEach((p,i)=>{if(p&&p.color==='b'&&p.type!=='siege'&&!p.boss&&!s.acted.includes(i))allB.push(i);});
   if(!allB.length)return;
   let target=profile==='raider'?-1:findKing(s,'w');
   if(profile==='raider'){
@@ -1918,6 +1932,33 @@ function chessAI(s,events){
   botMove(s,best.i,best.j,events);
 }
 
+// The monster's own turn, at the head of Black's (bossAct in js/utils/boss.js): the squares it marked a turn ago are
+// struck, then it moves, marks or raises the next (js/utils/boss-rules.js). The rest of Black's pieces take their
+// ordinary turn after it. White's locks on it follow it as it moves.
+function bossTurn(s,events){
+  const at=Boss?Boss.find(s.board):-1;if(at<0)return;
+  const B=s.board,v=bossView(s),{hits}=Boss.strike(v,at);
+  for(const h of hits){
+    if(s.over)return;
+    const t=B[h.at];t.hp-=h.dmg;
+    if(t.fortified)t.lastHitTurn=clock(s,'b');
+    t.exposedAt=h.at;
+    const killed=t.hp<=0;
+    events.push({type:'attack',from:at,to:h.at,damage:h.dmg,hp:t.hp,killed,boss:true});
+    if(killed){
+      B[h.at]=null;
+      const r=campaignResult(s,true);if(r){s.over=true;s.winner=r==='win'?'w':'b';}
+    }
+  }
+  if(s.over)return;
+  const did=Boss.plan(v,at),tg=s.targets.w;
+  if(did.at!==at){
+    for(const i in tg)if(tg[i]===at)tg[i]=did.at;
+    events.push({type:'move',from:at,to:did.at,piece:B[did.at].type});
+  }
+  for(const to of did.rose){s.entered++;events.push({type:'enter',to,piece:'pawn'});}
+}
+
 // botTurn(state) plays Black's turn in classic mode with the built-in AI (fallbackAI in
 // ai.js): Easy rook rush, the Hard strategy picked at game start, or the campaign AI.
 // Like step(), it changes the state in place and returns what happened.
@@ -1925,6 +1966,8 @@ function botTurn(s){
   if(s.over)throw new Error('the game is over');
   if(s.mode!=='classic'||s.turn!=='b')throw new Error('botTurn plays Black in classic mode');
   const events=[];
+  bossTurn(s,events);
+  if(s.over)return events;
   if(chessLevel(s))chessAI(s,events);
   else if(!reinforce(s,events)&&!delayAI(s,events)&&!reactiveAI(s,events)){
     // (the campaign AI runs the reactive check again, drawing new random numbers, as ai.js does)
@@ -1945,7 +1988,7 @@ function botTurn(s){
 // {cols, rows, theme, mode, board, tiles, turn, turnCount, spawns, targets, hitBy, acted, level, fog, maxTurns}
 function fromSnapshot(o){
   const s={cols:o.cols,rows:o.rows,theme:o.theme||'forest',mode:o.mode==='pvp'?'pvp':'classic',difficulty:o.difficulty||'hard',
-    board:o.board.map(p=>p&&Object.assign({},p,p.order?{order:{to:p.order.to,turns:p.order.turns}}:null)),tiles:null,blocked:null,turn:o.turn||'w',over:false,winner:null,
+    board:o.board.map(copyPiece),tiles:null,blocked:null,turn:o.turn||'w',over:false,winner:null,
     turnCount:{w:o.turnCount.w,b:o.turnCount.b},spawns:{w:o.spawns.w,b:o.spawns.b},
     orderLeft:{w:o.orderLeft?o.orderLeft.w:ORDER_BUDGET,b:o.orderLeft?o.orderLeft.b:ORDER_BUDGET},
     elixir:{w:(o.elixir&&o.elixir.w)||0,b:(o.elixir&&o.elixir.b)||0},
@@ -1986,6 +2029,7 @@ function act(s,a,opts){
 }
 
 const SemunEngine={
+  Boss,bossTurn,
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries

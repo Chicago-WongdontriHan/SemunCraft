@@ -35,7 +35,7 @@ const q=JSON.stringify;
 function section(name,fn){
   if(FILTER&&!name.includes(FILTER))return;
   const before=failures,t0=Date.now(),stats={};
-  fn(stats);
+  const said=fn(stats);if(said)console.log('     '+said);
   console.log((failures===before?'ok  ':'FAIL')+' '+name+' ('+(Date.now()-t0)+' ms)');
   if(Object.keys(stats).length)console.log('     actions played: '+q(stats));
 }
@@ -319,6 +319,39 @@ section('campaign levels vs the campaign AI',stats=>{
     game.run('skillsLearned=()=>[];easyPicked=()=>false;');
     LEVELS[level].enemy=enemy;
   }
+});
+// The monsters (js/utils/boss-rules.js), each against a full army of White's, so that they live through all their
+// patterns, are hit by every kind of piece (the Paladin's lance and the meteor too) and often fall.
+section('the monsters, against every kind of piece',stats=>{
+  const SEA=[];for(let c=0;c<8;c++)SEA.push([0,c,'sea'],[1,c,'sea']);
+  const stages=[
+    {cols:7,rows:7,theme:'desert',obstacles:[[2,1],[2,5],[4,2],[4,4]],black:[{type:'mummy',r:1,c:3},{type:'knight',r:0,c:0}]},
+    {cols:8,rows:8,theme:'ocean',obstacles:[[3,2],[4,5]],tiles:SEA,black:[{type:'kraken',r:0,c:3,lairs:[[0,3],[1,6],[1,1]]},{type:'rook',r:2,c:7}]}];
+  let fell=0,cycles=0;
+  for(const st of stages){
+    const level=LEVELS.push(Object.assign({id:LEVELS.length,name:'x',desc:'',allowSpawn:true,spawnLimit:4,elixir:4,turnLimit:60,winType:'slay',goal:'x',white:[{type:'king',r:st.rows-1,c:3}]},st))-1;
+    for(const mapCheatDefault of[true,false])for(let seed=1;seed<=SEEDS*2;seed++){
+      LEVELS[level].mapCheatDefault=mapCheatDefault;
+      let last=null;
+      playClassic({seed,level,plant:s=>{
+        const pick=E.makeRandom(seed*13+5),free=s.board.map((p,i)=>i).filter(i=>!s.board[i]&&!s.blocked[i]);
+        for(let k=0;k<9;k++){
+          const type=['pawn','knight','bishop','rook','queen','siege','mage','paladin','guardian'][Math.floor(pick()*9)],h=E.STATS[type].maxHp+2;
+          const p={type,color:'w',hp:h,maxHp:h};
+          if(type==='bishop'||type==='mage')p.mana=2;
+          if(type==='siege')p.sieged=true;
+          s.board[free.splice(Math.floor(pick()*free.length),1)[0]]=p;
+        }
+        game.set('pieces',s.board.map(p=>E.copyPiece?E.copyPiece(p):JSON.parse(JSON.stringify(p))));
+        last=s;
+      }},'monster '+st.black[0].type+' seed '+seed,stats);
+      if(last&&last.winner==='w')fell++;
+      if(last&&last.turnCount.b>=12)cycles++;
+    }
+    LEVELS.pop();
+  }
+  if(!fell||!cycles){console.log('     '+fell+' monsters fell, '+cycles+' games went round every pattern');failures++;}
+  return fell+' monsters fell, '+cycles+' games went round every pattern';
 });
 // Reinforcements (`reinforce`, level 1): each time the board is clear the next wave comes in, and holds its fire that
 // turn. A White pawn that only waits strikes each pawn as it steps in, until the last one, which moves by Delay

@@ -455,6 +455,23 @@ const CAMPAIGN_LEVELS=[
            ['king','Ask me again when I have counted the spoons.']],
       lose:[['magpie','I will take the crown now. And the cushion.']]},
   },
+  // The monsters (the user, 2026-12-29): one very strong enemy whose way of attacking changes every few turns. How they
+  // fight is in js/utils/boss-rules.js. The stones are there to hide behind.
+  {
+    id:27, name:'The Mummy', desc:'He strikes the marked squares after your turn: step off them, or behind a stone.',
+    cols:7, rows:7, theme:'desert',
+    allowSpawn:true, spawnLimit:9, par:28, turnLimit:50,
+    winType:'slay', goal:'Defeat the Mummy', challenge:{type:'kingSafe'},
+    obstacles:[[2,1],[2,5],[4,2],[4,4]],
+    white:[{type:'king',r:6,c:3}],
+    black:[{type:'mummy',r:1,c:3,hp:15}],
+    story:{where:'Under the toll house, a tomb with its door open.',
+      before:[['mummy','WHO TOOK MY GOLD?'],
+              ['king','Not us, this time. Watch where he looks, Pip, and do not be there.']],
+      win:[['mummy','Ah. Quiet, at last.'],
+              ['king','Close the lid gently. He has had a long night. Now, the jungle.']],
+      lose:[['mummy','STAY. THERE IS ROOM.']]},
+  },
 ];
 
 // ── LEVEL RULES AND SCORING ──────────────────────────────────────────────────
@@ -500,6 +517,7 @@ const SPEAKERS={
   wren:{name:'Wren',type:'bishop',color:'w'},
   mirror:{name:'Mirror King',type:'king',color:'b'},
   magpie:{name:'Magpie',type:'magpie',color:'b'},   // the enemy's hero: the thief who took the crown's Gold
+  mummy:{name:'The Mummy',type:'mummy',color:'b'},
 };
 function storyLine(who,line,px){
   const s=SPEAKERS[who]||SPEAKERS.king;
@@ -615,6 +633,8 @@ function setupLevel(lv){
   // place black pieces
   (lv.black||[]).forEach(pd=>{
     const i=idx(pd.r,pd.c);
+    pieces[i]=SemunBoss.make(pd,COLS);   // a monster (js/utils/boss-rules.js), or null
+    if(pieces[i])return;
     const st=STATS[pd.type];
     pieces[i]={type:pd.type,color:'b',hp:st.hp,maxHp:st.maxHp};
     if(pd.type==='bishop')pieces[i].mana=2;
@@ -664,6 +684,7 @@ function setupLevel(lv){
 //   reach         one of yours (of reachType, if set) stands on a goal square
 //   survive       you are still there after surviveTurns turns
 //   hold          you stand on a goal square once those turns are up
+//   slay          the monster (`boss`) has fallen, whoever else is still there
 //   defeat        `defeat` of the enemy's pieces have fallen, those `reinforce` sends in included
 //   protect:type  losing your last piece of that type loses the level
 // midTurn: asked by a kill, in the middle of the fighting (a volley, an order, a meteor). Any objective
@@ -697,6 +718,7 @@ function checkCampaignWin(midTurn){
     const anyBlack=pieces.find(p=>p&&p.color==='b');
     if(!anyBlack)return 'win';
   }
+  if(lv.winType==='slay'&&!pieces.some(p=>p&&p.boss))return 'win';
   // so many of them beaten, counting the ones that came in since the start (campaignReinforce)
   if(lv.winType==='defeat'&&campaignBeaten()>=lv.defeat)return 'win';
   // check lose: all white pieces destroyed

@@ -19,7 +19,7 @@ const siegeRange = i=>{ const r=ROW(i),c=COL(i),res=[];
   [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{
     for(let s=2;s<=4;s++){
       const nr=r+dr*s,nc=c+dc*s;if(!inB(nr,nc))break;
-      const j=idx(nr,nc);if(isTileBlocked(j))continue;
+      const j=idx(nr,nc);if(stopsShot(j))continue;
       res.push(j);
     }
   });
@@ -46,7 +46,7 @@ const bishopRange = i=>{ const r=ROW(i),c=COL(i),res=[],reach=BISHOP_REACH;
   [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{
     for(let s=1;s<=reach;s++){
       const nr=r+dr*s,nc=c+dc*s;if(!inB(nr,nc))break;
-      const j=idx(nr,nc);if(isTileBlocked(j))break;
+      const j=idx(nr,nc);if(stopsShot(j))break;
       res.push(j);if(pieces[j])break; // piece blocks further sliding
     }
   });
@@ -65,7 +65,7 @@ const cardinalPath = (from,to)=>{
   const dr=Math.sign(r1-r0),dc=Math.sign(c1-c0),res=[];
   for(let s=1;s<=3;s++){
     const nr=r0+dr*s,nc=c0+dc*s;if(!inB(nr,nc))break;
-    const j=idx(nr,nc);if(isTileBlocked(j))break;
+    const j=idx(nr,nc);if(stopsShot(j))break;
     res.push(j);
   }
   return res;
@@ -75,7 +75,7 @@ const rookRange = i=>{ const r=ROW(i),c=COL(i),res=[];
     for(let s=1;s<=3;s++){
       const nr=r+dr*s,nc=c+dc*s;if(!inB(nr,nc))break;
       const j=idx(nr,nc);
-      if(isTileBlocked(j))break; // obstacle stops the ray
+      if(stopsShot(j))break; // obstacle stops the ray
       res.push(j); // piece in the way does NOT stop the ray
     }
   });

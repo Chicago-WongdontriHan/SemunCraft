@@ -21,10 +21,10 @@ ok('Normal is the stage as it was',()=>{for(const i of stages)assert.deepStrictE
 ok('Easy asks for two stars, Normal for three, and skills keep the stage Easy',()=>{
   for(const i of stages)for(const easy of [true,false])assert.strictEqual(game.run('levelStars(withSkills(campaignStage('+i+','+easy+'),["purse","crown"]),false).length'),easy?2:3);
 });
-ok('skipping every turn never wins on Easy, with or without skills',()=>{
+ok('skipping every turn never wins on Easy, with or without skills, nor on Normal against a monster',()=>{
   const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
-  for(const i of stages)for(const have of [[],...trees,trees.flat()]){
-    const lv=JSON.parse(game.run('JSON.stringify(withSkills(campaignStage('+i+',true),'+JSON.stringify(have)+'))'));
+  for(const i of stages)for(const easy of J('CAMPAIGN_LEVELS['+i+'].winType')==='slay'?[true,false]:[true])for(const have of [[],...trees,trees.flat()]){
+    const lv=JSON.parse(game.run('JSON.stringify(withSkills(campaignStage('+i+','+easy+'),'+JSON.stringify(have)+'))'));
     if(have.length&&!lv.white.some(p=>p.type==='king'))continue;   // skills do nothing there
     const prof=lv.enemy==='master'?S.pickProfile(null,lv.strategy):null;
     for(let seed=1;seed<=(prof?1:4);seed++){

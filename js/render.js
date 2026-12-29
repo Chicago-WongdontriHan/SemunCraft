@@ -34,7 +34,7 @@ function render(){
   const inHand=typeof pieceInHand==='function'?pieceInHand():-1;
   const orderSel=typeof orderTurns!=='undefined'&&(orderTurns>0||(inHand>=0&&pieces[inHand].type==='siege'))?inHand:-1;
   const orderZone=orderSel>=0?orderTargets(orderSel):null;
-  const waves=waveMarks();   // a campaign wave about to land (js/utils/waves.js)
+  const waves=bossRise(waveMarks());   // a campaign wave about to land (js/utils/waves.js)
   const orderMarks=new Map();
   // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Delay: seeing them is the lesson)
   for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay&&gameMode!=='replay')||!q.order)continue;
@@ -48,7 +48,9 @@ function render(){
   const meteorZoneMark=(sq,i)=>{if(meteorZone&&meteorZone.has(i)){sq.classList.add('meteor-zone');const m=document.createElement('span');m.className='meteor-zone-mark';sq.appendChild(m);}};
   // a pending meteor rings every one of its four tiles in fire, through the fog and for both sides —
   // the whole point is that its target sees it coming (meteors in js/state.js)
+  const bossMark=bossMarker();   // a campaign monster's marks (js/utils/boss-art.js), seen through the fog too
   const meteorMark=(sq,i)=>{
+    bossMark(sq,i);
     const m=meteors.find(mm=>mm.tiles.includes(i));
     if(!m)return;
     sq.classList.add('meteor-ring');
@@ -211,13 +213,14 @@ function render(){
         // piece artwork comes from the map theme's set in pieces/
         const svgWrap=document.createElement('div');svgWrap.className='piece-art';
         svgWrap.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;';
-        svgWrap.innerHTML=pieceSVG(pieceArt(p),p.color,mapTheme,Math.floor(sqPx*.86));
+        svgWrap.innerHTML=pieceSVG(pieceArt(p),p.color,mapTheme,Math.floor(sqPx*artScale(p.type)));
         div.appendChild(svgWrap);
         // standing in undergrowth: leaves in front of the piece, under its HP pips
         if(tileData[i]==='undergrowth'&&typeof undergrowthFront==='function')div.appendChild(undergrowthFront());
         const bar=document.createElement('div');bar.className='hp-bar';
 
-        for(let h=0;h<p.maxHp;h++){const pip=document.createElement('div');pip.className='hp-pip '+(h<p.hp?'full-':'empty-')+p.color;pip.style.width=pipW;pip.style.height=pipH;bar.appendChild(pip);}
+        if(p.boss){sq.classList.add('boss-here');bar.className='boss-hp';bar.innerHTML=bossHpHtml(p);}
+        else for(let h=0;h<p.maxHp;h++){const pip=document.createElement('div');pip.className='hp-pip '+(h<p.hp?'full-':'empty-')+p.color;pip.style.width=pipW;pip.style.height=pipH;bar.appendChild(pip);}
         div.appendChild(bar);
         // a pawn whose helmet a bishop stripped wears a cracked one, top right: it can never be fortified again
         if(p.type==='pawn'&&p.stripped){

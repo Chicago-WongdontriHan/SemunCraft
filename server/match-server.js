@@ -25,6 +25,7 @@
 // anyone, signed in or not:
 //   GET  /replay/<CODE>  {data}: that replay
 //   GET  /comments       {comments}: all of them, for the developer's account only; /me tells that account {reader: true}
+//   GET  /players        {total, players}: every account's progress and time played, for the same account (utils/playtime.js)
 //   POST /comment        {words, name, version} in, {sent: true} or {error} out: a comment to the developer (utils/comments.js)
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)
@@ -111,7 +112,7 @@ async function account(request, env, url, origin) {
     const data = isReplayCode(shared[1]) ? await players(env).replay(shared[1]) : null;
     return data ? reply({ data }) : reply({ error: 'gone' }, 404);
   }
-  const routes = { '/comment': 'POST', '/comments': 'GET', '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
+  const routes = { '/comment': 'POST', '/comments': 'GET', '/players': 'GET', '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
   const method = routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
@@ -141,6 +142,7 @@ async function account(request, env, url, origin) {
     return reply(reader ? { ...profile, reader } : profile);
   }
   if (url.pathname === '/comments') return await reads() ? reply({ comments: await latestComments(env.COMMENTS) }) : reply({ error: 'notyours' }, 403);
+  if (url.pathname === '/players') return await reads() ? reply(await store.everybody()) : reply({ error: 'notyours' }, 403);
   if (url.pathname === '/me/delete') {
     await unnameComments(env.COMMENTS, await store.lookup(claims.sub));
     return reply(await store.remove(claims.sub));

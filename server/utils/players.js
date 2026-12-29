@@ -2,9 +2,9 @@
 // One Durable Object holding a small table, one row per signed-in player: their account ID (the
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
 // unique, so no two accounts share a name), the icon they picked (cleanIcon) and when the row was made and last renamed; and beside it
-// the friends table (friends.js) and the campaign and tutorial progress (progress.js). Nothing else: no
+// the friends table (friends.js) and the campaign and tutorial progress (progress.js) with the time played (playtime.js). Nothing else: no
 // email, no ratings, and no games but the replays a player chose to share (replays.js). Guests have no row. A player who deletes their account (js/account.js)
-// deletes their row, friendships, progress and shared replays, and their name is free again.
+// deletes their row, friendships, progress, time played and shared replays, and their name is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
 // connection, claim, setIcon, progress and remove from the /me endpoints.
 //
@@ -22,6 +22,7 @@
 // 'replay' ({name}: a friend just sent one). 'friends' carries the replays friends sent, too.
 import { DurableObject } from 'cloudflare:workers';
 import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
+import { addPlaytime, createPlaytimeTable, forgetPlaytime, listPlayers } from './playtime.js';
 import { createProgressTable, forgetProgress, mergeProgress } from './progress.js';
 import { createReplayTables, dropReplay, forgetReplays, readReplay, replayInbox, sendReplay, storeReplay } from './replays.js';
 import { acceptSocket, accountName, answerPings, cleanIcon, closeQuietly, isRoomCode, nameKey, openSockets, sendEvent } from './protocol.js';
@@ -41,6 +42,7 @@ export class Players extends DurableObject {
     if (!this.sql.exec('PRAGMA table_info(players)').toArray().some(c => c.name === 'icon')) this.sql.exec('ALTER TABLE players ADD COLUMN icon TEXT');
     createFriendsTable(this.sql);
     createProgressTable(this.sql);
+    createPlaytimeTable(this.sql);
     createReplayTables(this.sql);
     answerPings(ctx);
   }
@@ -90,7 +92,14 @@ export class Players extends DurableObject {
   }
 
   // a device's campaign and tutorial progress in, the account's whole progress out; no name is needed
-  progress(uid, sent) { return mergeProgress(this.sql, uid, sent); }
+  // (`played`: the seconds played since it last sent any)
+  progress(uid, sent) {
+    addPlaytime(this.sql, uid, sent && sent.played);
+    return mergeProgress(this.sql, uid, sent);
+  }
+
+  // everybody's progress and time played, for the developer (match-server.js checks who asks)
+  everybody() { return listPlayers(this.sql); }
 
   // a shared replay: in, by a player with a name, and out, by anyone with its code
   shareReplay(uid, data) { return this.lookup(uid) === null ? { error: 'invalid' } : storeReplay(this.sql, uid, data); }
@@ -104,6 +113,7 @@ export class Players extends DurableObject {
     for (const ws of this.lines(uid)) this.lineGone(ws, 1000, 'deleted');
     forgetPlayer(this.sql, uid);
     forgetProgress(this.sql, uid);
+    forgetPlaytime(this.sql, uid);
     forgetReplays(this.sql, uid);
     this.sql.exec('DELETE FROM players WHERE uid = ?', uid);
     for (const other of others) this.tell(other);

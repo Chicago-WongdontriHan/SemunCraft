@@ -699,6 +699,28 @@ async function comments(){
   check((await send({words:'x'},undefined,'https://example.com')).status===403,'another site may not send any');
   check((await account('POST','/me/delete',a)).body.deleted,'an account with a comment can be deleted');
 }
+// time played, and the developer's list of players (server/utils/playtime.js); like comments(), the second half needs a comment_reader
+async function playersList(){
+  const boss=idToken('test-reader'),run=crypto.randomBytes(3).toString('hex'),a=idToken('time-'+run),name='Time '+run;
+  check((await account('GET','/players')).status===401,'a guest may not see the players');
+  const no=await account('GET','/players',a);
+  check(no.status===403&&!no.body.players,'nor may another account');
+  await account('POST','/me/name',a,{name});
+  const send=played=>account('POST','/me/progress',a,{stars:[3,2],lessons:['basics'],played});
+  const got=(await send(100)).body;
+  check(got.stars&&got.stars[1]===2&&got.played===undefined,'progress sent with time played is answered as before');
+  await send(5000);                                  // moments later: no more than has gone by, and a little
+  for(const bad of [-50,'60',1.5,null])await send(bad);
+  await account('POST','/me/name',boss,{name:'Reader Test'});
+  const list=await account('GET','/players',boss);
+  if(list.status===403){console.log('note: no comment_reader here, so the list of players was not tried');await account('POST','/me/delete',a);return;}
+  const me=list.body.players.find(p=>p.name===name);
+  check(!!me&&me.stars[0]===3&&me.lessons[0]==='basics'&&me.since>0,'the developer sees a player and their progress');
+  check(!!me&&me.secs>=100&&me.secs<=140,'and the time played, no more than can have gone by ('+(me&&me.secs)+')');
+  check(list.body.total>=list.body.players.length&&!JSON.stringify(list.body).includes('time-'+run),'without anybody\'s account ID');
+  await account('POST','/me/delete',a);
+  check(!(await account('GET','/players',boss)).body.players.some(p=>p.name===name),'a deleted account is off the list');
+}
 async function origins(){
   check(await upgradeStatus('https://example.com')===403,'another site is refused');
   check(await upgradeStatus('https://chicago-wongdontrihan.github.io')===101,'the GitHub Pages site may connect');
@@ -706,7 +728,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['comments',comments],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['turn clock',turnClock],['players',playersList],['comments',comments],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

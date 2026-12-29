@@ -57,9 +57,11 @@ async function progressSync(){
   if(progressBusy){ progressAgain=true; return; }
   try{ progressClaim(user.uid); }catch(e){ return; }   // no storage in this browser: nothing to keep
   progressBusy=true; progressAgain=false; progressAsked=Date.now();
-  const res=await acctRequest('POST','/me/progress',progressHere());
+  const played=playSeconds();   // the time played goes along (js/utils/playtime.js)
+  const res=await acctRequest('POST','/me/progress',{...progressHere(),played},true);
   progressBusy=false;
   if(user===acctUser&&res&&res.ok&&Array.isArray(res.body.stars)){
+    playSent(played);
     // whatever was earned while the answer was on its way is kept
     const had=progressHere(),resets=Number.isInteger(res.body.reset)?res.body.reset:Math.max(0,had.reset);   // an older server counts none
     // (an answer from before a reset made here meanwhile is let go; one from after a reset made elsewhere stands whole)

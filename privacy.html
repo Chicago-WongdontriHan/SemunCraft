@@ -6,7 +6,7 @@
 <title>SemunCraft · Privacy</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <!-- what SemunCraft keeps about players, for the game's own Sign in with Google (js/account.js) and
-     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js, progress.js, replays.js and comments.js. -->
+     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js, progress.js, playtime.js, replays.js and comments.js. -->
 <style>
   body{margin:0;background:#1c2a12;color:#efe6c8;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;}
   main{max-width:680px;margin:0 auto;padding:28px 20px 48px;}
@@ -55,7 +55,9 @@ device, and gives you a friends list.</p>
   ID Firebase gives it, the player name (your ID) you choose, when you chose or changed it, the icon you picked, if any, and your friends
   list: who you are friends with, open or recently declined friend requests, and when each began. It also keeps
   your campaign and tutorial progress: the stars on each level, the lessons you passed, whether you have
-  left the tutorial, and when that last changed. It does not keep your email address, your games or
+  left the tutorial, and when that last changed; and how long you have played while signed in: the total time, and when it began and
+  last grew. The developer can see each player's name, progress and time played, to make the game better. Nobody else is shown that list.
+  It does not keep your email address, your games or
   anything else, except comments you send from Settings and the replays you choose to share: one you share by a short link or send to a friend
   is kept, with both players' names in it, so that anyone with the link can watch it. Only your newest 100 are kept.</li>
   <li>While you are signed in with the game open, your friends see that you are online, or in a match.
@@ -68,7 +70,7 @@ device, and gives you a friends list.</p>
 
 <h2>Deleting your account</h2>
 <p>In the account menu on the title screen or the Multiplayer lobby, while signed in, choose <b>Delete account</b>. After you confirm with
-Google, the match server deletes your player name, icon, account ID, friends list, saved progress and shared replays, and Firebase deletes your sign-in
+Google, the match server deletes your player name, icon, account ID, friends list, saved progress, time played and shared replays, and Firebase deletes your sign-in
 account. Comments you sent while signed in stay, without your name. Your name becomes free for anyone to take. To clear what is stored on your device, clear this
 site's data in your browser's settings.</p>
 

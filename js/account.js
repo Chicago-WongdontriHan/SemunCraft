@@ -99,13 +99,13 @@ function acctMenus(){
   const out=signed||!!acctUser;
   el('set-signout').style.display=out?'':'none';
   el('set-signin').style.display=out||busy?'none':'';
-  el('set-read').style.display=inNow&&acctReader?'':'none';
+  el('set-read').style.display=el('set-players').style.display=inNow&&acctReader?'':'none';
   el('set-reset').disabled=busy;   // whose progress it is isn't known yet
 }
 
 // signed in or out (here or in another tab): ask the match server for the account's name, then open
 // or close the friends' line (frSync, js/utils/friends.js)
-let acctReader=false;   // the developer's own account, which may read the comments (js/utils/comments.js)
+let acctReader=false;   // the developer's own account, which may read the comments and see the players (js/utils/comments.js, players-list.js)
 async function acctChanged(user){
   acctReader=false;
   acctUser=user; acctName=null; acctIcon=undefined; closeMenu('icon-box'); acctRenaming=false; acctExpected=!!user;
@@ -129,10 +129,10 @@ async function acctChanged(user){
 
 // the account's own requests to the match server, with a fresh token: {ok, status, body}, or null
 // if the server can't be reached
-async function acctRequest(method,path,body){
+async function acctRequest(method,path,body,leaving){   // leaving: to arrive even if the page is being closed
   try{
     const token=await acctUser.getIdToken();
-    const res=await fetch(acctHttp()+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+    const res=await fetch(acctHttp()+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),keepalive:!!leaving});
     return {ok:res.ok,status:res.status,body:await res.json().catch(()=>({}))};
   }catch(e){ return null; }
 }

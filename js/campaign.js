@@ -214,7 +214,7 @@ const CAMPAIGN_LEVELS=[
     obstacles:[],
     white:[{type:'king',r:4,c:2}],
     black:[{type:'pawn',r:0,c:1},{type:'knight',r:0,c:2},{type:'pawn',r:0,c:3}],
-    skillFoes:{pip:[{type:'rook',r:0,c:4}],keep:[{type:'siege',r:0,c:0}],wren:[{type:'rook',r:1,c:2}]},   // more of them when Pip, the Royal Tower or Wren is there (js/utils/skills.js)
+    skillFoes:{pip:[{type:'rook',r:0,c:4}],keep:[{type:'siege',r:0,c:0}],wren:[{type:'rook',r:1,c:2}],kingsword:[{type:'knight',r:1,c:1}]},   // more of them when Pip, the Royal Tower or Wren is there (js/utils/skills.js)
     story:{where:'The edge of the sand. Three coins, half buried.',
       before:[['wren','Three Gold, sire. A coin in your hand is a pawn at your side.'],
               ['king','Then I am a King again. For three pawns, at least.']],
@@ -261,7 +261,7 @@ const CAMPAIGN_LEVELS=[
     mapCheatDefault:false,obstacles:[[3,2],[4,2],[3,4],[4,4]],
     white:[{type:'king',r:6,c:3},{type:'pawn',r:5,c:3,fortified:true}],
     black:[{type:'rook',r:0,c:1},{type:'queen',r:0,c:3},{type:'rook',r:0,c:5},{type:'pawn',r:1,c:2,fortified:true},{type:'pawn',r:1,c:3,fortified:true},{type:'pawn',r:1,c:4,fortified:true}],
-    skillFoes:{keep:[{type:'siege',r:0,c:0}]},   // with the Royal Tower at the gate, skipping every turn won
+    skillFoes:{keep:[{type:'siege',r:0,c:0}],kingsword:[{type:'siege',r:0,c:6}]},   // with the Royal Tower or the King's Sword at the gate, skipping every turn won
     story:{where:'The last gate of the desert. His queen holds the toll.',
       before:[['mirror','The toll is one crown. Pay my queen, and go home.'],
               ['king','I have nine Gold, and I am spending it on people. Stand with me, Pip.']],
@@ -457,7 +457,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:8, enemyGold:3,
     par:28, turnLimit:60, winType:'destroy_hero', goal:'Defeat Magpie', challenge:{type:'kingSafe'},
     obstacles:[[3,1],[4,5]], tiles:[[4,3,'mine']],
-    skillFoes:{keep:[{type:'queen',r:0,c:1}],pip:[{type:'knight',r:1,c:5}],pipshield:[{type:'rook',r:0,c:6}],apprentice:[{type:'queen',r:0,c:5}]},   // as in The Gold Thief
+    skillFoes:{keep:[{type:'queen',r:0,c:1}],pip:[{type:'knight',r:1,c:5}],pipshield:[{type:'rook',r:0,c:6}],apprentice:[{type:'queen',r:0,c:5}],kingsword:[{type:'queen',r:0,c:0}],pipboots:[{type:'knight',r:1,c:6}]},   // as in The Gold Thief
     white:[{type:'king',r:7,c:3},{type:'rook',r:6,c:2},{type:'knight',r:6,c:4},{type:'bishop',r:7,c:4}],
     black:[{type:'pawn',r:0,c:3,hero:{hp:6,shield:true,sword:true,captain:true}},{type:'rook',r:0,c:2},{type:'rook',r:0,c:4},{type:'knight',r:1,c:2},{type:'pawn',r:1,c:3,fortified:true},{type:'bishop',r:1,c:4}],
     story:{where:'The harbour behind the wall, in fog. Somebody is whistling.',

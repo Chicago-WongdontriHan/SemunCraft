@@ -8,25 +8,28 @@ const tree=J('SKILL_TREE'),ids=tree.flatMap(b=>b.skills.map(s=>s.id));
 const learned=(picks,points)=>{game.run('skillPoints=()=>'+points+';localStorage.setItem(SKILLS_STORE,'+JSON.stringify(JSON.stringify(picks))+')');return J('skillsLearned()');};
 const level=(have,i)=>J('withSkills(CAMPAIGN_LEVELS['+i+'],'+JSON.stringify(have)+')');
 
-ok('nine skills a tree, each with a name and an ID of its own, 36 points a tree',()=>{
-  for(const b of J('SKILL_TREE.map(b=>b.skills.map((s,k)=>skillCost(b,k)))')){assert.strictEqual(b.length,9);assert.strictEqual(b.reduce((a,c)=>a+c),36);}
+ok('nine skills a tree, each with a name, an ID and a square of its own, deeper ones dearer',()=>{
+  for(const b of J('SKILL_TREE.map(b=>b.skills.map((s,k)=>skillCost(b,k)))')){assert.strictEqual(b.length,9);const n=b.reduce((a,c)=>a+c);assert(n>=34&&n<=36,n);}
   assert.strictEqual(new Set(ids).size,36);
   assert.strictEqual(new Set(tree.flatMap(b=>b.skills.map(s=>s.name))).size,36);
+  for(const b of tree)assert.strictEqual(new Set(b.skills.map(s=>''+s.at)).size,9,b.name);
 });
-ok('a line needs nothing from the others, but Pip’s second one needs Pip',()=>{
-  const first=J('SKILL_TREE.map(b=>[0,3,6].map(k=>skillNeed(b,k)))');
-  assert.deepStrictEqual(first,[[-1,-1,-1],[-1,-1,-1],[-1,-1,-1],[-1,0,-1]]);
-  assert.deepStrictEqual(J('SKILL_TREE.map(b=>[1,2,4,5,7,8].map(k=>skillNeed(b,k)))'),tree.map(()=>[0,1,3,4,6,7]));
-});
-ok('picks from the old tree keep every skill, with the one that now comes before it',()=>{
-  const old=[['purse','pocket','flask','vault','mines','masonry'],['crown','shields','veterans','guard','horses','keep'],['watch','view','strip','stride','lances','stones'],['pip','pipmeal','pipboots','pipshield','pipsword','captain']];
-  const cost=[2,4,4,8,10,12],needs=[[],[0],[0],[1,2],[1,2],[3,4]];
-  for(const t of old)for(let m=1;m<64;m++){
-    const have=[0,1,2,3,4,5].filter(k=>m>>k&1);
-    if(!have.every(k=>needs[k].every(j=>have.includes(j))))continue;
-    const got=learned(have.map(k=>t[k]),have.reduce((a,k)=>a+cost[k],0)+2);   // 2 points to spare: Veterans alone now costs that much more
-    for(const k of have)assert(got.includes(t[k]),t[k]+' of '+have.map(k=>t[k]));
+ok('every tree branches: ways in of their own, forks, and arrows that end on a skill further down',()=>{
+  for(const b of tree){
+    const at=id=>b.skills.findIndex(s=>s.id===id),needs=b.skills.flatMap(s=>s.needs||[]);
+    assert(b.skills.filter(s=>!s.needs).length>=2,b.name);
+    assert(new Set(needs).size<needs.length,b.name+' has no fork');
+    b.skills.forEach((s,k)=>(s.needs||[]).forEach(id=>{
+      const p=b.skills[at(id)];assert(p&&at(id)<k&&p.at[1]<s.at[1]&&Math.abs(p.at[0]-s.at[0])<2,s.name);
+      // no other skill stands under the arrow: down s's column, below its parent's row
+      const c=s.at[0];for(const x of b.skills)if(x!==s&&x!==p)assert(!(x.at[0]===c&&x.at[1]<s.at[1]&&(p.at[0]===c?x.at[1]>p.at[1]:x.at[1]===p.at[1]||(x.at[1]>p.at[1]&&!s.needs.includes(x.id)))),s.name+' under '+x.name);
+    }));
   }
+});
+ok('picks from the old trees stay, with what now comes before them, when there are points for it',()=>{
+  const old=[['purse','pocket','flask','vault','mines','masonry'],['crown','shields','veterans','guard','horses','keep'],['watch','view','strip','stride','lances','stones'],['pip','pipmeal','pipboots','pipshield','pipsword','captain']];
+  for(const t of old)assert(t.every(id=>learned(t,40).includes(id)),t[0]);   // what such a tree cost
+  for(const id of ids){const got=learned([id],87);assert(got.includes(id));assert(got.length<7,id);}
 });
 ok('nothing is learned past the points there are',()=>{
   for(const p of [0,1,2,7,30,83]){learned(ids,p);assert(J('skillsSpent(skillsLearned())')<=p);}

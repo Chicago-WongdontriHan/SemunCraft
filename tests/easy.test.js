@@ -23,8 +23,8 @@ ok('Easy asks for two stars, Normal for three, and skills keep the stage Easy',(
 });
 ok('skipping every turn never wins on Easy, with or without skills, nor on Normal against a monster or the pirates',()=>{
   const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
-  // each line alone too; all four trees together cost more points than the campaign has stars
-  const lines=J('SKILL_TREE.flatMap(b=>[2,5,8].map(k=>skillPath(b,k).map(j=>b.skills[j].id)))');
+  // each skill at the end of a branch too, with all it needs; all four trees together cost more points than the campaign has stars
+  const lines=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>k).filter(k=>!b.skills.some(x=>(x.needs||[]).includes(b.skills[k].id))).map(k=>skillPath(b,k).map(j=>b.skills[j].id)))');
   for(const i of stages)for(const easy of ['slay','survive'].includes(J('CAMPAIGN_LEVELS['+i+'].winType'))?[true,false]:[true])for(const have of [[],...trees,...lines]){
     const lv=JSON.parse(game.run('JSON.stringify(withSkills(campaignStage('+i+','+easy+'),'+JSON.stringify(have)+'))'));
     if(have.length&&!lv.white.some(p=>p.type==='king'))continue;   // skills do nothing there

@@ -1,64 +1,66 @@
 // ── THE SKILL TREE (the campaign only) ───────────────────────────────────────
 // Every star won on a campaign level is a skill point (the user, 2026-12-28). Points buy skills in four trees,
-// each skill opening the ones its arrows lead to (skillNeed); Reset gives every point back, as often as you like. A skill changes
+// each skill opening the ones its arrows lead to (skillNeeds); Reset gives every point back, as often as you like. A skill changes
 // what a level gives you at its start (withSkills), never a rule, so js/engine.js and the enemy's AI play the same
 // level you do. They work on the levels with a King of yours, Chapters 2 to 4 and the bonus: Chapter 1's small fights
 // are puzzles, and with a little more Health skipping every turn won five of them. The picks are kept in this browser (SKILLS_STORE) with the time they were made (SKILLS_AT), and
 // on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
-// Nine skills a tree, in three lines of three (the user, 2026-12-29: "make some lines independent and 8-9 total on
-// each tab"): a line is learned from its top down and needs nothing from the others, but that Pip's second line
-// needs Pip. A line costs 12, a tree 36, and the last skills cost less than before, for a player to feel stronger
-// from stage to stage (the user, the same day). `SKILL_TREE` lists a tree's skills line by line. All the upgrades
-// that other games research are here, so the campaign has no research of its own (the user, 2026-12-28).
-const LINE_COST=[2,4,6];   // by the place in the line, unless a skill has a `cost` of its own
+// Nine skills a tree (the user, 2026-12-29: "make some lines independent and 8-9 total on each tab"), branching over
+// five rows as Diablo 2's do (the user, the same day: "skill tree branch is too simple. make it something like diablo
+// 2"): a skill may open two, reach down past empty rows, need two others, or stand alone. `at` is its [column, row] on
+// the stone, `needs` the skills its arrows come from; each has two or three ways in that need nothing. The deeper, the
+// dearer. A tree's skills are listed row by row, so that whatever one needs stands before it. All the upgrades that
+// other games research are here, so the campaign has no research of its own (the user, 2026-12-28).
+const ROW_COST=[2,3,4,5,6];
 const SKILL_TREE=[
   {name:'Treasury',tint:'amber',skills:[
-    {id:'purse',name:'Loose Change',art:'pawn',icon:'coin',text:'Start with ½ more Gold. In Chapter 2, where Gold never grows, a whole one.',line:'+½ Gold',fixedLine:'+1 Gold'},
-    {id:'pocket',name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start, or a whole one in Chapter 2.',line:'+½ Gold',fixedLine:'+1 Gold'},
-    {id:'vault',name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
-    {id:'flask',name:'Elixir Drop',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
-    {id:'bottle',name:'Elixir Bottle',art:'mage',icon:'extract',text:'Another 1 Elixir at the start.',line:'+1 Elixir'},
-    {id:'barrel',name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
-    {id:'digger',name:'Extra Hands',art:'pawn',icon:'spawn',text:'One more pawn stands by your King from the start.',line:'a pawn by your King'},
-    {id:'mines',name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
-    {id:'masonry',name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
+    {id:'purse',at:[1,0],name:'Loose Change',art:'pawn',icon:'coin',text:'Start with ½ more Gold. In Chapter 2, where Gold never grows, a whole one.',line:'+½ Gold',fixedLine:'+1 Gold'},
+    {id:'pocket',at:[0,1],needs:['purse'],name:'Pocket Gold',art:'fortified',icon:'coin',text:'Another ½ Gold at the start, or a whole one in Chapter 2.',line:'+½ Gold',fixedLine:'+1 Gold'},
+    {id:'digger',at:[2,1],needs:['purse'],name:'Extra Hands',art:'pawn',icon:'spawn',text:'One more pawn stands by your King from the start.',line:'a pawn by your King'},
+    {id:'flask',at:[1,1],name:'Elixir Drop',art:'guardian',icon:'extract',text:'Start with 1 more Elixir.',line:'+1 Elixir'},
+    {id:'bottle',at:[1,2],needs:['flask'],name:'Elixir Bottle',art:'mage',icon:'extract',text:'Another 1 Elixir at the start.',line:'+1 Elixir'},
+    {id:'mines',at:[2,2],needs:['digger'],name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
+    {id:'vault',at:[0,3],needs:['pocket'],name:'Royal Purse',art:'king',icon:'coin',text:'Another 2 Gold at the start.',line:'+2 Gold'},
+    {id:'barrel',at:[1,4],needs:['bottle'],name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
+    {id:'masonry',at:[2,4],needs:['mines'],name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
   {name:'Army',tint:'red',skills:[
-    {id:'crown',name:'Thick Crown',art:'king',icon:'healthUp',text:'Your King has 1 more Health.',line:'King +1 Health'},
-    {id:'armor',name:'Royal Armor',art:'king',icon:'healthUp',text:'Your King has another 1 Health.',line:'King +1 Health'},
-    {id:'kingsword',name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
-    {id:'shields',name:'Sturdy Pawns',art:'pawn',icon:'healthUp',text:'The pawns you start a stage with have 1 more Health.',line:'starting pawns +1 Health'},
-    {id:'veterans',name:'Veterans',art:'bishop',icon:'healthUp',text:'The other pieces you start with, all but the King, have 1 more Health.',line:'starting pieces +1 Health'},
-    {id:'horses',name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
-    {id:'squire',name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
-    {id:'guard',name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
-    {id:'keep',name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'}]},
+    {id:'crown',at:[1,0],name:'Thick Crown',art:'king',icon:'healthUp',text:'Your King has 1 more Health.',line:'King +1 Health'},
+    {id:'squire',at:[2,0],name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
+    {id:'shields',at:[0,1],needs:['crown'],name:'Sturdy Pawns',art:'pawn',icon:'healthUp',text:'The pawns you start a stage with have 1 more Health.',line:'starting pawns +1 Health'},
+    {id:'armor',at:[1,1],needs:['crown'],name:'Royal Armor',art:'king',icon:'healthUp',text:'Your King has another 1 Health.',line:'King +1 Health'},
+    {id:'veterans',at:[0,2],needs:['shields'],name:'Veterans',art:'bishop',icon:'healthUp',text:'The other pieces you start with, all but the King, have 1 more Health.',line:'starting pieces +1 Health'},
+    {id:'guard',at:[2,2],needs:['squire'],name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
+    {id:'kingsword',at:[1,3],needs:['armor','guard'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
+    {id:'horses',at:[0,4],needs:['veterans'],name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
+    {id:'keep',at:[2,4],needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'}]},
   {name:'Tactics',tint:'blue',skills:[
-    {id:'watch',name:'Lookout',art:'mage',icon:'scry',text:'Waves show 1 turn sooner.',line:'waves seen sooner'},
-    {id:'view',name:'Long View',art:'mage',icon:'delay',text:'5 more turns on every stage that has to be won in time.',line:'+5 turns'},
-    {id:'stride',name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'},
-    {id:'staff',name:'Heavy Staff',art:'bishop',icon:'attackUp',text:'Your Bishops hit for 2.',line:'Bishops hit for 2'},
-    {id:'lances',name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights hit for 2.',line:'Knights hit for 2'},
-    {id:'stones',name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'},
-    {id:'strip',name:'Swift Strip',art:'bishop',icon:'swiftStrip',text:'Your Bishops strip two helmets a turn instead of one, 1 mana each.',line:'Swift Strip'},
-    {id:'mud',name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
-    {id:'blades',name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'}]},
+    {id:'watch',at:[0,0],name:'Lookout',art:'mage',icon:'scry',text:'Waves show 1 turn sooner.',line:'waves seen sooner'},
+    {id:'view',at:[2,0],name:'Long View',art:'mage',icon:'delay',text:'5 more turns on every stage that has to be won in time.',line:'+5 turns'},
+    {id:'mud',at:[0,1],needs:['watch'],name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
+    {id:'staff',at:[1,1],name:'Heavy Staff',art:'bishop',icon:'attackUp',text:'Your Bishops hit for 2.',line:'Bishops hit for 2'},
+    {id:'lances',at:[1,2],needs:['staff'],name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights hit for 2.',line:'Knights hit for 2'},
+    {id:'strip',at:[2,2],needs:['staff'],name:'Swift Strip',art:'bishop',icon:'swiftStrip',text:'Your Bishops strip two helmets a turn instead of one, 1 mana each.',line:'Swift Strip'},
+    {id:'blades',at:[0,3],needs:['lances'],name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'},
+    {id:'stride',at:[2,3],needs:['strip'],name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see. Their attacks stay the same.',line:'Long Stride'},
+    {id:'stones',at:[1,4],needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'}]},
   // Pip, the pawn of the story, as a hero who fights beside the King (the user, 2026-12-28): makeHero. His two lines
   // both start from him; the third is Wren's, the story's Bishop, and needs none of his
   {name:'Hero',tint:'green',skills:[
-    {id:'pip',name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
-    {id:'pipboots',name:'Stout Boots',art:'pip',icon:'healthUp',text:'Pip has 1 more Health.',line:'Pip +1 Health'},
-    {id:'pipshield',name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has 2 more Health.',line:'Pip +2 Health'},
-    {id:'pipmeal',name:'Big Breakfast',needs:'pip',art:'pip',icon:'healthUp',text:'Pip has 1 more Health.',line:'Pip +1 Health'},
-    {id:'pipsword',name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
-    {id:'captain',name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'},
-    {id:'wren',name:'Wren Joins',cost:4,art:'bishop',icon:'spawn',text:'Wren, a Bishop, stands by your King from the start. If she falls, she is back on the next stage.',line:'Wren joins'},
-    {id:'wrencharm',name:'Wren’s Charm',cost:2,art:'bishop',icon:'healthUp',text:'Wren has 2 more Health.',line:'Wren +2 Health'},
-    {id:'apprentice',name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'}]},
+    {id:'pip',at:[0,0],name:'Pip Joins',art:'pip',icon:'spawn',text:'A pawn with 2 Health by your King, who never merges. If he falls, he is back on the next stage.',line:'Pip joins'},
+    {id:'pipmeal',at:[0,1],needs:['pip'],name:'Big Breakfast',art:'pip',icon:'healthUp',text:'Pip has 1 more Health.',line:'Pip +1 Health'},
+    {id:'pipsword',at:[1,1],needs:['pip'],name:'Pip’s Sword',art:'pip-w',icon:'attackUp',text:'Pip hits for 2.',line:'Pip hits for 2'},
+    {id:'wren',at:[2,1],name:'Wren Joins',art:'bishop',icon:'spawn',text:'Wren, a Bishop, stands by your King from the start. If she falls, she is back on the next stage.',line:'Wren joins'},
+    {id:'pipboots',at:[0,2],needs:['pipmeal'],name:'Stout Boots',art:'pip',icon:'healthUp',text:'Pip has 1 more Health.',line:'Pip +1 Health'},
+    {id:'wrencharm',at:[2,2],needs:['wren'],name:'Wren’s Charm',art:'bishop',icon:'healthUp',text:'Wren has 2 more Health.',line:'Wren +2 Health'},
+    {id:'captain',at:[1,3],needs:['pipsword','pipboots'],name:'Captain Pip',art:'pip-swc',icon:'attackUp',text:'Pip strikes in all 8 directions, not only diagonally.',line:'Pip strikes all round'},
+    {id:'pipshield',at:[0,4],needs:['pipboots'],name:'Pip’s Shield',art:'pip-s',icon:'healthUp',text:'Pip has 2 more Health.',line:'Pip +2 Health'},
+    {id:'apprentice',at:[2,4],needs:['wrencharm'],name:'Apprentice',art:'bishop',icon:'spawn',text:'Wren’s apprentice comes too: a second Bishop by your King.',line:'a second Bishop'}]},
 ];
-const skillCost=(b,k)=>b.skills[k].cost||LINE_COST[k%3];
-// which skill of its tree this one needs learned first: the one above it in its line, the one it names, or none (-1)
-const skillNeed=(b,k)=>k%3?k-1:b.skills.findIndex(x=>x.id===b.skills[k].needs);
+const skillCost=(b,k)=>ROW_COST[b.skills[k].at[1]];
+// which skills of its tree this one needs learned first
+const skillNeeds=(b,k)=>(b.skills[k].needs||[]).map(id=>b.skills.findIndex(x=>x.id===id));
+const needsText=(b,need)=>need.map(j=>b.skills[j].name).join(' and ');
 
 // ── points and picks ─────────────────────────────────────────────────────────
 // (stars on levels no longer in the campaign don't count: they are no longer shown either)
@@ -73,17 +75,17 @@ function skillsLearned(){
   try{picks=JSON.parse(localStorage.getItem(SKILLS_STORE)||'[]');}catch(e){picks=[];}
   if(!Array.isArray(picks))return [];
   const out=[];let left=skillPoints();
-  // picks from before 2026-12-29 can lack a skill that now comes first in their line: it is learned along with them
-  // (a tree costs less than it did, so at most 2 points can be missing for it, and then the skill's own points come back)
+  // picks from before 2026-12-29 can lack a skill that now comes first: it is learned along with them, as far as the
+  // points go, and the points of what is then too dear come back
   for(const b of SKILL_TREE)b.skills.forEach((s,k)=>{
-    const want=b.skills.some((x,j)=>picks.includes(x.id)&&skillPath(b,j).includes(k)),need=skillNeed(b,k);
-    if(!want||skillCost(b,k)>left||(need>=0&&!out.includes(b.skills[need].id)))return;
+    const want=b.skills.some((x,j)=>picks.includes(x.id)&&skillPath(b,j).includes(k)),need=skillNeeds(b,k);
+    if(!want||skillCost(b,k)>left||!need.every(j=>out.includes(b.skills[j].id)))return;
     out.push(s.id);left-=skillCost(b,k);
   });
   return out;
 }
 // a skill and all that come before it
-function skillPath(b,k){const need=skillNeed(b,k);return need<0?[k]:[...skillPath(b,need),k];}
+function skillPath(b,k){return [...new Set([...skillNeeds(b,k).flatMap(j=>skillPath(b,j)),k])];}
 function skillsSpent(have){
   return SKILL_TREE.reduce((n,b)=>n+b.skills.reduce((m,s,k)=>m+(have.includes(s.id)?skillCost(b,k):0),0),0);
 }
@@ -193,11 +195,14 @@ function skillsLine(lv){
 // box that describes the skill under the mouse. A tap on a skill keeps it in that box, where it is learned, so a
 // tap to read never spends a point.
 let skillShown=null,skillTab=0;
-// the stone is 3 lines wide and 3 skills deep, 300 x 345 in the grooves' own units; each groove is lit once the
-// skill it comes from is learned: down a line, or across from Pip to his second line
-function skillGroove(b,k){
-  const need=skillNeed(b,k),x=Math.floor(k/3)*100,y=k%3*115;
-  return need<0?null:{from:need,d:k%3?'M'+(x+50)+' '+(y-23)+' V'+(y+4):'M'+(x-18)+' 41 H'+(x+12)};
+// the stone is 3 columns wide and 5 rows deep, 300 x 480 in the grooves' own units. A groove goes straight down to a
+// skill in the same column, or out of the side of the one it comes from and down into the next column's; it is lit
+// once that one is learned, and two of them can share the last stretch
+function skillGrooveList(b){
+  return b.skills.flatMap((s,k)=>skillNeeds(b,k).map(from=>{
+    const [c,r]=s.at,[c0,r0]=b.skills[from].at,x=c*100+50,x0=c0*100+50,end=' V'+(r*96+1);
+    return {from,d:c===c0?'M'+x+' '+(r0*96+73)+end:'M'+(x0+(c>c0?26:-26))+' '+(r0*96+30)+' H'+x+end};
+  }));
 }
 function showSkillTree(){
   skillShown=null;
@@ -214,18 +219,18 @@ function hideSkillTree(){
 function skillBlock(b,k){
   const have=skillsLearned(),s=b.skills[k],left=skillPointsLeft();
   if(have.includes(s.id))return 'learned';
-  const need=b.skills[skillNeed(b,k)];
-  if(need&&!have.includes(need.id))return 'Requires '+need.name;
+  const need=skillNeeds(b,k).filter(j=>!have.includes(b.skills[j].id));
+  if(need.length)return 'Requires '+needsText(b,need);
   const short=skillCost(b,k)-left;
   return short>0?short+' more point'+(short===1?'':'s')+' needed':'';
 }
 function pointsText(n){return n+' point'+(n===1?'':'s');}
 function skillGrooves(b,have){
-  const line=(g,cls)=>'<path class="'+cls+'" d="'+g.d+'"/>',grooves=b.skills.map((s,k)=>skillGroove(b,k)).filter(Boolean);
-  return '<svg class="skill-grooves" viewBox="0 0 300 345" preserveAspectRatio="none" aria-hidden="true"><defs>'
+  const line=(g,cls)=>'<path class="'+cls+'" d="'+g.d+'"/>',on=g=>have.includes(b.skills[g.from].id),grooves=skillGrooveList(b).sort((x,y)=>on(x)-on(y));
+  return '<svg class="skill-grooves" viewBox="0 0 300 480" preserveAspectRatio="none" aria-hidden="true"><defs>'
     +['off','on'].map(x=>'<marker id="skill-tip-'+x+'" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path class="tip-'+x+'" d="M0 0 L10 5 L0 10 Z"/></marker>').join('')
     +'</defs>'+grooves.map(g=>line(g,'cut')).join('')
-    +grooves.map(g=>line(g,'run'+(have.includes(b.skills[g.from].id)?' on':''))).join('')+'</svg>';
+    +grooves.map(g=>line(g,'run'+(on(g)?' on':''))).join('')+'</svg>';
 }
 function renderSkillTree(){
   const left=skillPointsLeft(),have=skillsLearned(),b=SKILL_TREE[skillTab];
@@ -239,7 +244,7 @@ function renderSkillTree(){
   stone.className='tint-'+b.tint;
   stone.innerHTML=skillGrooves(b,have)+b.skills.map((s,k)=>{
     const why=skillBlock(b,k),cls=why==='learned'?' learned':why?' shut':' open';
-    return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" style="left:'+(Math.floor(k/3)*100/3)+'%;top:'+(k%3*100/3)+'%"'
+    return '<button type="button" class="skill-node'+cls+(skillShown===s.id?' shown':'')+'" style="left:'+(s.at[0]*100/3)+'%;top:'+(s.at[1]*20)+'%"'
       +' onclick="pickSkill(\''+s.id+'\')" onpointerenter="peekSkill(event,\''+s.id+'\')" onpointerleave="peekSkill(event)"'
       +' aria-label="'+s.name+', '+(why==='learned'?'learned':pointsText(skillCost(b,k)))+'">'
       +'<span class="skill-tile"><span class="skill-art">'+(s.up?'<svg viewBox="0 0 48 48">'+UPGRADE_ART[s.up]+'</svg>':pieceSVG(s.art,'w','forest',44,true))+'</span><i>'+uiLabel(s.icon,'')+'</i>'
@@ -254,7 +259,7 @@ function renderSkillCard(id){
   card.innerHTML=skillCardHtml(id);
   // as tall as the longest skill's, still locked (js/utils/fit-size.js)
   keepSize(card,'',()=>[skillCardHtml(null),...SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>
-    skillCardHtml(s.id,skillNeed(b,k)<0?'9 more points needed':'Requires '+b.skills[skillNeed(b,k)].name)))],(c,x)=>{c.innerHTML=x;});
+    skillCardHtml(s.id,skillNeeds(b,k).length?'Requires '+needsText(b,skillNeeds(b,k)):'9 more points needed')))],(c,x)=>{c.innerHTML=x;});
 }
 function skillCardHtml(id,need){
   const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));

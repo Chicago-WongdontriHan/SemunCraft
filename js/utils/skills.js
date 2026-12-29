@@ -7,7 +7,7 @@
 // on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
 // Three trees of 8 to 12 skills, one a tab (the user, 2026-12-29: "I don't like one tab has small tabs in the skill and so
-// many skills": 45 in five trees became 30, weak ones merged or left out), branching as Diablo 2's do over six rows (the
+// many skills": 45 in five trees became 30 (31 with Far Sight), weak ones merged or left out), branching as Diablo 2's do over six rows (the
 // user, the same day, after a few hours as short lines: "the skill tree branch should look like more of diablo 2"): a
 // skill forks into others, an arrow reaches down past empty rows, two of them meet in one skill, and a few stand alone.
 // `at` is a skill's [column, row] on the stone, `needs` the ones its arrows come from, `cost` its points; whatever comes
@@ -34,6 +34,7 @@ const SKILL_TREE=[
     {id:'kingsword',at:[1,3],cost:5,needs:['armor','guard'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
     {id:'keep',at:[2,3],cost:6,needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'},
     {id:'lances',at:[0,4],cost:5,name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
+    {id:'sight',at:[2,4],cost:4,name:'Far Sight',up:'farSight',icon:'farSight',text:'Every piece of yours sees 1 square farther. What it can hit stays the same. No use with Map Cheat on.',line:'pieces see 1 farther'},
     {id:'blades',at:[0,5],cost:5,needs:['lances'],name:'Sharp Swords',art:'pawn',icon:'attackUp',text:'Your pawns hit for 2, those in helmets too.',line:'pawns hit for 2'},
     {id:'stones',at:[1,5],cost:6,needs:['lances'],name:'Heavy Stones',art:'rook',icon:'attackUp',text:'Your Rooks, Queens, Guardians and Mages hit for 2.',line:'Rooks, Queens, Guardians and Mages hit for 2'},
     {id:'stride',at:[2,5],cost:5,name:'Long Stride',up:'longStride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as far as you can see (the whole board with Map Cheat on). Their attacks stay the same.',line:'Long Stride'}]},
@@ -150,6 +151,7 @@ function withSkills(lv,have){
   if(has('mines'))up.deepMine=true;
   if(has('masonry'))up.masonry=true;
   if(has('stride'))up.longStride=true;
+  if(has('sight'))up.farSight=true;
   // Health and Attack +1 for whole lists of pieces, where the Upgrades panel names one at a time (upgradeFor)
   if(has('horses'))up.healths=HEALTH_PIECES;
   const attacks=[...(has('lances')?['knight','bishop']:[]),...(has('blades')?['pawn']:[]),...(has('kingsword')?['king']:[]),...(has('stones')?['rook','queen','guardian','mage']:[])];

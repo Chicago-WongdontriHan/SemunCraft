@@ -306,13 +306,13 @@ const TUT_LESSONS=[
       hint:'Tap the Mage, press Meteor above its head, and tap the corner where the four squares meet. Then walk your pawn out before it lands.'}},
    ]},
   // ── ADVANCED 5 ──
-  {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry, Deep Mine and Long Stride',
+  {id:'upgrades',title:'Upgrades',sub:'Attack +1, Health +1, Masonry, Deep Mine, Long Stride and Far Sight',
    stages:[
     {title:'Attack +1',board:{cols:7,rows:7,gold:3,upgrades:['attack'],upgradePick:'knight'},
      white:[{type:'king',r:6,c:1},{type:'knight',r:6,c:4}],
      black:[{type:'pawn',r:2,c:4,fortified:true,...DUMMY}],
      prompts:[
-      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The five of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Attack +1</b>. It is for <b>one kind of piece</b>, and you pick which: tap <b>Knight</b>, then <b>Research</b>.',
+      {text:'An <b>upgrade</b> makes your whole side better for the rest of the game. The six of them are in the <b>Upgrades</b> panel. Tap the ringed one, <b>Attack +1</b>. It is for <b>one kind of piece</b>, and you pick which: tap <b>Knight</b>, then <b>Research</b>.',
        focus:()=>'.up-btn[data-up="attack"]',done:c=>(!!research.w||hasUpgrade('w','attack'))&&c.ready},
       {text:'That cost <b>3 Gold</b> and your <b>whole turn</b>. The number on the picture is the turns left. In a game you play on while it runs, but you can only research one at a time. Here, press <b>Skip turn</b> until it shows a <b>tick</b>.',
        focus:()=>'.up-btn[data-up="attack"]',done:c=>hasUpgrade('w','attack')&&c.ready},
@@ -343,6 +343,13 @@ const TUT_LESSONS=[
        focus:()=>tAt(1,1),done:c=>tW('rook').some(i=>ROW(i)<=2)&&c.ready},
      ],
      outro:'They still stop at the first piece or obstacle in the way, and a piece that moves still <b>holds its fire</b> that turn. Their attacks reach no farther than before. Keep pawns ahead to open the lines.'},
+    {title:'Far Sight',board:{cols:7,rows:7,fog:true,upgrades:[],has:['farSight']},
+     white:[{type:'king',r:6,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3,...DUMMY}],
+     prompts:[
+      {text:'A Rook shoots 3 squares but sees only 2, so it often needs a friend to look for it. With <b>Far Sight</b> (2 Gold, 4 turns) <b>every piece</b> of yours sees 1 square farther. It is already researched here, and your Rook sees the pawn 3 squares above it. Press <b>Skip turn</b>.',
+       focus:()=>tAt(2,3),done:c=>!tB().length&&c.ready},
+     ],
+     outro:'What a piece can hit stays the same. It helps Rooks and Siege Towers most, since they shoot farther than they see, and it shows you what is coming a turn earlier.'},
     {title:'Health +1',board:{cols:6,rows:6,upgrades:[],has:[['health','bishop']]},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:3,c:1},{type:'knight',r:4,c:3},{type:'pawn',r:4,c:4}],black:[],
      prompts:[

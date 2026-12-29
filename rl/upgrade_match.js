@@ -1,5 +1,5 @@
 // ── SEMUNCRAFT UPGRADE MATCHES ───────────────────────────────────────────────
-// Measures the five upgrades (js/engine.js's UPGRADES) with the scripted AI
+// Measures the six upgrades (js/engine.js's UPGRADES) with the scripted AI
 // (Master, rl/scripted.js) and the Rush network (models/rush.js), in the single-player turn order, every side
 // on normal sight, 300 turns to a draw — games spread over worker threads.
 //
@@ -13,7 +13,7 @@
 //       Rush as White and as Black. Variants: `none` (no upgrades: today's game), `free` (Master researches
 //       whatever its strategy leans to, UPGRADE_VALUE × `up` in rl/scripted.js), or one upgrade Master opens with.
 //       Reports Master's wins, draws and losses. `all` (either mode) is an upper bound: side A starts the game with
-//       all five upgrades, free and ready.
+//       all six upgrades, free and ready.
 //   node rl/upgrade_match.js nets [--nets strip,guardians,trained] [--variants none,all,deepMine,...] ...
 //       A trained network (encoding 3: it can't research or recruit, but it plays with whatever it is given) against
 //       Rush. Side A is given the upgrades free from turn 1: `all` of them, or the one named. Shows what the

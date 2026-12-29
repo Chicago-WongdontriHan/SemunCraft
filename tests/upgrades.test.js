@@ -1,5 +1,5 @@
-// The five upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
-// Health +1, Masonry, Deep Mine and Long Stride, that all of it stays off unless a game asks for it, and random games with it on.
+// The six upgrades (js/engine.js's UPGRADES, 2026-12-06; in the browser game since 2026-12-27): research, Attack +1,
+// Health +1, Masonry, Deep Mine, Long Stride and Far Sight, that all of it stays off unless a game asks for it, and random games with it on.
 // Run: node tests/upgrades.test.js [games]
 'use strict';
 const E=require('../js/engine.js');
@@ -206,6 +206,30 @@ section('Long Stride: rooks, bishops and queens slide as far as their side sees,
       const far=stride&&(type==='bishop'||type==='queen');
       if(has(d,at(7,1),at(3,5))!==far)fail(type+' 4 squares off'+(stride?' with':' without')+' Long Stride');
     }
+  }
+});
+
+section('Far Sight: every piece of its side sees 1 square farther, all round, and hits what it always did',()=>{
+  const types=['pawn','knight','rook','queen','king','siege','paladin','guardian','mage','bishop'];
+  for(const c of ['w','b'])for(const far of [false,true])for(const type of types){
+    const s=blank(),foe=c==='w'?'b':'w',from=at(4,4);
+    for(let i=0;i<s.board.length;i++)s.board[i]=null;
+    s.board[from]={type,color:c,hp:4,maxHp:4,mana:0};
+    const before=E.fireRange(s,from).slice().sort().join();
+    s.upgrades[c].farSight=far;s.upgrades[foe].farSight=!far;   // the other side's does nothing for it
+    if(E.fireRange(s,from).slice().sort().join()!==before)fail('Far Sight changed what a '+type+' hits');
+    const all=(type==='guardian'?3:2)+far,out=type==='bishop'?3+far:all;   // a bishop farther along its diagonals
+    for(let i=0;i<s.board.length;i++){
+      const d=E.cheb(s,i,from),dr=Math.abs(Math.floor(i/s.cols)-4),dc=Math.abs(i%s.cols-4);
+      const want=d<=all||(type==='bishop'&&dr===dc&&d<=out)||(type==='mage'&&E.fireRange(s,from).includes(i));
+      if(E.visible(s,i,c)!==want)fail(c+' '+type+(far?' with':' without')+' Far Sight: square '+dr+','+dc+' off is '+(want?'dark':'lit'));
+    }
+  }
+  // so a Rook in the fog shoots 3 squares off by itself
+  for(const far of [false,true]){
+    const s=blank();s.fog=true;s.upgrades.w.farSight=far;
+    s.board[at(6,4)]={type:'rook',color:'w',hp:4,maxHp:4};s.board[at(3,4)]={type:'pawn',color:'b',hp:1,maxHp:1};
+    skip(s);if(!s.board[at(3,4)]!==far)fail('a Rook '+(far?'with':'without')+' Far Sight '+(far?'did not shoot':'shot')+' 3 squares off');
   }
 });
 

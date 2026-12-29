@@ -74,7 +74,7 @@ const ENCY_RULES=()=>[
     ['Meteor','meteor','A Mage calls a meteor onto a 2x2 within '+METEOR_REACH+' squares. It lands '+METEOR_TURNS+' turns later and does '+METEOR_DAMAGE+' damage to everyone there, yours too. Both sides see it coming. Costs '+METEOR_MANA+' mana and your turn.'],
   ]],
   ['The board',[
-    ['Fog','map','You see 2 squares around each of your pieces. You can’t attack what you can’t see. Map Cheat turns the fog off. Online, a room’s host can turn Map Cheat off for its players.'],
+    ['Fog','map','You see 2 squares around each of your pieces, 3 with the Far Sight upgrade. Guardians see 1 more. You can’t attack what you can’t see. Map Cheat turns the fog off. Online, a room’s host can turn Map Cheat off for its players.'],
     ['Obstacles','masonry','Trees, palms, ruins, sandstone and sea rocks: nothing can stand on them. They stop the shots of Bishops and Rooks, and a Guardian’s straight shots. Knights, Queens, Mages and Siege Towers attack over them.'],
     ['Undergrowth','hide','Jungle maps only. A piece in it stays hidden, and nothing fires at it by itself. You can still aim any piece at a bush in range, but if nobody is there the shot is wasted.'],
   ]],

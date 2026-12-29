@@ -259,17 +259,20 @@ function tileVisibility(i){
 }
 
 // whether `color` can see tile i right now, Map Cheat or not: a bishop's scry is on it, or one of its
-// pieces is within 2 of it (3 for a Guardian, or for a bishop along its diagonals), or it lies along its Mage's own fire (visible in js/engine.js)
+// pieces is near enough (sightOf; a bishop sees farther along its diagonals), or it lies along its Mage's own fire (visible in js/engine.js)
+// how far a piece sees all round: 2 squares, a Guardian 3 (a farther watch), and 1 more with its side's Far Sight
+function sightOf(p){return(p.type==='guardian'?3:2)+(hasUpgrade(p.color,'farSight')?1:0);}
 function visibleTo(i,color){
   if(pieces[i]&&pieces[i].boss||tileData[i]==='sea')return true;   // a monster is seen from anywhere, and so is the open sea
   if(scryLit(i,color))return true; // a bishop is looking at it
   for(let j=0;j<ROWS*COLS;j++){
     const p=pieces[j];
     if(!p||!sameTeam(p.color,color))continue;
-    if(cheb(i,j)<=(p.type==='guardian'?3:2))return true;   // the Guardian keeps a farther watch
+    if(cheb(i,j)<=sightOf(p))return true;
     if(p.type==='mage'&&mageRange(j).includes(i))return true;   // its own fire lights the line
-    // a bishop sees as far along its diagonals as it shoots
-    if(p.type==='bishop'&&cheb(i,j)===BISHOP_REACH&&bishopRange(j).includes(i))return true;
+    // a bishop sees as far along its diagonals as it shoots, and 1 more with Far Sight
+    const far=BISHOP_REACH+(hasUpgrade(p.color,'farSight')?1:0);
+    if(p.type==='bishop'&&cheb(i,j)===far&&bishopRange(j,far).includes(i))return true;
   }
   return false;
 }
@@ -313,7 +316,7 @@ function updateExploredTiles(){
   for(let i=0;i<ROWS*COLS;i++){
     for(let j=0;j<ROWS*COLS;j++){
       const p=pieces[j];
-      if(p&&sameTeam(p.color,mc)&&cheb(i,j)<=2){exploredTiles.add(i);break;}
+      if(p&&sameTeam(p.color,mc)&&cheb(i,j)<=sightOf(p)){exploredTiles.add(i);break;}
     }
   }
 }

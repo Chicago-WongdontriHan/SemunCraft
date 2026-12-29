@@ -102,7 +102,7 @@ const sqName=(s,i)=>FILES[colOf(s,i)]+(s.rows-rowOf(s,i));
 //                   aim at the bush itself (bushAims); an AI's side instead goes on seeing a piece that gave itself
 //                   away there. Default: neither.
 //   maxTurns:       draw once both sides together have taken this many turns (0 = no limit)
-//   upgrades:       true, or {w,b}: the sides that may research the five upgrades (UPGRADES, below) and,
+//   upgrades:       true, or {w,b}: the sides that may research the six upgrades (UPGRADES, below) and,
 //                   once they have Masonry, recruit. Off by default (the campaign, the tutorial, training runs);
 //                   the browser game turns it on everywhere else (upgradesAllowed in js/utils/upgrades.js)
 function newGame(o){
@@ -511,8 +511,8 @@ function pawnStrikeStep(s,i,goal){
   return j===undefined?-1:j;
 }
 const BISHOP_REACH=3;   // along a diagonal: attack, heal and sight (2 until 2026-12-28); it moves 2
-function bishopRange(s,i){
-  const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[],reach=BISHOP_REACH;
+function bishopRange(s,i,reach=BISHOP_REACH){
+  const g=geo(s),r=rowOf(s,i),c=colOf(s,i),res=[];
   for(const[dr,dc]of DIAG)for(let k=1;k<=reach;k++){
     const nr=r+dr*k,nc=c+dc*k;if(!g.inB(nr,nc))break;
     const j=nr*s.cols+nc;if(stopsShot(s,j))break;
@@ -564,16 +564,19 @@ function castleMoves(s,i){
     &&![i,(i+j)/2,j].some(sq=>B.some((q,k)=>q&&isFoe(q,p.color)&&aiRange(s,k,q.type).includes(sq))));
 }
 function castleRookTo(s,rook,i,j){const r=s.board[rook];s.board[rook]=null;s.board[(i+j)/2]=r;delete r.unmoved;r.rolled=true;}
-// a tile is visible to a side when one of its pieces is within 2 squares
+// how far a piece sees all round: 2 squares, a Guardian 3 (a farther watch), and 1 more with its side's Far Sight
+function sightOf(s,p){return(p.type==='guardian'?3:2)+(hasUpgrade(s,p.color,'farSight')?1:0);}
+// a tile is visible to a side when one of its pieces is that near
 function visible(s,i,color){
   const B=s.board;
   if(B[i]&&(B[i].color===color||B[i].boss))return true;   // a monster is seen from anywhere
   if(s.tiles[i]==='sea')return true;   // and so is the open sea of a campaign stage
   if(s.scans&&s.scans.some(sc=>sc.color===color&&sc.tiles.indexOf(i)>=0))return true; // a bishop is looking at it
   if(geo(s).r2[i].some(j=>B[j]&&B[j].color===color))return true;
-  if(B.some((p,j)=>p&&p.color===color&&p.type==='guardian'&&cheb(s,i,j)<=3))return true;   // a farther watch
-  // a bishop sees as far along its diagonals as it shoots
-  if(B.some((p,j)=>p&&p.color===color&&p.type==='bishop'&&cheb(s,i,j)===BISHOP_REACH&&bishopRange(s,j).includes(i)))return true;
+  if(B.some((p,j)=>p&&p.color===color&&cheb(s,i,j)<=sightOf(s,p)))return true;
+  // a bishop sees as far along its diagonals as it shoots, and 1 more with Far Sight
+  const far=BISHOP_REACH+(hasUpgrade(s,color,'farSight')?1:0);
+  if(B.some((p,j)=>p&&p.color===color&&p.type==='bishop'&&cheb(s,i,j)===far&&bishopRange(s,j,far).includes(i)))return true;
   return B.some((p,j)=>p&&p.color===color&&p.type==='mage'&&mageRange(s,j).includes(i));   // its own fire lights the line
 }
 // the 3x3 a scry lights, and how far a bishop can throw its sight (scryBox in constants.js)
@@ -846,7 +849,7 @@ const ORDER_MIN=ORDER_COST.pawn;   // the cheapest order there is: below this th
 function orderCost(type){return ORDER_COST[type]||1;}
 
 // ── RULES: UPGRADES (newGame's `upgrades` option; js/utils/upgrades.js in the browser) ──
-// Five upgrades a side researches once, from its King, each for the whole side and for the rest of the game
+// Six upgrades a side researches once, from its King, each for the whole side and for the rest of the game
 // (the user, 2026-12-06). Starting one takes the turn, as a spawn does (so never on top of a pawn's order);
 // one at a time; it counts down at the head of the side's own turns, as an order does, and is ready when it
 // reaches nought. The King keeps spawning while it runs.
@@ -863,6 +866,8 @@ function orderCost(type){return ORDER_COST[type]||1;}
 //                 is no upgrade any more, only a skill in the campaign's tree, which sets upgrades.swiftStrip itself)
 //   longStride    the side's rooks, bishops and queens move any distance along their lines, as in chess, as far as
 //                 the side can see (slideReach, beyondSight); what they hit is unchanged (the user, 2026-12-28)
+//   farSight      every piece of the side sees 1 square farther (sightOf, visible); what it hits is unchanged (the
+//                 user, 2026-12-29)
 const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
 const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
@@ -871,6 +876,7 @@ const UPGRADES={
   masonry:{gold:2,elixir:0,turns:5},      // 2 Gold + 1 Elixir until 2026-12-08: dropped, it came too late
   deepMine:{gold:2,elixir:0,turns:4},
   longStride:{gold:2,elixir:0,turns:4},
+  farSight:{gold:2,elixir:0,turns:4},
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28)
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -2196,7 +2202,7 @@ const SemunEngine={
   // playing
   newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries
-  makeHero,getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
+  makeHero,getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fireRange,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,
   UPGRADES,UPGRADE_IDS,RECRUIT_COST,ATTACK_PIECES,HEALTH_PIECES,BISHOP_REACH,maxHpOf,hasUpgrade,mineRate,
   // helpers and data

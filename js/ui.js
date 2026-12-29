@@ -27,12 +27,13 @@ const UI_ICONS={
   strip:'<path d="M4.5 15 C4.5 8.6 7.8 4.8 12 4.8 C16.2 4.8 19.5 8.6 19.5 15 Z"/><path d="M2.8 15 H21.2"/><path d="M12.6 4.9 L10.6 8.6 L13.4 10.6 L11.2 15"/>',
   extract:'<path d="M12 3.5 C15.6 8 18 11 18 14.2 A6 6 0 0 1 6 14.2 C6 11 8.4 8 12 3.5 Z"/><path d="M9.5 14 C9.5 12.4 10.3 11.2 11.3 10.3"/>',
   meteor:'<path d="M5 4l6 7.5"/><path d="M10 3.5l3 5.5"/><path d="M14.5 4l1.8 3.6"/><circle cx="14.5" cy="15" r="4.6"/>',
-  // the five upgrades (js/utils/upgrades.js): a sword, a heart with a plus, a course of bricks, a pickaxe, a long arrow
+  // the six upgrades (js/utils/upgrades.js): a sword, a heart with a plus, a course of bricks, a pickaxe, a long arrow, a spyglass
   attackUp:'<path d="M20 4 L9 15"/><path d="M20 4 L19.5 8 L11 16.5 L7.5 13 L16 4.5 Z"/><path d="M5.5 12.5 L11.5 18.5"/><path d="M8.2 15.8 L4 20"/>',
   healthUp:'<path d="M12 20 C5 15 3.5 11.5 3.5 8.8 A4.3 4.3 0 0 1 12 7.4 A4.3 4.3 0 0 1 20.5 8.8 C20.5 11.5 19 15 12 20 Z"/><path d="M12 9.8v5.4M9.3 12.5h5.4"/>',
   masonry:'<path d="M3.5 6h17v12h-17z"/><path d="M3.5 12h17M12 6v6M8 12v6M16 12v6"/>',
   deepMine:'<path d="M4 7.5 C9 3.5 16 4.5 20.5 12"/><path d="M14 7 L5 20"/><path d="M14 20 L16 16 L19 15.5 L21.5 20 Z"/>',
   longStride:'<path d="M4 20 L19 5"/><path d="M12 4.5 H19.5 V12"/><path d="M4 13v7h7"/>',
+  farSight:'<path d="M2.5 15.5 L7 12.5 L9.5 16.5 L5 19.5 Z"/><path d="M7 12.5 L13 8.3 L16.2 13.2 L9.5 16.5"/><path d="M12.5 7.5 L18.5 3.5 L22 9.5 L16.5 13.5 Z"/>',
   // the helmet broken at speed, once the skill tree's Swift Strip
   swiftStrip:'<path d="M8.5 15 C8.5 9.5 11 6 15 6 C19 6 21 9.5 21 15"/><path d="M7.5 16.5 H13 M17 16.5 H22"/><path d="M15.4 6 L13.4 9.4 L16.4 11.6 L14 16"/><path d="M2.5 8h4M2 12h4M2.5 16h2.5"/>',
   // Pip's Powers (js/utils/hero-moves.js): the two stances, a thrust through, a swing, a push, a crash, a blink

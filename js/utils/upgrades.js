@@ -1,5 +1,5 @@
 // ── UPGRADES ─────────────────────────────────────────────────────────────────
-// Five upgrades a side researches once, from its King, each for the whole side and the rest of the game. Starting
+// Six upgrades a side researches once, from its King, each for the whole side and the rest of the game. Starting
 // one takes the turn, as a spawn does (never on top of a pawn's order); one at a time; it counts down at the head
 // of the side's own turns and is ready when it reaches nought. The King keeps spawning while it runs. The same
 // rules are in js/engine.js (UPGRADES, hitDamage, maxHpOf, tickResearch), and tests/parity.test.js holds the
@@ -15,6 +15,7 @@ const UPGRADES={
   masonry:{gold:2,elixir:0,turns:5},
   deepMine:{gold:2,elixir:0,turns:4},
   longStride:{gold:2,elixir:0,turns:4},   // slideReach and beyondSight in js/utils/chess-moves.js
+  farSight:{gold:2,elixir:0,turns:4},     // sightOf in js/state.js
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28). They share the first one's box, name and words
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -132,9 +133,10 @@ const UPGRADE_TEXT={
   masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
   deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
   longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see: the whole line with Map Cheat on. Their attacks stay the same.'},
+  farSight:{name:'Far Sight',icon:'farSight',text:'Every piece of yours sees 1 square farther, so Rooks and Siege Towers need a spotter less often. What a piece can hit stays the same. No use with Map Cheat on, which shows everything.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
-// Deep Mine is a pickaxe over gold, and Long Stride an arrow across the board. A box wears a piece only once one is picked for it.
+// Deep Mine is a pickaxe over gold, Long Stride an arrow across the board and Far Sight a spyglass. A box wears a piece only once one is picked for it.
 const UP_PLUS='<g fill="none" stroke-linecap="round"><path d="M37 30v12M31 36h12" stroke="#1d160c" stroke-width="8"/><path d="M37 30v12M31 36h12" stroke="#8FE39A" stroke-width="4"/></g>';
 const UPGRADE_ART={
   attack:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M41 5 L39 15 L20 34 L13 27 L32 8 Z" fill="#E9EEF2"/><path d="M41 5 L16.5 30.5" fill="none" stroke="#9AA9B4" stroke-width="2"/>'
@@ -145,6 +147,8 @@ const UPGRADE_ART={
     +'<path d="M23 45 L25.5 37 L32 34 L36 38 L42 35.5 L46 45 Z" fill="#F0B73A"/></g><path d="M29 40 L32 37.5 M39 41 L41.5 39" stroke="#FFF0B8" stroke-width="2.4" stroke-linecap="round"/>',
   longStride:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 32 H16 V44 H4 Z" fill="#7C9C4B"/><path d="M16 20 H28 V32 H16 Z" fill="#7C9C4B"/><path d="M28 8 H40 V20 H28 Z" fill="#7C9C4B"/>'
     +'<path d="M8 36 L31 13 L25.5 7.5 L44 4 L40.5 22.5 L35 17 L12 40 Z" fill="#F0B73A"/></g><path d="M12.5 36 L36 12.5" fill="none" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>',
+  farSight:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3.5 34 L13 26.5 L18 33 L8.5 40.5 Z" fill="#8A5A2B"/><path d="M12 24.5 L25 15 L31.5 23.5 L18.5 33.5 Z" fill="#B97A3D"/>'
+    +'<path d="M23.5 12.5 L37 3.5 L45.5 15 L32.5 25 Z" fill="#F0B73A"/><path d="M37 3.5 L40 1.8 L47.6 12.6 L45.5 15 Z" fill="#8FD3F0"/></g><path d="M27.5 13.5 L37 7" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>'+UP_PLUS,
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';
@@ -162,7 +166,7 @@ function upgradeState(color,id){
   if(hasUpgrade(color,id))return 'ready';
   const r=research[color];return r&&r.id===id?turnsText(r.turns):'';
 }
-// Five square picture boxes in one line (four until Long Stride) (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
+// Six square picture boxes in one line (four until Long Stride, five until Far Sight) (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
 // it is for (Masonry's Rook, or the one picked) with the upgrade's sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
@@ -267,7 +271,7 @@ function upgradeCardHtml(id,pinned,pick,saying){
 // one still to pick while the other side has two
 function upgradeCardStates(pinned){
   const keep=[upgrades,research],out=[],why=upgradeName('health2')+' is under way: one at a time';
-  const all={attack:'guardian',health:'guardian',masonry:true,deepMine:true,longStride:true},boxes=Object.keys(UPGRADES).filter(id=>!UPGRADES[id].after);
+  const all={attack:'guardian',health:'guardian',masonry:true,deepMine:true,longStride:true,farSight:true},boxes=Object.keys(UPGRADES).filter(id=>!UPGRADES[id].after);
   try{
     for(const mine of [{},all]){
       const mc=myColor(),theirs={...all,attack2:'bishop',health2:'bishop'};

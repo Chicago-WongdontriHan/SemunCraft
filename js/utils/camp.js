@@ -11,7 +11,7 @@ const CAMPS={
   3:{where:'Past the gate, under the last big oak.',say:[['pip','What was it like, having Gold?'],['king','Loud. Everyone wanted some. I miss the loud.']]},
   4:{where:'One lantern, and a lot of bandages.',say:[['king','You have patched everyone. Who patches you, Wren?'],['wren','Ask me again when we find a spring.']]},
   8:{where:'Green dark, and frogs.',say:[['pip','I thought every leaf was one of them.'],['wren','Tonight it is only leaves. Sleep.']]},
-  9:{where:'Warm ash. It makes a good bed.',say:[['king','You kept that drop hidden a long time, Wren.'],['wren','I was waiting for a king who would ask before he spent it.']]},
+  9:{where:'Warm ash. It makes a good bed.',say:[['king','You never told me about the garden, Wren.'],['wren','You never asked where the bandages came from.']]},
   10:{where:'The edge of the trees. No more shade after this.',say:[['pip','Is that the desert? It is just more and more of nothing.'],['king','The Mint is under that nothing. So is our Gold.']]},
   12:{where:'The far side of a dune.',say:[['pip','The new ones asked me what to do, sire. Me! I said stand close, and do not be first.'],['king','I could not have put it better. I am the King, and I have tried.']]},
   5:{where:'The Mint, with the presses still warm.',say:[['wren','He could have broken these. He only emptied them.'],['king','He means to use them. You do not burn a house you want to live in.']]},

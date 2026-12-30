@@ -4,10 +4,10 @@
 // step stages come first. Four kinds: `say`, a word on the first turn; `see`, a piece to tap, whose squares it then explains; `make`, a merge, led to from
 // the pawns up as far as the Gold and Elixir in hand go; and `use`, a skill's button. Each goes away once done.
 const NEW_HERE={
-  1:[['say','helmet']],3:[['see','knight']],33:[['see','pip']],8:[['see','rook'],['see','bush']],9:[['see','mage'],['use','meteor']],10:[['see','guardian'],['see','bishop']],
+  1:[['say','helmet']],3:[['see','knight']],33:[['see','pip']],8:[['see','rook'],['see','bush']],9:[['see','bishop']],10:[['see','queen']],
   13:[['make','bishop']],32:[['use','scry'],['use','blink']],14:[['make','siege'],['see','siege']],
-  16:[['hold','mine']],17:[['hold','spring'],['make','guardian']],34:[['use','whirl']],19:[['make','bishop'],['see','strip']],
-  29:[['see','queen']],28:[['make','guardian','near'],['make','mage','near']],24:[['see','paladin']],
+  16:[['hold','mine']],17:[['hold','spring'],['make','guardian'],['see','guardian']],34:[['use','whirl']],19:[['make','bishop'],['see','strip']],
+  28:[['make','guardian','near'],['make','mage','near'],['see','mage'],['use','meteor']],24:[['see','paladin']],
 };
 const plainPawn=p=>p.type==='pawn'&&!p.fortified&&!p.hero;
 const NEW_SEE={

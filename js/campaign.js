@@ -11,8 +11,8 @@ const TOLL_WALLS=[[[6,0],[6,1],[6,2],[6,3],[3,4],[3,5],[3,6],[3,7]],[[6,4],[6,5]
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
-  // whatever is left standing. Nothing merges in the whole chapter since 2026-12-30 (the user's request); 1-8 and 1-9 give
-  // the Mage and the Guardian ready-made.
+  // whatever is left standing. Nothing merges in the whole chapter since 2026-12-30 (the user's request), and only
+  // basic pieces are in it: no Guardian, Mage, Paladin or Siege Tower.
   {
     id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and more come.',
     cols:5, rows:3, theme:'forest',
@@ -146,7 +146,7 @@ const CAMPAIGN_LEVELS=[
       win:[['king','The road is ours. Wren says the Mirror Court runs green now — jungle.']],
       lose:[['mirror','You stacked two towers and called it a plan.']]},
   },
-  // Chapter 1 again: each of the next three brings in one piece of the top tier, with the parts and the Elixir for it
+  // Chapter 1 again: three stages with basic pieces only, given ready-made
   {
     id:8, enemy:'raider', name:'Green Silence', desc:'A rook and a knight against three in the bushes. Send a piece into a bush to find who hides there.',
     cols:5, rows:5, theme:'forest',
@@ -160,35 +160,35 @@ const CAMPAIGN_LEVELS=[
     story:{where:'Green light, and nothing moving.',
       before:[['pip','Sire. The leaves are wrong. They\'re in there and I can\'t count them.'],
               ['king','Then we do not chase them. The tower watches the lines, the horse jumps the bushes, and we let them come.']],
-      win:[['wren','Quiet again, sire. I hid two drops of Elixir near here. It is time we used them.']],
+      win:[['wren','Quiet again, sire. The way out of the wood is not far now.']],
       lose:[['mirror','I was three paces from you the whole time.']]},
   },
   {
-    id:9, name:'Wren\'s Fire', desc:'A Mage behind two helmets. Its fire burns a whole line.',
+    id:9, name:'The Burnt Clearing', desc:'A bishop, a rook and a helmet against a queen and two knights.',
     cols:5, rows:5, theme:'forest',
     allowSpawn:false, noMerge:true, par:22, turnLimit:40,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'noLoss'},
     obstacles:[],
-    white:[{type:'pawn',r:3,c:2,fortified:true},{type:'pawn',r:4,c:3,fortified:true},{type:'mage',r:4,c:1}],
+    white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:4,c:1},{type:'rook',r:4,c:3}],
     black:[{type:'knight',r:0,c:0},{type:'queen',r:0,c:2},{type:'knight',r:0,c:4}],
-    story:{where:'A burnt clearing, where Wren hid the last of it.',
-      before:[['wren','Elixir is not Gold. It does not mint people. Two drops, and I am a Mage.'],
-              ['king','Then change, Wren. Two helmets will stand in front of you.']],
-      win:[['wren','It answers. Somewhere there is a whole spring of this, sire.']],
-      lose:[['mirror','Your healer, on fire. Truly, we are the same king.']]},
+    story:{where:'A burnt clearing, where a garden used to be.',
+      before:[['wren','This was my garden, sire. He burned it looking for Elixir.'],
+              ['king','Then keep to your diagonals, Wren. The tower and the helmet will hold the middle.']],
+      win:[['wren','Some of the roots are still green. And he never found the spring, sire.']],
+      lose:[['mirror','Your healer, in the ashes. Truly, we are the same king.']]},
   },
   {
     // the chapter's finale: the wall itself gets up (js/utils/chapter-end.js; it was a Siege Tower and a rook until 2026-12-29)
-    id:10, name:'The Last Wall', desc:'His gate has a Gatekeeper. You have a Guardian. Keep him standing.',
+    id:10, name:'The Last Wall', desc:'His gate has a Gatekeeper. Your queen strikes over anything in her way.',
     cols:7, rows:7, theme:'forest',
     allowSpawn:false, noMerge:true, par:26, turnLimit:40,
-    winType:'slay', goal:'Defeat the Gatekeeper', challenge:{type:'topPiece'},
+    winType:'slay', goal:'Defeat the Gatekeeper', challenge:{type:'underTurns',n:20},
     obstacles:[[0,1],[0,5],[3,0],[3,6]],
-    white:[{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'knight',r:6,c:1},{type:'guardian',r:6,c:2},{type:'bishop',r:6,c:4}],
+    white:[{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'rook',r:6,c:2},{type:'queen',r:6,c:3},{type:'knight',r:6,c:5}],
     black:[{type:'warden',r:0,c:3,hp:14},{type:'pawn',r:1,c:1,fortified:true},{type:'pawn',r:1,c:5,fortified:true}],
     story:{where:'The edge of the wood, and a wall across it.',
       before:[['warden','NOBODY LEAVES THE WOOD.'],
-              ['pip','Sire, the wall is talking. We have a Guardian. I would let him answer.']],
+              ['pip','Sire, the wall is talking. Do I knock, or do we just start?']],
       win:[['king','The wall is open. Beyond it, sand. The Mint is under there, and our Gold.']],
       lose:[['warden','BACK TO THE TREES.']]},
   },

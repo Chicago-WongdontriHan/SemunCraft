@@ -74,7 +74,7 @@ ok('every guide names a stage in play, and pieces that are there',()=>{
       const lv=J('campaignStage('+id+','+pick+')'),has=t=>lv.white.some(p=>p.type===t);
       if(kind==='say'||kind==='see')assert(J('NEW_SEE')[name].text);
       if(kind==='use')assert(J('NEW_USE')[name].text);
-      if(kind==='see'&&['knight','rook','mage','guardian','bishop','queen','paladin'].includes(name))assert(has(name),id+' '+name);
+      if(kind==='see'&&['knight','rook','bishop','queen','paladin'].includes(name))assert(has(name),id+' '+name);
       if(kind==='hold')assert(lv.tiles.some(t=>t[2]===name));
     }
   }
@@ -93,6 +93,7 @@ ok('shown until the stage is won, on any difficulty, and nothing merges in Chapt
   }
   for(const id of J('CAMPAIGN_CHAPTERS[0].levels'))for(const pick of ['true','false']){
     const lv=J('campaignStage('+id+','+pick+')');assert(lv.noMerge);
+    for(const p of [...lv.white,...lv.black])assert(['pawn','knight','bishop','rook','queen','warden'].includes(p.type),lv.name+' has a '+p.type);   // only basic pieces in Chapter 1
     assert(!E.legalActions(E.newGame({seed:1,level:lv})).some(a=>a.type==='merge'));
   }
 });

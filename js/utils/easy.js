@@ -25,7 +25,7 @@ const EASY={
   // the user's pick (2026-12-30): both knights stay and the queen has 2 Health. Rook and knight wait in the corners: from their
   // squares on Hard, skipping every turn wins
   8:()=>({black:CAMPAIGN_LEVELS[8].black.map(p=>({...p,plus:p.type==='queen'?-3:-2})),white:[{type:'rook',r:4,c:0},{type:'knight',r:4,c:4}],easyNote:'the queen and the knights have only 2 Health each'}),
-  9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:4,fortified:true},{type:'pawn',r:4,c:3,fortified:true},{type:'mage',r:4,c:2}],easyNote:LESS2}),
+  9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:3,c:3},{type:'rook',r:3,c:1}],easyNote:LESS2}),
   10:()=>({turnLimit:50,black:[{type:'warden',r:0,c:3,hp:9},...CAMPAIGN_LEVELS[10].black.slice(1)],easyNote:'10 more turns, and the Gatekeeper has 9 Health, not 14'}),
   6:()=>({black:less(6,2,p=>p.type==='queen'),turnLimit:80,easyNote:'he has no queen, his other pieces but the pawns have 2 less Health, and you have 16 more turns'}),
   // Chapter 2: more Gold and turns, weaker enemies

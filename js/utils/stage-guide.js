@@ -1,5 +1,6 @@
 // ── A GUIDE ON THE FIRST STAGES ──────────────────────────────────────────────
-// On Normal, 1-1 and 1-3 say what to do next, move by move, and ring what to tap (the user, 2026-12-30: "for 1-1 normal
+// Until a stage is won for the first time, on any difficulty (the user, 2026-12-30: "available to new users, regardless of difficulty"; it was
+// Normal only for a few hours), 1-1 and 1-3 say what to do next, move by move, and ring what to tap (the user, 2026-12-30: "for 1-1 normal
 // only, give a guide of pawn move. two tiles right, attack, and skip turn ..." and "1-3, add guide of smash attack to kill
 // the bishop", by which Ambush was meant). The step is read off the board each time, not counted, so Undo and Restart
 // need nothing; a player who goes another way is left to it. 2-1 teaches the Gold the same way: spawn, spawn, merge, spawn, fortify,
@@ -10,8 +11,7 @@
 function guideGold(board,mine,more){
   const g=more.gold,left='You have '+g+' Gold',pay=g===1?'your last Gold':'1 of your '+g+' Gold';
   // friends brought by the skill tree stand where the plan needs room, so there it only says what Gold can do
-  if(more.helpers)return{do:'tip',text:g<1?'Your Gold is spent. Two plain pawns together still merge into a knight.'
-    :left+'. A pawn costs 1 (tap your King, then Spawn), a helmet costs 1 (tap a pawn, then Fortify), and merging two pawns into a knight is free.'};
+  if(more.helpers)return g<1?null:{do:'tip',text:left+'. A pawn costs 1 (tap your King, then Spawn), a helmet costs 1 (tap a pawn, then Fortify), and merging two pawns into a knight is free.'};
   const is=f=>mine.filter(i=>f(board[i])),plain=is(p=>p.type==='pawn'&&!p.fortified&&!p.stripped),helmets=is(p=>p.fortified),knight=is(p=>p.type==='knight').length>0;
   const king=is(p=>p.type==='king')[0],spawn=text=>({do:'spawn',from:king,text});
   if(!knight){
@@ -34,6 +34,16 @@ function guideStep(id,board,reach,more){
   if(id===0){
     if(mine.length!==1)return null;
     const me=mine[0];
+    // on Hard he starts in the middle, with no helmet and no tree beside him
+    if(me===5&&foes.length===1&&foes[0]===9&&board[me].firstMove!==false)return{do:'move',from:5,to:7,text:'Move your pawn 2 squares to the right.'};
+    if(me===7){
+      const hit=foes.find(i=>reach(me).includes(i));
+      if(hit!==undefined)return{do:'attack',from:me,to:hit,text:'It stepped in close, on a diagonal, where pawns strike. Attack it!'};
+      if(foes.includes(4)&&foes.includes(14))return{do:'ambush',from:7,to:3,text:'Two at once. Set an Ambush on the square the top one wants: your pawn strikes first.'};
+      if(foes.length===1&&foes[0]===14)return{do:'skip',text:'Nobody is close enough to hit. Skip your turn and let it come.'};
+      if(foes.length===1&&foes[0]===9)return{do:'ambush',from:7,to:3,text:'This one uses Ambush too. Set yours on a diagonal beside it, and land first.'};
+      return null;
+    }
     if(me===0&&board[me].firstMove!==false)return{do:'move',from:0,to:2,text:'Move your pawn 2 squares to the right.'};
     if(me!==2)return null;
     const near=foes.find(i=>reach(me).includes(i));
@@ -43,6 +53,15 @@ function guideStep(id,board,reach,more){
   }
   if(id===2){
     const has=l=>l.length===mine.length&&l.every(i=>mine.includes(i)),bishop=foes.find(i=>board[i].type==='bishop');
+    const knight=foes.find(i=>board[i].type==='knight'),full=foes.some(i=>board[i].type==='knight'&&board[i].maxHp>2);
+    if(full||has([2,10,12])){   // on Hard the knight has all his Health
+      if(has([0,5,10])&&bishop===4&&knight===9)return{do:'move',from:0,to:1,text:'Step your top pawn 1 square to the right and draw the knight in.'};
+      if(has([1,5,10])&&bishop===4&&knight===2)return{do:'ambush',from:5,to:7,text:'Set an Ambush with the middle pawn, 2 squares to the right.'};
+      if(has([1,7,10])&&bishop===4&&knight===13)return{do:'move',from:1,to:2,text:'Move the top pawn 1 square to the right, next to the middle one.'};
+      if(has([2,7,10])&&bishop===4&&knight===6)return{do:'ambush',from:7,to:12,text:'Set an Ambush just below: the knight is weak, and the bishop will step out.'};
+      if(has([2,10,12])&&bishop===8&&knight===undefined)return{do:'ambush',from:12,to:8,text:'The knight is down. Now set an Ambush on the bishop himself.'};
+      return null;
+    }
     if(bishop===4&&has([0,5,10]))return{do:'ambush',from:5,to:7,text:'Set an Ambush with the middle pawn, 2 squares to the right.'};
     if(bishop===4&&has([0,7,10]))return{do:'ambush',from:0,to:2,text:'Now the top pawn, 2 squares to the right. The bishop will step out, and your pawn lands beside it and strikes first.'};
     if(bishop===undefined&&foes.length===1&&mine.length===3)return{do:'tip',text:'The bishop is down! Now the knight: land an Ambush on a diagonal beside it, or let it come and strike.'};
@@ -50,21 +69,28 @@ function guideStep(id,board,reach,more){
   if(id===12&&mine.some(i=>board[i].type==='king'))return guideGold(board,mine,more);
   return null;
 }
+// a stage not won yet, on any difficulty; and whether it has a guide at all
+function guideFirst(id){return !loadCampaignProgress()[id];}
+function hasGuide(id){return [0,2,12].includes(id)||!!NEW_HERE[id];}
+const GUIDE_AGAIN='You can learn it again any time in the Tutorial, on the title screen.';
 // the step now, for the stage being played
 function guideNow(){
-  if(!campaignLevel||!campaignLevel.easy||isTutorialActive()||over||thinking||dragging||turnPlaying||turn!=='w')return null;
-  return guideStep(campaignLevel.id,pieces,pawnRange,{gold:Math.floor(spawnRemaining()),helpers:campaignLevel.white.length>1,
+  if(!campaignLevel||isTutorialActive()||over||thinking||dragging||turnPlaying||turn!=='w')return null;
+  const step=guideFirst(campaignLevel.id)&&guideStep(campaignLevel.id,pieces,pawnRange,{gold:Math.floor(spawnRemaining()),helpers:campaignLevel.white.length>1,
     strikes:i=>[...getDragDests(i).attack],merges:i=>[...getDragDests(i).merge]});
+  return step||newGuideNow();   // js/utils/new-guide.js: what the stage brings in
 }
 // what to tap next for it: a square, or a button of the panel
 function guideTap(s){
   if(s.do==='skip')return{at:'#btn-skip',say:'Press <b>Skip turn</b>.'};
   if(s.do==='tip')return null;
   const held=pieceInHand()===s.from;
+  if(s.do==='look')return{at:s.from,say:'Tap '+s.name+'.'};
+  if(s.do==='use')return held?{at:s.btn,say:'Press <b>'+s.press+'</b>.'}:{at:s.from,say:'Tap '+s.name+'.'};
   if(!held)return{at:s.from,say:'Tap your '+(pieces[s.from].type)+'.'};
   if(s.do==='spawn')return{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};
   if(s.do==='fortify')return{at:'#btn-fortify',say:'Press <b>Fortify</b>.'};
-  if(s.do==='merge')return{at:s.to,say:'Tap the other pawn.'};
+  if(s.do==='merge')return{at:s.to,say:'Tap the '+pieces[s.to].type+' to merge with.'};
   if(s.do==='ambush'&&!orderTurns)return{at:'#btn-delay',say:'Press <b>Ambush</b>.'};
   return{at:s.to,say:s.do==='attack'?'Tap the enemy.':'Tap the ringed square.'};
 }

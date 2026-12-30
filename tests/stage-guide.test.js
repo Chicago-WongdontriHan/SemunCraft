@@ -55,9 +55,40 @@ ok('2-1: spawn, spawn, merge, spawn, fortify on the 4 Gold there is, then it is 
   }
   assert(won>100);
 });
-ok('only on Normal, and nothing merges in Chapter 1',()=>{
-  for(const[pick,want]of[['true',true],['false',false]]){
-    game.run('setupLevel(campaignLevel=campaignStage(0,'+pick+'));turn="w";over=false;thinking=false;turnPlaying=false;dragging=false;');
+ok('on Hard: 1-1 and 1-3 are won step by step, and 2-1 with its 3 Gold',()=>{
+  const hard=(id,seed)=>{const s=E.newGame({seed,level:J('campaignStage('+id+',false)')}),did=[];
+    for(let k=0;k<30&&!s.over;k++){const g=id===12?gold(s):step(id,s);assert(g,id+': no step on '+JSON.stringify(s.board));did.push(g.do);
+      const L=E.legalActions(s),a=['spawn','fortify','merge'].includes(g.do)?L.find(a=>a.type===g.do&&a.from===g.from&&(g.do!=='merge'||a.to===g.to)):act(g);
+      assert(a&&L.some(x=>JSON.stringify(x)===JSON.stringify(a)),id+' cannot '+JSON.stringify(g));E.step(s,a);if(!s.over)E.botTurn(s);}
+    assert.strictEqual(s.winner,'w',id+' seed '+seed+' '+did);return did;};
+  for(let seed=1;seed<=40;seed++){
+    assert.deepStrictEqual(hard(0,seed),['move','attack','ambush','skip','attack','ambush']);
+    assert.deepStrictEqual(hard(2,seed),['move','ambush','move','ambush','ambush']);
+    assert.deepStrictEqual(hard(12,seed).slice(0,4),['spawn','spawn','merge','spawn']);
+  }
+});
+ok('every guide names a stage in play, and pieces that are there',()=>{
+  for(const id in J('NEW_HERE')){
+    assert(J('CAMPAIGN_PATH').includes(+id));
+    for(const pick of ['true','false'])for(const[kind,name]of J('NEW_HERE')[id]){
+      const lv=J('campaignStage('+id+','+pick+')'),has=t=>lv.white.some(p=>p.type===t);
+      if(kind==='say'||kind==='see')assert(J('NEW_SEE')[name].text);
+      if(kind==='use')assert(J('NEW_USE')[name].text);
+      if(kind==='see'&&['knight','rook','mage','guardian','bishop','queen','paladin'].includes(name))assert(has(name),id+' '+name);
+      if(kind==='hold')assert(lv.tiles.some(t=>t[2]===name));
+    }
+  }
+});
+ok('the skill tree opens with 2-1, or for whoever picked skills before',()=>{
+  game.run('saveCampaignProgress({0:2,1:2})');assert.strictEqual(J('skillsOpen()'),false);
+  game.run('saveCampaignProgress({0:2,1:2,12:2})');assert.strictEqual(J('skillsOpen()'),true);assert.strictEqual(J('treeGuideDue()'),true);
+  game.run('saveSkills(["purse"])');assert.strictEqual(J('treeGuideDue()'),false);
+  game.run('saveCampaignProgress({0:2,1:2})');assert.strictEqual(J('skillsOpen()'),true);
+  game.run('saveCampaignProgress({})');
+});
+ok('shown until the stage is won, on any difficulty, and nothing merges in Chapter 1',()=>{
+  for(const pick of ['true','false'])for(const[won,want]of[['{}',true],['{0:1}',false]]){
+    game.run('saveCampaignProgress('+won+');setupLevel(campaignLevel=campaignStage(0,'+pick+'));turn="w";over=false;thinking=false;turnPlaying=false;dragging=false;');
     assert.strictEqual(!!J('guideNow()'),want);
   }
   for(const id of J('CAMPAIGN_CHAPTERS[0].levels'))for(const pick of ['true','false']){

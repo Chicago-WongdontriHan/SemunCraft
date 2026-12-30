@@ -85,8 +85,9 @@ function renderCampaignSelect(){
   document.getElementById('campaign-progress').innerHTML='<span><b>★ '+stars+'</b> / '+3*stages.length+' stars</span><span class="special"><b>★ '+withSpecial.filter(i=>special[i]).length+'</b> / '+withSpecial.length+' special</span><span><b>'+won+'</b> / '+stages.length+' stages won</span>'
     +'<span class="campaign-bar"><span style="width:'+Math.round(100*won/stages.length)+'%"></span></span>';
   const sk=document.getElementById('campaign-skills');
-  sk.classList.toggle('has-points',SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k))));
-  sk.innerHTML='Skill Tree <small>'+pointsText(pts)+' to spend</small>';
+  sk.disabled=!skillsOpen();   // js/utils/skill-guide.js
+  sk.classList.toggle('has-points',!sk.disabled&&SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k))));
+  sk.innerHTML='Skill Tree <small>'+(sk.disabled?'Opens after '+levelLabel(TREE_OPENS):pointsText(pts)+' to spend')+'</small>';
   document.getElementById('campaign-tabs').innerHTML=CAMPAIGN_CHAPTERS.map((ch,c)=>{
     const all=chapterStages(ch),open=all.some(i=>levelUnlocked(i,progress)),got=all.reduce((n,i)=>n+(progress[i]||0),0);
     return '<button type="button" role="tab" class="chapter-tab land-'+ch.theme+(open?'':' shut')+'" aria-selected="'+(chapterOpen===c)+'" onclick="pickChapter('+c+')" aria-label="Chapter '+(c+1)+', '+ch.name+(open?'':', locked')+'">'

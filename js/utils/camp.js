@@ -64,13 +64,15 @@ function drawCamp(box,won){
 function fitCamp(){keepSize(document.getElementById('camp-story'),'',[...Object.keys(CAMPS),-1],drawCamp);}
 // the points left, and whether one of the skills can be had for them; again when the skill tree closes
 function renderCampPoints(){
-  const n=skillPointsLeft(),can=SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k)));
-  document.getElementById('camp-points').innerHTML=can?'You have <b>'+pointsText(n)+'</b> to spend. A good time to learn something.'
+  const n=skillPointsLeft(),open=skillsOpen(),can=open&&SKILL_TREE.some(b=>b.skills.some((s,k)=>!skillBlock(b,k)));
+  document.getElementById('camp-points').innerHTML=!open?'You have <b>'+pointsText(n)+'</b> saved. '+skillsShutText()+'.':can?'You have <b>'+pointsText(n)+'</b> to spend. A good time to learn something.'
     :n?'You have <b>'+pointsText(n)+'</b>, not enough for a new skill yet.':'Your skill points are all spent.';
   const b=document.getElementById('camp-skills');
+  b.style.display=open?'':'none';
   b.classList.toggle('primary',can);b.classList.toggle('secondary',!can);
   const go=document.getElementById('camp-next');
   go.classList.toggle('primary',!can);go.classList.toggle('secondary',can);
+  campGuide();
 }
 function campGo(){closeMenu('camp');showBriefing(campNext);}
 function campStages(){closeMenu('camp');chapterOpen=chapterOf(campNext);showCampaignSelect();}

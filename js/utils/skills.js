@@ -235,6 +235,8 @@ function skillGrooveList(b){
   }));
 }
 function showSkillTree(){
+  if(!skillsOpen())return;   // js/utils/skill-guide.js, which leads the first visit too
+  treeGuideStart();
   skillShown=null;
   renderSkillTree();
   document.getElementById('skill-tree').classList.add('show');
@@ -242,6 +244,7 @@ function showSkillTree(){
 }
 function hideSkillTree(){
   document.getElementById('skill-tree').classList.remove('show');
+  treeGuideEnd();
   if(document.getElementById('campaign-select').classList.contains('show'))renderCampaignSelect();   // its points
   if(document.getElementById('camp').classList.contains('show'))renderCampPoints();
 }
@@ -284,6 +287,7 @@ function renderSkillTree(){
   }).join('');
   renderSkillCard(skillShown);
   document.getElementById('skill-reset').disabled=!have.length;
+  treeGuide();
 }
 function renderSkillCard(id){
   const card=document.getElementById('skill-card');
@@ -294,7 +298,7 @@ function renderSkillCard(id){
 }
 function skillCardHtml(id,need,all){   // `all`: as if every skill were learned, to measure the box
   const b=SKILL_TREE.find(x=>x.skills.some(s=>s.id===id));
-  if(!b)return '<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage. Double-click a skill to learn it, or to take it back.</p>';
+  if(!b)return treeGuideText()||'<p>Every star you win on a stage is a point: '+skillPoints()+' so far. The number on a skill is what it costs. Skills work wherever you have a King: from Chapter 2 on, and on the bonus stage. Double-click a skill to learn it, or to take it back.</p>';
   const k=b.skills.findIndex(s=>s.id===id),s=b.skills[k],why=all?'learned':need||skillBlock(b,k);
   const falls=why==='learned'?skillFalls(b,k,all?b.skills.map(x=>x.id):skillsLearned()):[],others=falls.filter(x=>x!==s).map(x=>x.name);
   return '<b>'+s.name+'</b><p>'+s.text+'</p>'
@@ -320,6 +324,7 @@ function learnSkill(id){
   if(!b||skillBlock(b,b.skills.findIndex(s=>s.id===id)))return false;
   saveSkills([...skillsLearned(),id]);
   SFX.extract();
+  if(treeLed)skillShown=null;   // the guide goes on in the box
   renderSkillTree();
   return true;
 }

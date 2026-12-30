@@ -742,7 +742,8 @@ function fillBriefing(box,i,pick=stagePick(i)){
     .map(([text],n)=>'<div class="briefing-star">'+(stars>=n+1?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(stars):specialBriefing(i));
   at('level').innerHTML=easyChoice(i,lv,pick);
   const skills=skillsLine(lv),sk=at('skills');
-  sk.innerHTML=skills?'<b>Skills</b> '+skills:'';sk.style.display=skills?'':'none';
+  const guide=guideFirst(i)&&hasGuide(i)?'<b>Guide</b> What is new here is shown as you play. '+GUIDE_AGAIN:'';   // js/utils/stage-guide.js
+  sk.innerHTML=[guide,skills?'<b>Skills</b> '+skills:''].filter(Boolean).join('<br>');sk.style.display=sk.innerHTML?'':'none';
 }
 function hideBriefing(){
   document.getElementById('briefing').classList.remove('show');
@@ -983,7 +984,7 @@ function handleCampaignEnd(result){
     if(ended)chapterEndFx();
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
-      +'<div class="go-note">Won '+(lv.easy?'on Normal ':lv.hard?'on Brutal ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
+      +'<div class="go-note">Won '+(lv.easy?'on Normal ':lv.hard?'on Brutal ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree'+(skillsOpen()?'':', which opens after '+levelLabel(TREE_OPENS)):'')+(!prev&&hasGuide(campaignLevelId)?'<br>Learn it again any time: Tutorial, on the title screen':'')+(campaignLevelId===TREE_OPENS&&!prev?'<br><b>The skill tree is open!</b>':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
         +(campaignAssist()&&!lv.easy?'<br>With '+campaignAssist()+', two stars at most':'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign

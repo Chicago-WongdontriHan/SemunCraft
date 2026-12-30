@@ -36,9 +36,9 @@ const HARD={
     story:Object.assign({},CAMPAIGN_LEVELS[15].story,{
       before:[['mirror','The toll is one crown, Semun. Pay my queen, and go home.'],['king','I have six Gold, and I am spending it on people. Then I am going through that gate, Pip.']]})}),
   // Chapter 3: waves from the first turn
-  16:()=>({...holdGoal('the mine',12,3),hardNote:'they come from the first turn, with a queen at the end, and you have to beat 3 of them',
+  16:()=>({...holdGoal('the mine',12,3),gold:0.5,hardNote:'1½ less Gold; they come from the first turn, with a queen at the end, and you have to beat 3 of them',
     waves:[{turn:1,units:[['knight',0,2],['knight',2,6]]},{turn:3,units:[['rook',0,3],['pawn',0,2,true]]},{turn:5,units:[['rook',3,0],['rook',3,6]]},{turn:7,units:[['queen',0,3],['rook',3,0],['rook',3,6]]}]}),
-  17:()=>({...holdGoal('the spring',15,4),hardNote:'they come from the first turn, two queens among them, and you have to beat 4',
+  17:()=>({...holdGoal('the spring',15,4),gold:2.5,hardNote:'1½ less Gold; they come from the first turn, two queens among them, and you have to beat 4',
     waves:[{turn:1,units:[['knight',0,2],['knight',0,4],['rook',4,0]]},{turn:3,units:[['rook',0,3],['bishop',4,6],['rook',1,0]]},{turn:6,units:[['rook',3,0],['rook',4,6]]},{turn:9,units:[['queen',0,3],['rook',4,6]]},{turn:11,units:[['queen',1,0],['rook',3,0],['rook',3,6]]}]}),
   18:()=>({...holdGoal('the mine or the spring',18,8),hardNote:'both roads are attacked from the first turn, queens come last, and you have to beat 8',
     waves:[{turn:1,units:[['knight',3,0],['knight',4,0],['knight',2,6]]},{turn:4,units:[['rook',3,6],['rook',4,6]]},{turn:7,units:[['rook',3,0],['rook',4,0]]},{turn:10,units:[['queen',2,6],['rook',2,0]]},{turn:14,units:[['queen',4,0],['queen',3,6],['rook',3,0]]}]}),
@@ -55,8 +55,8 @@ const HARD={
     black:[foe('king',0,3,{plus:2}),foe('queen',0,1),foe('rook',0,2),foe('queen',0,4),helmFoe(1,2),foe('knight',1,3),helmFoe(1,4)]}),
   32:()=>({hardNote:'a rook walks where a knight did, another rook guards the Gold, and you have 11 turns fewer. Only his own skills help Pip here',turnLimit:24,
     black:CAMPAIGN_LEVELS[32].black.map((p,k)=>k===0?Object.assign({},p,{type:'rook'}):p).concat(foe('rook',1,1))}),
-  34:()=>({hardNote:'Pip starts with 1 less Health, and more of them come, with a queen at the end. Only his own skills help him here',
-    white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[34].white[0].hero,{hp:7})})],
+  34:()=>({challenge:{type:'heroHealth',n:3},hardNote:'Pip starts with 3 less Health, and more of them come, with a queen at the end. Only his own skills help him here',
+    white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[34].white[0].hero,{hp:5})})],
     waves:CAMPAIGN_LEVELS[34].waves.map((w,k)=>k<3?w:{turn:w.turn,units:[[k===4?'queen':'rook',0,1],...w.units]})}),
   30:()=>({skillFoes:{},hardNote:'the first boats land after your first turn, and there are more rooks and queens in them',
     waves:[{turn:1,units:[['knight',2,2],['rook',2,4]]},{turn:3,units:[['rook',2,3],['knight',3,1]]},{turn:6,units:[['siege',2,3],['queen',3,5]]},{turn:8,units:[['rook',5,1],['rook',2,4],['knight',2,2]]},{turn:11,units:[['queen',2,2],['queen',4,5]]},{turn:14,units:[['siege',2,3],['rook',6,5],['queen',2,1]]},{turn:17,units:[['queen',2,4],['queen',4,1],['rook',6,5]]}]}),
@@ -78,8 +78,8 @@ const HARD={
     story:Object.assign({},CAMPAIGN_LEVELS[28].story,{
       before:[['mirror','My three best, and everyone who wanted to watch. Do knock.'],['wren','We know how each of them is made, sire. We have Elixir enough to answer.']]})}),
   // the swarm of Normal, with a queen first in each of its last two waves
-  31:()=>({challenge:{type:'heroHealth',n:3},hardNote:'Pip starts with 3 less Health, and a queen comes with each of the last two waves. Only his own skills help him here',
-    white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[31].white[0].hero,{hp:7})})],
+  31:()=>({challenge:{type:'heroHealth',n:2},hardNote:'Pip starts with 6 less Health, and a queen comes with each of the last two waves. Only his own skills help him here',
+    white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[31].white[0].hero,{hp:4})})],
     waves:CAMPAIGN_LEVELS[31].waves.map((w,k,all)=>k<all.length-2?w:{turn:w.turn,units:[['queen',0,3],...w.units.slice(1)]})}),
   24:()=>({turnLimit:80,par:50,finale:Object.assign({},CAMPAIGN_LEVELS[24].finale,{hp:55,rain:2}),
     white:CAMPAIGN_LEVELS[24].white.map(({plus,...p})=>p.type==='king'?Object.assign(p,{plus:5}):p),

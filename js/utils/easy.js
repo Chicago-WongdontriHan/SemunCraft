@@ -31,17 +31,17 @@ const EASY={
   14:()=>({spawnLimit:6,turnLimit:55,black:less(14,1,p=>p.r===3),easyNote:'2 more Gold, 10 more turns, one knight fewer, and '+LESS1}),
   15:()=>({spawnLimit:11,turnLimit:55,black:less(15,1,p=>p.type==='pawn'&&p.c===5),finale:Object.assign({},CAMPAIGN_LEVELS[15].finale,{every:5,first:4}),easyNote:'2 more Gold, 10 more turns, one helmet fewer, '+LESS1+', and the Toll Queen throws less often'}),
   // Chapter 3: more Gold, smaller waves (on the same turns, or near them)
-  16:()=>({gold:6,easyNote:'5½ more Gold, and smaller waves',
+  16:()=>({gold:6,easyNote:'4 more Gold, and smaller waves',
     waves:[{turn:2,units:[['knight',0,2]]},{turn:4,units:[['rook',0,3],['knight',2,0]]},{turn:7,units:[['rook',3,6]]}]}),
-  17:()=>({gold:8,easyNote:'5½ more Gold, and smaller waves',
+  17:()=>({gold:8,easyNote:'4 more Gold, and smaller waves',
     waves:[{turn:3,units:[['knight',0,2]]},{turn:5,units:[['rook',0,5]]},{turn:8,units:[['bishop',3,6]]},{turn:11,units:[['rook',0,3]]},{turn:13,units:[['pawn',0,4]]}]}),
   18:()=>({gold:9,easyNote:'6 more Gold, and smaller waves',skillFoes:{pip:[{type:'pawn',r:0,c:2},{type:'pawn',r:0,c:4}]},   // or Pip, left on the mine, lasts alone
     waves:[{turn:2,units:[['knight',4,0],['bishop',5,0]]},{turn:5,units:[['rook',0,5]]},{turn:8,units:[['rook',0,1],['knight',0,4]]},{turn:11,units:[['rook',0,6],['knight',0,5]]},{turn:15,units:[['rook',1,0]]}]}),
   19:()=>({gold:10,easyNote:'9 more Gold, and smaller waves',
     waves:[{turn:2,units:[['pawn',1,6,true],['pawn',0,2,true]]},{turn:5,units:[['pawn',0,2,true],['pawn',0,1,true]]},{turn:9,units:[['rook',0,3]]},{turn:13,units:[['pawn',0,3,true]]}],
     story:Object.assign({},CAMPAIGN_LEVELS[19].story,{win:[['pip','I counted every helmet, sire. Nobody is wearing them now.']]})}),
-  20:()=>({gold:9,turnLimit:60,easyNote:'4 more Gold and 10 more turns, the Night Beast has 5 less Health, and smaller waves',
-    black:[{type:'beast',r:0,c:3,hp:11}],
+  20:()=>({gold:9,turnLimit:60,easyNote:'4 more Gold and 10 more turns, the Night Beast has 8 less Health, and smaller waves',
+    black:[{type:'beast',r:0,c:3,hp:8}],skillFoes:{kingsword:[{type:'knight',r:2,c:2}]},   // or a King with his Sword, left alone, beats it
     waves:[{turn:6,units:[['pawn',1,1]]},{turn:13,units:[['pawn',1,3]]},{turn:21,units:[['knight',0,1]]},{turn:29,units:[['bishop',0,5]]}]}),
   // Chapter 4: more Gold for you, less for him, and a weaker King
   21:()=>({gold:12,enemyGold:0,turnLimit:70,black:weakKing(21,2),easyNote:'3 more Gold and 10 more turns; he starts without Gold, and his King has 2 less Health'}),
@@ -70,8 +70,8 @@ const EASY={
   34:()=>({easyNote:'Pip has 4 more Health, and fewer of them come',   // much fewer, or much more Health, and skipping every turn wins
     white:[{type:'pawn',r:3,c:3,hero:Object.assign({},CAMPAIGN_LEVELS[34].white[0].hero,{hp:12})}],
     waves:CAMPAIGN_LEVELS[34].waves.map((w,k)=>k===3?{turn:w.turn,units:w.units.slice(0,2)}:w)}),
-  30:()=>({gold:5,easyNote:'2 more Gold, and fewer pirates in the boats',
-    waves:[{turn:2,units:[['pawn',2,2],['pawn',2,4]]},{turn:4,units:[['knight',2,3],['pawn',3,1]]},{turn:7,units:[['siege',2,3],['pawn',3,5]]},{turn:9,units:[['rook',5,1],['knight',2,4]]},{turn:12,units:[['queen',2,2],['knight',4,5]]},{turn:15,units:[['siege',2,3],['rook',6,5]]},{turn:17,units:[['queen',2,4],['rook',4,1]]}]}),
+  30:()=>({gold:8,easyNote:'5 more Gold, and fewer pirates in the boats, with one Siege Tower',   // without that one, skipping every turn won with some skills
+    waves:[{turn:2,units:[['pawn',2,2],['pawn',2,4]]},{turn:4,units:[['knight',2,3],['pawn',3,1]]},{turn:7,units:[['knight',2,3],['pawn',3,5]]},{turn:9,units:[['rook',5,1],['knight',2,4]]},{turn:12,units:[['queen',2,2],['knight',4,5]]},{turn:15,units:[['siege',2,3],['rook',6,5]]},{turn:17,units:[['queen',2,4],['rook',4,1]]}]}),
 };
 function weakKing(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.type==='king'?Object.assign({},p,{plus:-n}):p);}
 function weakHero(i,n,not){return CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p.hero?Object.assign({},p,{hero:Object.assign({},p.hero,{hp:p.hero.hp-n})}):p);}

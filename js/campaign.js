@@ -541,7 +541,7 @@ const CAMPAIGN_LEVELS=[
     allowSpawn:true, gold:3, turnLimit:20,
     winType:'survive', surviveTurns:20, goal:'Protect your King for 20 turns', challenge:{type:'beachClear',n:5},
     obstacles:[[4,2]], tiles:seaAround(7,8,2),
-    skillFoes:{keep:[{type:'bishop',r:2,c:5}]},   // on the beach already: with the Royal Tower and Heavy Stones, skipping every turn won on Easy
+    skillFoes:{keep:[{type:'bishop',r:2,c:5}]},   // on the beach already: with the Royal Tower and Heavy Stones, skipping every turn won on Normal
     white:[{type:'king',r:5,c:3},{type:'rook',r:4,c:3},{type:'knight',r:4,c:4},{type:'bishop',r:5,c:4}],
     black:[],
     waves:[{turn:2,units:[['knight',2,2],['pawn',2,4]]},
@@ -755,7 +755,7 @@ function briefingBegin(){
 // ── START CAMPAIGN LEVEL ─────────────────────────────────────────────────────
 function startCampaignLevel(levelIdx){
   if(!CAMPAIGN_LEVELS[levelIdx])return;
-  const lv=withSkills(campaignStage(levelIdx,stagePick(levelIdx)));   // on Easy, Normal or Hard (js/utils/easy.js, hard.js), with what the skill tree adds (js/utils/skills.js)
+  const lv=withSkills(campaignStage(levelIdx,stagePick(levelIdx)));   // on Normal, Hard or Brutal (js/utils/easy.js, hard.js), with what the skill tree adds (js/utils/skills.js)
   campaignLevel=lv;
   campaignLevelId=levelIdx;
   campaignSkillSpent=skillsSpent(skillsLearned());   // for the special star (js/utils/special-star.js)
@@ -813,7 +813,7 @@ function setupLevel(lv){
     if(pd.type==='bishop')pieces[i].mana=2;
     if(pd.type==='pawn')pieces[i].firstMove=true;
     if(pd.fortified){pieces[i].fortified=true;pieces[i].hp=FORTIFIED_HP;pieces[i].maxHp=FORTIFIED_HP;}
-    if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Easy (js/utils/easy.js)
+    if(pd.plus){pieces[i].hp+=pd.plus;pieces[i].maxHp+=pd.plus;}   // less than usual on Normal (js/utils/easy.js)
     if(pd.hero)makeHero(pieces[i],pd.hero);   // Magpie, the enemy's hero
     if(pd.beat)SemunGuards.make(pieces[i],pd,COLS);   // a guard's way round (js/utils/guard-rules.js)
     if(lv.chessMoves&&(pd.type==='king'||pd.type==='rook'))pieces[i].unmoved=true;
@@ -881,7 +881,7 @@ function checkCampaignWin(midTurn){
   }
   if((lv.winType==='survive'||lv.winType==='hold')&&whiteTurnCount>=(lv.surviveTurns||lv.turnLimit)){
     if(lv.winType==='survive')return 'win';
-    if(onGoal(null)&&campaignBeaten()>=(lv.defeat||0))return 'win';   // `defeat`: and so many of them beaten too (Hard)
+    if(onGoal(null)&&campaignBeaten()>=(lv.defeat||0))return 'win';   // `defeat`: and so many of them beaten too (Brutal)
   }
   // if the level has kings, king death always determines win/lose
   // whoever started the level with a King loses it by losing him
@@ -981,7 +981,7 @@ function handleCampaignEnd(result){
     if(ended)chapterEndFx();
     sub.innerHTML='<div class="go-stars">'+conds.map(([text,met])=>
         '<div class="'+(met?'go-star-on':'go-star-off')+'">'+(met?'★':'☆')+' '+text+'</div>').join('')+(lv.easy?easyBriefing(progress[campaignLevelId]):specialResult(campaignLevelId,special))+'</div>'
-      +'<div class="go-note">Won '+(lv.easy?'on Easy ':lv.hard?'on Hard ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
+      +'<div class="go-note">Won '+(lv.easy?'on Normal ':lv.hard?'on Brutal ':'')+'in '+whiteTurnCount+' turns'+(gained?'<br>+'+pointsText(gained)+' for the skill tree':'')+(bonusNow?'<br>Bonus stage open: '+CAMPAIGN_LEVELS[bonus].name:'')
         +(campaignAssist()&&!lv.easy?'<br>With '+campaignAssist()+', two stars at most':'')+'</div>'
       +storyLines(story.win,30);
     // update buttons for campaign

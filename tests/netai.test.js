@@ -82,6 +82,7 @@ function applyOriginal(a,s){
 }
 
 const stats={},t0=Date.now();
+game.run('easyPicked=()=>false;');   // the stages as they are written, 'Hard' on screen; Normal is the default (js/utils/easy.js)
 // the campaign's levels whose King the scripted AI plays (Chapter 4), a few games each, then the regular games
 const LEVELS=game.get('CAMPAIGN_LEVELS'),KINGS=LEVELS.map((lv,i)=>i).filter(i=>LEVELS[i].enemy==='master'),LEVEL_GAMES=8*KINGS.length;
 for(let n=-LEVEL_GAMES;n<GAMES;n++){

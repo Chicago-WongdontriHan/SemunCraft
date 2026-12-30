@@ -50,7 +50,7 @@ function syncUndo(){
   b.innerHTML=uiLabel('undo','Undo')+(undoOn()&&!campaignUndone?starCost():'');
   b.title='Take back your last move and the enemy\'s answer. A stage won with Undo gives two stars at most.';
 }
-// on a button that costs the third star, until it has been used; Easy has no third star to lose
+// on a button that costs the third star, until it has been used; Normal has no third star to lose
 function starCost(){return campaignLevel.easy||campaignAssist()?'':'<small class="star-cost" title="Two stars at most once used">max ★★</small>';}
 
 // ── MAP CHEAT ────────────────────────────────────────────────────────────────

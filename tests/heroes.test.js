@@ -95,7 +95,7 @@ ok('Trade Places: the King comes out and Pip stands in',()=>{
   assert.strictEqual(s.board[D].type,'king');assert(s.board[22].hero);
   assert(!E.legalActions(board({blink:true},[],t=>{t.board[22]=t.board[42];t.board[42]=null;})).some(a=>a.type==='blink'&&a.to===22));
 });
-// (tests/easy.test.js does the same on Easy)
+// (tests/easy.test.js does the same on Normal)
 ok('skipping every turn never wins, with or without skills',()=>{
   const trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
   // each skill at the end of a branch too, with all it needs; all the trees together cost more points than the campaign has stars

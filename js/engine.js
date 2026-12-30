@@ -1245,7 +1245,7 @@ function campaignResult(s,midTurn){
   }
   if((lv.winType==='survive'||lv.winType==='hold')&&s.turnCount.w>=(lv.surviveTurns||lv.turnLimit)){
     if(lv.winType==='survive')return'win';
-    if(onGoal(null)&&beaten()>=(lv.defeat||0))return'win';   // `defeat`: and so many of them beaten too (Hard)
+    if(onGoal(null)&&beaten()>=(lv.defeat||0))return'win';   // `defeat`: and so many of them beaten too (Brutal)
   }
   // whoever started the level with a King loses it by losing him
   if(lv.winType==='destroy_king'||(lv.black||[]).some(p=>p.type==='king')){

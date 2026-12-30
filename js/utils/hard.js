@@ -1,13 +1,13 @@
-// ── HARD ─────────────────────────────────────────────────────────────────────
-// A third way to play a stage, beside Easy and Normal (js/utils/easy.js), once every stage of its chapter is won (the
+// ── BRUTAL ─────────────────────────────────────────────────────────────────────
+// A third way to play a stage, beside Normal and Hard (js/utils/easy.js), once every stage of its chapter is won (the
 // user, 2026-12-29: "beatable by using the skills appropriately, almost impossible without any skills"). Chapters 2
 // to 4 have it, but for the stages where skills do nothing: those without a King, as all of Chapter 1, the Mummy and the
 // Kraken, unless Pip stands alone (`swarm`); `special:'hard'` on a chapter
-// (js/utils/chapters.js) gives the blue star for winning on Hard, with any skills. Hard changes what comes, when, and
+// (js/utils/chapters.js) gives the blue star for winning on Brutal, with any skills. Brutal changes what comes, when, and
 // what you have against it, not the rules or the enemy AI.
 // On a stage that is held more enemies are not enough, since only the last turn counts and a careful player hides until
 // then: there `defeat` asks for that many of them beaten too.
-// They go for whoever stands on the goal, as on Easy and Normal (js/utils/press-goal.js).
+// They go for whoever stands on the goal, as on Normal and Hard (js/utils/press-goal.js).
 // After any change here, simulate: a player who plays each move on for some turns should almost never win without
 // skills, and mostly win with the Army or the Hero tree (36 points). Nor may a piece parked on the goal win it with 36.
 const holdGoal=(what,turns,n)=>({defeat:n,goal:'Be on '+what.replace('or the ','or ')+' when turn '+turns+' ends, and beat '+n+' enemies'});
@@ -77,7 +77,7 @@ const HARD={
     black:CAMPAIGN_LEVELS[28].black.concat(foe('siege',0,3),foe('rook',1,1),foe('rook',1,2),foe('queen',1,4),foe('mage',1,5)),
     story:Object.assign({},CAMPAIGN_LEVELS[28].story,{
       before:[['mirror','My three best, and everyone who wanted to watch. Do knock.'],['wren','We know how each of them is made, sire. We have Elixir enough to answer.']]})}),
-  // the swarm of Normal, with a queen first in each of its last two waves
+  // the swarm of Hard, with a queen first in each of its last two waves
   31:()=>({challenge:{type:'heroHealth',n:2},hardNote:'Pip starts with 6 less Health, and a queen comes with each of the last two waves. Only his own skills help him here',
     white:[foe('pawn',3,3,{hero:Object.assign({},CAMPAIGN_LEVELS[31].white[0].hero,{hp:4})})],
     waves:CAMPAIGN_LEVELS[31].waves.map((w,k,all)=>k<all.length-2?w:{turn:w.turn,units:[['queen',0,3],...w.units.slice(1)]})}),
@@ -87,12 +87,12 @@ const HARD={
 };
 
 function hardPicked(){try{return localStorage.getItem(EASY_STORE)==='2';}catch(e){return false;}}
-// open once its whole chapter is won, on Easy or Normal; a bonus stage is not asked for
+// open once its whole chapter is won, on Normal or Hard; a bonus stage is not asked for
 function hardOpen(i){
   const progress=loadCampaignProgress(),ch=CAMPAIGN_CHAPTERS[chapterOf(i)];
   return !!HARD[i]&&!!ch&&ch.levels.every(j=>progress[j]);
 }
-// how this stage is played now: 'hard', true for Easy or false for Normal, which a stage without Hard falls back to
+// how this stage is played now: 'hard', true for Normal or false for Hard, which a stage without Brutal falls back to
 function stagePick(i){return hardPicked()&&hardOpen(i)?'hard':easyPicked();}
 // the objective in the panel beside the board, counting: 'Be on the mine when turn 12 ends, beaten 2 of 3'. On a phone it is one
 // line, cut where it ends, so the count takes the place of the words it stands for.

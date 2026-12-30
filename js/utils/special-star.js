@@ -1,5 +1,5 @@
 // ── THE SPECIAL STAR ─────────────────────────────────────────────────────────
-// A fourth star on a campaign stage, blue: won on Hard, with any skills (js/utils/hard.js; the user, 2026-12-29), where
+// A fourth star on a campaign stage, blue: won on Brutal, with any skills (js/utils/hard.js; the user, 2026-12-29), where
 // `special` on its chapter (js/utils/chapters.js) is 'hard', in Chapters 2 to 4. Where it is a number, as for Chapter
 // 1's bonus, the stage is won with no more points of skills than that (the user, 2026-12-28). It was a number in every
 // chapter at first, and the stars won that way stay. Stages without a King of yours have none, as skills do nothing there, but
@@ -8,7 +8,7 @@
 const SPECIAL_STORE='semuncraft_campaign_special';   // {place in CAMPAIGN_LEVELS: true}
 let campaignSkillSpent=0;                            // the points in skills as this stage was started (startCampaignLevel)
 
-// the most points of skills it may be won with (Infinity where it asks for Hard instead), or -1 for a stage that has no special star
+// the most points of skills it may be won with (Infinity where it asks for Brutal instead), or -1 for a stage that has no special star
 function specialLimit(i){
   const ch=CAMPAIGN_CHAPTERS[chapterOf(i)],lv=CAMPAIGN_LEVELS[i];
   return ch&&ch.special!==undefined&&(pipAlone(lv)||(lv.white||[]).some(p=>p.type==='king'))?(ch.special==='hard'?Infinity:ch.special):-1;
@@ -28,7 +28,7 @@ function earnSpecialStar(i){
 }
 function specialText(i){
   const n=specialLimit(i);
-  return n===Infinity?'Special star: win on Hard':n?'Special star: win with '+n+' points of skills or fewer':'Special star: win with no skills learned';
+  return n===Infinity?'Special star: win on Brutal':n?'Special star: win with '+n+' points of skills or fewer':'Special star: win with no skills learned';
 }
 // its line on the briefing, with what you have learned when that is too much
 function specialBriefing(i){

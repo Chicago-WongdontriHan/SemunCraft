@@ -1,4 +1,4 @@
-// Hard on the campaign's stages (js/utils/hard.js): node tests/hard.test.js
+// Brutal on the campaign's stages (js/utils/hard.js): node tests/hard.test.js
 'use strict';
 const assert=require('assert'),E=require('../js/engine.js'),S=require('../rl/scripted.js');
 const game=require('./original-game.js').loadOriginalGame();
@@ -6,7 +6,7 @@ const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
 const stages=J('Object.keys(HARD).map(Number)'),trees=J('SKILL_TREE.map(b=>b.skills.map(x=>x.id))');
 
-ok('every stage of Chapters 2 to 4 where skills count has a Hard version that says what it changes, on free squares of its own board',()=>{
+ok('every stage of Chapters 2 to 4 where skills count has a Brutal version that says what it changes, on free squares of its own board',()=>{
   assert.deepStrictEqual([...stages].sort((a,b)=>a-b),J('CAMPAIGN_CHAPTERS.slice(1).flatMap(ch=>ch.levels).filter(i=>specialLimit(i)>=0)').sort((a,b)=>a-b));
   for(const i of stages){
     const lv=J('campaignStage('+i+',"hard")');
@@ -29,7 +29,7 @@ ok('every stage of Chapters 2 to 4 where skills count has a Hard version that sa
     }
   }
 });
-ok('it opens once its own chapter is won, and a stage without Hard is played on Normal',()=>{
+ok('it opens once its own chapter is won, and a stage without Brutal is played on Hard',()=>{
   const progress=list=>game.run('loadCampaignProgress=()=>('+JSON.stringify(Object.fromEntries(list.map(i=>[i,1])))+');hardPicked=()=>true;easyPicked=()=>false;');
   const three=J('CAMPAIGN_CHAPTERS[2].levels');
   progress(three.slice(1));assert.strictEqual(game.run('stagePick('+three[1]+')'),false);
@@ -38,7 +38,7 @@ ok('it opens once its own chapter is won, and a stage without Hard is played on 
   progress(J('CAMPAIGN_PATH'));assert.strictEqual(game.run('stagePick(21)'),'hard');
   assert.strictEqual(game.run('stagePick(0)'),false);
 });
-ok('the blue star is for Hard, with any skills; the bonus stage still counts them',()=>{
+ok('the blue star is for Brutal, with any skills; the bonus stage still counts them',()=>{
   const earn=(i,pick,spent)=>game.run('campaignLevel=campaignStage('+i+','+JSON.stringify(pick)+');campaignLevelId='+i+';campaignSkillSpent='+spent+';earnSpecialStar('+i+')');
   assert.strictEqual(earn(16,'hard',160),true);
   assert.strictEqual(earn(16,false,0),false);

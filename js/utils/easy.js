@@ -17,17 +17,19 @@ const less=(i,n,not)=>CAMPAIGN_LEVELS[i].black.filter(p=>!not||!not(p)).map(p=>p
 const LESS1='enemy pieces have 1 less Health',LESS2='enemy pieces have 2 less Health';
 const EASY={
   // Chapter 1: weaker enemies, or a helmet more
-  0:()=>({white:[{type:'pawn',r:0,c:0,fortified:true}],obstacles:[[1,1]],easyNote:'your pawn wears a helmet'}),
+  0:()=>({white:[{type:'pawn',r:0,c:0,fortified:true}],obstacles:[[1,1]],easyNote:'your pawn wears a helmet, and a guide shows each move'}),
   1:()=>({white:[{type:'pawn',r:0,c:0,fortified:true},{type:'pawn',r:2,c:0}],obstacles:[[1,1]],easyNote:'one of your pawns wears a helmet too'}),
-  2:()=>({black:less(2,2),easyNote:LESS2}),
+  2:()=>({black:less(2,2),easyNote:'the enemy knight has 2 less Health and the bishop 1 less, and a guide shows how to beat the bishop'}),
   3:()=>({black:less(3,2),easyNote:LESS2}),
   4:()=>({black:less(4,2),white:[{type:'rook',r:0,c:0},{type:'knight',r:2,c:0}],easyNote:LESS2}),
-  8:()=>({black:less(8,2),easyNote:LESS2}),
-  9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:3,c:3},{type:'rook',r:3,c:1}],easyNote:LESS2}),
-  10:()=>({turnLimit:50,black:[{type:'warden',r:0,c:3,hp:12},{type:'pawn',r:1,c:1},{type:'pawn',r:1,c:5}],white:CAMPAIGN_LEVELS[10].white.concat({type:'pawn',r:5,c:3}),easyNote:'one more pawn and 10 more turns, the Gatekeeper has 4 less Health, and his pawns have no helmets'}),
+  // the user's pick (2026-12-30): both knights stay and the queen has 2 Health. Rook and knight wait in the corners: from their
+  // squares on Hard, skipping every turn wins
+  8:()=>({black:CAMPAIGN_LEVELS[8].black.map(p=>({...p,plus:p.type==='queen'?-3:-2})),white:[{type:'rook',r:4,c:0},{type:'knight',r:4,c:4}],easyNote:'the queen and the knights have only 2 Health each'}),
+  9:()=>({black:less(9,2),white:[{type:'pawn',r:3,c:4,fortified:true},{type:'pawn',r:4,c:3,fortified:true},{type:'mage',r:4,c:2}],easyNote:LESS2}),
+  10:()=>({turnLimit:50,black:[{type:'warden',r:0,c:3,hp:9},...CAMPAIGN_LEVELS[10].black.slice(1)],easyNote:'10 more turns, and the Gatekeeper has 9 Health, not 14'}),
   6:()=>({black:less(6,2,p=>p.type==='queen'),turnLimit:80,easyNote:'he has no queen, his other pieces but the pawns have 2 less Health, and you have 16 more turns'}),
   // Chapter 2: more Gold and turns, weaker enemies
-  12:()=>({spawnLimit:4,turnLimit:34,easyNote:'1 more Gold and 10 more turns'}),
+  12:()=>({spawnLimit:4,turnLimit:34,easyNote:'1 more Gold, 10 more turns, and a guide to spawning, merging and helmets'}),
   5:()=>({spawnLimit:4,black:less(5,1),desc:'Stand on the Mint floor while the presses wake. Your Gold does not grow.',easyNote:'1 more Gold, and '+LESS1}),
   13:()=>({spawnLimit:4,turnLimit:50,black:less(13,1),desc:'Your Gold does not grow. Two pawns merge into a Knight, and a third makes it a Bishop.',easyNote:'1 more Gold, 10 more turns, and '+LESS1}),
   14:()=>({spawnLimit:6,turnLimit:55,black:less(14,1,p=>p.r===3),easyNote:'2 more Gold, 10 more turns, one knight fewer, and '+LESS1}),

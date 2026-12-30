@@ -186,6 +186,7 @@ function syncPieceButtons(){
     // in the sandbox both sides are yours, so the button says whose turn it is passing on
     skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":marching(turn)?'End turn':'Skip turn');
   }
+  if(typeof syncSkillTip==='function')syncSkillTip();   // the guide's ring goes round a button that has just come up (js/utils/stage-guide.js)
 }
 function syncUI(){
   const locked=over||thinking||!isMyTurn();

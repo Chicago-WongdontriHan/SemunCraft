@@ -1,0 +1,83 @@
+// ── A GUIDE ON THE FIRST STAGES ──────────────────────────────────────────────
+// On Normal, 1-1 and 1-3 say what to do next, move by move, and ring what to tap (the user, 2026-12-30: "for 1-1 normal
+// only, give a guide of pawn move. two tiles right, attack, and skip turn ..." and "1-3, add guide of smash attack to kill
+// the bishop", by which Ambush was meant). The step is read off the board each time, not counted, so Undo and Restart
+// need nothing; a player who goes another way is left to it. 2-1 teaches the Gold the same way: spawn, spawn, merge, spawn, fortify,
+// strike (the user, the same day: "pawn summon and merge to knight", "also fortify", "considering the gold status"). All three win every time (tests/stage-guide.test.js, which
+// plays them); after any change to these stages or to the enemy AI, run it.
+
+// 2-1: what the Gold in hand buys next. `more`: {gold, strikes(i) and merges(i) the squares a piece can strike and merge on, helpers}
+function guideGold(board,mine,more){
+  const g=more.gold,left='You have '+g+' Gold',pay=g===1?'your last Gold':'1 of your '+g+' Gold';
+  // friends brought by the skill tree stand where the plan needs room, so there it only says what Gold can do
+  if(more.helpers)return{do:'tip',text:g<1?'Your Gold is spent. Two plain pawns together still merge into a knight.'
+    :left+'. A pawn costs 1 (tap your King, then Spawn), a helmet costs 1 (tap a pawn, then Fortify), and merging two pawns into a knight is free.'};
+  const is=f=>mine.filter(i=>f(board[i])),plain=is(p=>p.type==='pawn'&&!p.fortified&&!p.stripped),helmets=is(p=>p.fortified),knight=is(p=>p.type==='knight').length>0;
+  const king=is(p=>p.type==='king')[0],spawn=text=>({do:'spawn',from:king,text});
+  if(!knight){
+    for(const from of plain){const to=more.merges(from).find(j=>plain.includes(j));if(to!==undefined)return{do:'merge',from,to,text:'Merge your two pawns into a knight. Merging is free: it costs no Gold.'};}
+    if(g>=1&&plain.length<2)return spawn(plain.length?'Spawn a second pawn for '+pay+'. Two pawns make a knight.':'Spawn a pawn beside your King for '+pay+'.');
+  }else if(!helmets.length&&g>=1){
+    if(plain.length)return{do:'fortify',from:plain[0],text:'Fortify your pawn for '+pay+': a helmet gives it 3 Health.'};
+    return spawn('Spawn one more pawn for '+pay+(g>1?', and keep 1 for its helmet.':'.'));
+  }
+  const spare=g>=1?' '+left+' left for more pawns.':' Your Gold is spent, so make each piece count.';
+  const hits=mine.flatMap(from=>more.strikes(from).map(to=>({from,to}))).sort((a,b)=>board[a.to].hp-board[b.to].hp||(a.from===king)-(b.from===king));
+  if(hits.length)return{do:'attack',...hits[0],text:'Strike the enemy in reach.'+spare};
+  return{do:'skip',text:'Nobody is in reach. Skip your turn and let them come.'+spare};
+}
+// what to do on this board, or null: {do: move | ambush | attack | spawn | fortify | merge | skip | tip, from, to, text}. `reach` gives
+// the squares a pawn strikes
+function guideStep(id,board,reach,more){
+  const mine=[],foes=[];
+  board.forEach((p,i)=>{if(p)(p.color==='w'?mine:foes).push(i);});
+  if(id===0){
+    if(mine.length!==1)return null;
+    const me=mine[0];
+    if(me===0&&board[me].firstMove!==false)return{do:'move',from:0,to:2,text:'Move your pawn 2 squares to the right.'};
+    if(me!==2)return null;
+    const near=foes.find(i=>reach(me).includes(i));
+    if(near!==undefined)return{do:'attack',from:me,to:near,text:'It stepped in close, on a diagonal, where pawns strike. Attack it!'};
+    return{do:'skip',text:foes.some(i=>board[i].order)?'This one uses Ambush: it lands on the glowing square. Skip your turn and be ready.'
+      :'Nobody is close enough to hit. Skip your turn and let them come: whoever steps in close gets hit first.'};
+  }
+  if(id===2){
+    const has=l=>l.length===mine.length&&l.every(i=>mine.includes(i)),bishop=foes.find(i=>board[i].type==='bishop');
+    if(bishop===4&&has([0,5,10]))return{do:'ambush',from:5,to:7,text:'Set an Ambush with the middle pawn, 2 squares to the right.'};
+    if(bishop===4&&has([0,7,10]))return{do:'ambush',from:0,to:2,text:'Now the top pawn, 2 squares to the right. The bishop will step out, and your pawn lands beside it and strikes first.'};
+    if(bishop===undefined&&foes.length===1&&mine.length===3)return{do:'tip',text:'The bishop is down! Now the knight: land an Ambush on a diagonal beside it, or let it come and strike.'};
+  }
+  if(id===12&&mine.some(i=>board[i].type==='king'))return guideGold(board,mine,more);
+  return null;
+}
+// the step now, for the stage being played
+function guideNow(){
+  if(!campaignLevel||!campaignLevel.easy||isTutorialActive()||over||thinking||dragging||turnPlaying||turn!=='w')return null;
+  return guideStep(campaignLevel.id,pieces,pawnRange,{gold:Math.floor(spawnRemaining()),helpers:campaignLevel.white.length>1,
+    strikes:i=>[...getDragDests(i).attack],merges:i=>[...getDragDests(i).merge]});
+}
+// what to tap next for it: a square, or a button of the panel
+function guideTap(s){
+  if(s.do==='skip')return{at:'#btn-skip',say:'Press <b>Skip turn</b>.'};
+  if(s.do==='tip')return null;
+  const held=pieceInHand()===s.from;
+  if(!held)return{at:s.from,say:'Tap your '+(pieces[s.from].type)+'.'};
+  if(s.do==='spawn')return{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};
+  if(s.do==='fortify')return{at:'#btn-fortify',say:'Press <b>Fortify</b>.'};
+  if(s.do==='merge')return{at:s.to,say:'Tap the other pawn.'};
+  if(s.do==='ambush'&&!orderTurns)return{at:'#btn-delay',say:'Press <b>Ambush</b>.'};
+  return{at:s.to,say:s.do==='attack'?'Tap the enemy.':'Tap the ringed square.'};
+}
+// called after every render (syncSkillTip in js/utils/skill-tip.js, whose card it shares); returns the card's words
+function syncStageGuide(){
+  const s=guideNow(),tap=s&&guideTap(s);
+  let ring=document.getElementById('guide-ring');
+  const el=tap&&(typeof tap.at==='string'?document.querySelector(tap.at):sqElAt(tap.at));
+  if(!el||!el.offsetWidth){if(ring)ring.hidden=true;}
+  else{
+    if(!ring){ring=document.createElement('div');ring.id='guide-ring';ring.setAttribute('aria-hidden','true');document.body.appendChild(ring);}
+    const r=el.getBoundingClientRect(),st=ring.style;
+    st.left=r.left-3+'px';st.top=r.top-3+'px';st.width=r.width+6+'px';st.height=r.height+6+'px';ring.hidden=false;
+  }
+  return s?{key:'guide'+s.text+(tap?tap.say:''),name:'Guide',text:s.text+(tap?' <i>'+tap.say+'</i>':'')}:null;
+}

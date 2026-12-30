@@ -11,14 +11,15 @@ const TOLL_WALLS=[[[6,0],[6,1],[6,2],[6,3],[3,4],[3,5],[3,6],[3,7]],[[6,4],[6,5]
 const CAMPAIGN_LEVELS=[
   // ── THE DEEPWOOD (chapter 1) ────────────────────────────────────────────────
   // The Gold is gone from the crown, so nothing can be minted: these levels are fought with
-  // whatever is left standing, and merging is the only way to grow.
+  // whatever is left standing. Nothing merges in the whole chapter since 2026-12-30 (the user's request); 1-8 and 1-9 give
+  // the Mage and the Guardian ready-made.
   {
     id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and more come.',
     cols:5, rows:3, theme:'forest',
     // the piece that moves holds its fire, so a pawn that walks up to another is struck first. Once the board is
     // clear two more come in, at the top and bottom of the right edge, and after them one that moves by Ambush: it
     // lands and fires in the same turn, so waiting for that one loses. Answer it with an order of your own
-    allowSpawn:false, par:14, turnLimit:30,
+    allowSpawn:false, noMerge:true, par:14, turnLimit:30,
     winType:'defeat', defeat:4, goal:'Defeat 4 pawns', challenge:{type:'underTurns',n:10},
     reinforce:[{type:'pawn',at:[[0,4],[2,4]]},
       {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Ambush! Pawns hit diagonally: ambush a square diagonal to its glowing one, then strike when it lands.'}],
@@ -34,11 +35,11 @@ const CAMPAIGN_LEVELS=[
   {
     id:1, name:'The Helmet', desc:'Two of yours against one in a helmet: three hits to bring it down.',
     cols:5, rows:3, theme:'forest',
-    allowSpawn:false, par:14, turnLimit:24,
+    allowSpawn:false, noMerge:true, par:14, turnLimit:24,
     winType:'destroy_all', goal:'Destroy the fortified pawn', challenge:{type:'noLoss'},
     obstacles:[],
     // not both in the corners (the helmet walks in between them, and skipping every turn wins), nor side by side (they
-    // merge at once, and a lone Knight chases it until the turns run out)
+    // merged at once, and a lone Knight chased it until the turns ran out; nothing merges in this chapter now)
     white:[{type:'pawn',r:0,c:0},{type:'pawn',r:2,c:1}],
     black:[{type:'pawn',r:1,c:4,fortified:true}],
     story:{where:'The pass under Grey Ridge.',
@@ -50,14 +51,14 @@ const CAMPAIGN_LEVELS=[
   {
     id:2, name:'Horse and Mitre', desc:'Three pawns against a knight and a bishop.',
     cols:5, rows:3, theme:'forest',
-    allowSpawn:false, par:16, turnLimit:30,
+    allowSpawn:false, noMerge:true, par:16, turnLimit:30,
     winType:'destroy_all', goal:'Destroy the knight and the bishop', challenge:{type:'underTurns',n:10},
     obstacles:[],
     white:[{type:'pawn',r:0,c:0},{type:'pawn',r:1,c:0},{type:'pawn',r:2,c:0}],
-    black:[{type:'knight',r:1,c:4},{type:'bishop',r:0,c:4}],
+    black:[{type:'knight',r:1,c:4},{type:'bishop',r:0,c:4,plus:-1}],   // 1 Health less since nothing merges here
     story:{where:'The thorn wood behind the keep.',
       before:[['pip','A horse and a bishop, sire. There are only three of me.'],
-              ['king','Three pawns are more than three pawns. Stand two together and see.']],
+              ['king','Three is enough. Let them come, and be the one who strikes first.']],
       win:[['king','Pawns did that. Let him put it in his mirror.']],
       lose:[['mirror','Three pawns. I counted them as they fell.']]},
   },
@@ -65,7 +66,7 @@ const CAMPAIGN_LEVELS=[
     id:3, name:'The Rook Gate', desc:'A knight and two fortified pawns against two rooks.',
     cols:5, rows:3, theme:'forest',
     // a rook hits along its rows and columns; a knight and a pawn both hit off them, and that is the way in
-    allowSpawn:false, par:16, turnLimit:40,
+    allowSpawn:false, noMerge:true, par:16, turnLimit:40,
     winType:'destroy_all', goal:'Destroy both rooks', challenge:{type:'underTurns',n:10},
     obstacles:[],
     white:[{type:'knight',r:0,c:0},{type:'pawn',r:1,c:0,fortified:true},{type:'pawn',r:2,c:0,fortified:true}],
@@ -79,7 +80,7 @@ const CAMPAIGN_LEVELS=[
   {
     id:4, name:'Horse and Tower', desc:'A rook and a knight against a queen and a bishop.',
     cols:5, rows:5, theme:'forest',
-    allowSpawn:false, par:18, turnLimit:40,
+    allowSpawn:false, noMerge:true, par:18, turnLimit:40,
     winType:'destroy_all', goal:'Destroy the queen and the bishop', challenge:{type:'noLoss'},
     obstacles:[],
     // the rook above and the knight below: the other way round, skipping every turn wins
@@ -147,9 +148,10 @@ const CAMPAIGN_LEVELS=[
   },
   // Chapter 1 again: each of the next three brings in one piece of the top tier, with the parts and the Elixir for it
   {
-    id:8, enemy:'raider', name:'Green Silence', desc:'A rook and a knight make a Guardian, for 1 Elixir.',
+    id:8, enemy:'raider', name:'Green Silence', desc:'A rook and a knight against three in the bushes. Send a piece into a bush to find who hides there.',
     cols:5, rows:5, theme:'forest',
-    allowSpawn:false, par:30, turnLimit:40, elixir:1,
+    // it taught the Guardian until 2026-12-30, when the user had merging turned off here
+    allowSpawn:false, noMerge:true, par:30, turnLimit:40,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'underTurns',n:22},
     obstacles:[],
     tiles:[[1,1,'undergrowth'],[1,3,'undergrowth'],[2,2,'undergrowth'],[3,1,'undergrowth'],[3,3,'undergrowth']],
@@ -157,36 +159,36 @@ const CAMPAIGN_LEVELS=[
     black:[{type:'knight',r:0,c:0},{type:'queen',r:0,c:2},{type:'knight',r:0,c:4}],
     story:{where:'Green light, and nothing moving.',
       before:[['pip','Sire. The leaves are wrong. They\'re in there and I can\'t count them.'],
-              ['king','Wren carries one drop of Elixir. Put the horse in the tower, and it makes a Guardian.']],
-      win:[['wren','One drop, and look at him. I know where to find two more.']],
+              ['king','Then we do not chase them. The tower watches the lines, the horse jumps the bushes, and we let them come.']],
+      win:[['wren','Quiet again, sire. I hid two drops of Elixir near here. It is time we used them.']],
       lose:[['mirror','I was three paces from you the whole time.']]},
   },
   {
-    id:9, name:'Wren\'s Fire', desc:'A bishop and a rook make a Mage, for 2 Elixir. Its fire burns a whole line.',
+    id:9, name:'Wren\'s Fire', desc:'A Mage behind two helmets. Its fire burns a whole line.',
     cols:5, rows:5, theme:'forest',
-    allowSpawn:false, par:22, turnLimit:40, elixir:2,
+    allowSpawn:false, noMerge:true, par:22, turnLimit:40,
     winType:'destroy_all', goal:'Destroy every enemy piece', challenge:{type:'noLoss'},
     obstacles:[],
-    white:[{type:'pawn',r:3,c:2,fortified:true},{type:'bishop',r:4,c:1},{type:'rook',r:4,c:3}],
+    white:[{type:'pawn',r:3,c:2,fortified:true},{type:'pawn',r:4,c:3,fortified:true},{type:'mage',r:4,c:1}],
     black:[{type:'knight',r:0,c:0},{type:'queen',r:0,c:2},{type:'knight',r:0,c:4}],
     story:{where:'A burnt clearing, where Wren hid the last of it.',
-      before:[['wren','Elixir is not Gold. It does not mint people. It changes the ones you have.'],
-              ['king','Then change, Wren. The tower is yours. We will stand in front of you.']],
+      before:[['wren','Elixir is not Gold. It does not mint people. Two drops, and I am a Mage.'],
+              ['king','Then change, Wren. Two helmets will stand in front of you.']],
       win:[['wren','It answers. Somewhere there is a whole spring of this, sire.']],
-      lose:[['mirror','Your healer, in a tower, on fire. Truly, we are the same king.']]},
+      lose:[['mirror','Your healer, on fire. Truly, we are the same king.']]},
   },
   {
     // the chapter's finale: the wall itself gets up (js/utils/chapter-end.js; it was a Siege Tower and a rook until 2026-12-29)
-    id:10, name:'The Last Wall', desc:'His gate has a Gatekeeper. Two knights make a Paladin, for 3 Elixir, and a Paladin hits stone hard.',
+    id:10, name:'The Last Wall', desc:'His gate has a Gatekeeper. You have a Guardian. Keep him standing.',
     cols:7, rows:7, theme:'forest',
-    allowSpawn:false, par:22, turnLimit:40, elixir:3,
+    allowSpawn:false, noMerge:true, par:26, turnLimit:40,
     winType:'slay', goal:'Defeat the Gatekeeper', challenge:{type:'topPiece'},
     obstacles:[[0,1],[0,5],[3,0],[3,6]],
-    white:[{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'knight',r:6,c:1},{type:'bishop',r:6,c:2},{type:'rook',r:6,c:4},{type:'knight',r:6,c:5}],
-    black:[{type:'warden',r:0,c:3,hp:16},{type:'pawn',r:1,c:1,fortified:true},{type:'pawn',r:1,c:5,fortified:true}],
+    white:[{type:'pawn',r:5,c:2,fortified:true},{type:'pawn',r:5,c:4,fortified:true},{type:'knight',r:6,c:1},{type:'guardian',r:6,c:2},{type:'bishop',r:6,c:4}],
+    black:[{type:'warden',r:0,c:3,hp:14},{type:'pawn',r:1,c:1,fortified:true},{type:'pawn',r:1,c:5,fortified:true}],
     story:{where:'The edge of the wood, and a wall across it.',
       before:[['warden','NOBODY LEAVES THE WOOD.'],
-              ['pip','Sire, the wall is talking. Two horses make a Paladin. I would make one now.']],
+              ['pip','Sire, the wall is talking. We have a Guardian. I would let him answer.']],
       win:[['king','The wall is open. Beyond it, sand. The Mint is under there, and our Gold.']],
       lose:[['warden','BACK TO THE TREES.']]},
   },
@@ -607,7 +609,7 @@ const CAMPAIGN_LEVELS=[
   {
     id:33, name:'Pip Runs Home', desc:'Pip is behind their lines. Reach either half of the gate. You don\'t have to beat anyone.',
     cols:6, rows:8, theme:'forest',
-    allowSpawn:false, par:14, turnLimit:22,
+    allowSpawn:false, noMerge:true, par:14, turnLimit:22,
     winType:'reach', gate:true, squares:[[7,2],[7,3]], goal:'Bring Pip to the gate', challenge:{type:'heroHealth',n:3},
     obstacles:[[2,1],[2,4],[4,2],[4,5],[5,4]], tiles:[],
     white:[{type:'pawn',r:0,c:2,hero:{hp:5}}],

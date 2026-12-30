@@ -6,8 +6,8 @@
 // words when it is won. How they fight is in js/utils/boss-rules.js and finale-rules.js. Nothing here may call Math.random.
 // Chapter 4 ends in The Mirror Citadel, which has its own (js/utils/finale-art.js) and stays the largest.
 const CHAPTER_ENDS={
-  10:{small:'The end of Chapter 1',look:'gate',left:['paladin','w'],right:['warden','b'],go:'Bring it down →',won:'The wall is down!',
-    text:['The wall itself is getting up.','The red squares are where it strikes next. Step off them, then hit back. Two knights still make a Paladin, and a Paladin hits stone for '+SemunBoss.PALADIN_HIT+'.']},
+  10:{small:'The end of Chapter 1',look:'gate',left:['guardian','w'],right:['warden','b'],go:'Bring it down →',won:'The wall is down!',
+    text:['The wall itself is getting up.','The red squares are where it strikes next. Step off them, then hit back. Your Guardian can take the most: keep him standing.']},
   15:{small:'The end of Chapter 2',look:'toll',left:['king','w'],right:['queen','b'],go:'Run for the gate →',won:'Through the gate!',
     text:['You don’t have to beat her army. You have to get past it.','Bring your King to the gate. The Toll Queen throws the crown’s own Gold at you, and the walls on the road change sides every 5 turns.']},
   20:{small:'The end of Chapter 3',look:'night',left:['pip','w'],right:['beast','b'],go:'Into the dark →',won:'Morning!',

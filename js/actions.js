@@ -115,8 +115,8 @@ function executeDrop(from,to,dests){
 
   // block merging if the current campaign level disallows it
   if(campaignLevel&&campaignLevel.noMerge&&dests.merge&&dests.merge.has(to)){
-    setStatus('No merge this round');
-    showFloatingMessage('No merge this round',to);
+    setStatus('No merging on this stage');
+    showFloatingMessage('No merging on this stage',to);
     dests.merge=new Set();
     render();
     return;
@@ -718,7 +718,7 @@ function doMergeAll(){
   if(over||thinking||!isMyTurn())return;
   if(ordersOnly(myColor())){setStatus(halfTurnMsg());return;}
   if(orderTurns>0){setStatus('An ambush is a move or a strike \u2014 turn Ambush off to merge');return;}
-  if(campaignLevel&&campaignLevel.noMerge){setStatus('No merge this round');return;}
+  if(campaignLevel&&campaignLevel.noMerge){setStatus('No merging on this stage');return;}
   // the piece in hand merges, and nothing else: straight away if it has one partner, by a tap if it has more
   const sel=pieceInHand();
   if(sel>=0){

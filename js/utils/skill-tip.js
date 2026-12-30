@@ -44,12 +44,13 @@ function chipTip(c){return c.icon==='stanceX'||c.icon==='stancePlus'?'stance':SK
 function syncSkillTip(){
   if(tipOver&&!tipOver.isConnected)tipOver=null;
   if(tipUntil&&Date.now()>=tipUntil.till)tipUntil=null;
-  const key=tipKey(tipOver)||aimedSkill()||(tipUntil?tipUntil.key:'');
+  const guide=typeof syncStageGuide==='function'?syncStageGuide():null;   // js/utils/stage-guide.js, on the first stages
+  const skill=tipKey(tipOver)||aimedSkill()||(tipUntil&&!guide?tipUntil.key:''),key=skill||(guide?guide.key:'');
   let box=document.getElementById('skill-tip');
   if(!key){if(box)box.hidden=true;return;}
   if(!box){box=document.createElement('div');box.id='skill-tip';box.setAttribute('role','status');document.body.appendChild(box);}
-  const [name,text]=SKILL_TIPS()[key];
-  if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=uiLabel(key==='stance'?'stancePlus':key,'')+'<p><b>'+name+'</b> '+text+'</p>';}
+  const [name,text]=skill?SKILL_TIPS()[skill]:[guide.name,guide.text];
+  if(box.dataset.key!==key){box.dataset.key=key;box.innerHTML=uiLabel(!skill?'next':key==='stance'?'stancePlus':key,'')+'<p><b>'+name+'</b> '+text+'</p>';}
   box.hidden=false;
   placeSkillTip(box);
 }
@@ -60,6 +61,7 @@ function placeSkillTip(box){
   if(above&&r.width<440){const more=Math.min(440,innerWidth-8)-r.width;r.left=Math.max(4,Math.min(innerWidth-4-r.width-more,r.left-more/2));r.width+=more;}
   st.left=r.left+'px';st.top=r.top+'px';st.width=r.width+'px';st.height=r.height+'px';
   const p=box.querySelector('p');
+  if(!p)return;   // no real page (the tests)
   for(let f=16;f>=10;f-=.5){st.fontSize=f+'px';if(p.scrollHeight<=box.clientHeight-6&&p.scrollWidth<=p.clientWidth+1)break;}
 }
 function afterSkill(key){

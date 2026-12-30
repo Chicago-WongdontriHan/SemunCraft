@@ -1,0 +1,68 @@
+// The guide on 1-1 and 1-3 (js/utils/stage-guide.js), followed to the letter: node tests/stage-guide.test.js
+'use strict';
+const assert=require('assert'),E=require('../js/engine.js');
+const game=require('./original-game.js').loadOriginalGame();
+const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
+let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
+const step=(id,s)=>{
+  game.ctx.__b=JSON.stringify(s.board);
+  return J('((b)=>guideStep('+id+',b,i=>[-1,1].flatMap(r=>[-1,1].map(c=>[Math.floor(i/5)+r,i%5+c])).filter(([r,c])=>r>=0&&r<3&&c>=0&&c<5).map(([r,c])=>r*5+c)))(JSON.parse(__b))');
+};
+// 2-1, with the engine saying what can be struck and merged, as getDragDests does in the browser
+const gold=(s,helpers)=>{
+  const at=t=>{const o={};for(const a of E.legalActions(s))if(a.type===t)(o[a.from]=o[a.from]||[]).push(a.to);return o;};
+  game.ctx.__b=JSON.stringify({b:s.board,g:Math.floor(E.spawnRemaining(s,'w')),h:!!helpers,t:at('target'),m:at('merge')});
+  return J('(x=>guideStep(12,x.b,()=>[],{gold:x.g,helpers:x.h,strikes:i=>x.t[i]||[],merges:i=>x.m[i]||[]}))(JSON.parse(__b))');
+};
+const act=g=>({move:{type:'move',from:g.from,to:g.to},ambush:{type:'order',from:g.from,to:g.to,turns:1},attack:{type:'target',from:g.from,to:g.to},skip:{type:'skip'}})[g.do];
+const follow=(id,seed,until)=>{
+  const s=E.newGame({seed,level:J('campaignStage('+id+',true)')}),did=[];
+  for(let k=0;k<20&&!s.over&&!until(s);k++){
+    const g=step(id,s);assert(g,'no step on '+JSON.stringify(s.board));did.push(g.do);
+    const a=act(g);assert(E.legalActions(s).some(x=>JSON.stringify(x)===JSON.stringify(a)),JSON.stringify(a));
+    E.step(s,a);if(!s.over)E.botTurn(s);
+  }
+  return{s,did};
+};
+ok('1-1: move, attack, skip, attack twice, skip until the ambush lands, attack, and it is won',()=>{
+  for(let seed=1;seed<=40;seed++){
+    const{s,did}=follow(0,seed,()=>false);
+    assert.strictEqual(s.winner,'w');assert.deepStrictEqual(did,['move','attack','skip','attack','attack','skip','skip','attack']);
+  }
+});
+ok('1-3: two ambushes kill the bishop, and nobody is lost',()=>{
+  for(let seed=1;seed<=40;seed++){
+    const{s,did}=follow(2,seed,s=>!s.board.some(p=>p&&p.type==='bishop'));
+    assert.deepStrictEqual(did,['ambush','ambush']);assert.strictEqual(s.board.filter(p=>p&&p.color==='w').length,3);
+    assert.strictEqual(step(2,s).do,'tip');
+  }
+});
+ok('2-1: spawn, spawn, merge, spawn, fortify on the 4 Gold there is, then it is won, with any skill that brings no friend',()=>{
+  const trees=J('SKILL_TREE.flatMap(b=>b.skills.map((s,k)=>skillPath(b,k).map(j=>b.skills[j].id)))');let won=0;
+  for(const have of [[],...trees]){
+    const lv=J('withSkills(campaignStage(12,true),'+JSON.stringify(have)+')');
+    if(lv.white.length>1){assert.strictEqual(gold(E.newGame({seed:1,level:lv}),true).do,'tip');continue;}
+    for(let seed=1;seed<=(have.length?8:40);seed++){
+      const s=E.newGame({seed,level:lv}),did=[];
+      for(let k=0;k<34&&!s.over;k++){
+        const g=gold(s);did.push(g.do);
+        const L=E.legalActions(s),a=g.do==='attack'||g.do==='skip'?act(g):L.find(a=>a.type===g.do&&a.from===g.from&&(g.do!=='merge'||a.to===g.to));
+        assert(a,g.do+' cannot be done');E.step(s,a);if(!s.over)E.botTurn(s);
+      }
+      assert.strictEqual(s.winner,'w',have.join()+' seed '+seed+' '+did);won++;
+      if(!have.length)assert.deepStrictEqual(did.slice(0,5),['spawn','spawn','merge','spawn','fortify']);
+    }
+  }
+  assert(won>100);
+});
+ok('only on Normal, and nothing merges in Chapter 1',()=>{
+  for(const[pick,want]of[['true',true],['false',false]]){
+    game.run('setupLevel(campaignLevel=campaignStage(0,'+pick+'));turn="w";over=false;thinking=false;turnPlaying=false;dragging=false;');
+    assert.strictEqual(!!J('guideNow()'),want);
+  }
+  for(const id of J('CAMPAIGN_CHAPTERS[0].levels'))for(const pick of ['true','false']){
+    const lv=J('campaignStage('+id+','+pick+')');assert(lv.noMerge);
+    assert(!E.legalActions(E.newGame({seed:1,level:lv})).some(a=>a.type==='merge'));
+  }
+});
+console.log(n+'/'+n+' checks passed');

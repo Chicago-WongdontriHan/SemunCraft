@@ -82,11 +82,22 @@ ok('every guide names a stage in play, and pieces that are there',()=>{
     for(const pick of ['true','false'])for(const[kind,name]of J('NEW_HERE')[id]){
       const lv=J('campaignStage('+id+','+pick+')'),has=t=>lv.white.some(p=>p.type===t);
       if(kind==='say'||kind==='see')assert(J('NEW_SEE')[name].text);
+      if(kind==='hide')assert(J('typeof NEW_HIDE.'+name)==='function'&&lv.tiles.some(t=>t[2]==='undergrowth'));
       if(kind==='use')assert(J('NEW_USE')[name].text);
       if(kind==='see'&&['knight','rook','bishop','queen','paladin'].includes(name))assert(has(name),id+' '+name);
       if(kind==='hold')assert(lv.tiles.some(t=>t[2]===name));
     }
   }
+});
+ok('1-6 explains hiding and being found out, each on the turn it happens, and never where the unseen one is',()=>{
+  const say=(turn,foe,mine)=>J("(()=>{const B=Array(25).fill(null);B[6]={type:'queen',color:'b'};B[16]={type:'knight',color:'w'};B[21]={type:'rook',color:'w'};"
+    +"return newStep(NEW_HERE[8].slice(0,4),{board:B,turn:"+turn+",held:-1,hiding:i=>i===6?'"+foe+"':i===16?'"+mine+"':''},hideDone);})()");
+  game.run('var hideDone=new Set()');
+  assert.strictEqual(say(0,'',''),null);
+  const a=say(1,'hidden','');assert(/enemy hides/.test(a.text)&&a.about===undefined);assert.deepStrictEqual(say(1,'hidden','hidden'),a);
+  const b=say(2,'hidden','hidden');assert(/Your knight is hidden/.test(b.text));assert.strictEqual(b.about,16);
+  const c=say(3,'shown','shown');assert(/pale figure/.test(c.text));assert.strictEqual(c.about,6);
+  assert(/enemy sees it now/.test(say(4,'shown','shown').text));assert.strictEqual(say(5,'hidden','hidden'),null);
 });
 ok('the skill tree opens with 2-1, or for whoever picked skills before',()=>{
   game.run('saveCampaignProgress({0:2,1:2})');assert.strictEqual(J('skillsOpen()'),false);

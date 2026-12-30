@@ -1,10 +1,10 @@
 // ── A GUIDE TO EACH NEW THING IN THE CAMPAIGN ────────────────────────────────
 // Where a piece or a skill comes up for the first time, a guide shows it until the stage is won once, on any difficulty (the user, 2026-12-30: "any new skill
 // should have a guide throughout the campaign"). It shares the card and the ring of js/utils/stage-guide.js, whose step by
-// step stages come first. Four kinds: `say`, a word on the first turn; `see`, a piece to tap, whose squares it then explains; `make`, a merge, led to from
+// step stages come first. The kinds: `say`, a word on the first turn; `hide`, said on the turn somebody goes into a bush or is found out there; `see`, a piece to tap, whose squares it then explains; `make`, a merge, led to from
 // the pawns up as far as the Gold and Elixir in hand go; and `use`, a skill's button. Each goes away once done.
 const NEW_HERE={
-  1:[['say','helmet']],3:[['see','knight']],33:[['see','pip']],8:[['see','rook'],['see','bush']],9:[['see','bishop']],10:[['see','queen']],
+  1:[['say','helmet']],3:[['see','knight']],33:[['see','pip']],8:[['hide','foe'],['hide','mine'],['hide','foeShown'],['hide','mineShown'],['see','rook'],['see','bush']],9:[['see','bishop']],10:[['see','queen']],
   13:[['make','bishop']],32:[['use','scry'],['use','blink']],14:[['make','siege'],['see','siege']],
   16:[['hold','mine']],17:[['hold','spring'],['make','guardian'],['see','guardian']],34:[['use','whirl']],19:[['make','bishop'],['see','strip']],
   28:[['make','guardian','near'],['make','mage','near'],['see','mage'],['use','meteor']],24:[['see','paladin']],
@@ -25,6 +25,14 @@ const NEW_SEE={
   paladin:{name:'your Paladin',text:'A Paladin jumps as a knight and destroys any piece in one hit, but never strikes by himself: you choose.'},
   // from the skill tree, on the first stage they are there
   masonry:{is:p=>p.type==='king',name:'your king',text:'Masonry: press Spawn and choose. A knight costs 3 Gold, a rook 4, a pawn still 1.'},
+};
+// hiding in a bush, each said on the turn it first happens (the user, 2026-12-30: "when an opponent piece hides ... and my piece in the
+// bush, so explain how it works", "also revealing when attacking or attacked")
+const NEW_HIDE={
+  foe:()=>'An enemy hides in a bush. You can’t see it until it attacks or is hit. Aim a piece at a bush to strike whoever is in there.',
+  mine:n=>'Your '+n+' is hidden in this bush. The enemy can’t see it or aim at it until it attacks or is hit.',
+  foeShown:()=>'This enemy attacked or was hit, so it shows as a pale figure until it leaves the bush. You still have to aim at it yourself.',
+  mineShown:n=>'Your '+n+' attacked or was hit, so the enemy sees it now. It is hidden again once it moves to another bush.',
 };
 const NEW_USE={
   meteor:{is:p=>p.type==='mage',name:'your Mage',btn:'#btn-special',say:'Meteor',text:'The Mage has the mana for a Meteor: it lands 2 turns later on 4 squares and does 2 damage.'},
@@ -71,6 +79,19 @@ function newStep(list,c,done){
     if(kind==='say'){
       if(c.turn===0)return{do:'tip',text:NEW_SEE[name].text};
       done.add(key);continue;
+    }
+    if(kind==='hide'){
+      if(done.has('said'+name)){   // it stays up for that turn
+        const s=done['said'+name];
+        if(s.turn===c.turn)return s.step;
+        done.add(key);continue;
+      }
+      const foe=name.startsWith('foe'),want=name.endsWith('Shown')?'shown':'hidden',i=B.findIndex((p,j)=>p&&(p.color!=='w')===foe&&c.hiding(j)===want);
+      if(i<0)continue;
+      const step={do:'tip',text:NEW_HIDE[name](B[i].hero?'Pip':B[i].type)};
+      if(name!=='foe')step.about=i;   // where the unseen one is stays a secret
+      done.add('said'+name);done['said'+name]={turn:c.turn,step};
+      return step;
     }
     if(kind==='see'){
       const s=NEW_SEE[name],i=find(s.is?s:{type:name});
@@ -120,6 +141,9 @@ function NEW_HERE_HAS(name){return(NEW_HERE[campaignLevel.id]||[]).some(x=>x[1]=
 function newGuideNow(){
   if(newFor!==campaignLevel){newFor=campaignLevel;newDone=new Set();}
   const tree=treeNew(),c={board:pieces,cols:COLS,gold:goldAllowed()?Math.floor(spawnRemaining()):0,elixir:elixir.w,busy:pieces.some((p,i)=>p&&p.color==='w'&&getDragDests(i).attack.size),room:pieces.some((p,i)=>p&&p.color==='w'&&p.type==='king'&&adj8(i).some(j=>!pieces[j]&&!isTileBlocked(j))),turn:whiteTurnCount,held:pieceInHand(),tiles:tileData,
+    // in a bush: 'hidden' or 'shown'; an enemy that went in out of sight is not told of
+    hiding:i=>tileData[i]!=='undergrowth'?'':pieces[i].color==='w'?(pieces[i].exposedAt===i?'shown':'hidden')
+      :!mapCheat&&!isTileVisible(i)?'':hiddenFromView(i,'w')?'hidden':'shown',
     moves:i=>[...getDragDests(i).move],merges:i=>[...getDragDests(i).merge],
     used:(k,i)=>k==='meteor'?meteors.length>0:k==='scry'?scans.length>0:k==='blink'?pieces[i].blinked!==undefined:k==='whirl'?pieces[i].whirled!==undefined:!!pieces[i].cross,
     ready:(k,i)=>k==='meteor'||k==='scry'?(pieces[i].mana||0)>=2:k==='blink'?blinkWait(i)===0&&!pieces[i].landed

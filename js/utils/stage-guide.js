@@ -137,11 +137,11 @@ function placeGuideNote(note,s,tap,el){
   const held=pieceInHand(),tiles=[];
   for(let i=0;i<pieces.length;i++){
     const q=sqElAt(i);if(!q)continue;
-    const r=q.getBoundingClientRect(),mine=i===held||i===s.from||i===s.to||tap&&tap.at===i;
+    const r=q.getBoundingClientRect(),mine=i===held||i===s.from||i===s.to||i===s.about||tap&&tap.at===i;
     tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:mine?90:!q.classList.contains('fog')&&q.querySelector('.piece')?8:q.querySelector('.guide')?1.5:.3});
   }
   document.querySelectorAll('#piece-chips .chip').forEach(c=>{const r=c.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});});
-  const about=el||(held>=0?sqElAt(held):null),t=about&&about.getBoundingClientRect(),b=notePlace(noteSizes.list,clip,tiles,t);
+  const about=el||(s.about!==undefined?sqElAt(s.about):null)||(held>=0?sqElAt(held):null),t=about&&about.getBoundingClientRect(),b=notePlace(noteSizes.list,clip,tiles,t);
   st.width=b.w+'px';st.left=b.left+'px';st.top=b.top+'px';
   // the tail points at it
   const tail=note.querySelector('.tail');

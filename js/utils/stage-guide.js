@@ -88,22 +88,90 @@ function guideTap(s){
   if(s.do==='look')return{at:s.from,say:'Tap '+s.name+'.'};
   if(s.do==='use')return held?{at:s.btn,say:'Press <b>'+s.press+'</b>.'}:{at:s.from,say:'Tap '+s.name+'.'};
   if(!held)return{at:s.from,say:'Tap your '+(pieces[s.from].type)+'.'};
-  if(s.do==='spawn')return{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};
+  if(s.do==='spawn'){const to=kingSelected?spawnSquare(s.from):-1;return to>=0?{at:to,say:'Tap the pale pawn.'}:{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};}
   if(s.do==='fortify')return{at:'#btn-fortify',say:'Press <b>Fortify</b>.'};
   if(s.do==='merge')return{at:s.to,say:'Tap the '+pieces[s.to].type+' to merge with.'};
   if(s.do==='ambush'&&!orderTurns)return{at:'#btn-delay',say:'Press <b>Ambush</b>.'};
   return{at:s.to,say:s.do==='attack'?'Tap the enemy.':'Tap the ringed square.'};
 }
-// called after every render (syncSkillTip in js/utils/skill-tip.js, whose card it shares); returns the card's words
+// Where the guide's words go: on the board itself, beside what is to be tapped (the user, 2026-12-30: "guide should appear on
+// the board, so that players don't miss"). `tiles` are {left,top,right,bottom,cost}, the cost of covering each; `sizes` the
+// shapes the words can take. The cheapest place wins, a near one before a far one. Kept apart from the page for the tests.
+function notePlace(sizes,clip,tiles,target){
+  let best=null;
+  const mid=r=>[(r.left+r.right)/2,(r.top+r.bottom)/2],unit=tiles.length?tiles[0].bottom-tiles[0].top:1;
+  for(const {w,h} of sizes){
+    const right=Math.max(clip.left,clip.right-w),bottom=Math.max(clip.top,clip.bottom-h),step=Math.max(4,unit/6);
+    for(let y=clip.top;;y=Math.min(bottom,y+step)){
+      for(let x=clip.left;;x=Math.min(right,x+step)){
+        let cost=0;
+        for(const t of tiles){
+          const a=Math.min(x+w,t.right)-Math.max(x,t.left),b=Math.min(y+h,t.bottom)-Math.max(y,t.top);
+          if(a>0&&b>0)cost+=t.cost*a*b/((t.right-t.left)*(t.bottom-t.top));
+        }
+        if(target){
+          const[tx,ty]=mid(target);
+          cost+=Math.hypot(Math.max(x-tx,0,tx-x-w),Math.max(y-ty,0,ty-y-h))/unit*.5+Math.abs(x+w/2-tx)/unit*.1;
+        }
+        if(!best||cost<best.cost-1e-6)best={left:x,top:y,w,h,cost};
+        if(x>=right)break;
+      }
+      if(y>=bottom)break;
+    }
+  }
+  return best;
+}
+// the button of a skill: the one over the piece on the board where there is one, not its twin in the panel
+function guideButton(at){
+  const b=document.querySelector(at),k=b&&tipKey(b);
+  return k&&pieceChips&&pieceChips.querySelector('.chip[data-tip="'+k+'"]')||b;
+}
+let noteSizes={};
+function placeGuideNote(note,s,tap,el){
+  const wrap=document.getElementById('board-clip').getBoundingClientRect(),sq0=sqElAt(0),st=note.style;
+  if(!sq0||!wrap.width)return;
+  const px=sq0.getBoundingClientRect().height,clip={left:Math.max(wrap.left,0)+3,top:Math.max(wrap.top,0)+3,right:Math.min(wrap.right,innerWidth)-3,bottom:Math.min(wrap.bottom,innerHeight)-3};
+  const wide=clip.right-clip.left,font=Math.max(14,Math.min(18,px*.2)),key=[note.dataset.key,wide|0,font].join();
+  st.fontSize=font+'px';
+  if(noteSizes.key!==key)noteSizes={key,list:[...new Set([font*13,font*18,font*24].map(w=>Math.min(wide,Math.round(w))))].map(w=>{st.width=w+'px';return{w,h:note.offsetHeight};})};
+  const held=pieceInHand(),tiles=[];
+  for(let i=0;i<pieces.length;i++){
+    const q=sqElAt(i);if(!q)continue;
+    const r=q.getBoundingClientRect(),mine=i===held||i===s.from||i===s.to||tap&&tap.at===i;
+    tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:mine?90:!q.classList.contains('fog')&&q.querySelector('.piece')?8:q.querySelector('.guide')?1.5:.3});
+  }
+  document.querySelectorAll('#piece-chips .chip').forEach(c=>{const r=c.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});});
+  const about=el||(held>=0?sqElAt(held):null),t=about&&about.getBoundingClientRect(),b=notePlace(noteSizes.list,clip,tiles,t);
+  st.width=b.w+'px';st.left=b.left+'px';st.top=b.top+'px';
+  // the tail points at it
+  const tail=note.querySelector('.tail');
+  if(!tail)return;   // no real page (the tests)
+  const x=t?(t.left+t.right)/2-b.left:0,y=t?(t.top+t.bottom)/2-b.top:0,side=!t?'':y>b.h?'down':y<0?'up':x<0?'left':x>b.w?'right':'';
+  tail.className='tail '+side;
+  tail.style.left=side==='down'||side==='up'?Math.max(12,Math.min(b.w-24,x-7))+'px':'';
+  tail.style.top=side==='left'||side==='right'?Math.max(8,Math.min(b.h-22,y-7))+'px':'';
+}
+// called after every render and once a piece's buttons are drawn; tells whether there is a guide now
 function syncStageGuide(){
   const s=guideNow(),tap=s&&guideTap(s);
-  let ring=document.getElementById('guide-ring');
-  const el=tap&&(typeof tap.at==='string'?document.querySelector(tap.at):sqElAt(tap.at));
-  if(!el||!el.offsetWidth){if(ring)ring.hidden=true;}
+  let ring=document.getElementById('guide-ring'),note=document.getElementById('guide-note');
+  let el=tap&&(typeof tap.at==='string'?guideButton(tap.at):sqElAt(tap.at));
+  if(el&&!el.offsetWidth)el=null;
+  if(el&&typeof tap.at==='number'){   // zoomed in and slid away: nothing to ring
+    const r=el.getBoundingClientRect(),c=document.getElementById('board-clip').getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+    if(x<c.left||x>c.right||y<c.top||y>c.bottom)el=null;
+  }
+  if(!el){if(ring)ring.hidden=true;}
   else{
     if(!ring){ring=document.createElement('div');ring.id='guide-ring';ring.setAttribute('aria-hidden','true');document.body.appendChild(ring);}
     const r=el.getBoundingClientRect(),st=ring.style;
     st.left=r.left-3+'px';st.top=r.top-3+'px';st.width=r.width+6+'px';st.height=r.height+6+'px';ring.hidden=false;
   }
-  return s?{key:'guide'+s.text+(tap?tap.say:''),name:'Guide',text:s.text+(tap?' <i>'+tap.say+'</i>':'')}:null;
+  if(!s){if(note)note.hidden=true;return false;}
+  if(!note){note=document.createElement('div');note.id='guide-note';note.setAttribute('role','status');document.body.appendChild(note);}
+  const key=s.text+(tap?tap.say:'');
+  if(note.dataset.key!==key){note.dataset.key=key;note.innerHTML='<p>'+s.text+(tap?' <i>'+tap.say+'</i>':'')+'</p><span class="tail"></span>';}
+  note.hidden=false;
+  placeGuideNote(note,s,tap,el);
+  return true;
 }

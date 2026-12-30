@@ -37,6 +37,11 @@ function kingChips(ki){
         else if(m!==mode)setKingMode(ki,m,pick);
       }}));
 }
+// the free square beside the King that Spawn itself would take: the one nearest the enemy King, or -1
+function spawnSquare(ki){
+  const foe=pieces.findIndex(p=>isFoe(p,pieces[ki].color)&&p.type==='king'),free=adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i));
+  return !free.length?-1:foe<0?free[0]:free.reduce((a,b)=>cheb(a,foe)<cheb(b,foe)?a:b);
+}
 function pieceOptions(i){
   const p=pieces[i],out=[],hero=p.hero,add=(icon,text,short,name,enabled,act,more)=>out.push(Object.assign({icon,text,short,name,enabled,act},more));
   if(canDelay(i))add('ambush','Ambush','','Ambush: '+(orderTurns?'on':'off'),true,bumpDelay,{on:orderTurns>0});
@@ -117,6 +122,7 @@ function syncPieceChooser(){
   const b=layChips(pieceChips,list,r,clip);
   document.querySelectorAll('.sq.chip-room').forEach(q=>{if(q!==sq)q.classList.remove('chip-room','chip-small');});
   sq.classList.add('chip-room');sq.classList.toggle('chip-small',b.down>r.height*.35);   // the piece stands a little smaller below it
+  if(typeof syncStageGuide==='function')syncStageGuide();   // it rings these buttons and keeps clear of them
 }
 
 // ── A CHOICE WHERE A PIECE WAS DROPPED ──────────────────────────────────────

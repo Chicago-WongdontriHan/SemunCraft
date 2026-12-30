@@ -67,6 +67,15 @@ ok('on Hard: 1-1 and 1-3 are won step by step, and 2-1 with its 3 Gold',()=>{
     assert.deepStrictEqual(hard(12,seed).slice(0,4),['spawn','spawn','merge','spawn']);
   }
 });
+ok('the words lie on the board, clear of the square to tap and of the piece in hand',()=>{
+  for(const[cols,rows,px]of[[5,3,73],[5,5,73],[7,7,52],[7,7,90],[12,12,60]])for(let at=0;at<cols*rows;at++)for(const held of[at,(at+cols)%(cols*rows)]){
+    const tiles=Array.from({length:cols*rows},(_,i)=>({left:i%cols*px,top:Math.floor(i/cols)*px,right:(i%cols+1)*px,bottom:(Math.floor(i/cols)+1)*px,cost:i===at||i===held?90:i%3?.3:8}));
+    const clip={left:0,top:0,right:cols*px,bottom:rows*px},b=J('notePlace([{w:190,h:70},{w:260,h:52}],'+JSON.stringify(clip)+','+JSON.stringify(tiles)+','+JSON.stringify(tiles[at])+')');
+    assert(b.left>=0&&b.top>=0&&b.left+b.w<=clip.right+.01&&b.top+b.h<=clip.bottom+.01);
+    for(const i of[at,held]){const q=tiles[i],a=Math.min(b.left+b.w,q.right)-Math.max(b.left,q.left),c=Math.min(b.top+b.h,q.bottom)-Math.max(b.top,q.top);
+      assert(a<=0||c<=0||a*c/px/px<.12,cols+'x'+rows+' '+at+' '+held+' covered '+a*c/px/px);}
+  }
+});
 ok('every guide names a stage in play, and pieces that are there',()=>{
   for(const id in J('NEW_HERE')){
     assert(J('CAMPAIGN_PATH').includes(+id));

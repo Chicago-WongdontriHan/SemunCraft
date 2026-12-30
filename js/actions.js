@@ -697,11 +697,9 @@ function doSpawn(){
   if(!goldAllowed()){setStatus('No spawning on this stage');return;}
   if(spawnRemaining()<1){setStatus(campaignLevel&&campaignLevel.spawnLimit?'No Gold left on this level':'Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
-  const bKi=pieces.findIndex(p=>isFoe(p,mc)&&p.type==='king');
   if(ki<0)return;
   if(kingBuilds()){setKingMode(ki,'spawn',true);return;}   // with Masonry it asks what to spawn, as the King's own Spawn does
-  const cands=adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i));if(!cands.length){setStatus('No empty squares near king!');return;}
-  const best=bKi>=0?cands.reduce((a,b)=>cheb(a,bKi)<cheb(b,bKi)?a:b):cands[0];
+  const best=spawnSquare(ki);if(best<0){setStatus('No empty squares near king!');return;}
   if(rtOrder('spawn',best))return;
   pieces[best]={type:'pawn',color:mc,hp:STATS.pawn.hp,maxHp:STATS.pawn.maxHp,newborn:true,firstMove:true};
   spawnLedger().push(whiteTurnCount);

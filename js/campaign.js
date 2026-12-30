@@ -784,6 +784,8 @@ function setupLevel(lv){
   // init game state
   gameMode='campaign';
   difficulty='campaign';
+  // a skill still being aimed when the last stage was left
+  scryMode=meteorMode=blinkMode=targetMode=false;scrySrc=meteorSrc=blinkSrc=targetSrc=-1;orderTurns=0;
   campaignLost=0;campaignKingHit=false;campaignUndone=false;campaignCheated=false;campaignEntered=0;campaignWave=0;campaignHint='';campaignDefeat='';scans=[];meteors=[];flareTiles=[];elixir={w:lv.elixir||0,b:0};mineTurns={w:0,b:0};goldSpent={w:0,b:0};springs={};resetUpgrades();orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
   if(lv.startUpgrades)upgrades.w=Object.assign({},lv.startUpgrades);
   pieces=new Array(ROWS*COLS).fill(null);

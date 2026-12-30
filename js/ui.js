@@ -129,13 +129,13 @@ function syncPieceButtons(){
   const spawnBtn=show('btn-spawn',kingUp&&canSpawn);
   if(spawnBtn){
     spawnBtn.disabled=locked||half||spawnRemaining()<1;
-    spawnBtn.innerHTML=uiLabel('spawn','Spawn');
+    spawnBtn.innerHTML=uiLabel('spawn','Spawn')+(kingBuilds()?'':goldCost(1));
   }
   // Fortify is a plain pawn's — not one whose helmet a bishop stripped, which stays bare for good
   const fortBtn=show('btn-fortify',!!sel&&sel.type==='pawn'&&!sel.hero&&!sel.fortified&&!sel.stripped&&goldAllowed());
   if(fortBtn){
     fortBtn.disabled=locked||half||!canFortify(selIdx);
-    fortBtn.innerHTML=uiLabel('fortify','Fortify');
+    fortBtn.innerHTML=uiLabel('fortify','Fortify')+goldCost(1);
   }
   // the piece's own action: a bishop scries, a Mage summons a meteor
   const scry=!!sel&&sel.type==='bishop',meteor=!!sel&&sel.type==='mage';

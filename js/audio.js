@@ -122,6 +122,26 @@ const SFX={
   fire:   ()=>{const t=getAudioCtx().currentTime+.01;
     sfxNoise({t,d:.55,vol:.5,attack:.12,filters:[['bandpass',650,.7]]});sfxNoise({t:t+.1,d:.4,vol:.22,attack:.08,filters:[['highpass',2400]]});
     sfxTone({f:120,to:70,t,d:.4,vol:.5,attack:.08});},
+  // the Siege (js/utils/siege-shot.js): the gun's boom with the shell whistling away, and its burst
+  cannon: ()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({f:150,to:36,glide:.3,t,d:.5,vol:1.2,attack:.003});sfxNoise({t,d:.16,vol:.9,attack:.002,filters:[['lowpass',2200]]});
+    sfxNoise({t:t+.04,d:.5,vol:.35,attack:.03,filters:[['lowpass',420]]});
+    sfxTone({f:760,to:1250,glide:.26,t:t+.1,d:.3,vol:.07,attack:.08});sfxTone({f:1250,to:380,glide:.24,t:t+.36,d:.26,vol:.12,attack:.05});},
+  shellHit:()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({f:125,to:30,glide:.4,t,d:.75,vol:1.2,attack:.004});sfxTone({type:'triangle',f:230,to:55,glide:.14,t,d:.26,vol:.8,attack:.003});
+    sfxNoise({t,d:.2,vol:.95,attack:.003,filters:[['lowpass',2600]]});sfxNoise({t:t+.06,d:.85,vol:.45,attack:.05,filters:[['bandpass',620,.7]]});
+    [[.24,200],[.35,160],[.48,130]].forEach(([o,f])=>sfxTone({f,to:f*.5,t:t+o,d:.12,vol:.26}));},
+  // the Guardian's ball (js/utils/guardian-shot.js): tearing along the ground, going round on its chain, and landing
+  plough: ()=>{const t=getAudioCtx().currentTime+.005;
+    sfxNoise({t,d:.58,vol:.6,attack:.4,filters:[['lowpass',620]]});sfxTone({f:58,to:92,glide:.5,t,d:.56,vol:.7,attack:.3});
+    [0,.13,.25,.35,.43].forEach((o,k)=>sfxTone({type:'triangle',f:190+k*22,to:95,t:t+o,d:.08,vol:.4}));},
+  whirlChain:()=>{const t=getAudioCtx().currentTime+.005;
+    [0,.11,.19].forEach((o,k)=>sfxNoise({t:t+o,d:.13,vol:.3+.08*k,attack:.05,filters:[['bandpass',700+k*350,1.3]]}));
+    for(let k=0;k<6;k++)sfxTone({type:'triangle',f:2300+(k%3)*340,to:1900,t:t+k*.04,d:.04,vol:.09});
+    sfxTone({f:1050,to:300,glide:.26,t:t+.44,d:.28,vol:.12,attack:.08});},
+  crash:  ()=>{const t=getAudioCtx().currentTime+.005;
+    sfxTone({f:140,to:34,glide:.3,t,d:.55,vol:1.2,attack:.003});sfxNoise({t,d:.17,vol:.85,attack:.002,filters:[['lowpass',1900]]});
+    sfxBell(196,t,.8,.3);sfxNoise({t:t+.05,d:.5,vol:.35,attack:.04,filters:[['lowpass',480]]});},
   // extracting: a dip into the spring, then the Elixir rising in three bright drops
   extract:()=>{const t=getAudioCtx().currentTime+.01;
     sfxNoise({t,d:.12,vol:.3,filters:[['bandpass',900,2]]});

@@ -253,7 +253,8 @@ function rtShow(ev,before){
     hits.forEach(([i,cls])=>{if(seen(i))flashSq(i,cls);});
     fallen.forEach(([i,color,type])=>{if(seen(i)||color===myColor()){showDeath(i,color,type);SFX.fall(type);}});
   };
-  if((ev.shots||[]).length)setTimeout(land,260);else land();
+  if((ev.shots||[]).length)setTimeout(land,Math.max(260,...ev.shots.map(s=>seen(s[0])||seen(s[1])?({siege:850,guardian:720})[s[2]]||0:0)));   // a shell takes longer to come down
+  else land();
   if(typeof skillFx==='function')(ev.skills||[]).forEach(s=>skillFx(...s));
   (ev.pops||[]).forEach(([i,merged])=>{if(!seen(i))return;(merged?mergeFlash:spawnFlash)(i);if(pieces[i])SFX.arrive(pieces[i].type);});
 }

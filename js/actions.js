@@ -91,10 +91,10 @@ function executeDrop(from,to,dests){
     if(q.type==='pawn'&&!q.order&&isMyTurn()&&orderTargets(from).has(to)){placeOrder(from,to,Math.max(1,orderTurns));return;}
     setStatus(halfTurnMsg());render();return;
   }
-  // the Delay counter stands — or the piece is a siege tower, which only ever moves a turn ahead:
+  // the Ambush counter stands — or the piece is a siege tower, which only ever moves a turn ahead:
   // this move is written down for later instead of being made now
   // A square with a friend in it can be reserved too: the order is a move for later, not a merge now —
-  // it is the standing Delay counter that says so, and clearing it merges and heals as usual.
+  // it is the standing Ambush counter that says so, and clearing it merges and heals as usual.
   const siegeRoll=pieces[from]&&pieces[from].type==='siege';
   // (a siege dropped straight onto an enemy still locks it as a target, as any piece does)
   if((orderTurns>0||(siegeRoll&&!dests.attack.has(to)))&&ORDER_TYPES.has(pieces[from].type)&&isMyTurn()&&orderTargets(from).has(to)){
@@ -103,10 +103,10 @@ function executeDrop(from,to,dests){
     return;
   }
   // An order carries a piece to a square, or sends it against whoever is standing there. It cannot
-  // merge and it cannot heal, so while the Delay counter stands neither is offered at all.
+  // merge and it cannot heal, so while the Ambush counter stands neither is offered at all.
   if(orderTurns>0&&isMyTurn()&&(dests.merge.has(to)||dests.heal.has(to))){
-    setStatus('A delayed order is a move or a strike \u2014 set the Delay back to 0 to merge or heal');
-    showFloatingMessage('Delay is set',to);
+    setStatus('An ambush is a move or a strike \u2014 turn Ambush off to merge or heal');
+    showFloatingMessage('Ambush is on',to);
     render();
     return;
   }
@@ -479,7 +479,7 @@ function startScry(){
   if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   scryMode=true;scrySrc=i;targetMode=false;meteorMode=false;
   render();syncUI();
-  setStatus('Tap any square: the bishop lights the 3x3 around it (2 mana)');
+  setStatus('Scry \u2014 pick a square');
 }
 function cancelScry(){scryMode=false;scrySrc=-1;render();syncUI();}
 // the centres a bishop may aim at: any square on the board, seen or not, however far (the engine's rule)
@@ -593,7 +593,7 @@ function startMeteor(){
   if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   meteorMode=true;meteorSrc=i;targetMode=false;scryMode=false;
   render();syncUI();
-  setStatus('Tap the corner where four squares meet: the meteor lands on those four in '+METEOR_TURNS+' turns ('+METEOR_MANA+' mana) \u2014 any 2x2 inside the lit squares');
+  setStatus('Meteor \u2014 pick a corner where four lit squares meet');
 }
 function cancelMeteor(){meteorMode=false;meteorSrc=-1;render();syncUI();}
 // `anchor` is the 2x2's top-left square, as the engine's 'meteor' action names it
@@ -635,16 +635,17 @@ function setKingMode(ki,mode,pick){
 // Giving an order takes the turn, so there is one a turn (ORDER_COST in js/state.js). The pawn holds its fire
 // until it has landed.
 // ('order' in js/engine.js; they come due in runOrders, js/game.js)
-// The Delay button, for a pawn (fortified or not) and nothing else (canDelay in js/state.js): Delay 1, and the
-// pawn's next move is written down for the start of your next turn instead of being made now; Delay 0, and it
-// moves now. It starts each turn at 0 (turnUpkeep).
+// The Ambush button, for a pawn (fortified or not) and nothing else (canDelay in js/state.js): Ambush on, and the
+// pawn's next move is written down for the start of your next turn instead of being made now; off, and it
+// moves now. It starts each turn off (turnUpkeep). It was called Delay until 2026-12-30 (the user), and the code still
+// says delay and order; a Siege's move, an order too, is no ambush.
 function bumpDelay(){
   if(over||thinking||!isMyTurn())return;
   if(!canDelay(pieceInHand()))return;
   orderTurns=orderTurns>=MAX_DELAY?0:orderTurns+1;
   SFX.order();
   render();syncUI();
-  setStatus(orderTurns?'Delay 1 \u2014 this pawn moves at the start of your next turn':'Delay 0 \u2014 the pawn moves now');
+  setStatus(orderTurns?'Ambush on \u2014 pick a square':'Ambush off \u2014 the pawn moves now');
 }
 // a delay belongs to the pawn it was set for: with another piece in hand, or none, it goes back to 0 — unless
 // part of the turn is already spent on an order, when another pawn's order is all there is left to give
@@ -675,12 +676,12 @@ function placeOrder(from,to,turns){
   p.order={to,turns};
   orderLeft[p.color]-=orderCost(p.type);
   selectedPieces=new Set();kingSelected=false;
-  addLog(p.type+' ordered to '+sqName(to)+' in '+turns+' turn'+(turns>1?'s':''));tutCheckAction('order',{from,to,turns});
+  addLog(p.type==='pawn'?'pawn set to ambush '+sqName(to):p.type+' ordered to '+sqName(to)+' in '+turns+' turn'+(turns>1?'s':''));tutCheckAction('order',{from,to,turns});
   SFX.order();
   // the order budget is the turn: with too little left to order anything more, the turn passes by itself
   if(orderLeft[p.color]<ORDER_MIN){
     render();
-    setStatus('Order given — the turn passes');
+    setStatus(p.type==='pawn'?'Ambush set — the turn passes':'Order given — the turn passes');
     endTurn();
     return;
   }
@@ -716,7 +717,7 @@ function moveAll(dr,dc){
 function doMergeAll(){
   if(over||thinking||!isMyTurn())return;
   if(ordersOnly(myColor())){setStatus(halfTurnMsg());return;}
-  if(orderTurns>0){setStatus('A delayed order is a move or a strike \u2014 set the Delay back to 0 to merge');return;}
+  if(orderTurns>0){setStatus('An ambush is a move or a strike \u2014 turn Ambush off to merge');return;}
   if(campaignLevel&&campaignLevel.noMerge){setStatus('No merge this round');return;}
   // the piece in hand merges, and nothing else: straight away if it has one partner, by a tap if it has more
   const sel=pieceInHand();

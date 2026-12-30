@@ -136,7 +136,7 @@ const UPGRADE_TEXT={
   deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
   longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see: the whole line with Map Cheat on. Their attacks stay the same.'},
   farSight:{name:'Far Sight',icon:'farSight',text:'Every piece of yours sees 1 square farther, so Rooks and Siege Towers need a spotter less often. What a piece can hit stays the same. No use with Map Cheat on, which shows everything.'},
-  doubleMove:{name:'Double March',icon:'doubleMove',text:'After you move a piece, you may move another one in the same turn, or press Skip turn to stop at one. Neither fires that turn. Only plain moves count: a merge, a spawn or an order still takes the whole turn.'},
+  doubleMove:{name:'Double March',icon:'doubleMove',text:'After you move a piece, you may move another one in the same turn, or press Skip turn to stop at one. Neither fires that turn. Only plain moves count: a merge, a spawn or an ambush still takes the whole turn.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
 // Deep Mine is a pickaxe over gold, Long Stride an arrow across the board and Far Sight a spyglass. A box wears a piece only once one is picked for it.

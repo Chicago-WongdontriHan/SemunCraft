@@ -10,7 +10,7 @@ const ENCY_PIECES=[
   {art:'pawn',type:'pawn',name:'Pawn',from:[],how:'Your King spawns it for 1 Gold',
     move:'1 square in any direction. Its first move may be 2: straight ahead or sideways.',
     attack:'The 4 squares diagonally beside it, never straight ahead or sideways.',
-    more:['The only piece that can work a gold mine or a spring.','The only piece that can be delayed.','Can be fortified for 1 Gold.']},
+    more:['The only piece that can work a gold mine or a spring.','The only piece that can set an ambush.','Can be fortified for 1 Gold.']},
   {art:'fortified',type:'pawn',helmet:true,name:'Fortified Pawn',from:[],how:'Fortify a pawn for 1 Gold',
     move:'As a pawn.',attack:'As a pawn.',
     more:()=>['Its armour mends 1 HP '+FORTIFIED_MEND+' turns after the last hit it took.','Merges only with a pawn, into a Rook.','Can’t work a mine or a spring.','A Bishop can take its helmet off for good.']},
@@ -56,7 +56,7 @@ const ENCY_RULES=()=>[
     ['Attacks','attackUp','After your action, every piece of yours with an enemy in range fires by itself, once. The piece that just moved or healed holds its fire. A hit does 1 damage unless the piece says otherwise.'],
     ['Choosing a target','target','Drag a piece onto an enemy to aim it there: that is your turn. Right-click the piece, then the enemy, to aim without using the turn. With no target chosen, a piece picks the enemy King first, then usually the weakest enemy.'],
     ['Merging','merge','Drag a piece onto a friend beside it to make a stronger one at full HP. The Pieces tab shows every recipe.'],
-    ['Delay','delay','Books a pawn’s next move for the start of your next turn. Giving the order uses this turn, and the pawn holds its fire until it arrives. It fires as it lands, before you do anything, and can’t move again that turn. If an enemy is standing on the square by then, the pawn strikes it instead.'],
+    ['Ambush','ambush','Pick a square: after the enemy’s turn your pawn lands there and fires first, before you do anything. Setting it uses this turn. Until it lands the pawn stays where it is, in plain sight, and holds its fire, and it can’t move again on the turn it lands. If an enemy is standing on the square by then, the pawn strikes it instead.'],
   ]],
   ['Gold and Elixir',[
     ['Gold','coin','You start with '+GOLD_START+' and earn a sixth of a Gold each turn. It pays for pawns, helmets and upgrades. Campaign stages set their own amounts.'],

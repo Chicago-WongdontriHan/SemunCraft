@@ -188,27 +188,27 @@ const TUT_LESSONS=[
       text:'The trees block your Rooks. You have half an Elixir: one turn on the spring makes it 1. Then merge the Rooks into a <b>Siege Tower</b> (1 Elixir), and shell the three targets within <b>6 turns</b>, losing nothing. A Siege shoots 2 to 4 squares straight, over everything: 2 damage, and <b>1 on all 8 squares around</b>, yours too.',
       hint:'Walk the pawn onto the spring: it pays 0.5 at the end of that turn. Next turn drag one Rook onto the other; the tower holds its fire the turn it is built, then shells. Keep the pawn away from the targets.'}},
    ],
-   end:'You know enough to play. The <b>Advanced</b> lessons go on from here: delayed orders, Strip, the top-tier pieces and the <b>upgrades</b>. Or start the <b>Campaign</b> now; they stay in 📖 Tutorial.'},
+   end:'You know enough to play. The <b>Advanced</b> lessons go on from here: Ambush, Strip, the top-tier pieces and the <b>upgrades</b>. Or start the <b>Campaign</b> now; they stay in 📖 Tutorial.'},
 
   // ── ADVANCED 1 ──
-  {id:'orders',title:'Delayed orders',sub:'Orders, one a turn, holding fire',
+  {id:'orders',title:'Ambush',sub:'Land after the enemy\'s turn and fire first',
    stages:[
-    {title:'Delayed orders',board:{cols:6,rows:6},
+    {title:'Ambush',board:{cols:6,rows:6},
      white:[{type:'pawn',r:4,c:1},{type:'pawn',r:4,c:4}],
      black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:1,c:5,...DUMMY},{type:'pawn',r:0,c:2,...PACER}],
      prompts:[
-      {text:'An <b>order</b> is a move written down for later. Tap a pawn, press <b>Delay</b> (above its head, or in the panel) so it reads <b>1</b>, then drag the pawn 2 squares up. It doesn\'t move yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does yours land.',
+      {text:'An <b>ambush</b> is a move set up a turn ahead. Tap a pawn, press <b>Ambush</b> (above its head, or in the panel) to turn it <b>on</b>, then drag the pawn 2 squares up. It doesn\'t move yet: the <b>enemy plays first</b>. Watch his pawn at the back take a step, and only then does yours land.',
        focus:()=>tAt(4,1),done:c=>c.ev('order').length>=1&&c.ready},
-      {text:'The enemy moved, then your pawn <b>landed and fired at once</b>, before your turn began. That was the delay of 1 turn. A pawn that has just landed can\'t move again that turn, but your other pieces can. Order the other pawn 2 squares up too (Delay 1) and watch it do the same.',
+      {text:'The enemy moved, then your pawn <b>landed and fired at once</b>, before your turn began. That is an ambush. A pawn that has just landed can\'t move again that turn, but your other pieces can. Set an ambush 2 squares up with the other pawn too and watch it do the same.',
        focus:()=>tAt(4,4),done:c=>!tFoes().length&&c.ready},
      ],
-     outro:'Order, enemy\'s turn, then it lands and fires before you do anything. It can\'t move again that turn, but it can be given its next order. While it waits to go, a pawn holds its fire. Only pawns, helmeted or not, can be delayed, and by 1 turn at most. While Delay is on, the pawn can\'t merge. An order onto an enemy diagonally beside the pawn strikes it; onto a friend, or an enemy straight ahead, it lapses.'},
+     outro:'Set the ambush, enemy\'s turn, then the pawn lands and fires before you do anything. It can\'t move again that turn, but it can set its next ambush. While it waits it holds its fire, and the enemy can still see and hit it. Only pawns, helmeted or not, can do this, one a turn. While Ambush is on, the pawn can\'t merge. An ambush onto an enemy diagonally beside the pawn strikes it; onto a friend, or an enemy straight ahead, it lapses.'},
     {title:'Check: The Duel, reversed',board:{cols:5,rows:5},
      white:[{type:'pawn',r:4,c:2}],
      black:[{type:'pawn',r:1,c:1},{type:'pawn',r:0,c:3,...PACER}],
      check:{turnLimit:5,judge:()=>tNoLoss('It walked in, couldn\'t fire, and the guard shot first.')()||(tFoes().length?null:'win'),
       text:'The enemy pawn <b>in front</b> guards its square and won\'t come to you; the one at the back only paces, and is harmless. Destroy the guard <b>without losing your pawn</b>, within <b>5 turns</b>.',
-      hint:'A pawn that walks into reach can\'t fire that turn. Order it 2 squares up instead (Delay 1), diagonally beside the guard: it lands at the start of your turn and fires at once, before the guard gets a shot.'}},
+      hint:'A pawn that walks into reach can\'t fire that turn. Ambush the square 2 up instead, diagonally beside the guard: it lands at the start of your turn and fires at once, before the guard gets a shot.'}},
    ]},
   // ── ADVANCED 2 ──
   {id:'strip',title:'Stripping helmets',sub:'The Bishop\'s answer to a helmet march',
@@ -356,7 +356,7 @@ const TUT_LESSONS=[
       {text:'With <b>Double March</b> (4 Gold, 5 turns) you may move <b>two pieces</b> in one turn. It is already researched here. Move one pawn up: the turn does not end. Then move the <b>other</b> pawn up too.',
        focus:()=>tW('pawn').find(i=>!pieces[i].marched)??-1,done:c=>tW('pawn').filter(i=>ROW(i)<=4).length>1&&c.ready},
      ],
-     outro:'One move is enough if you like: press <b>End turn</b> after it. Neither piece <b>fires</b> that turn, and only plain moves count: a merge, a spawn or an order still takes the whole turn.'},
+     outro:'One move is enough if you like: press <b>End turn</b> after it. Neither piece <b>fires</b> that turn, and only plain moves count: a merge, a spawn or an ambush still takes the whole turn.'},
     {title:'Health +1',board:{cols:6,rows:6,upgrades:[],has:[['health','bishop']]},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:3,c:1},{type:'knight',r:4,c:3},{type:'pawn',r:4,c:4}],black:[],
      prompts:[
@@ -791,7 +791,7 @@ window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(isTutorialAct
 // that half's lessons (tutShowList; ☰ Lessons on the card opens the half being played). Back goes up a step.
 const TUT_GROUPS=[
   {core:true,name:'Basic',icon:'♟',sub:'The rules, from the first shot to Elixir',lessons:TUT_CORE},
-  {core:false,name:'Advanced',icon:'♛',sub:'Delayed orders, Strip, Siege, Guardian, Paladin, Mage and upgrades',lessons:TUT_ADVANCED},
+  {core:false,name:'Advanced',icon:'♛',sub:'Ambush, Strip, Siege, Guardian, Paladin, Mage and upgrades',lessons:TUT_ADVANCED},
 ];
 function tutMenuRow(num,name,sub,tick,onclick){
   const b=document.createElement('div');

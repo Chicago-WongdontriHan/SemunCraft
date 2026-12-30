@@ -58,7 +58,7 @@ const ORDER_COST={pawn:1};           // the Siege's roll takes the whole turn to
 const ORDER_MIN=ORDER_COST.pawn;     // with less than this left the turn is spent and passes on its own
 function orderCost(type){return ORDER_COST[type]||1;}
 let orderLeft={w:ORDER_BUDGET,b:ORDER_BUDGET};
-let orderTurns=0;                    // how far ahead a pawn's next order is set: the Delay button turns it on and off (0 or 1), and every turn starts at 0
+let orderTurns=0;                    // how far ahead a pawn's next order is set: the Ambush button turns it on and off (0 or 1), and every turn starts at 0
 // Whose eyes the board is drawn through. Normally your own side, which is also the side to move; in the
 // training ground, where both sides are yours, it is the side the AI has *not* taken — so the fog stays
 // over your own front while the AI thinks, instead of lifting for it.
@@ -76,9 +76,9 @@ function pieceInHand(){
 }
 // Only a pawn, fortified or not, may be given a delay (the user, 2026-12-27; until then a pawn's could be 3 turns
 // and a Knight, Bishop, Rook or Queen could take one too). The Siege is here because its roll to the square
-// beside it, its only way to move, is an order underneath; it has no Delay button (canDelay). (engine.js too)
+// beside it, its only way to move, is an order underneath; it has no Ambush button (canDelay). (engine.js too)
 const ORDER_TYPES=new Set(['pawn','siege']);
-// whether the Delay button belongs to this piece now: a pawn that can still be ordered, or whose delay is on
+// whether the Ambush button belongs to this piece now: a pawn that can still be ordered, or whose delay is on
 // (so it can be turned off again)
 function canDelay(i){const p=pieces[i];return !!p&&p.type==='pawn'&&(canOrder(i)||orderTurns>0);}
 function canOrder(i){

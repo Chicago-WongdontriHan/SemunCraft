@@ -225,7 +225,7 @@ function netAiDescribe(a,p,events,leftSeen){
     case'heal':case'healLock':return toSeen?'bishop heals '+sqName(a.to):'';
     case'unsiege':return leftSeen?'unsieges@'+sqName(a.from):'';
     case'fortify':return leftSeen?'puts a helmet on the pawn@'+sqName(a.from):'';
-    case'order':return mapCheat?'orders its '+p.type+' '+sqName(a.from)+'→'+sqName(a.to):'';
+    case'order':return mapCheat?(p.type==='pawn'?'sets an ambush, pawn ':'orders its '+p.type+' ')+sqName(a.from)+'→'+sqName(a.to):'';
     case'scry':return leftSeen?'bishop scries around '+sqName(a.to):'';
     case'meteor':return 'Mage calls a Meteor on '+sqName(a.to);   // its ring shows through the fog anyway
   }

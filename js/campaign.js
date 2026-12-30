@@ -16,12 +16,12 @@ const CAMPAIGN_LEVELS=[
     id:0, name:'Pawn Against Pawn', desc:'Whoever steps in close first gets hit first. Beat one, and more come.',
     cols:5, rows:3, theme:'forest',
     // the piece that moves holds its fire, so a pawn that walks up to another is struck first. Once the board is
-    // clear two more come in, at the top and bottom of the right edge, and after them one that moves by Delay: it
+    // clear two more come in, at the top and bottom of the right edge, and after them one that moves by Ambush: it
     // lands and fires in the same turn, so waiting for that one loses. Answer it with an order of your own
     allowSpawn:false, par:14, turnLimit:30,
     winType:'defeat', defeat:4, goal:'Defeat 4 pawns', challenge:{type:'underTurns',n:10},
     reinforce:[{type:'pawn',at:[[0,4],[2,4]]},
-      {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Delay! Pawns hit diagonally: Delay yours to a square diagonal to its glowing one, then strike when it lands.'}],
+      {type:'pawn',at:[[1,4]],delay:true,hint:'It uses Ambush! Pawns hit diagonally: ambush a square diagonal to its glowing one, then strike when it lands.'}],
     obstacles:[],
     white:[{type:'pawn',r:1,c:0}],
     black:[{type:'pawn',r:1,c:4}],
@@ -935,7 +935,7 @@ function campaignReinforce(){
   SFX.arrive(rf.type);render();came.forEach(spawnFlash);
   return true;
 }
-// Black's turn when it has a pawn that moves by Delay (delayAI in js/engine.js, which sets out the rule)
+// Black's turn when it has a pawn that moves by Ambush (delayAI in js/engine.js, which sets out the rule)
 function campaignDelayAI(){
   let any=false;
   for(let i=0;i<pieces.length;i++){
@@ -947,7 +947,7 @@ function campaignDelayAI(){
     const strike=pawnStrikeStep(i,near),to=strike>=0?strike:stepToward(i,near,'b');
     if(to<0||pieces[to])continue;
     p.order={to,turns:1};
-    addLog('Black orders its pawn to '+sqName(to));
+    addLog('Black sets an ambush at '+sqName(to));
   }
   if(any)render();
   return any;

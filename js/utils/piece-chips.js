@@ -1,6 +1,6 @@
 // ── A PIECE'S OPTIONS, RIGHT ABOVE IT ────────────────────────────────────────
 // Whatever the piece in hand can do besides moving and striking sits in one row over its own head (the user,
-// 2026-12-29: "right above the piece, just like pawn's delay"): a pawn's Delay and Fortify, a bishop's Scry, a Mage's
+// 2026-12-29: "right above the piece, just like pawn's delay"): a pawn's Ambush and Fortify, a bishop's Scry, a Mage's
 // Meteor, Pip's Powers, the King's Spawn and Move. Until then each had a box of its own past the piece's reach.
 // Big enough for a thumb, but never over more than a quarter of a neighbouring tile (CHIP_OVER), so every tile
 // beside it can still be tapped (the user: "never cover them more than 20-30%").
@@ -39,7 +39,7 @@ function kingChips(ki){
 }
 function pieceOptions(i){
   const p=pieces[i],out=[],hero=p.hero,add=(icon,text,short,name,enabled,act,more)=>out.push(Object.assign({icon,text,short,name,enabled,act},more));
-  if(canDelay(i))add('delay','Delay '+orderTurns,orderTurns,'Delay '+orderTurns,true,bumpDelay,{on:orderTurns>0});
+  if(canDelay(i))add('ambush','Ambush','','Ambush: '+(orderTurns?'on':'off'),true,bumpDelay,{on:orderTurns>0});
   // part of the turn spent on an order: another pawn's order is all there is (ordersOnly)
   if(ordersOnly(p.color))return out;
   const hold=start=>()=>{selectedPieces=new Set([i]);start();};
@@ -78,7 +78,10 @@ function layChips(box,list,r,clip,stack){
     box.dataset.key=key;box.innerHTML='';
     list.forEach((c,k)=>{
       const e=document.createElement('button'),say=String(words?c.text:c.short);
-      e.className='chip'+(c.on?' on':'');e.disabled=!c.enabled;e.title=c.name;e.setAttribute('aria-label',c.name+(c.wait?', ready in '+c.wait:''));
+      e.className='chip'+(c.on?' on':'');e.disabled=!c.enabled;
+      const tip=stack?'':c.gold&&c.art||c.text==='Spawn'?'spawn':chipTip(c);
+      if(tip)e.dataset.tip=tip;else e.title=c.name;   // the card says more than the small label would, and not both
+      e.setAttribute('aria-label',c.name+(c.wait?', ready in '+c.wait:''));
       if(c.on!==undefined)e.setAttribute('aria-pressed',!!c.on);
       e.innerHTML=(c.wait?'<b class="wait-turns">'+c.wait+'</b>':c.art||'')+uiLabel(c.wait&&words||stack&&s<64?'':c.icon,say)+(c.gold?goldCost(c.gold):'');
       e.onclick=ev=>{if(ev)ev.stopPropagation();const now=box.list[k];if(now&&(stack||!over&&!thinking&&isMyTurn()))now.act();};
@@ -94,6 +97,7 @@ function layChips(box,list,r,clip,stack){
 }
 // called after every render, and as the board is slid or zoomed: the row stays only while the piece is in hand
 function syncPieceChooser(){
+  if(typeof syncSkillTip==='function')syncSkillTip();   // js/utils/skill-tip.js
   const free=!dragging&&!over&&!thinking&&isMyTurn(),mc=myColor();
   let i=selectedPieces.size===1&&!kingSelected?[...selectedPieces][0]:-1,list=[];
   if(kingSelected)i=pieces.findIndex(q=>q&&q.color===mc&&q.type==='king');

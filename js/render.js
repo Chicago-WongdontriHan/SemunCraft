@@ -40,7 +40,7 @@ function render(){
   const orderZone=orderSel>=0?orderTargets(orderSel):null;
   const waves=bossRise(waveMarks());   // a campaign wave about to land (js/utils/waves.js)
   const orderMarks=new Map();
-  // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Delay: seeing them is the lesson)
+  // (an enemy's orders stay hidden, except those of a campaign pawn that moves by Ambush: seeing them is the lesson)
   for(let k=0;k<ROWS*COLS;k++){const q=pieces[k];if(!q||(q.color!==mc&&!q.delay&&gameMode!=='replay')||!q.order)continue;
     const was=orderMarks.get(q.order.to);      // two orders on one square: the one arriving first is the one drawn
     if(!was||q.order.turns<was.turns)orderMarks.set(q.order.to,{piece:q,turns:q.order.turns,from:k});}

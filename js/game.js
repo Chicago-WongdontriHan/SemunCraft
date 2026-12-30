@@ -26,7 +26,7 @@ const SP_OPPONENTS=[
   {id:'guardians',icon:'🛡️',name:'Guardians',
    desc:'A Guardian army that holds the mines and springs. Beats Master and Trained.'},
   {id:'rush',     icon:'⚡',name:'Rush',
-   desc:'A march of helmeted pawns, sent ahead by delayed orders. It rarely loses to Master.'},
+   desc:'A march of helmeted pawns, that lands by ambush. It rarely loses to Master.'},
 ];
 const SP_LEVELS=SP_OPPONENTS.map(o=>o.id);
 
@@ -290,7 +290,7 @@ function runOrders(own){
       if(t.fortified)t.lastHitTurn=whiteTurnCount;
       p.exposedAt=i;t.exposedAt=to;
       flashSq(to,'hit-flash');SFX.attack();
-      addLog(p.type+' strikes '+t.type+'@'+sqName(to)+' as ordered',true);
+      addLog(p.type+' strikes '+t.type+'@'+sqName(to)+(p.type==='pawn'?' from ambush':' as ordered'),true);
       if(t.type==='scarecrow')addLog(scarecrowHit(to,t,dmg,stood));
       if(t.hp<=0){
         showDeath(to,t.color,t.type);SFX.fall(t.type);
@@ -313,12 +313,12 @@ function runOrders(own){
       if(p.type==='siege')p.rolled=true;else p.landed=true;
       flashSq(to,'order-flash');
       // an enemy's arrival is told only where you can see it
-      if(squareSeen(to)){SFX.move();addLog(p.type+' moves to '+sqName(to)+' as ordered');}
+      if(squareSeen(to)){SFX.move();addLog(p.type==='pawn'?'pawn lands on '+sqName(to)+' from ambush':p.type+' moves to '+sqName(to)+' as ordered');}
       else if(leftSeen)addLog(p.type+' leaves '+sqName(i));
       // and it is seen going: the piece slides across while the board behind it already shows the move
       if(typeof animatePieceMove==='function')
         animatePieceMove(i,to,p.type,p.color,p.color==='b',()=>{},p.type==='knight'?260:180);
-    }else if(mine)addLog(p.type+"'s order at "+sqName(to)+' lapses');
+    }else if(mine)addLog(p.type+(p.type==='pawn'?"'s ambush at ":"'s order at ")+sqName(to)+' lapses');
   }
 }
 // who holds their fire this turn (holdsFire in js/engine.js): a piece on its moving turn — its order has one

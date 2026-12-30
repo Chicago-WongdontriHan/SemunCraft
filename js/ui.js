@@ -21,6 +21,8 @@ const UI_ICONS={
   scry:'<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/>',
   cancel:'<path d="M6 6l12 12M18 6L6 18"/>',
   delay:'<circle cx="12" cy="13" r="7.4"/><path d="M12 9.2v4l2.7 1.7"/><path d="M9.4 2.8h5.2"/>',
+  // a pawn behind a bush: Ambush, on until 2026-12-30 the clock above and the name Delay
+  ambush:'<path d="M8.4 9.6 A3.7 3.7 0 1 1 14.4 9.2"/><path d="M20 2.5 L17.4 10"/><path d="M2.6 20.5 C0.8 16.6 3.4 13.4 6.6 14.4 C7 10.4 12.2 9.4 13.8 12.6 C16.4 10.4 20.2 12.4 19.2 15.2 C22.4 15.4 23 18.6 21.4 20.5 Z"/><path d="M8 17.6 L9.6 16 M14 17.8 L15.6 16.2"/>',
   heal:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   fortify:'<path d="M4.5 15 C4.5 8.6 7.8 4.8 12 4.8 C16.2 4.8 19.5 8.6 19.5 15 Z"/><path d="M2.8 15 H21.2"/><path d="M12 15 V19.5"/>',
   // the same helmet, cracked down the middle: a bishop's Strip
@@ -112,7 +114,7 @@ const PIECE_BTNS=['btn-spawn','btn-fortify','btn-merge','btn-special','btn-stanc
 function syncPieceButtons(){
   const locked=over||thinking||!isMyTurn();
   syncRestart(locked);
-  const half=ordersOnly(turn);   // part of the turn spent on an order (ordersOnly): Delay (another pawn) and Skip turn only
+  const half=ordersOnly(turn);   // part of the turn spent on an order (ordersOnly): Ambush (another pawn) and Skip turn only
   // the King in spawn mode holds no selection of its own, but it is still the piece in hand
   const selIdx=pieceInHand();
   const sel=selIdx>=0?pieces[selIdx]:null;
@@ -159,24 +161,24 @@ function syncPieceButtons(){
   }
   // a skill waiting for its target can be put away (cancelSkill in js/actions.js)
   show('btn-cancel',skillPending()&&!locked);
-  // Delay is a pawn's alone (canDelay in js/state.js), the same condition the on-board chooser uses
+  // Ambush is a pawn's alone (canDelay in js/state.js), the same condition the on-board chooser uses
   const delayBtn=document.getElementById('btn-delay');
   if(delayBtn){
     delayBtn.style.display=(!!sel&&canDelay(selIdx))?'':'none';
     delayBtn.disabled=locked;
     delayBtn.classList.toggle('active-mode',orderTurns>0);
-    delayBtn.innerHTML=uiLabel('delay','Delay '+orderTurns);
+    delayBtn.innerHTML=uiLabel('ambush','Ambush: '+(orderTurns?'ON':'OFF'));
     delayBtn.title=orderTurns
-      ?"This pawn's next move happens at the start of your next turn. Press to move now instead"
-      :"Press to have this pawn move at the start of your next turn instead of now";
+      ?"This pawn lands after the enemy's turn and fires first. Press to move now instead"
+      :"Press to have this pawn land after the enemy's turn and fire first, instead of moving now";
   }
   // Merge, when a pair is ready
   const mergeBtn=show('btn-merge',!(campaignLevel&&campaignLevel.noMerge)&&(sel?getDragDests(selIdx).merge.size>0:anyMergeReady()));
   if(mergeBtn){
-    // a standing Delay makes every command an order, and an order is a move or a strike
+    // a standing Ambush makes every command an order, and an order is a move or a strike
     mergeBtn.disabled=locked||half||orderTurns>0;
     mergeBtn.innerHTML=uiLabel('merge','Merge');
-    mergeBtn.title=orderTurns>0?'Set the Delay back to 0 to merge: an order is a move or a strike':'';
+    mergeBtn.title=orderTurns>0?'Turn Ambush off to merge: an ambush is a move or a strike':'';
   }
   const skipBtn=show('btn-skip',true);
   if(skipBtn){

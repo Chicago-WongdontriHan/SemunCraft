@@ -99,7 +99,7 @@ function startBlink(){
   if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   blinkMode=true;blinkSrc=i;scryMode=false;meteorMode=false;targetMode=false;orderTurns=0;
   render();syncUI();
-  setStatus(p.hero.swap?'Tap a lit square, or a friend to trade places':'Tap a lit square: Pip is there at once');
+  setStatus(p.hero.swap?'Tap a lit square, or a friend to trade places':'Blink \u2014 pick a lit square');
 }
 function cancelBlink(){blinkMode=false;blinkSrc=-1;render();syncUI();}
 function castBlink(from,to){

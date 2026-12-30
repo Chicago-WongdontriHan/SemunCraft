@@ -2017,7 +2017,7 @@ function waveIn(s,events){
   return n>0;
 }
 
-// A pawn that moves by Delay (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with the nearest
+// A pawn that moves by Ambush (`delay`, a wave of level.reinforce; campaignDelayAI in js/campaign.js): with the nearest
 // White piece in its reach, it stands and fires; otherwise it orders a step toward the nearest one, which it takes at the
 // head of Black's next turn, firing as it lands. True if Black has such a pawn: that is its turn.
 function delayAI(s,events){

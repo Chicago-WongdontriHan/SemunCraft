@@ -24,11 +24,20 @@ const names=i=>J('pieceOptions('+i+').map(o=>o.icon)');
 ok('each piece is offered what it can do',()=>{
   game.run('gameMode="ai";initGame();over=false;thinking=false;turn="w"');
   const put=(i,p)=>game.run('pieces['+i+']='+JSON.stringify(Object.assign({color:'w',hp:1,maxHp:1},p)));
-  put(40,{type:'pawn'});assert.deepStrictEqual(names(40),['delay','fortify']);
-  put(40,{type:'pawn',fortified:true});assert.deepStrictEqual(names(40),['delay']);
+  put(40,{type:'pawn'});assert.deepStrictEqual(names(40),['ambush','fortify']);
+  put(40,{type:'pawn',fortified:true});assert.deepStrictEqual(names(40),['ambush']);
   put(40,{type:'bishop',mana:2});assert.deepStrictEqual(names(40),['scry']);assert(J('pieceOptions(40)[0].enabled'));
   put(40,{type:'mage',mana:0});assert.deepStrictEqual(names(40),['meteor']);assert(!J('pieceOptions(40)[0].enabled'));
-  put(40,{type:'pawn',hero:{name:'Pip',hp:4,blink:true,whirl:true}});assert.deepStrictEqual(names(40),['delay','whirl','blink']);
+  put(40,{type:'pawn',hero:{name:'Pip',hp:4,blink:true,whirl:true}});assert.deepStrictEqual(names(40),['ambush','whirl','blink']);
   put(40,{type:'rook'});assert.deepStrictEqual(names(40),[]);
+});
+ok('every skill has a card that says what it does, and one being aimed is known by it',()=>{
+  const tips=J('SKILL_TIPS()');
+  for(const k of ['ambush','scry','meteor','blink','whirl','fortify'])assert(tips[k][1].length>40&&tips[k][1].length<190,k);
+  assert(!/undefined|NaN/.test(JSON.stringify(tips)));
+  for(const o of J("['ambush','scry','meteor','blink','whirl','fortify','stanceX'].map(icon=>chipTip({icon}))"))assert(tips[o]);
+  game.run('pieces[40]={type:"pawn",color:"w",hp:1,maxHp:1};');assert.strictEqual(J('aimedSkill()'),'');
+  game.run('selectedPieces=new Set([40]);orderTurns=1;thinking=false;over=false;');assert.strictEqual(J('aimedSkill()'),'ambush');
+  game.run('orderTurns=0;scryMode=true;');assert.strictEqual(J('aimedSkill()'),'scry');game.run('scryMode=false;');
 });
 console.log(n+'/'+n+' checks passed');

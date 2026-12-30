@@ -24,12 +24,14 @@ function askBox(r,clip){
 }
 // a price: the coin of the resource panel before the number, so that it cannot be taken for a count (the user, 2026-12-29)
 function goldCost(n){return '<span class="cost">'+(typeof RES_GOLD==='string'?RES_GOLD:'')+n+'</span>';}
+// a piece as the board draws it, not a chess symbol (the user, 2026-12-29)
+function chipArt(type,color){return '<i class="chip-art">'+pieceSVG(type,color,mapTheme,20,true)+'</i>';}
 function kingChips(ki){
   const {mode,pick}=kingChooser,left=Math.floor(spawnRemaining()),opens=!pick&&kingBuilds();   // Spawn asks what to spawn
-  return (pick?[['♟','','Pawn, 1 Gold','spawn',left>0,1],['♞','','Knight, '+RECRUIT_COST.knight+' Gold','knight',!recruitBlock('knight'),RECRUIT_COST.knight],
-      ['♜','','Rook, '+RECRUIT_COST.rook+' Gold','rook',!recruitBlock('rook'),RECRUIT_COST.rook],['','','Cancel','cancel',true]]
-    :[['♟','Spawn',opens?'Spawn':'Spawn a pawn, 1 Gold','spawn',left>0,opens?0:1],['♚','Move','Move the King','move',true]]).map(([glyph,text,name,m,enabled,gold])=>({
-      glyph,icon:glyph?'':'cancel',text,short:'',gold,name,enabled,on:m===mode&&!(opens&&m==='spawn'),act:()=>{
+  return (pick?[['pawn','','Pawn, 1 Gold','spawn',left>0,1],['knight','','Knight, '+RECRUIT_COST.knight+' Gold','knight',!recruitBlock('knight'),RECRUIT_COST.knight],
+      ['rook','','Rook, '+RECRUIT_COST.rook+' Gold','rook',!recruitBlock('rook'),RECRUIT_COST.rook],['','','Cancel','cancel',true]]
+    :[['pawn','Spawn',opens?'Spawn':'Spawn a pawn, 1 Gold','spawn',left>0,opens?0:1],['king','Move','Move the King','move',true]]).map(([piece,text,name,m,enabled,gold])=>({
+      art:piece&&chipArt(piece,pieces[ki].color),icon:piece?'':'cancel',text,short:'',gold,name,enabled,on:m===mode&&!(opens&&m==='spawn'),act:()=>{
         if(m==='cancel')setKingMode(ki,left>0?'spawn':'move');
         else if(m==='spawn'&&opens)setKingMode(ki,m,true);
         else if(m!==mode)setKingMode(ki,m,pick);
@@ -71,14 +73,14 @@ function layChips(box,list,r,clip,stack){
   const n=list.length,s=r.height,b=stack?askBox(r,clip):chipBox(r,clip,n);
   const cols=stack?1:b.rows>1?2:n,words=stack||(n===1&&s>=64)||(n===2&&s>=76);
   const h=stack?b.height/n:b.height/b.rows,font=stack?Math.min(17,s*.34):words?Math.max(12,Math.min(17,s*.155)):Math.min(18,h*.62,b.width/cols/(list.some(c=>c.gold)?2.8:list.some(c=>c.wait||String(c.short))?2.3:1.3));
-  const key=JSON.stringify([words,list.map(c=>[c.icon,c.glyph,c.text,c.short,c.gold,c.enabled,c.on,c.wait])]);
+  const key=JSON.stringify([words,list.map(c=>[c.icon,c.art,c.text,c.short,c.gold,c.enabled,c.on,c.wait])]);
   if(box.dataset.key!==key){              // rebuilt only when what it offers changes, so a tap in progress survives a re-render
     box.dataset.key=key;box.innerHTML='';
     list.forEach((c,k)=>{
       const e=document.createElement('button'),say=String(words?c.text:c.short);
       e.className='chip'+(c.on?' on':'');e.disabled=!c.enabled;e.title=c.name;e.setAttribute('aria-label',c.name+(c.wait?', ready in '+c.wait:''));
       if(c.on!==undefined)e.setAttribute('aria-pressed',!!c.on);
-      e.innerHTML=(c.wait?'<b class="wait-turns">'+c.wait+'</b>':c.glyph?'<i>'+c.glyph+'</i>':'')+uiLabel(c.wait&&words||stack&&s<64?'':c.icon,say)+(c.gold?goldCost(c.gold):'');
+      e.innerHTML=(c.wait?'<b class="wait-turns">'+c.wait+'</b>':c.art||'')+uiLabel(c.wait&&words||stack&&s<64?'':c.icon,say)+(c.gold?goldCost(c.gold):'');
       e.onclick=ev=>{if(ev)ev.stopPropagation();const now=box.list[k];if(now&&(stack||!over&&!thinking&&isMyTurn()))now.act();};
       box.appendChild(e);
     });

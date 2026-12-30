@@ -338,6 +338,12 @@ section('a piece arriving by delayed order fires at once, before its side acts, 
   if(own.some(a=>a.type==='move'||a.type==='merge'))fail('a pawn that came in by order may move again that turn');
   if(!own.some(a=>a.type==='order'))fail('a pawn that came in by order can not be given its next order');
   if(!E.legalActions(s).some(a=>a.type==='move'&&a.from===at(8,0)))fail('the rest of the side can not move');
+  // nobody merges into it that turn either: a Knight's jump-merge plays on, so the new piece could have gone on at once
+  const m=E.clone(s);
+  m.board[at(7,4)]={type:'knight',color:'w',hp:2,maxHp:2};m.board[at(6,5)]={type:'pawn',color:'w',hp:1,maxHp:1};m.board[at(5,4)]={type:'pawn',color:'w',hp:1,maxHp:1};
+  if(E.legalActions(m).some(a=>a.type==='merge'&&a.to===at(5,5)))fail('a piece may merge into the pawn that has just landed');
+  delete m.board[at(5,5)].landed;
+  if(E.legalActions(m).filter(a=>a.type==='merge'&&a.to===at(5,5)).length!==3)fail('three pieces should be able to merge into it the turn after');
   skip(s);                                        // the same turn ends: it has had its shot
   if(!s.board[at(4,4)]||s.board[at(4,4)].hp!==3)fail('the pawn that fired as it landed fired again at the end of the turn');
   skip(s);

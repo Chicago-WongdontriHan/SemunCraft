@@ -767,6 +767,7 @@ function getDests(s,i){
   // rawAttack keeps a concealed square in: a delayed order arriving there still discovers whoever
   // stands on it (runOrders), while attack itself stays filtered for everything else
   if(p.landed){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
+  for(const j of [...merge])if(s.board[j].landed)merge.delete(j);   // nor does anyone merge into it
   const rawAttack=new Set(attack);
   for(const j of [...attack])if(concealed(s,j,p.color)||inkHides(s,i,j))attack.delete(j);
   return{move,merge,attack,heal,rawAttack};

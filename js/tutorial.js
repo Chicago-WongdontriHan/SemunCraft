@@ -323,7 +323,7 @@ const TUT_LESSONS=[
     {title:'Masonry',board:{cols:7,rows:7,gold:4,upgrades:[],has:['masonry']},
      white:[{type:'king',r:5,c:3}],black:[],
      prompts:[
-      {text:'With <b>Masonry</b> (2 Gold, 5 turns) your King can recruit a finished piece. Tap the <b>King</b> and press <b>Spawn</b>: it now asks what to make. Pick <b>♞ Knight (3)</b> or <b>♜ Rook (4)</b>, then tap a free square beside him.',
+      {text:'With <b>Masonry</b> (2 Gold, 5 turns) your King can recruit a finished piece. Tap the <b>King</b> and press <b>Spawn</b>: it now asks what to make. Pick <b>Knight</b> (3 Gold) or <b>Rook</b> (4 Gold), then tap a free square beside him.',
        focus:()=>tW('king')[0]??-1,done:c=>tW('knight').length+tW('rook').length>0&&c.ready},
      ],
      outro:'A recruit costs <b>1 Gold more</b> than building the piece from pawns, but takes <b>one turn</b> instead of several. It holds its fire the turn it arrives.'},

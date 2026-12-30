@@ -2,7 +2,9 @@
 // It fires as it lands, before its player can do anything that turn, and doesn't move or merge again until the next (the
 // user, 2026-12-29: "after delayed movement happens, the piece should attack immediately before the players start to
 // make any action on that turn", "then the pawn cannot move again on the same turn delayed order executed"). It may still
-// be given its next order. Until then it fired at the end of that turn, and could walk on. The shot is its one shot of the
+// be given its next order. Nobody merges into it either that turn: a Knight's
+// jump-merge plays on, and the enemy King's new piece went on in the turn its pawn had landed (until 2026-12-29).
+// Before the rule it fired at the end of that turn, and could walk on. The shot is its one shot of the
 // turn (`rolled`, heldFire in js/game.js); with nobody in reach as it lands, it may still fire at the end.
 // `landed` marks it from runOrders (js/game.js) to the end of the turn. A Siege Tower's roll is not marked: it holds
 // its fire for that turn, and moves only by order anyway. Mirrored by landingShots in js/engine.js.

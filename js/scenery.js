@@ -185,25 +185,22 @@ const TERRAIN_ART={
     +scShape('M50 4 C58 16 65 25 65 31 A15 15 0 0 1 35 31 C35 25 42 16 50 4 Z','#43C45A','#12351C',3.6)
     +scStroke('M44 30 C44 25 46 21 49 17','#DFFBE6',2.6,SC_CLEAR)
     +scDot(20,50,3.6,'#9AF0B4','#12351C',2.4)+scDot(80,54,3,'#9AF0B4','#12351C',2.4),
-  // the gold mine: a timbered tunnel into a rock face veined with gold, and a cart of nuggets coming out on its rails
-  // (the user, 2026-12-29: "should look like gold mine, not mountain and a sun"; the gold is in rough lumps, never round)
+  // the gold mine: a boulder full of gold with a pickaxe struck into it (the user, 2026-12-29: "more like a gold rock with
+  // mining tool"; before that day a hill with a round coin, then a tunnel). The gold is in rough lumps, never round
   mine:
-    scShape('M3 95 L3 27 L13 13 L27 17 L38 6 L57 10 L68 5 L84 14 L97 25 L97 95 Z','#77706F','#221A18',4)
-    +scStroke('M9 31 L16 21 L27 24 M42 12 L54 16 M74 12 L84 20','#A8A09C',3.6,SC_CLEAR)
-    +scShape('M22 95 L22 36 L78 36 L78 95 Z','#120C0A','#120C0A',2)
-    +scStroke('M40 95 L46 62 M66 95 L58 62','#8E98A3',3.4,SC_CLEAR)
-    +scStroke('M37 91 H69 M41 78 H65','#7A4E26',3.4,SC_CLEAR)
-    +scShape('M15 95 L18 31 L29 31 L28 95 Z','#A86B34','#2A1A10',3.6)
-    +scShape('M72 95 L71 31 L82 31 L85 95 Z','#A86B34','#2A1A10',3.6)
-    +scShape('M9 24 L91 22 L92 36 L9 38 Z','#C58645','#2A1A10',3.6)
-    +scStroke('M20 31 H44 M56 29.5 H80','#8A5526',2.4,SC_CLEAR)
-    +scShape('M28 66 L33 55 L40 58 L45 47 L54 49 L58 57 L66 54 L71 66 Z','#F6C233','#5A3C0A',3.6)
-    +scStroke('M38 63 L42 58 M49 60 L52 54 M59 63 L62 59','#FFF0A6',3,SC_CLEAR)
-    +scShape('M25 64 L74 64 L68 86 L31 86 Z','#8C98A6','#1B222B',4)
-    +scStroke('M31 71 H68','#C9D2DB',3,SC_CLEAR)
-    +scDot(38,89,6,'#4A5561','#1B222B',3.2)+scDot(61,89,6,'#4A5561','#1B222B',3.2)
-    +scShape('M4 56 L10 49 L15 55 L11 64 Z','#FFD24A','#5A3C0A',2.6)+scShape('M86 50 L93 46 L96 55 L89 60 Z','#FFD24A','#5A3C0A',2.6)
-    +scShape('M60 12 L67 9 L72 14 L66 19 Z','#FFD24A','#5A3C0A',2.6)+scShape('M22 14 L27 10 L32 14 L28 20 Z','#FFD24A','#5A3C0A',2.6)+scShape('M5 82 L10 77 L13 84 L8 90 Z','#FFD24A','#5A3C0A',2.4),
+    scShape('M4 78 L9 55 L24 41 L45 36 L68 39 L86 50 L96 72 L91 92 L70 96 L28 96 L9 92 Z','#7C7672','#221A18',4)
+    +scShape('M24 41 L45 36 L68 39 L58 52 L34 55 Z','#A39C97','#A39C97',0)
+    +scStroke('M9 57 L34 55 L58 52 L86 51 M34 55 L28 74 M58 52 L66 70','#5A5350',2.6,SC_CLEAR)
+    +scShape('M30 60 L41 50 L54 54 L58 67 L47 77 L33 73 Z','#F6C233','#5A3C0A',3.6)
+    +scShape('M41 50 L54 54 L46 63 L30 60 Z','#FFE68A','#FFE68A',0)
+    +scShape('M67 57 L77 53 L86 62 L80 72 L69 69 Z','#F6C233','#5A3C0A',3.4)+scStroke('M71 60 L77 57','#FFF0A6',3,SC_CLEAR)
+    +scShape('M9 72 L18 64 L26 71 L23 82 L12 83 Z','#F6C233','#5A3C0A',3.4)+scStroke('M14 73 L19 69','#FFF0A6',3,SC_CLEAR)
+    +scShape('M35 84 L45 80 L54 86 L48 94 L37 93 Z','#F6C233','#5A3C0A',3.2)+scStroke('M40 86 L45 84','#FFF0A6',2.6,SC_CLEAR)
+    +scShape('M12 53 L18 47 L25 50 L21 58 Z','#FFD24A','#5A3C0A',2.8)
+    +'<g transform="translate(47 27) rotate(52)">'
+    +scShape('M-4 -46 L4 -46 L4.6 8 L-4.6 8 Z','#A86B34','#2A1A10',3.4)+scStroke('M-.8 -42 V-10','#D29A5C',2.4,SC_CLEAR)
+    +scShape('M-33 16 C-22 -1 -10 -5 0 -5 C10 -5 22 -1 33 16 C20 8 10 7 0 7 C-10 7 -20 8 -33 16 Z','#C3CDD6','#1B222B',3.6)
+    +scStroke('M-22 5 C-14 0 -7 -1 0 -1','#F4F8FB',2.6,SC_CLEAR)+'</g>',
   // the open sea of a campaign stage: deep water, darker than the shallows the pieces stand in, and rolling
   sea:
     '<rect width="100" height="100" fill="#0C2A55"/><path d="M0 0 H100 V34 C84 44 70 24 50 34 C30 44 16 24 0 34 Z" fill="#123A70"/>'

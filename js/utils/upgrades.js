@@ -245,7 +245,7 @@ function upgradeCardHtml(id,pinned,pick,saying){
   if(s==='ready'){
     if(id==='masonry'&&pinned)foot+='<div class="up-row">'+['knight','rook'].map(p=>{
       const w=recruitBlock(p);why=why||saying||w;
-      return '<button class="king-choice-btn" '+(w?'disabled ':'')+'onclick="pickRecruit(\''+p+'\')">'+(p==='knight'?'\u265E Knight ':'\u265C Rook ')+goldCost(RECRUIT_COST[p])+'</button>';}).join('')+'</div>';
+      return '<button class="king-choice-btn" '+(w?'disabled ':'')+'onclick="pickRecruit(\''+p+'\')">'+chipArt(p,mc)+(p==='knight'?'Knight ':'Rook ')+goldCost(RECRUIT_COST[p])+'</button>';}).join('')+'</div>';
   }
   if(offer){
     foot+='<div class="up-line">'+(offer!==id?'A second kind of piece: ':'')+upgradePrice(offer)+' \u00B7 ready in '+turnsText(UPGRADES[offer].turns)+' \u00B7 takes this turn</div>';

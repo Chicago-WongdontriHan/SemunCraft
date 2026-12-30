@@ -290,6 +290,7 @@ function getDragDests(i){
   // order arriving on its very square, which discovers it regardless; rawAttack keeps those in
   // (runOrders in js/game.js), while attack itself stays filtered for everything else
   if(p.landed){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
+  for(const j of [...merge])if(pieces[j].landed)merge.delete(j);   // nor does anyone merge into it: the new piece could go on this very turn
   const rawAttack=new Set(attack);
   for(const j of [...attack]){if(isConcealedFrom(j,p.color)||inkHides(i,j))attack.delete(j);}
   return{move,merge,attack,heal,rawAttack};

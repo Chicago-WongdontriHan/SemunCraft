@@ -39,7 +39,7 @@ const ENCY_PIECES=[
     more:['Never attacks by itself: you choose its target.','Merges no further.']},
   {art:'king',type:'king',name:'King',from:[],how:'You start with one',
     move:'1 square in any direction.',attack:'Any square beside him.',
-    more:['Lose him and you lose the game.','Spawns pawns beside him, and orders your upgrades.']},
+    more:['Lose him and you lose the game.','With him in hand, tap an enemy beside him to strike it.','Spawns pawns beside him, and orders your upgrades.']},
   {art:'pip',type:'pawn',hero:true,name:'Pip',from:[],how:'Campaign only: the Pip Joins skill',hp:'2 to 6',
     move:'As a pawn.',attack:'As a pawn. The Captain Pip skill lets Pip strike in all 8 directions.',
     more:['Never merges and never wears a helmet.','Other skills teach Pip to strike through a line, hit beside the target, push it, and Blink over walls and enemies.','If Pip falls, Pip is back on the next stage.']},
@@ -52,7 +52,7 @@ const encyNames={pawn:'Pawn',fortified:'Fortified Pawn',knight:'Knight',bishop:'
 // The rest of the rules, in groups: [name, icon (UI_ICONS), text, only where]
 const ENCY_RULES=()=>[
   ['Your turn',[
-    ['One action a turn','next','Move, merge, spawn, heal, cast, fortify or research: any one of these is your turn. You can also skip.'],
+    ['One action a turn','next','Move, merge, spawn, heal, cast, fortify or research: any one of these is your turn. You can also skip. With Double March you may move two pieces.'],
     ['Attacks','attackUp','After your action, every piece of yours with an enemy in range fires by itself, once. The piece that just moved or healed holds its fire. A hit does 1 damage unless the piece says otherwise.'],
     ['Choosing a target','target','Drag a piece onto an enemy to aim it there: that is your turn. Right-click the piece, then the enemy, to aim without using the turn. With no target chosen, a piece picks the enemy King first, then usually the weakest enemy.'],
     ['Merging','merge','Drag a piece onto a friend beside it to make a stronger one at full HP. The Pieces tab shows every recipe.'],

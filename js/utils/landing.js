@@ -32,4 +32,4 @@ function landingShots(color,then){
     });
   },LANDING_MS);
 }
-function landedClear(color){for(const p of pieces)if(p&&p.color===color)delete p.landed;}
+function landedClear(color){for(const p of pieces)if(p&&p.color===color){delete p.landed;delete p.marched;}}   // (marched: js/utils/double-march.js)

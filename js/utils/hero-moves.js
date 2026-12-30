@@ -96,7 +96,7 @@ function blinkTargets(i){
 function startBlink(){
   const i=[...selectedPieces][0],p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||blinkWait(i)>0)return;
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   blinkMode=true;blinkSrc=i;scryMode=false;meteorMode=false;targetMode=false;orderTurns=0;
   render();syncUI();
   setStatus(p.hero.swap?'Tap a lit square, or a friend to trade places':'Tap a lit square: Pip is there at once');

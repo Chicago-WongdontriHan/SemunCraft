@@ -1,5 +1,5 @@
 // ── UPGRADES ─────────────────────────────────────────────────────────────────
-// Six upgrades a side researches once, from its King, each for the whole side and the rest of the game. Starting
+// Seven upgrades a side researches once, from its King, each for the whole side and the rest of the game. Starting
 // one takes the turn, as a spawn does (never on top of a pawn's order); one at a time; it counts down at the head
 // of the side's own turns and is ready when it reaches nought. The King keeps spawning while it runs. The same
 // rules are in js/engine.js (UPGRADES, hitDamage, maxHpOf, tickResearch), and tests/parity.test.js holds the
@@ -16,6 +16,7 @@ const UPGRADES={
   deepMine:{gold:2,elixir:0,turns:4},
   longStride:{gold:2,elixir:0,turns:4},   // slideReach and beyondSight in js/utils/chess-moves.js
   farSight:{gold:2,elixir:0,turns:4},     // sightOf in js/state.js
+  doubleMove:{gold:4,elixir:0,turns:5},   // js/utils/double-march.js
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28). They share the first one's box, name and words
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -74,7 +75,7 @@ function kingBusy(gold,need){
   if(watchOnly())return gameMode==='replay'?'This is a replay':'The AIs choose their own';
   if(!isMyTurn()||thinking)return rtOn()?'You are out':'Wait for your turn';
   if(kingOf(mc)<0)return 'No King to order it';
-  if(ordersOnly(mc))return HALF_TURN_MSG;
+  if(ordersOnly(mc))return halfTurnMsg();
   if(spawnRemaining()<gold)return 'Needs '+gold+' Gold';
   if(need&&elixir[mc]<need)return 'Needs '+need+' Elixir';
   return '';
@@ -85,6 +86,7 @@ function researchBlock(id,piece){
   if(u.after&&!hasUpgrade(mc,u.after))return 'Needs '+UPGRADE_TEXT[u.after].name+' first';
   if(campaignLevel&&Array.isArray(campaignLevel.upgrades)&&!campaignLevel.upgrades.includes(u.after||id))return isTutorialActive()?'Not in this step':'Not on this level';
   if(piece&&campaignLevel&&campaignLevel.upgradePick&&campaignLevel.upgradePick!==piece)return 'Pick the '+cap1(campaignLevel.upgradePick)+' in this step';
+  if(id==='doubleMove'&&rtOn())return 'Not in real time';
   if(research[mc])return research[mc].id===id?'Under way':upgradeName(research[mc].id)+' is under way: one at a time';
   return kingBusy(u.gold,u.elixir);
 }
@@ -134,6 +136,7 @@ const UPGRADE_TEXT={
   deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
   longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see: the whole line with Map Cheat on. Their attacks stay the same.'},
   farSight:{name:'Far Sight',icon:'farSight',text:'Every piece of yours sees 1 square farther, so Rooks and Siege Towers need a spotter less often. What a piece can hit stays the same. No use with Map Cheat on, which shows everything.'},
+  doubleMove:{name:'Double March',icon:'doubleMove',text:'After you move a piece, you may move another one in the same turn, or press Skip turn to stop at one. Neither fires that turn. Only plain moves count: a merge, a spawn or an order still takes the whole turn.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
 // Deep Mine is a pickaxe over gold, Long Stride an arrow across the board and Far Sight a spyglass. A box wears a piece only once one is picked for it.
@@ -149,6 +152,9 @@ const UPGRADE_ART={
     +'<path d="M8 36 L31 13 L25.5 7.5 L44 4 L40.5 22.5 L35 17 L12 40 Z" fill="#F0B73A"/></g><path d="M12.5 36 L36 12.5" fill="none" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>',
   farSight:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3.5 34 L13 26.5 L18 33 L8.5 40.5 Z" fill="#8A5A2B"/><path d="M12 24.5 L25 15 L31.5 23.5 L18.5 33.5 Z" fill="#B97A3D"/>'
     +'<path d="M23.5 12.5 L37 3.5 L45.5 15 L32.5 25 Z" fill="#F0B73A"/><path d="M37 3.5 L40 1.8 L47.6 12.6 L45.5 15 Z" fill="#8FD3F0"/></g><path d="M27.5 13.5 L37 7" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>'+UP_PLUS,
+  doubleMove:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3 29 H15 V41 H3 Z" fill="#7C9C4B"/><path d="M21 33 H33 V45 H21 Z" fill="#7C9C4B"/>'
+    +'<path d="M6 34 V17 H1.5 L9 5 L16.5 17 H12 V34 Z" fill="#F0B73A"/><path d="M24 39 V20 H18.5 L27 7 L35.5 20 H30 V39 Z" fill="#F0B73A"/></g>'
+    +'<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M36.5 31 C37 26 45.5 26.5 44.5 32 C44 35.5 38.5 38 36.5 42.5 H45.5" stroke="#1d160c" stroke-width="7.4"/><path d="M36.5 31 C37 26 45.5 26.5 44.5 32 C44 35.5 38.5 38 36.5 42.5 H45.5" stroke="#8FE39A" stroke-width="3.4"/></g>',
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';
@@ -166,7 +172,7 @@ function upgradeState(color,id){
   if(hasUpgrade(color,id))return 'ready';
   const r=research[color];return r&&r.id===id?turnsText(r.turns):'';
 }
-// Six square picture boxes in one line (four until Long Stride, five until Far Sight) (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
+// Seven square picture boxes in two lines (one line until Double March made them seven; the user, 2026-12-29: "if upgrade is too many, use two lines?") (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
 // it is for (Masonry's Rook, or the one picked) with the upgrade's sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){

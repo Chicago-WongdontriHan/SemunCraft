@@ -84,13 +84,14 @@ function canDelay(i){const p=pieces[i];return !!p&&p.type==='pawn'&&(canOrder(i)
 function canOrder(i){
   const p=pieces[i];
   return !!p&&ORDER_TYPES.has(p.type)&&p.color===myColor()&&orderLeft[p.color]>=orderCost(p.type)&&orderTargets(i).size>0
-    &&(!ordersOnly(p.color)||!p.order);   // the second half goes to another pawn, not the one just ordered
+    &&!marching(p.color)&&(!ordersOnly(p.color)||!p.order);   // the second half goes to another pawn, not the one just ordered
 }
 // Part of the turn spent on a pawn's order: what is left of it is another pawn's order or nothing. With an order
 // taking the whole turn (ORDER_COST) that never comes up: the turn has passed already (legalActions in js/engine.js
 // closes the same way)
-function ordersOnly(color){return orderLeft[color]<ORDER_BUDGET;}
-const HALF_TURN_MSG='This turn went on an order';
+// (the same after the first move of a Double March, js/utils/double-march.js: then what is left is another plain move)
+function ordersOnly(color){return orderLeft[color]<ORDER_BUDGET||marching(color);}
+function halfTurnMsg(){return marching(turn)?MARCH_MSG:'This turn went on an order';}
 // the mines (or springs) a side holds: only a plain pawn works one, a fortified pawn can't (heldTiles in engine.js)
 function heldTiles(color,tile){ const out=[]; pieces.forEach((p,i)=>{if(p&&p.color===color&&p.type==='pawn'&&!p.fortified&&tileData[i]===tile)out.push(i);}); return out; }
 function minesHeld(color){ return heldTiles(color,'mine').length; }

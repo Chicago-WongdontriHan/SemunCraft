@@ -13,10 +13,11 @@ import numpy as np
 from kokoro_onnx import Kokoro
 
 HERE = Path(__file__).resolve().parent
+# the pawn, in his helmet too, is a man and the bishop a woman (the user, 2026-12-29)
 # who speaks for each kind: voice, pace, and a slight lift or drop of the pitch (1 is the voice as it is)
 CAST = {
-    'pawn': ('af_sky', .95, 1.05), 'fortified': ('bf_alice', 1.05, 1.0), 'knight': ('bm_fable', 1.1, 1.0),
-    'bishop': ('bm_lewis', .95, 1.0), 'rook': ('am_onyx', .9, .96), 'queen': ('bf_emma', .95, 1.0),
+    'pawn': ('am_echo', 1.0, 1.05), 'fortified': ('am_echo', 1.0, 1.0), 'knight': ('bm_fable', 1.1, 1.0),
+    'bishop': ('af_heart', .92, 1.0), 'rook': ('am_onyx', .9, .96), 'queen': ('bf_emma', .95, 1.0),
     'king': ('bm_george', .88, 1.0), 'king-m': ('bm_george', .88, 1.0), 'siege': ('am_fenrir', 1.0, .96),
     'mage': ('bf_isabella', .92, 1.0), 'paladin': ('bm_daniel', 1.0, 1.0), 'guardian': ('am_michael', .95, .95),
     'pip': ('am_puck', .95, 1.04), 'magpie': ('am_liam', .95, 1.0),

@@ -31,6 +31,7 @@ const UI_ICONS={
   attackUp:'<path d="M20 4 L9 15"/><path d="M20 4 L19.5 8 L11 16.5 L7.5 13 L16 4.5 Z"/><path d="M5.5 12.5 L11.5 18.5"/><path d="M8.2 15.8 L4 20"/>',
   healthUp:'<path d="M12 20 C5 15 3.5 11.5 3.5 8.8 A4.3 4.3 0 0 1 12 7.4 A4.3 4.3 0 0 1 20.5 8.8 C20.5 11.5 19 15 12 20 Z"/><path d="M12 9.8v5.4M9.3 12.5h5.4"/>',
   masonry:'<path d="M3.5 6h17v12h-17z"/><path d="M3.5 12h17M12 6v6M8 12v6M16 12v6"/>',
+  doubleMove:'<path d="M7 20 V8 M3 11.5 L7 5 L11 11.5"/><path d="M17 20 V8 M13 11.5 L17 5 L21 11.5"/>',
   deepMine:'<path d="M4 7.5 C9 3.5 16 4.5 20.5 12"/><path d="M14 7 L5 20"/><path d="M14 20 L16 16 L19 15.5 L21.5 20 Z"/>',
   longStride:'<path d="M4 20 L19 5"/><path d="M12 4.5 H19.5 V12"/><path d="M4 13v7h7"/>',
   farSight:'<path d="M2.5 15.5 L7 12.5 L9.5 16.5 L5 19.5 Z"/><path d="M7 12.5 L13 8.3 L16.2 13.2 L9.5 16.5"/><path d="M12.5 7.5 L18.5 3.5 L22 9.5 L16.5 13.5 Z"/>',
@@ -181,7 +182,7 @@ function syncPieceButtons(){
   if(skipBtn){
     skipBtn.disabled=locked;
     // in the sandbox both sides are yours, so the button says whose turn it is passing on
-    skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":'Skip turn');
+    skipBtn.innerHTML=uiLabel('skip',trainingMode?'End '+(turn==='w'?'White':'Black')+"'s turn":marching(turn)?'End turn':'Skip turn');
   }
 }
 function syncUI(){

@@ -766,10 +766,11 @@ function getDests(s,i){
   }
   // rawAttack keeps a concealed square in: a delayed order arriving there still discovers whoever
   // stands on it (runOrders), while attack itself stays filtered for everything else
-  if(p.landed){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
+  if(p.landed||p.marched){move.clear();merge.clear();}   // it came in by order this turn: no second move (runOrders)
   for(const j of [...merge])if(s.board[j].landed)merge.delete(j);   // nor does anyone merge into it
   const rawAttack=new Set(attack);
   for(const j of [...attack])if(concealed(s,j,p.color)||inkHides(s,i,j))attack.delete(j);
+  if(hasUpgrade(s,p.color,'doubleMove')&&marching(s,p.color)){merge.clear();attack.clear();heal.clear();}   // Double March: only a second move is left
   return{move,merge,attack,heal,rawAttack};
 }
 
@@ -869,6 +870,8 @@ function orderCost(type){return ORDER_COST[type]||1;}
 //                 the side can see (slideReach, beyondSight); what they hit is unchanged (the user, 2026-12-28)
 //   farSight      every piece of the side sees 1 square farther (sightOf, visible); what it hits is unchanged (the
 //                 user, 2026-12-29)
+//   doubleMove    after a plain move the turn goes on: one more plain move, by another piece, or a skip (marching;
+//                 the user, 2026-12-29). Both hold their fire. Not in real-time games (`realTime` in a snapshot)
 const ATTACK_PIECES=['knight','bishop','rook','queen','guardian','mage'];   // no pawn, nor the Siege (2 already) or the Paladin (kills)
 const HEALTH_PIECES=['knight','bishop','rook','queen','siege','guardian','paladin','mage'];
 const UPGRADES={
@@ -878,6 +881,7 @@ const UPGRADES={
   deepMine:{gold:2,elixir:0,turns:4},
   longStride:{gold:2,elixir:0,turns:4},
   farSight:{gold:2,elixir:0,turns:4},
+  doubleMove:{gold:4,elixir:0,turns:5},
   // Attack and Health once more, dearer, once the first is ready (`after`), for a second kind of piece: still +1,
   // never twice on the same one (the user, 2026-12-28)
   attack2:{gold:4,elixir:0,turns:4,pieces:ATTACK_PIECES,after:'attack'},
@@ -1009,6 +1013,7 @@ function legalActions(s,opts){
       const u=UPGRADES[id];
       if(Array.isArray(only)&&!only.includes(u.after||id))continue;   // a level's own list
       const first=u.after&&s.upgrades[color][u.after];if(u.after&&!first)continue;
+      if(id==='doubleMove'&&s.realTime)continue;
       if(s.upgrades[color][id]||gold<u.gold||s.elixir[color]<u.elixir)continue;
       if(u.pieces){for(const piece of u.pieces)if(piece!==first)out.push({type:'research',from:king,to:king,upgrade:id,piece});}
       else out.push({type:'research',from:king,to:king,upgrade:id});
@@ -1021,6 +1026,7 @@ function legalActions(s,opts){
   // Were part of a turn left after a pawn's order (ORDER_COST: today none is), it would be another pawn's order —
   // a pawn with no order out yet — or nothing. No spawn, move, helmet, merge or anything else on top of an order: those take a
   // whole turn of their own (the user, 2026-10-04; ordersOnly in js/state.js)
+  if(marching(s,color))return out.filter(a=>a.type==='move'||a.type==='skip');   // Double March: a second move, or nothing
   if(s.orderLeft[color]<ORDER_BUDGET)return out.filter(a=>a.type==='skip'||(a.type==='order'&&B[a.from].type==='pawn'&&!B[a.from].order));
   return out;
 }
@@ -1258,6 +1264,13 @@ function campaignResult(s,midTurn){
 }
 
 // ── RULES: TAKING A TURN ──────────────────────────────────────────────────────
+// Double March (UPGRADES.doubleMove; js/utils/double-march.js): `marched` marks the first piece until the turn ends
+function marching(s,color){return s.board.some(p=>p&&p.color===color&&p.marched);}
+// whether the turn goes on after the move that ended on i: only if another piece has a move to make
+function marchesOn(s,color,i){
+  if(!hasUpgrade(s,color,'doubleMove')||marching(s,color))return false;
+  return s.board.some((p,k)=>p&&p.color===color&&k!==i&&getDests(s,k).move.size>0);
+}
 function isLegal(s,a){
   if(!a||typeof a!=='object')return false;
   return legalActions(s,{anyTarget:true}).some(b=>b.type===a.type&&b.from===a.from&&b.to===a.to&&b.upgrade===a.upgrade&&b.piece===a.piece);
@@ -1275,6 +1288,7 @@ function applyAction(s,a,events){
       B[a.from]=null;B[a.to]=p;s.moved=a.to;delete p.unmoved;
       if(rook>=0)castleRookTo(s,rook,a.from,a.to);
       events.push({type:'move',from:a.from,to:a.to,piece:p.type});
+      if(marchesOn(s,color,a.to)){p.marched=p.rolled=true;s.moved=-1;return true;}   // rolled: it holds its fire
       return false;
     }
     case'merge':{
@@ -1416,7 +1430,7 @@ function holdsFire(p){return !!(p&&(p.rolled||(p.order&&p.order.turns===1)));}
 function volley(s,color,justMoved){
   const acts=computeActions(s,color).filter(a=>a.attacker!==justMoved&&!holdsFire(s.board[a.attacker]));
   dropBushAims(s,color);
-  if(!s.over)for(const p of s.board)if(p&&p.color===color)delete p.landed;   // its turn is over: next turn it may move again
+  if(!s.over)for(const p of s.board)if(p&&p.color===color){delete p.landed;delete p.marched;}   // its turn is over: next turn it may move again
   return acts;
 }
 // A piece that came in by order fires as it lands, before its side does anything (the user, 2026-12-29; until then at
@@ -2172,7 +2186,7 @@ function fromSnapshot(o){
     hitBy:(o.hitBy||[]).map(h=>({target:h.target,attacker:h.attacker})),acted:(o.acted||[]).slice(),
     level:o.level||null,fog:!!o.fog,byHand:sightSides(o.byHand),aiSight:sightSides(o.aiSight),maxTurns:o.maxTurns||0,strategy:o.strategy||null,animals:[],rng:o.seed|0,entered:o.entered||0,wave:o.wave||0,
     // the sides that may research, what each has, and what is under way (UPGRADES); off unless the snapshot says so
-    upgradesOn:o.upgradesOn?sightSides(o.upgradesOn):null,
+    upgradesOn:o.upgradesOn?sightSides(o.upgradesOn):null,realTime:!!o.realTime,
     upgrades:{w:Object.assign({},o.upgrades&&o.upgrades.w),b:Object.assign({},o.upgrades&&o.upgrades.b)},
     research:{w:copyResearch(o.research&&o.research.w),b:copyResearch(o.research&&o.research.b)}};
   const n=s.cols*s.rows;
@@ -2201,7 +2215,7 @@ function act(s,a,opts){
 const SemunEngine={
   Boss,bossTurn,finaleHead,Finale,
   // playing
-  newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
+  marching,newGame,legalActions,step,botTurn,clone,isLegal,fromSnapshot,act,
   // rule queries
   makeHero,getDests,pawnRange,computeActions,holdsFire,stripReach,applyAttacks,upkeep,spawnRemaining,heldTiles,visible,fireRange,fogFor,sightLimited,inCover,concealed,bushAims,campaignResult,sangTrajectories,sangLineFor,mageRange,
   mergeResultType,elixirCost,freshSprings,SPRING_CAP,SPRING_REFILL,STRIP_MANA,ORDER_BUDGET,

@@ -21,6 +21,7 @@ function render(){
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
   const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i))):new Set();
+  const kingHits=kingSelected&&ki>=0&&!dragging?kingAims(ki):new Set();   // whom he can strike, while he is in hand to spawn
   const targets=sideTargets(mc);
   // enemies straight beside a pawn of yours, which it can't attack: {enemy: [pawns]}
   const pawnBlocks=new Map();
@@ -67,7 +68,7 @@ function render(){
   };
   // what a Mage's fire trajectory or a meteor's strike leaves behind: the ground smoulders a turn
   // afterward, through the fog and for both sides, purely cosmetic (flareTiles in js/state.js)
-  const flareMark=(sq,i)=>{if(flareLit(i))sq.classList.add('flare-lit');};
+  const flareMark=(sq,i)=>{if(flareLit(i))burnMark(sq,i);};
   // a campaign stage's goal squares (the gate to reach, the floor to hold) and a wave about to land
   // (js/utils/waves.js), through the fog too: a stage may start with Map Cheat off
   const campaignMark=(sq,i)=>{
@@ -221,6 +222,7 @@ function render(){
       if(p&&hiddenFromView(i,mc))p=null;
       // the king in spawn mode: a ghost pawn on each square one can be placed on
       if(!p&&prodTgts.has(i))guide='spawn';
+      if(p&&kingHits.has(i))guide='attack';
       if(p){
         const div=document.createElement('div');div.className='piece'+(concealedHere?' piece-concealed':'');
         if(p.newborn){const aura=document.createElement('div');aura.className='newborn-aura';div.appendChild(aura);}
@@ -265,7 +267,7 @@ function render(){
       }
       if(guide){
         if(guide==='merge'||guide==='merge-heal')sq.classList.add('guide-merge-tile');
-        sq.appendChild(guideEl(guide,guide==='spawn'?ki:guideSrc,i));
+        sq.appendChild(guideEl(guide,guide==='spawn'||kingHits.has(i)?ki:guideSrc,i));
       }
 
       // animals rendered in separate overlay by renderAnimalOverlay()

@@ -64,7 +64,7 @@ const TOP=10;              // candidates that get the second, deeper look
 // recruited Rook) the search sees by itself, through the engine
 // Attack and Health are worth their full value to a side with two pieces of the kind it picked, less with fewer
 // (upgradeWorth); which kind is bestPick's: the one its line and its army lean on most
-const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,deepMine:3.4,longStride:2.7,farSight:2.7,swiftStrip:1.5,attack2:3.8,health2:2.6};   // the second Attack and Health lean as the first (upgradeWorth, `up`)
+const UPGRADE_VALUE={attack:3.8,health:2.6,masonry:3.5,deepMine:3.4,longStride:2.7,farSight:2.7,doubleMove:3.4,swiftStrip:1.5,attack2:3.8,health2:2.6};   // the second Attack and Health lean as the first (upgradeWorth, `up`)
 const RESEARCHING=.85;
 
 const elixirWorth=e=>ELIXIR*Math.min(e,ELIXIR_USE)+ELIXIR_EXTRA*Math.max(0,e-ELIXIR_USE);
@@ -351,7 +351,7 @@ function evaluate(s,me,P){
 // the same choice every time for the same position, without touching the game's random stream
 const TYPE_CODE={move:1,merge:2,target:3,heal:4,spawn:5,fortify:6,meteor:7,skip:8,order:9,scry:10,strip:11,research:12,recruit:13};
 // (what a research or a recruit names, which no other action has: nought for those, so their noise is as before)
-const KIND_CODE={attack:1,masonry:2,deepMine:3,longStride:7,farSight:8,health:4,knight:5,rook:6};
+const KIND_CODE={attack:1,masonry:2,deepMine:3,longStride:7,farSight:8,doubleMove:9,health:4,knight:5,rook:6};
 function noise(s,a){
   let h=((a.from|0)*73856093)^((a.to|0)*19349663)^(s.turnCount.w*83492791)^(s.turnCount.b*2654435)^((TYPE_CODE[a.type]||0)*40503)^((a.turns|0)*97)
     ^((KIND_CODE[a.upgrade||a.piece]||0)*1299709);
@@ -426,6 +426,7 @@ function chooseAction(s,opts){
   for(const a of cand){
     const c=E.clone(s);
     E.step(c,a,{trusted:true});
+    if(!c.over&&c.turn===me&&E.marching(c,me))E.step(c,{type:'skip'},{trusted:true});   // Double March: weighed as if it stopped at one
     const v=evaluate(c,me,P);
     if(v>=1e6)return a;                       // wins on the spot
     scored.push({a,c,v1:v+noise(s,a)});

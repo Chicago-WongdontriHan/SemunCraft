@@ -7,7 +7,7 @@
 // on the account when signed in (js/utils/progress.js); the points are counted from the stars each time.
 const SKILLS_STORE='semuncraft_skills',SKILLS_AT='semuncraft_skills_at';
 // Three trees of 8 to 12 skills, one a tab (the user, 2026-12-29: "I don't like one tab has small tabs in the skill and so
-// many skills": 45 in five trees became 30 (31 with Far Sight), weak ones merged or left out), branching as Diablo 2's do over six rows (the
+// many skills": 45 in five trees became 30 (32 with Far Sight and Double March), weak ones merged or left out), branching as Diablo 2's do over six rows (the
 // user, the same day, after a few hours as short lines: "the skill tree branch should look like more of diablo 2"): a
 // skill forks into others, an arrow reaches down past empty rows, two of them meet in one skill, and a few stand alone.
 // `at` is a skill's [column, row] on the stone, `needs` the ones its arrows come from, `cost` its points; whatever comes
@@ -31,6 +31,7 @@ const SKILL_TREE=[
     {id:'squire',at:[2,0],cost:3,name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},
     {id:'guard',at:[2,1],cost:5,needs:['squire'],name:'Royal Guard',art:'knight',icon:'spawn',text:'A Knight stands by your King from the start.',line:'a Knight by your King'},
     {id:'horses',at:[0,2],cost:6,needs:['armor'],name:'Health +1',up:'health',icon:'healthUp',text:'Every piece of yours but pawns and the King has 1 more Health, those you make later too.',line:'pieces +1 Health'},
+    {id:'march',at:[0,3],cost:6,needs:['horses'],name:'Double March',up:'doubleMove',icon:'doubleMove',text:'After you move a piece, you may move another one in the same turn. Neither fires that turn.',line:'move two pieces a turn'},
     {id:'kingsword',at:[1,3],cost:5,needs:['armor','guard'],name:'King’s Sword',art:'king',icon:'attackUp',text:'Your King hits for 2.',line:'your King hits for 2'},
     {id:'keep',at:[2,3],cost:6,needs:['guard'],name:'Royal Tower',art:'rook',icon:'spawn',text:'A Rook stands by your King from the start.',line:'a Rook by your King'},
     {id:'lances',at:[0,4],cost:5,name:'Sharp Lances',art:'knight',icon:'attackUp',text:'Your Knights and Bishops hit for 2.',line:'Knights and Bishops hit for 2'},
@@ -155,6 +156,7 @@ function withSkills(lv,have){
   if(has('masonry'))up.masonry=true;
   if(has('stride'))up.longStride=true;
   if(has('sight'))up.farSight=true;
+  if(has('march'))up.doubleMove=true;
   // Health and Attack +1 for whole lists of pieces, where the Upgrades panel names one at a time (upgradeFor)
   if(has('horses'))up.healths=HEALTH_PIECES;
   const attacks=[...(has('lances')?['knight','bishop']:[]),...(has('blades')?['pawn']:[]),...(has('kingsword')?['king']:[]),...(has('stones')?['rook','queen','guardian','mage']:[])];

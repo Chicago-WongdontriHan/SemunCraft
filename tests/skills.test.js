@@ -9,9 +9,9 @@ const learned=(picks,points)=>{game.run('skillPoints=()=>'+points+';localStorage
 const level=(have,i)=>J('withSkills(CAMPAIGN_LEVELS['+i+'],'+JSON.stringify(have)+')');
 
 ok('three trees of 8 to 12 skills, each with a name, an ID and a square of its own, and no line gets cheaper',()=>{
-  assert.deepStrictEqual(tree.map(b=>b.skills.length),[8,11,12]);
-  assert.strictEqual(new Set(ids).size,31);
-  assert.strictEqual(new Set(tree.flatMap(b=>b.skills.map(s=>s.name))).size,31);
+  assert.deepStrictEqual(tree.map(b=>b.skills.length),[8,12,12]);
+  assert.strictEqual(new Set(ids).size,32);
+  assert.strictEqual(new Set(tree.flatMap(b=>b.skills.map(s=>s.name))).size,32);
   for(const b of tree){
     assert.strictEqual(new Set(b.skills.map(s=>''+s.at)).size,b.skills.length,b.name);
     for(const s of b.skills)assert(s.cost>=2&&s.cost<=6&&(s.needs||[]).every(id=>b.skills.find(x=>x.id===id).cost<=s.cost),s.name);
@@ -55,7 +55,7 @@ ok('picks from the old trees become what they were merged into, and what was lef
 });
 ok('nothing is learned past the points there are',()=>{
   for(const p of [0,1,2,7,30,83]){learned(ids,p);assert(J('skillsSpent(skillsLearned())')<=p);}
-  assert.strictEqual(learned(ids,179).length,31);
+  assert.strictEqual(learned(ids,185).length,32);
 });
 ok('every skill changes what some stage starts with',()=>{
   const kings=J('CAMPAIGN_LEVELS.map((l,i)=>l.white.some(p=>p.type==="king")?i:-1).filter(i=>i>=0)');

@@ -8,7 +8,7 @@ function toggleTargetMode(){
 
 function unsiegePiece(i){
   const p=pieces[i];if(!p||p.type!=='siege'||p.color!==myColor())return;
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   if(rtOrder('unsiege',i))return;
   const empties=adj8(i).filter(j=>!pieces[j]&&!isTileBlocked(j));
   const dest=empties.length?empties[0]:null;
@@ -27,13 +27,13 @@ function handleRightClick(i,e){
   if(trainEditing()){trainErase(i);return;}
   if(over||thinking||!isMyTurn())return;
   const p=pieces[i];const mc=myColor();
-  if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(mc)){setStatus(halfTurnMsg());return;}
   if(p&&p.color===mc&&p.type==='siege'){unsiegePiece(i);return;}
   if(p&&p.color===mc){targetSrc=i;targetMode=true;syncUI();render();setStatus('Click the target for '+p.type+(p.type==='bishop'?' (friendly)':' (enemy)'));}
 }
 
 function handleTargetClick(i){
-  if(ordersOnly(myColor())){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(myColor())){setStatus(halfTurnMsg());return;}
   if(targetSrc<0){
     const p=pieces[i];if(p&&p.color===myColor()){targetSrc=i;render();setStatus('Now click target for '+p.type);}
     return;
@@ -87,8 +87,9 @@ function executeDrop(from,to,dests){
   // part of the turn spent on a pawn's order (ordersOnly): a pawn with no order out may be ordered too, nothing else moves
   if(pieces[from]&&ordersOnly(pieces[from].color)){
     const q=pieces[from];
+    if(marching(q.color)&&dests.move.has(to)){dropMove(from,to);return;}   // the second move of a Double March
     if(q.type==='pawn'&&!q.order&&isMyTurn()&&orderTargets(from).has(to)){placeOrder(from,to,Math.max(1,orderTurns));return;}
-    setStatus(HALF_TURN_MSG);render();return;
+    setStatus(halfTurnMsg());render();return;
   }
   // the Delay counter stands — or the piece is a siege tower, which only ever moves a turn ahead:
   // this move is written down for later instead of being made now
@@ -320,10 +321,13 @@ function dropMove(from,to){
   animatePieceMove(from,to,pieceArt(_mv),_mv.color,false,()=>{
     pieces[from]=null; pieces[to]=_mv; movedThisTurn=to; delete _mv.unmoved;
     if(rook>=0)castleRookTo(rook,from,to);
+    if(marchOn(to))return;            // Double March: another piece may move too (js/utils/double-march.js)
     render(); endTurn();
   });
 }
 
+// the enemies the King can strike from where he stands
+function kingAims(ki){return marching(pieces[ki].color)?new Set():getDragDests(ki).attack;}
 function handleClick(i,additive,pt){
   if(trainEditing()){if(!trainCarry)trainingPlace(i);return;}   // being built, not played (a carried piece lands on pointerup)
   const p=pieces[i];const mc=myColor();
@@ -373,8 +377,15 @@ function handleClick(i,additive,pt){
     }
     return;
   }
+  if(p&&p.color===mc&&p.type==='king'&&marching(mc)){   // the second move of a Double March may be his, but nothing else
+    const down=selectedPieces.has(i);kingSelected=false;selectedPieces=new Set(down?[]:[i]);
+    if(!down){SFX.select();SFX.speak(p);}
+    render();setStatus(MARCH_MSG);return;
+  }
+  // with the King in hand to spawn, an enemy in his reach is still a target, as it is for any piece (the user, 2026-12-29)
+  if(kingSelected&&ki>=0&&p&&kingAims(ki).has(i)){kingSelected=false;executeDrop(ki,i,getDragDests(ki));return;}
   if(p&&p.color===mc&&p.type==='king'){
-    if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}   // a King neither spawns nor moves on top of an order
+    if(ordersOnly(mc)){setStatus(halfTurnMsg());return;}   // a King neither spawns nor moves on top of an order
     // tapping the king again puts it down; otherwise it opens in spawn mode while pawns are left
     if(kingSelected||selectedPieces.has(i)){kingSelected=false;selectedPieces=new Set();render();setStatus('Your turn');return;}
     SFX.speak(p);
@@ -382,7 +393,7 @@ function handleClick(i,additive,pt){
     return;
   }
   if(!p&&kingSelected){
-    if(ordersOnly(mc)){kingSelected=false;render();setStatus(HALF_TURN_MSG);return;}
+    if(ordersOnly(mc)){kingSelected=false;render();setStatus(halfTurnMsg());return;}
     if(ki>=0&&adj8(ki).includes(i)){
       if(kingRecruit){recruitAt(i,kingRecruit);return;}   // Masonry: a Knight or a Rook instead of a pawn
       const rs=spawnRemaining();
@@ -442,7 +453,7 @@ function doFortify(){
   if(!p||p.color!==myColor()||p.type!=='pawn'){setStatus('Select one of your pawns to fortify it');return;}
   if(p.hero){setStatus('Pip wears no helmet: he grows in the Skill Tree');return;}
   if(p.fortified){setStatus('That pawn is already fortified');return;}
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   if(p.stripped){setStatus("A bishop stripped that pawn's helmet — it can't be fortified again");return;}
   if(!goldAllowed()||spawnRemaining()<1){setStatus('Not enough Gold to fortify (1 Gold)');return;}
   fortifyAt(i);
@@ -465,7 +476,7 @@ function startScry(){
   const i=[...selectedPieces][0];
   const p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||p.type!=='bishop'||(p.mana||0)<2){setStatus('Select a bishop with full mana');return;}
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   scryMode=true;scrySrc=i;targetMode=false;meteorMode=false;
   render();syncUI();
   setStatus('Tap any square: the bishop lights the 3x3 around it (2 mana)');
@@ -579,7 +590,7 @@ function startMeteor(){
   const i=[...selectedPieces][0];
   const p=i===undefined?null:pieces[i];
   if(!p||p.color!==myColor()||p.type!=='mage'||(p.mana||0)<METEOR_MANA){setStatus('Select a Mage with full mana');return;}
-  if(ordersOnly(p.color)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(p.color)){setStatus(halfTurnMsg());return;}
   meteorMode=true;meteorSrc=i;targetMode=false;scryMode=false;
   render();syncUI();
   setStatus('Tap the corner where four squares meet: the meteor lands on those four in '+METEOR_TURNS+' turns ('+METEOR_MANA+' mana) \u2014 any 2x2 inside the lit squares');
@@ -613,10 +624,10 @@ function setKingMode(ki,mode,pick){
     setStatus('Tap a square beside the King to recruit a '+mode+' ('+RECRUIT_COST[mode]+' Gold)');
   }else if(mode==='spawn'){
     selectedPieces=new Set();kingSelected=true;
-    setStatus('Tap a ghost pawn to spawn it ('+goldText(spawnRemaining())+' Gold)');
+    setStatus('Tap a ghost pawn to spawn it ('+goldText(spawnRemaining())+' Gold)'+(kingAims(ki).size?', or an enemy to strike it':''));
   }else{
     kingSelected=false;selectedPieces=new Set([ki]);
-    setStatus('Tap a marker to move the king');
+    setStatus(kingAims(ki).size?'Tap a marker to move the King, or an enemy to strike it':'Tap a marker to move the king');
   }
   SFX.select();render();showKingChooser(ki,mode,pick||!!kingRecruit);
 }
@@ -681,7 +692,7 @@ function placeOrder(from,to,turns){
 function doSpawn(){
   if(over||thinking||!isMyTurn())return;
   const mc=myColor();
-  if(ordersOnly(mc)){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(mc)){setStatus(halfTurnMsg());return;}
   if(!goldAllowed()){setStatus('No spawning on this stage');return;}
   if(spawnRemaining()<1){setStatus(campaignLevel&&campaignLevel.spawnLimit?'No Gold left on this level':'Not enough Gold for a pawn (+1/'+GOLD_TURNS+' a turn)');return;}
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
@@ -704,7 +715,7 @@ function moveAll(dr,dc){
 
 function doMergeAll(){
   if(over||thinking||!isMyTurn())return;
-  if(ordersOnly(myColor())){setStatus(HALF_TURN_MSG);return;}
+  if(ordersOnly(myColor())){setStatus(halfTurnMsg());return;}
   if(orderTurns>0){setStatus('A delayed order is a move or a strike \u2014 set the Delay back to 0 to merge');return;}
   if(campaignLevel&&campaignLevel.noMerge){setStatus('No merge this round');return;}
   // the piece in hand merges, and nothing else: straight away if it has one partner, by a tap if it has more

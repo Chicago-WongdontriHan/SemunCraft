@@ -30,7 +30,7 @@ function emojiAnim(emoji,ax,ay,tx,ty,arc,duration,cb){
 }
 
 // a single flame, two layered teardrops (a wider orange one, a slimmer yellow one inside it), scaled
-// and faded by the caller — the building block svgFireLine uses to raise its wall of fire
+// and faded by the caller — the Siege's fires use it (js/utils/siege-shot.js); the Mage's are in js/utils/mage-fire.js
 function svgFlameShape(svg,size){
   const g=document.createElementNS('http://www.w3.org/2000/svg','g');
   const petal=(r,fill)=>{
@@ -44,47 +44,6 @@ function svgFlameShape(svg,size){
   g.setAttribute('opacity','0');
   svg.appendChild(g);
   return g;
-}
-// The Mage's fire trajectory: a wall of flame that catches all along the line it was cast on, tile by
-// tile from the caster outward, and holds a beat before dying down — not a single flash at the far
-// end. The whole line is what was cast, whether or not anything is standing there.
-function svgFireLine(ax,ay,pts,cb){
-  const svg=document.getElementById('wep-overlay');
-  SFX.fire();
-  const all=[{sx:ax,sy:ay},...pts];
-  const glow=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-  glow.setAttribute('points',all.map(p=>p.sx+','+p.sy).join(' '));
-  glow.setAttribute('fill','none');glow.setAttribute('stroke','#FF7A2E');
-  glow.setAttribute('stroke-width',(sqPx*.5)+'');glow.setAttribute('stroke-linecap','round');
-  glow.setAttribute('stroke-linejoin','round');glow.setAttribute('opacity','0');
-  svg.appendChild(glow);
-  const step0=110,ignite=100,hold=420,fade=220;
-  const flames=[];
-  pts.forEach((p,ti)=>{
-    [-1,1].forEach((side,k)=>{
-      const el=svgFlameShape(svg,sqPx*.4);
-      flames.push({el,cx:p.sx+side*sqPx*.15,cy:p.sy,delay:ti*step0+k*25});
-    });
-  });
-  const start=performance.now();
-  const total=(pts.length-1)*step0+25+ignite+hold+fade;
-  const stepFn=ts=>{
-    const t=ts-start;
-    glow.setAttribute('opacity',''+Math.min(.5,t/120*.5));
-    flames.forEach(({el,cx,cy,delay})=>{
-      const lt=t-delay;
-      let op=0,sc=.3;
-      if(lt<0){op=0;sc=.3;}
-      else if(lt<ignite){const k=lt/ignite;op=k;sc=.3+.8*k;}
-      else if(lt<ignite+hold){op=1;sc=1.05+Math.sin((lt-ignite)/60)*.06;}
-      else{const k=Math.min(1,(lt-ignite-hold)/fade);op=1-k;sc=1.05-.3*k;}
-      el.setAttribute('transform','translate('+cx+','+cy+') scale('+sc.toFixed(3)+')');
-      el.setAttribute('opacity',op.toFixed(3));
-    });
-    if(t<total)requestAnimationFrame(stepFn);
-    else{svg.removeChild(glow);flames.forEach(({el})=>svg.removeChild(el));cb();}
-  };
-  requestAnimationFrame(stepFn);
 }
 function attackAnim(attacker,target,type,cb){
   if(fastPlay()){if(cb)cb();return;}      // at speed the blow lands without being drawn
@@ -138,7 +97,7 @@ function attackAnim(attacker,target,type,cb){
     // the fire trajectory it just cast: the whole line it falls on, not only the tile that was aimed at
     const line=sangLineFor(attacker,target)||[target];
     fxBody(attacker,[{transform:'none'},{transform:'translate(0,-6%)',offset:.3},{transform:'none'}],420);fxStar(fxTip(a).x,fxTip(a).y,.3,'#FFD28A',260);
-    svgFireLine(a.sx,a.sy,line.map(j=>sqCenter(j)),cb);
+    mageFire(a,line.map(j=>sqCenter(j)),cb);
   }else{
     flashSq(attacker,'hit-flash');setTimeout(cb,300);
   }

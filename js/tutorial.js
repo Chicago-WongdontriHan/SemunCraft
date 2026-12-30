@@ -350,6 +350,13 @@ const TUT_LESSONS=[
        focus:()=>tAt(2,3),done:c=>!tB().length&&c.ready},
      ],
      outro:'What a piece can hit stays the same. It helps Rooks and Siege Towers most, since they shoot farther than they see, and it shows you what is coming a turn earlier.'},
+    {title:'Double March',board:{cols:7,rows:7,upgrades:[],has:['doubleMove']},
+     white:[{type:'king',r:6,c:0},{type:'pawn',r:5,c:2,first:false},{type:'pawn',r:5,c:4,first:false}],black:[],
+     prompts:[
+      {text:'With <b>Double March</b> (4 Gold, 5 turns) you may move <b>two pieces</b> in one turn. It is already researched here. Move one pawn up: the turn does not end. Then move the <b>other</b> pawn up too.',
+       focus:()=>tW('pawn').find(i=>!pieces[i].marched)??-1,done:c=>tW('pawn').filter(i=>ROW(i)<=4).length>1&&c.ready},
+     ],
+     outro:'One move is enough if you like: press <b>End turn</b> after it. Neither piece <b>fires</b> that turn, and only plain moves count: a merge, a spawn or an order still takes the whole turn.'},
     {title:'Health +1',board:{cols:6,rows:6,upgrades:[],has:[['health','bishop']]},
      white:[{type:'king',r:5,c:0},{type:'bishop',r:3,c:1},{type:'knight',r:4,c:3},{type:'pawn',r:4,c:4}],black:[],
      prompts:[

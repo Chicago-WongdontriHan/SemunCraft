@@ -64,7 +64,7 @@ function aiSeatPicture(whole){
     scans:spots(scans.filter(s=>sameTeam(s.color,me))),meteors:spots(meteors),flareTiles:spots(flareTiles),
     elixir:pair(elixir[me]||0,elixir[foe]||0),mineTurns:pair(mineTurns[me]||0,mineTurns[foe]||0),goldSpent:pair(goldSpent[me]||0,goldSpent[foe]||0),
     springs:Object.fromEntries(Object.keys(springs).map(i=>[at(+i),springs[i]]).filter(e=>e[0]>=0)),
-    upgradesOn:upgradesAllowed(),upgrades:pair(upgrades[me]||{},upgrades[foe]||{}),research:pair(research[me]||null,research[foe]||null),
+    upgradesOn:upgradesAllowed(),realTime:rtOn(),upgrades:pair(upgrades[me]||{},upgrades[foe]||{}),research:pair(research[me]||null,research[foe]||null),
     orderLeft:pair(orderLeft[me],ORDER_BUDGET),maxTurns:300});
   return{state,at,back,own};
 }

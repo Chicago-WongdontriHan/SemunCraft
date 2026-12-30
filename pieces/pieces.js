@@ -260,23 +260,18 @@ PIECE_TEAMS.n={body:'#9DB3C4',shade:'#7F96A8',ring:'#A39E94',line:'#3A2614',halo
 for(const c of 'ru')PIECE_TINTS[c]=new Proxy({},{get:()=>[PIECE_TEAMS[c].body,PIECE_TEAMS[c].shade]});
 PIECE_TINTS.n={scarecrow:['#9DB3C4','#7F96A8']};
 
-// The King once his side has Masonry (the user, 2026-12-28): a mural crown, the battlement of stone and gold that is
-// heraldry's crown for builders, a little tower at each side in place of his sceptre, and a gold medal
+// The King once his side has Masonry (the user, 2026-12-28; redrawn 2026-12-29 "in more elegant way", put
+// together by the user from four drawn): the plain King in an arched imperial crown, with a gold chain and a gold hem to his cape
 {
-  const king=PIECE_SHAPES.king;
-  const tower=x=>`M${x-10} 78 L${x-10} 57 H${x-5} V61 H${x-2.5} V57 H${x+2.5} V61 H${x+5} V57 H${x+10} L${x+10} 78 Z`;
-  const mural='M28 33 L26 8 H36 V15 H43.5 V6 H56.5 V15 H64 V8 H74 L72 33 Z';
+  const king=PIECE_SHAPES.king,gem=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="{gem}" stroke="{line}" stroke-width="1.6"/>`;
   PIECE_SHAPES['king-m']=Object.assign({},king,{
-    back:'',   // the towers stand where the sceptre would
-    halo:king.body+[21,79].map(x=>`<path d="${tower(x)}"/>`).join('')+`<path d="${mural}"/>`,
-    detail:king.detail
-      +'<path d="M50 66 V73" stroke="{line}" stroke-width="3"/><circle cx="50" cy="76" r="5" fill="{metal}" stroke="{line}" stroke-width="2.5"/><circle cx="50" cy="76" r="1.8" fill="{gem}"/>'
-      +[21,79].map(x=>`<path d="${tower(x)}" fill="#C9C2B4" stroke="{line}" stroke-width="3" stroke-linejoin="round"/>`
-        +`<path d="M${x-2.5} 73 V68 A2.5 2.5 0 0 1 ${x+2.5} 68 V73 Z" fill="{line}"/>`).join(''),
-    crown:`<path d="${mural}" fill="{metal}" stroke="{line}" stroke-width="3.5" stroke-linejoin="round"/>`
-      +'<path d="M28 25 H72" stroke="{line}" stroke-width="2.5"/><path d="M36 19 H43 M57 19 H64" stroke="{line}" stroke-width="1.8" stroke-linecap="round"/>'
-      +[[39,29],[50,29],[61,29]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="{gem}" stroke="{line}" stroke-width="2"/>`).join('')
-      +pieceStroke('M50 -3 V12 M44 3 H56','{metal}',4)});
+    detail:king.detail+'<path d="M23.4 80 H38 M62 80 H76.6" stroke="{metal}" stroke-width="3"/>'
+      +pieceStroke('M36 62 C38 76 62 76 64 62','{metal}',2.6)+gem(50,73.5,3.4),
+    crown:pieceStroke('M50 2 V13 M45.4 6 H54.6','{metal}',4)
+      +'<path d="M35 33 C28 24 33 12 50 13 C67 12 72 24 65 33 Z" fill="{cape}" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+      +pieceStroke('M35.5 31 C31 21 38 13.5 50 14 C62 13.5 69 21 64.5 31 M50 14 V30','{metal}',3.2)
+      +'<path d="M34 33.5 L33 27 H67 L66 33.5 Z" fill="{metal}" stroke="{line}" stroke-width="3.2" stroke-linejoin="round"/>'
+      +[41,50,59].map(x=>gem(x,30.2,2)).join('')});
   for(const c of 'wb')PIECE_TINTS[c]['king-m']=PIECE_TINTS[c].king;
 }
 // what a type of `color` is drawn as while it moves or falls, when only its type is known

@@ -186,9 +186,11 @@ const TERRAIN_ART={
     +scStroke('M44 30 C44 25 46 21 49 17','#DFFBE6',2.6,SC_CLEAR)
     +scDot(20,50,3.6,'#9AF0B4','#12351C',2.4)+scDot(80,54,3,'#9AF0B4','#12351C',2.4),
   // the gold mine: a boulder full of gold with a pickaxe struck into it (the user, 2026-12-29: "more like a gold rock with
-  // mining tool"; before that day a hill with a round coin, then a tunnel). The gold is in rough lumps, never round
+  // mining tool"; before that day a hill with a round coin, then a tunnel). The gold is in rough lumps, never round.
+  // Drawn inside a clear margin, the pickaxe too, as the spring is ("should not touch the tile border")
   mine:
-    scShape('M4 78 L9 55 L24 41 L45 36 L68 39 L86 50 L96 72 L91 92 L70 96 L28 96 L9 92 Z','#7C7672','#221A18',4)
+    '<g transform="translate(50 51) scale(.82) translate(-50 -48)">'
+    +scShape('M4 78 L9 55 L24 41 L45 36 L68 39 L86 50 L96 72 L91 92 L70 96 L28 96 L9 92 Z','#7C7672','#221A18',4)
     +scShape('M24 41 L45 36 L68 39 L58 52 L34 55 Z','#A39C97','#A39C97',0)
     +scStroke('M9 57 L34 55 L58 52 L86 51 M34 55 L28 74 M58 52 L66 70','#5A5350',2.6,SC_CLEAR)
     +scShape('M30 60 L41 50 L54 54 L58 67 L47 77 L33 73 Z','#F6C233','#5A3C0A',3.6)
@@ -198,9 +200,9 @@ const TERRAIN_ART={
     +scShape('M35 84 L45 80 L54 86 L48 94 L37 93 Z','#F6C233','#5A3C0A',3.2)+scStroke('M40 86 L45 84','#FFF0A6',2.6,SC_CLEAR)
     +scShape('M12 53 L18 47 L25 50 L21 58 Z','#FFD24A','#5A3C0A',2.8)
     +'<g transform="translate(47 27) rotate(52)">'
-    +scShape('M-4 -46 L4 -46 L4.6 8 L-4.6 8 Z','#A86B34','#2A1A10',3.4)+scStroke('M-.8 -42 V-10','#D29A5C',2.4,SC_CLEAR)
+    +scShape('M-4 -42 L4 -42 L4.6 8 L-4.6 8 Z','#A86B34','#2A1A10',3.4)+scStroke('M-.8 -38 V-10','#D29A5C',2.4,SC_CLEAR)
     +scShape('M-33 16 C-22 -1 -10 -5 0 -5 C10 -5 22 -1 33 16 C20 8 10 7 0 7 C-10 7 -20 8 -33 16 Z','#C3CDD6','#1B222B',3.6)
-    +scStroke('M-22 5 C-14 0 -7 -1 0 -1','#F4F8FB',2.6,SC_CLEAR)+'</g>',
+    +scStroke('M-22 5 C-14 0 -7 -1 0 -1','#F4F8FB',2.6,SC_CLEAR)+'</g></g>',
   // the open sea of a campaign stage: deep water, darker than the shallows the pieces stand in, and rolling
   sea:
     '<rect width="100" height="100" fill="#0C2A55"/><path d="M0 0 H100 V34 C84 44 70 24 50 34 C30 44 16 24 0 34 Z" fill="#123A70"/>'

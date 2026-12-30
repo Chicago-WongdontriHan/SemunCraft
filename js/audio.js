@@ -114,7 +114,7 @@ const SFX={
     sfxTone({f:170,to:60,t,d:.2,vol:1});sfxNoise({t,d:.14,vol:.55,attack:.003,filters:[['lowpass',1300]]});
     [.07,.13,.2].forEach((o,k)=>sfxTone({type:'triangle',f:420-k*70,to:240,t:t+o,d:.05,vol:.25}));},
   bolt:   ()=>{const t=getAudioCtx().currentTime+.01;
-    sfxTone({f:880,to:1480,glide:.3,t,d:.34,vol:.2,attack:.05,vib:[9,.01]});sfxBell(1568,t+.36,.5,.26);sfxBell(2093,t+.4,.4,.14);},
+    sfxTone({f:760,to:1900,glide:.18,t,d:.22,vol:.2,attack:.02});sfxBell(1568,t+.21,.4,.26);sfxBell(2093,t+.24,.3,.14);},
   zap:    ()=>{const t=getAudioCtx().currentTime+.005;
     [0,.06,.12].forEach((o,k)=>{sfxNoise({t:t+o,d:.07,vol:.5-k*.1,attack:.002,filters:[['highpass',1900]]});sfxTone({type:'sawtooth',f:1500-k*250,to:180,t:t+o,d:.09,vol:.22,low:3800,attack:.002});});},
   smite:  ()=>{const t=getAudioCtx().currentTime+.005;

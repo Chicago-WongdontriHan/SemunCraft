@@ -74,7 +74,7 @@ function fxSlash(x,y,ang,r,color,ms){
   const cx=x-Math.cos(ang)*R*.75,cy=y-Math.sin(ang)*R*.75,deg=ang*180/Math.PI;
   fxRun(ms||230,k=>{e.setAttribute('transform',fxAt(cx,cy,deg-55+85*Math.min(1,k*1.8),.75+.35*k));e.setAttribute('opacity',Math.min(1,k*6)*(1-fxPart(k,.45,1)));},()=>e.remove());
 }
-// a cross of light, on what the bishop's or the King's blow lands on
+// a cross of light, on what the King's blow lands on
 function fxCross(x,y,r,color,ms){
   const R=sqPx*r,w=R*.3,g=fxEl('g',{opacity:0});
   fxEl('path',{d:'M'+-w+' '+-R+'H'+w+'V'+-w*1.6+'H'+R*.75+'V'+w*.4+'H'+w+'V'+R+'H'+-w+'V'+w*.4+'H'+-R*.75+'V'+-w*1.6+'H'+-w+'Z',fill:color,stroke:'#fff','stroke-width':Math.max(1,sqPx*.03),'stroke-linejoin':'round'},g);
@@ -113,34 +113,41 @@ const STRIKES={
       setTimeout(cb,90);
     });
   },
-  // a drop of green light from the crook, with a tail of motes, that opens into a cross
+  // he draws back and thrusts the crook at the enemy: a blade of green light darts off it and breaks into splinters.
+  // Nothing like the heal below, and no + in it, which is the heal's own sign (the user, 2026-12-29)
   bishop(i,at,a,t,cb){
-    const p=fxTip(a),g=fxEl('g',{}),motes=[];
-    fxEl('circle',{r:sqPx*.17,fill:'#5CF088',opacity:.35},g);fxEl('circle',{r:sqPx*.1,fill:'#7CFFA0'},g);fxEl('circle',{r:sqPx*.05,fill:'#fff'},g);
-    for(let k=0;k<9;k++)motes.push(fxEl('circle',{fill:'#8CFFB0',opacity:0}));
-    fxBody(i,[{transform:'none'},{transform:'translate(0,-5%) rotate(-3deg)',offset:.3},{transform:'none'}],360);
-    fxStar(p.x,p.y,.24,'#CFFFDC',220);SFX.bolt();
-    const pos=k=>{const e=k*k*(3-2*k),d=Math.hypot(t.sx-p.x,t.sy-p.y)||1,w=Math.sin(k*Math.PI*2)*sqPx*.1;return[p.x+(t.sx-p.x)*e-(t.sy-p.y)/d*w,p.y+(t.sy-p.y)*e+(t.sx-p.x)/d*w];};
-    fxRun(380,k=>{
-      const[x,y]=pos(k);g.setAttribute('transform',fxAt(x,y,0,.8+.3*Math.sin(k*20)));
-      motes.forEach((m,n)=>{const b=k-(n+1)*.045;if(b<=0)return;const[mx,my]=pos(b);m.setAttribute('cx',mx);m.setAttribute('cy',my);m.setAttribute('r',sqPx*.06*(1-n/10));m.setAttribute('opacity',.7*(1-n/9));});
-    },()=>{g.remove();motes.forEach(m=>m.remove());fxCross(t.sx,t.sy,.42,'#5CF088');fxRing(t.sx,t.sy,.5,'#8CFFB0',300);setTimeout(cb,80);});
+    const p=fxTip(a),d=Math.hypot(t.sx-p.x,t.sy-p.y)||1,ux=(t.sx-p.x)/d,uy=(t.sy-p.y)/d,deg=Math.atan2(uy,ux)*180/Math.PI,q=sqPx,side=ux<0?-1:1;
+    fxBody(i,[{transform:'none'},{transform:fxMove(-ux*q*.14,-uy*q*.14,-side*13),offset:.3},{transform:fxMove(ux*q*.24,uy*q*.24,side*17),offset:.48},{transform:fxMove(ux*q*.18,uy*q*.18,side*11),offset:.68},{transform:'none'}],460);
+    const g=fxEl('g',{opacity:0});
+    fxEl('path',{d:'M'+q*.3+' 0 L'+-q*.05+' '+-q*.11+' L'+-q*.7+' 0 L'+-q*.05+' '+q*.11+' Z',fill:'#2FBF62',opacity:.75},g);
+    fxEl('path',{d:'M'+q*.24+' 0 L0 '+-q*.05+' L'+-q*.4+' 0 L0 '+q*.05+' Z',fill:'#E4FFEC'},g);
+    let sung=false;
+    fxRun(400,k=>{                           // it leaves as the crook comes forward
+      const f=fxPart(k,.46,1);if(f<=0)return;
+      if(!sung){sung=true;SFX.bolt();}
+      g.setAttribute('opacity',1);g.setAttribute('transform',fxAt(p.x+ux*d*f,p.y+uy*d*f,deg,1));
+    },()=>{
+      g.remove();fxRing(t.sx,t.sy,.45,'#8CFFB0',260);
+      const bits=[-70,-42,-18,12,38,66].map((o,n)=>({r:(deg+o)*Math.PI/180,o:deg+o,l:.3+.2*meteorNoise(n*3+1),e:fxEl('path',{d:'M'+q*.16+' 0 L0 '+-q*.04+' L'+-q*.1+' 0 L0 '+q*.04+' Z',fill:n%2?'#5CF088':'#E4FFEC'})}));   // splinters, on past what it struck
+      fxRun(300,k=>{const e=1-(1-k)*(1-k);bits.forEach(b=>{b.e.setAttribute('transform',fxAt(t.sx+Math.cos(b.r)*q*(.08+b.l*e),t.sy+Math.sin(b.r)*q*(.08+b.l*e),b.o,1.25-.7*k));b.e.setAttribute('opacity',1-fxPart(k,.55,1));});},()=>bits.forEach(b=>b.e.remove()));
+      setTimeout(cb,90);
+    });
   },
-  // the crook lifts, light runs to the friend and falls on them from above, with small crosses rising through it
+  // he stands tall and holds the crook up, and light comes down on the friend, small crosses rising through it
   heal(i,at,a,t,cb){
-    const p=fxTip(a),bead=fxEl('circle',{r:sqPx*.09,fill:'#B9FFCB',opacity:0}),g=fxEl('g',{opacity:0}),w=sqPx*.34;
+    const p=fxTip(a),g=fxEl('g',{opacity:0}),w=sqPx*.34;
     fxEl('path',{d:'M'+(t.sx-w*.6)+' '+(t.sy-sqPx*.95)+' H'+(t.sx+w*.6)+' L'+(t.sx+w)+' '+(t.sy+sqPx*.35)+' H'+(t.sx-w)+' Z',fill:'#8CFFB0',opacity:.4},g);
     fxEl('ellipse',{cx:t.sx,cy:t.sy+sqPx*.35,rx:w*1.15,ry:w*.4,fill:'#B9FFCB',opacity:.6},g);
     const signs=[0,1,2,3,4].map(k=>({e:fxEl('path',{d:'M0 -5V5M-5 0H5',stroke:'#fff','stroke-width':3.6,'stroke-linecap':'round'},g),x:t.sx+(k/4-.5)*w*1.7,off:meteorNoise(k*13)}));
-    fxBody(i,[{transform:'none'},{transform:'translate(0,-6%)',offset:.35},{transform:'none'}],480);
-    fxStar(p.x,p.y,.26,'#DFFFE8',260);
+    fxBody(i,[{transform:'none'},{transform:'translate(0,-10%) scale(1.04,1.08)',offset:.3},{transform:'translate(0,-10%) scale(1.04,1.08)',offset:.7},{transform:'none'}],600);
+    const halo=fxEl('circle',{cx:p.x,cy:p.y,r:1,fill:'#DFFFE8'});
     let told=false;
     fxRun(620,k=>{
-      const f=fxPart(k,.05,.34);bead.setAttribute('cx',p.x+(t.sx-p.x)*f);bead.setAttribute('cy',p.y+(t.sy-sqPx*.6-p.y)*f-Math.sin(f*Math.PI)*sqPx*.4);bead.setAttribute('opacity',f>0&&f<1?1:0);
-      g.setAttribute('opacity',fxPart(k,.3,.42)*(1-fxPart(k,.78,1)));
-      signs.forEach(s=>{const u=(fxPart(k,.3,1)*1.4+s.off)%1;s.e.setAttribute('transform',fxAt(s.x,t.sy+sqPx*(.3-1.05*u),0,sqPx/62));s.e.setAttribute('opacity',Math.sin(u*Math.PI));});
+      const f=fxPart(k,0,.3),o=1-fxPart(k,.65,.9);halo.setAttribute('cy',p.y-sqPx*.1*f);halo.setAttribute('r',sqPx*(.06+.16*f));halo.setAttribute('opacity',.7*f*o);
+      g.setAttribute('opacity',fxPart(k,.2,.36)*(1-fxPart(k,.78,1)));
+      signs.forEach(s=>{const u=(fxPart(k,.2,1)*1.4+s.off)%1;s.e.setAttribute('transform',fxAt(s.x,t.sy+sqPx*(.3-1.05*u),0,sqPx/62));s.e.setAttribute('opacity',Math.sin(u*Math.PI));});
       if(k>.62&&!told){told=true;flashSq(at,'heal-flash');cb();}
-    },()=>{bead.remove();g.remove();if(!told)cb();});
+    },()=>{halo.remove();g.remove();if(!told)cb();});
   },
   // the stone of her sceptre gathers light and looses a fork of lightning
   queen(i,at,a,t,cb){

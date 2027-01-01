@@ -44,6 +44,11 @@ ok('on a board with fog nobody of Black\'s is in sight at the start',()=>{
   }
   assert(fogs>=3);
 });
+ok('the button after a film starts a lesson that is there',()=>{
+  const line=fs.readFileSync(path.join(__dirname,'../js/tutorial.js'),'utf8').match(/const TUT_TRY=.*/)[0],b=vm.createContext({});
+  vm.runInContext(line+'\nthis.T=TUT_TRY;',b);
+  for(const l of L)for(const st of l.stages)if(st.film)assert(L.some(x=>x.id===b.T[st.film].id&&x.group==='pieces'),st.film);
+});
 ok('the merging film shows the merges the game makes, each one once',()=>{
   const film=fs.readFileSync(path.join(__dirname,'../js/utils/merge-film.js'),'utf8'),act=fs.readFileSync(path.join(__dirname,'../js/actions.js'),'utf8').replace(/\r/g,'');
   const b=vm.createContext({elixir:{w:9},elixirCost:()=>0});

@@ -9,7 +9,7 @@
 // stages: the guided board, then, for some, a challenge: a puzzle with a turn limit, never asked for unless it is picked.
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (null = none), elixir, upgrades (the ones
 // that can be researched, true for all; without it the panel is away), upgradePick and has (already researched). `reach`
-// names your piece whose range is marked. Pieces: {type,r,c} plus hp, mana, fortified, first:false (no 2-square first
+// names your piece whose range is marked, `watch` a part of the page to light up. Pieces: {type,r,c} plus hp, mana, fortified, first:false (no 2-square first
 // move), dummy (never fires: only a challenge's targets are, so that nobody learns the enemy is harmless), ai ('hunt', 'march' or 'pace'; holds and fires without one).
 // A prompt: guide(), the step to show as js/utils/stage-guide.js takes it ({do, from, to, text}), read off the board each
 // time, so that another way round is followed too, or null when the board has gone past helping; and done(c), where
@@ -157,12 +157,12 @@ const TUT_LESSONS=[
          :{do:'use',from:b,btn:'#btn-special',name:'your bishop',press:'Scry',then:tAt(2,3),text:'Scry lights up a 3x3 for 2 turns. It costs 2 mana.'};},
        done:c=>c.ev('scry').length>0&&c.ready}]}]},
   {id:'economy',group:'moves',title:'Mine and Spring',sub:'More Gold, and Elixir',
-   stages:[{film:'elixir',board:{cols:5,rows:5,gold:1,tiles:[[2,1,'mine'],[2,3,'spring']]},
+   stages:[{film:'elixir',watch:'#resources',board:{cols:5,rows:5,gold:1,tiles:[[2,1,'mine'],[2,3,'spring']]},
      white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:1,first:false},{type:'pawn',r:3,c:3,first:false}],black:[],
      prompts:[
-      {guide:()=>pieces[tAt(2,1)]?gSkip('End your turn: the mine pays while the pawn stays.'):gWalk(tPlain().find(i=>i!==tAt(2,3)),at=>at===tAt(2,1),'A pawn standing on a gold mine earns you more Gold.'),
+      {guide:()=>pieces[tAt(2,1)]?gSkip('End your turn and watch your Gold grow in the glowing panel.'):gWalk(tPlain().find(i=>i!==tAt(2,3)),at=>at===tAt(2,1),'A pawn on a gold mine earns more Gold. Watch the glowing panel.'),
        done:c=>minesHeld('w')>=1&&mineTurns.w>=1&&c.ready},
-      {guide:()=>pieces[tAt(2,3)]?gSkip('End your turn: the spring pays while the pawn stays.'):gWalk(tPlain().find(i=>i!==tAt(2,1)),at=>at===tAt(2,3),'Now the spring. It gives Elixir, which buys the strongest pieces.'),
+      {guide:()=>pieces[tAt(2,3)]?gSkip('End your turn and watch your Elixir grow in the glowing panel.'):gWalk(tPlain().find(i=>i!==tAt(2,1)),at=>at===tAt(2,3),'Now the spring: Elixir buys the strongest pieces. Watch the glowing panel.'),
        done:c=>elixir.w>0&&c.ready},
      ]},
     {title:'Buy a Siege Tower',board:{cols:7,rows:7,elixir:0.5,tiles:[[3,5,'spring']],obstacles:[[5,1],[5,2],[5,3],[5,4]]},
@@ -324,6 +324,6 @@ const TUT_LESSONS=[
 // The three pages of Advanced Tutorials
 const TUT_GROUPS=[
   {id:'moves',name:'Moves',icon:'♟',sub:'Ambush, Fog, Gold and Elixir'},
-  {id:'pieces',name:'Pieces',icon:'♛',sub:'What merges into what, and how each one strikes'},
+  {id:'pieces',name:'Pieces',icon:'♛',sub:'Try the pieces from the films yourself'},
   {id:'upgrades',name:'Upgrades',icon:'⬆',sub:'All seven, for games outside the campaign'},
 ].map(g=>({...g,lessons:TUT_LESSONS.filter(l=>l.group===g.id)}));

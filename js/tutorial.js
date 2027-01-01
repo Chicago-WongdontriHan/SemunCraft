@@ -133,11 +133,15 @@ function tutNextLesson(){
   const g=TUT_GROUPS.find(x=>x.id===tutLesson.group);
   return g&&g.lessons[g.lessons.indexOf(tutLesson)+1]||null;
 }
-function tutNextLabel(){const l=tutNextLesson();return l?'Next: '+l.title+' ›':'📖 Advanced Tutorials';}
+// a film has just shown some pieces: what comes next is trying them, from the first of them on (the user, 2027-01-01)
+const TUT_TRY={basic:{id:'bishop',what:'bishop, queen, rook'},elixir:{id:'tower',what:'Siege Tower, Guardian, Paladin, Mage'}};
+function tutTry(){const st=tutStageDef();return st&&st.film&&tutState==='done'?TUT_TRY[st.film]:null;}
+function tutNextLabel(){const l=tutNextLesson();return tutTry()?'♛ Try These Pieces':l?'Next: '+l.title+' ›':'📖 Advanced Tutorials';}
 // the card's first button: on to the next, or this challenge again
 function tutPrimary(){tutWhenIdle(()=>{
   if(!tutLesson)return;
   if(tutState==='lost'){tutLoadStage();return;}
+  if(tutTry()){tutStartLesson(tutTry().id);return;}
   const l=tutNextLesson();
   if(l)tutStartLesson(l.id);else tutShowMenu();
 });}
@@ -171,6 +175,7 @@ function tutNow(){return{ev:t=>tutEvents.slice(tutPromptFrom).filter(e=>e.type==
 // has just settled, a pick on an upgrade's card)
 let tutSaid='';
 function tutPoll(){
+  tutWatch();
   if(!tutLesson||!isTutorialActive())return;
   const st=tutStageDef();if(!st)return;
   if(tutState==='play'&&!st.check){
@@ -192,6 +197,12 @@ function tutDone(){
   if(!tutStageDef().film){tutShowResult();return;}
   clearTimeout(tutClearTimer);
   tutClearTimer=setTimeout(()=>{const st=tutStageDef();if(st&&st.film&&tutState==='done')showMergeFilm(st.film,()=>tutShowResult(0));},1100);
+}
+// the part of the page a guided board asks to watch, lit while it is played (`watch` in js/utils/lessons.js)
+function tutWatch(){
+  const st=tutStageDef(),at=st&&!st.check&&st.watch;
+  document.querySelectorAll('.tut-watch').forEach(e=>{if(!at||!e.matches(at))e.classList.remove('tut-watch');});
+  if(at)document.querySelector(at).classList.add('tut-watch');
 }
 // the step to show on the board now (guideNow in js/utils/stage-guide.js), or null
 function tutGuideNow(){
@@ -248,6 +259,7 @@ function tutShowResult(wait=900){
     at('stage').textContent=tutTitle();
     at('text').innerHTML=tutResultText(st,lost,campaignDefeat);at('text').style.display=at('text').innerHTML?'':'none';
     at('next').textContent=lost?'↺ Try again':tutNextLabel();
+    if(tutTry())at('next').insertAdjacentHTML('beforeend','<small>'+(first?'Advanced Tutorials: ':'')+tutTry().what+'</small>');
     at('next').className='go-btn '+(first?'secondary':'primary');
     at('campaign').style.display=first?'':'none';
     at('challenge').style.display=tutState==='done'&&tutLesson.stages[1]?'':'none';
@@ -450,7 +462,7 @@ function tutEnd(){
   tutHideList();tutHideCleared();closeMergeFilm(true);
   if(tutTimer){clearInterval(tutTimer);tutTimer=null;}
   if(tutQueued){clearInterval(tutQueued);tutQueued=null;}
-  tutLesson=null;
+  tutLesson=null;tutWatch();
   over=true;
   syncSkillTip();   // the guide's words go too
 }

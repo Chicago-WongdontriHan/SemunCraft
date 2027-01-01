@@ -110,7 +110,7 @@ function onlineOpen(path,onEvent){
 }
 function onlineConnect(path,onEvent,protocols){
   let ws;
-  if(path.startsWith('/room/'))path+='&clock=1&lobby=1&big=1&rt=1'+(typeof matchSaveQuery==='function'?matchSaveQuery():'');   // this page knows the turn clock, the waiting room, games of 3 and 4, and real time (js/utils)
+  if(path.startsWith('/room/'))path+='&clock=1&lobby=1&big=1&rt=1';   // this page knows the turn clock, the waiting room, games of 3 and 4, and real time (js/utils)
   turnClock=null;turnClockNote='';
   try{ ws=new WebSocket(onlineServer()+path,protocols); }catch(e){ setTimeout(()=>onEvent({type:'srv',event:'closed',opened:false}),0); return; }
   onlineWs=ws;
@@ -200,7 +200,7 @@ function pvpLobbyBack(){
 function pvpShowHome(msg,col){
   pvpShowView('pvp-home');
   document.getElementById('pvp-name-input').value=pvpDeviceName();
-  acctRender(); frRender(); matchSaveShown();
+  acctRender(); frRender();
   setPvpLobbyStatus(msg||'',col);
 }
 function pvpShowWait(title,invite,backTo){
@@ -528,7 +528,6 @@ function pvpBegin(ev){
   wrSides=sides||null; pvpDealtMap=map||null;
   pvpOpponent=opponent||''; pvpOpponentIcon=opponentIcon||null;
   bigSet(ev); pvpSetCheat(ev.cheat!==false);
-  if(typeof matchSaveBegin==='function')matchSaveBegin(ev);
   pvpRole=role; pvpActive=true; conn=ONLINE_CONN;
   frAsked=null; frSyncBusy();   // friends see you playing now
   document.getElementById('pvp-lobby').classList.remove('show');
@@ -558,7 +557,6 @@ function pvpInGame(ev){
 }
 function pvpMatchEnded(why,theyLeft){
   const wasOver=over;
-  if(theyLeft&&typeof matchSaveHold==='function')matchSaveHold();   // the match still has to go up (js/utils/match-replays.js)
   pvpActive=false; onlineClose();
   over=true; setStatus(why); render(); syncUI();
   if(!wasOver)showGameOver(theyLeft?'win':'draw');

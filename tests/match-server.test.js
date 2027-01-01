@@ -721,60 +721,14 @@ async function playersList(){
   await account('POST','/me/delete',a);
   check(!(await account('GET','/players',boss)).body.players.some(p=>p.name===name),'a deleted account is off the list');
 }
-// online matches saved for the developer (server/utils/matches.js): only when both players agreed, and only for the developer
-async function savedMatches(){
-  const boss=idToken('test-reader'),run=crypto.randomBytes(3).toString('hex'),a=idToken('match-'+run),name='Mat '+run,guest='Gus '+run;
-  const data=n=>'0'+Buffer.from(JSON.stringify({run,n,pad:'x'.repeat(40)})).toString('base64url');
-  check((await account('GET','/matches')).status===401,'a guest may not see the matches');
-  const no=await account('GET','/matches',a);
-  check(no.status===403&&!no.body.matches,'nor may another account');
-  check((await account('GET','/matches/1',a)).status===403,'nor one of them');
-  const pre=await fetch(HTTP+'/matches/1',{method:'OPTIONS',headers:{Origin:'https://chicago-wongdontrihan.github.io'}});
-  check(pre.status===204,'the game\'s page may ask for one (CORS)');
-  await account('POST','/me/name',a,{name});
-  const send=(p,n,more)=>p.ws.send(JSON.stringify({type:'match-save',data:data(n),win:'w',turns:12,theme:'desert',...more}));
-  const signed=['semuncraft','auth.'+a];
-  // Find Match's kind of room; White signed in, Black a guest
-  const pair=async(hostMore,guestMore)=>{
-    const host=connect('/room/new?name=Nobody&uid=forged'+hostMore,signed),{code}=await host.event('joined');
-    const other=connect('/room/'+code+'?role=guest&name='+encodeURIComponent(guest)+guestMore);
-    const starts=await Promise.all([host.event('start'),other.event('start')]);
-    return {host,other,saves:starts.map(s=>s.saves)};
-  };
-  const both=await pair('&save=1','&save=1');
-  check(both.saves.every(s=>s===true),'both agreed: both are told the match is to be saved');
-  send(both.host,'both');send(both.host,'twice');
-  await quiet(300);
-  check(!both.other.inbox.some(m=>m.type==='match-save'),'the other player is not sent the saved match');
-  const one=await pair('&save=1','');
-  check(one.saves.every(s=>!s),'one did not agree: neither page is to send it');
-  send(one.host,'one');
-  const neither=await pair('','');send(neither.host,'neither');
-  // a waiting room: White leaves, and Black sends it after the room has forgotten the match
-  const h=connect('/room/new?lobby=1&save=1&name=Hana'+run,['semuncraft']),{code}=await h.event('joined');
-  const g=connect('/room/'+code+'?role=guest&lobby=1&save=1',signed);await g.event('joined');
-  const w=connect('/room/'+code+'?role=guest&lobby=1&save=1&watch=1');await w.event('joined');
-  h.ws.send(JSON.stringify({type:'start'}));
-  const started=await g.event('start');await w.event('start');
-  check(started.saves===true,'a hosted match is saved too');
-  send(w,'watcher');
-  h.ws.close();await g.event('left');
-  send(g,'left',{win:'b',turns:-4,theme:'moon'});send(both.host,'bad',{data:'<b>'});
-  await quiet(500);
-  for(const p of [both.host,both.other,one.host,one.other,neither.host,neither.other,g,w])p.ws.close();
-  await account('POST','/me/name',boss,{name:'Reader Test'});
-  const list=await account('GET','/matches',boss);
-  if(list.status===403){console.log('note: no comment_reader here, so the list of matches was not tried');await account('POST','/me/delete',a);return;}
-  const mine=list.body.matches.filter(m=>m.w===name||m.b===name);
-  check(mine.length===2,'only the matches both agreed to are kept, each once ('+mine.length+')');
-  const [late,first]=mine;
-  check(first&&first.w===name&&!first.wGuest&&first.b===guest&&first.bGuest&&first.win==='w'&&first.turns===12&&first.theme==='desert','under the names the server knows: '+JSON.stringify(first));
-  check(late&&late.b===name&&late.w==='Hana'+run&&late.win==='b'&&late.turns===1&&late.theme==='forest','and one sent after the other left, tidied: '+JSON.stringify(late));
-  check(!/match-|forged|"data"/.test(JSON.stringify(list.body)),'the list has no account IDs and no games');
-  check((await account('GET','/matches/'+first.id,boss)).body.data===data('both'),'the developer reads one');
-  check((await account('GET','/matches/999999999',boss)).status===404,'one that is not there is gone');
-  await account('POST','/me/delete',a);
-  check(!(await account('GET','/matches',boss)).body.matches.some(m=>m.w===name||m.b===name),'deleting an account deletes its matches');
+// online matches are not saved (they were for part of 2027-01-01), whatever an older page asks for
+async function nothingSaved(){
+  const host=connect('/room/new?save=1'),{code}=await host.event('joined'),guest=connect('/room/'+code+'?role=guest&save=1');
+  const starts=await Promise.all([host.event('start'),guest.event('start')]);
+  check(starts.every(s=>!s.saves),'an older page is not told to send its match');
+  const res=await fetch(HTTP+'/matches');
+  check(!/"matches"/.test(await res.text()),'and there is no list of them');
+  host.ws.close();guest.ws.close();
 }
 async function origins(){
   check(await upgradeStatus('https://example.com')===403,'another site is refused');
@@ -783,7 +737,7 @@ async function origins(){
 }
 
 (async()=>{
-  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['saved matches',savedMatches],['turn clock',turnClock],['players',playersList],['comments',comments],['origins',origins]]){
+  for(const [name,t] of [['invite and join',inviteAndJoin],['wrong code',wrongCode],['find match',findMatch],['open rooms',openRooms],['room passwords',lockedRooms],['real time',realTime],['waiting room',waitingRoom],['three and four',bigRooms],['AI seats',aiSeats],['accounts',accounts],['friends',friends],['replays',replays],['nothing saved',nothingSaved],['turn clock',turnClock],['players',playersList],['comments',comments],['origins',origins]]){
     try{await t();}catch(e){failures++;console.log('FAIL',name+':',e.message);}
   }
   console.log((failures?failures+' of ':'all ')+checks+' checks'+(failures?' failed':' passed')+' against '+SERVER);

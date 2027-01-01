@@ -99,7 +99,7 @@ function acctMenus(){
   const out=signed||!!acctUser;
   el('set-signout').style.display=out?'':'none';
   el('set-signin').style.display=out||busy?'none':'';
-  el('set-read').style.display=el('set-players').style.display=el('set-matches').style.display=inNow&&acctReader?'':'none';
+  el('set-read').style.display=el('set-players').style.display=inNow&&acctReader?'':'none';
   el('set-reset').disabled=busy;   // whose progress it is isn't known yet
 }
 

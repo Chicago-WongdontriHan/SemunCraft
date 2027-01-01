@@ -3,8 +3,8 @@
 // Firebase token's 'sub', auth.js), the name they chose, that name's key (nameKey in protocol.js,
 // unique, so no two accounts share a name), the icon they picked (cleanIcon) and when the row was made and last renamed; and beside it
 // the friends table (friends.js) and the campaign and tutorial progress (progress.js) with the time played (playtime.js). Nothing else: no
-// email, no ratings, and no games but the replays a player chose to share (replays.js) and the online matches both players let be saved (matches.js). Guests have no row. A player who deletes their account (js/account.js)
-// deletes their row, friendships, progress, time played, shared replays and saved matches, and their name is free again.
+// email, no ratings, and no games but the replays a player chose to share (replays.js). Guests have no row. A player who deletes their account (js/account.js)
+// deletes their row, friendships, progress, time played and shared replays, and their name is free again.
 // match-server.js calls these methods directly (Durable Object RPC): lookup on every signed-in
 // connection, claim, setIcon, progress and remove from the /me endpoints.
 //
@@ -22,7 +22,7 @@
 // 'replay' ({name}: a friend just sent one). 'friends' carries the replays friends sent, too.
 import { DurableObject } from 'cloudflare:workers';
 import { acceptFriend, areFriends, askFriend, createFriendsTable, forgetPlayer, friendIds, friendLists, playerNamed, removeFriend } from './friends.js';
-import { createMatchTable, dropOldMatches, forgetMatches, listMatches, readMatch, storeMatch } from './matches.js';
+import { createMatchTable, dropOldMatches, forgetMatches } from './matches.js';
 import { addPlaytime, createPlaytimeTable, forgetPlaytime, listPlayers } from './playtime.js';
 import { createProgressTable, forgetProgress, mergeProgress } from './progress.js';
 import { createReplayTables, dropReplay, forgetReplays, readReplay, replayInbox, sendReplay, storeReplay } from './replays.js';
@@ -107,14 +107,7 @@ export class Players extends DurableObject {
   shareReplay(uid, data) { return this.lookup(uid) === null ? { error: 'invalid' } : storeReplay(this.sql, uid, data); }
   replay(code) { return readReplay(this.sql, code); }
 
-  // an online match: in, from its room (room.js), and out, to the developer (match-server.js checks who asks)
-  async saveMatch(players, match) {
-    storeMatch(this.sql, players, match);
-    await this.alarm();
-  }
-  matches() { return listMatches(this.sql); }
-  match(id) { return readMatch(this.sql, id); }
-  // the only alarm here: the oldest saved match has had its time
+  // the only alarm here: an online match saved on 2027-01-01 has had its time (matches.js)
   async alarm() {
     const next = dropOldMatches(this.sql);
     if (next !== null) await this.ctx.storage.setAlarm(next);

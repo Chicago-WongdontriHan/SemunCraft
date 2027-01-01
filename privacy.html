@@ -6,7 +6,7 @@
 <title>SemunCraft · Privacy</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <!-- what SemunCraft keeps about players, for the game's own Sign in with Google (js/account.js) and
-     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js, progress.js, playtime.js, replays.js, matches.js and comments.js. -->
+     Google's sign-in screen, which links here. Keep it in step with server/utils/players.js, friends.js, progress.js, playtime.js, replays.js and comments.js. -->
 <style>
   body{margin:0;background:#1c2a12;color:#efe6c8;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;}
   main{max-width:680px;margin:0 auto;padding:28px 20px 48px;}
@@ -35,18 +35,15 @@ device, and gives you a friends list.</p>
   your browser loads Google's sign-in code from Google's servers.</li>
   <li>When you play online, the match server passes the moves between the two players and shows your
   typed name to your opponent and, if you host a room, on the Open Rooms list. It keeps none of this
-  after the game or the room ends, except a saved match (below). A room's password is kept only as a one-way scrambled form, and
+  after the game or the room ends. A room's password is kept only as a one-way scrambled form, and
   only while the room is open.</li>
 </ul>
 
-<h2>Saved online matches</h2>
+<h2>Online matches</h2>
 <ul>
-  <li>When an online match between two players ends, the match server saves its replay for the developer to watch, to help
-  balance the game: the moves, both players' names, who won and when, and, for a player who is signed in, their account ID.
-  Nobody else is shown it. Games against the computer and games of three or four are not saved.</li>
-  <li>You can turn this off with <b>Save my online matches</b> in the Multiplayer lobby. A match is saved only if both
-  players have it on, and not before you have been shown that switch.</li>
-  <li>The newest 500 matches are kept, each for 90 days at most, and then deleted.</li>
+  <li>Your online matches are not saved on the match server. For part of 1 January 2027, matches whose two players both had
+  "Save my online matches" on were. Any saved then are deleted within 90 days of being played, or when either player
+  deletes their account.</li>
 </ul>
 
 <h2>If you write a comment</h2>
@@ -68,7 +65,7 @@ device, and gives you a friends list.</p>
   left the tutorial, and when that last changed; and how long you have played while signed in: the total time, and when it began and
   last grew. The developer can see each player's name, progress and time played, to make the game better. Nobody else is shown that list.
   It does not keep your email address, your games or
-  anything else, except saved online matches (above), comments you send from Settings and the replays you choose to share: one you share by a short link or send to a friend
+  anything else, except comments you send from Settings and the replays you choose to share: one you share by a short link or send to a friend
   is kept, with both players' names in it, so that anyone with the link can watch it. Only your newest 100 are kept.</li>
   <li>While you are signed in with the game open, your friends see that you are online, or in a match.
   This is never stored. The game signs you in again each time you open it, until you sign out.</li>
@@ -80,7 +77,7 @@ device, and gives you a friends list.</p>
 
 <h2>Deleting your account</h2>
 <p>In the account menu on the title screen or the Multiplayer lobby, while signed in, choose <b>Delete account</b>. After you confirm with
-Google, the match server deletes your player name, icon, account ID, friends list, saved progress, time played, shared replays and the saved online matches you played while signed in, and Firebase deletes your sign-in
+Google, the match server deletes your player name, icon, account ID, friends list, saved progress, time played and shared replays, and Firebase deletes your sign-in
 account. Comments you sent while signed in stay, without your name. Your name becomes free for anyone to take. To clear what is stored on your device, clear this
 site's data in your browser's settings.</p>
 

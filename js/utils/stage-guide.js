@@ -85,7 +85,7 @@ function guideNow(){
 function guideTap(s){
   if(s.do==='skip')return{at:'#btn-skip',say:'Press <b>Skip turn</b>.'};
   if(s.do==='tip')return null;
-  if(s.do==='tap')return{at:s.to,say:s.say};
+  if(s.do==='show')return{at:s.to,say:''};   // only pointed out, in red: nothing to tap
   if(s.do==='research')return guideResearch(s);
   const held=pieceInHand()===s.from,names={siege:'Siege Tower',guardian:'Guardian',mage:'Mage',paladin:'Paladin'};
   if(s.corner!==undefined&&meteorMode)return{at:guideCorner(s.corner),say:'Tap where the four squares meet.'};
@@ -191,13 +191,14 @@ function syncStageGuide(){
   if(!el){if(ring)ring.hidden=true;}
   else{
     if(!ring){ring=document.createElement('div');ring.id='guide-ring';ring.setAttribute('aria-hidden','true');document.body.appendChild(ring);}
+    ring.classList.toggle('foe',s.do==='show');
     const r=el.getBoundingClientRect(),st=ring.style;
     st.left=r.left-3+'px';st.top=r.top-3+'px';st.width=r.width+6+'px';st.height=r.height+6+'px';ring.hidden=false;
   }
   if(!s){if(note)note.hidden=true;return false;}
   if(!note){note=document.createElement('div');note.id='guide-note';note.setAttribute('role','status');document.body.appendChild(note);}
   const key=s.text+(tap?tap.say:'');
-  if(note.dataset.key!==key){note.dataset.key=key;note.innerHTML='<p>'+s.text+(tap?' <i>'+tap.say+'</i>':'')+'</p><span class="tail"></span>';}
+  if(note.dataset.key!==key){note.dataset.key=key;note.innerHTML='<p>'+s.text+(tap&&tap.say?' <i>'+tap.say+'</i>':'')+'</p><span class="tail"></span>';}
   note.hidden=false;
   placeGuideNote(note,s,tap,el);
   return true;

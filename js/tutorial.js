@@ -23,7 +23,7 @@ let tutState='play';    // 'play', 'done' (the guided board finished), 'won' or 
 let tutFails=0;         // challenges failed in a row: the second try shows the hint
 let tutEvents=[];       // what the player did this stage: {type, info, piece, turn, n}
 let tutPromptFrom=0;    // the event count and turn the current prompt began at
-let tutPromptTurn=0;
+let tutPromptTurn=0,tutPromptAt=Date.now();
 let tutTurnSeen=0;      // the White turn whose start has been fully played out (tutWhiteTurn)
 let tutLastAct=0;       // when the player last did something (a merge ends its turn 0.7 s later)
 let tutTimer=null;
@@ -83,7 +83,7 @@ function tutLoadStage(){
   }));
   if(b.scarecrows)for(let i=0;i<(b.scarecrows===true?ROWS:b.scarecrows)*COLS;i++)   // true: the whole board; a number: that many rows from the top
     if(!pieces[i]&&!isTileBlocked(i))pieces[i]={type:'scarecrow',color:NEUTRAL,hp:STATS.scarecrow.hp,maxHp:STATS.scarecrow.maxHp};
-  tutState='play';tutPrompt=0;tutEvents=[];tutPromptFrom=0;tutPromptTurn=whiteTurnCount;
+  tutState='play';tutPrompt=0;tutEvents=[];tutPromptFrom=0;tutPromptTurn=whiteTurnCount,tutPromptAt=Date.now();
   tutTurnSeen=whiteTurnCount;tutLastAct=0;
   resetView();syncUI();render();resizeBoard();render();
   setStatus(ck?'Challenge — '+st.title:"White's turn");
@@ -170,7 +170,7 @@ function tutWhenIdle(fn){
 }
 
 // what a step's `done` and the guide read
-function tutNow(){return{ev:t=>tutEvents.slice(tutPromptFrom).filter(e=>e.type===t),turns:whiteTurnCount-tutPromptTurn,ready:tutReady()};}
+function tutNow(){return{ev:t=>tutEvents.slice(tutPromptFrom).filter(e=>e.type===t),turns:whiteTurnCount-tutPromptTurn,ms:Date.now()-tutPromptAt,ready:tutReady()};}
 // every 200 ms: a step finished, the turn line, and the guide's words where nothing else would redraw them (a turn that
 // has just settled, a pick on an upgrade's card)
 let tutSaid='';
@@ -181,7 +181,7 @@ function tutPoll(){
   if(tutState==='play'&&!st.check){
     const pr=st.prompts[tutPrompt];
     if(pr&&pr.done(tutNow())){
-      tutPrompt++;tutPromptFrom=tutEvents.length;tutPromptTurn=whiteTurnCount;
+      tutPrompt++;tutPromptFrom=tutEvents.length;tutPromptTurn=whiteTurnCount,tutPromptAt=Date.now();
       if(tutPrompt>=st.prompts.length)tutDone();else tutRenderCard();
     }
   }else if(tutState==='play'&&st.check&&!tutFails){

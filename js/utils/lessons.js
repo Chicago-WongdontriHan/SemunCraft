@@ -13,7 +13,7 @@
 // move), dummy (never fires: only a challenge's targets are, so that nobody learns the enemy is harmless), ai ('hunt', 'march' or 'pace'; holds and fires without one).
 // A prompt: guide(), the step to show as js/utils/stage-guide.js takes it ({do, from, to, text}), read off the board each
 // time, so that another way round is followed too, or null when the board has gone past helping; and done(c), where
-// c.ev(type) lists the events since the step began ('tap' is any touch), `opening` marks words that come before the first step, c.turns counts the turns and c.ready says your turn has settled.
+// c.ev(type) lists the events since the step began ('tap' is any touch), `opening` marks words that come before the first step, c.turns counts the turns, c.ms the time, and c.ready says your turn has settled.
 
 // ── helpers the lessons are written with ──
 function tutAll(color,type){const o=[];pieces.forEach((p,i)=>{if(p&&p.color===color&&(!type||p.type===type))o.push(i);});return o;}
@@ -85,8 +85,9 @@ const TUT_LESSONS=[
      goal:'Your goal: destroy the black King.',   // on the card all through, and said first (the user, 2027-01-01)
      outro:'Destroy the black King and you win. That is the whole game.',
      prompts:[
-      {opening:true,guide:()=>tB('king').length?{do:'tap',to:tB('king')[0],text:'Your goal: destroy the black King.',say:'Tap him to begin.'}:null,
-       done:c=>c.ev('tap').length>0},
+      // said, not tapped (the user: "tap the black king for what? that is confusing"): it goes on by itself, or at any touch
+      {opening:true,guide:()=>tB('king').length?{do:'show',to:tB('king')[0],text:'Your goal: destroy the black King.'}:null,
+       done:c=>c.ms>4500||c.ev('tap').length>0},
       {guide:()=>{const from=pieces[tAt(3,1)]&&pieces[tAt(3,1)].type==='pawn'?tAt(3,1):tW('pawn')[0];
          return gWalk(from,at=>at===tAt(2,1)||from!==tAt(3,1),'You move one piece a turn. Take this pawn to the ringed square.');},
        done:c=>c.turns>=1&&c.ready},

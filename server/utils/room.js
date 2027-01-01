@@ -29,11 +29,15 @@
 //                     away with 'password' until it matches ({wrong:true} once they gave one).
 //   &clock=1          the page knows the turn clock; with an older page in the game there is none
 //   &rt=1            the page knows real time (realtime.js); an older one is told 'full' by a room set to it
+//   &save=1           this player lets their matches be saved for the developer (matches.js); 'start' says whether
+//                     this one is to be (saves), which takes both, and then a page sends it as {type:'match-save'}
+//   &uid=...          from match-server.js: the account's ID, for a saved match only
 //   &timer=...        a host's (with new=1): seconds a turn, 0 for none. Find Match's is always 45.
 //                     'start' tells both what it is (timer)
 import { DurableObject } from 'cloudflare:workers';
 import { TURN_DEFAULT, alarmAt, clockEvent, newClock, onActed, onAlarm, onState, turnSeconds } from './turn-clock.js';
 import { MAX_MEMBERS, SEATS, aiLevel, aiName, cheatOn, freeSeat, lobbyEvent, mayRemove, moveMember, namesOf, ready, seatsOf, setGame } from './waiting-room.js';
+import { cleanMatch } from './matches.js';
 import { pickReferee, setPace } from './realtime.js';
 import { MAX_MESSAGE, THEMES, acceptSocket, answerPings, cleanIcon, cleanMap, cleanName, cleanPassword, cleanTitle, closeQuietly, openSockets, passwordHash, sendEvent } from './protocol.js';
 
@@ -41,6 +45,7 @@ const ROLES = ['host', 'guest'];
 const ROLE_OF = { w: 'host', b: 'guest', r: 'guest', u: 'guest', watch: 'watch' };
 const BOARDS = SEATS.map(s => 'board:' + s);
 const entryOf = ws => ws.deserializeAttachment() || {};
+const SAVE_GAP = 5000, SAVE_MOST = 50;   // matches one line may save: no faster than they can be played
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -92,6 +97,8 @@ export class Room extends DurableObject {
       lock: role === 'host' && fresh ? hash : null,
       clock: url.searchParams.get('clock') === '1',
       rt: url.searchParams.get('rt') === '1',
+      save: !ai && url.searchParams.get('save') === '1',
+      uid: ai ? null : url.searchParams.get('uid'),
       timer: role !== 'host' ? null : fresh ? turnSeconds(url.searchParams.get('timer'), this.env.TEST_TIMERS) : TURN_DEFAULT,
     });
     sendEvent(server, 'joined', { code, role, lobby: waitingRoom });
@@ -116,9 +123,10 @@ export class Room extends DurableObject {
       await this.ctx.storage.deleteAlarm();
       if (timer) await this.ctx.storage.put('clock', newClock(timer));
       else await this.ctx.storage.delete('clock');
+      const saves = this.agree(seated);
       for (const ws of seated) {
         const other = seated.find(o => o !== ws), them = entryOf(other);
-        sendEvent(ws, 'start', { code, role: ROLE_OF[entryOf(ws).seat], opponent: them.name || 'Player', opponentAccount: !!them.account, opponentIcon: them.icon || null, timer });
+        sendEvent(ws, 'start', { code, role: ROLE_OF[entryOf(ws).seat], opponent: them.name || 'Player', opponentAccount: !!them.account, opponentIcon: them.icon || null, timer, saves });
       }
     }
     return response;
@@ -166,15 +174,34 @@ export class Room extends DurableObject {
       if (game.pace) game.referee = pickReferee(entries, seatsOf(game)).id;
       await this.ctx.storage.put('game', game);
       if (game.timer && !game.pace) await this.ctx.storage.put('clock', newClock(game.timer, seatsOf(game).length > 2));
-      for (const other of members) this.tellStart(other, game, entries);
+      const saves = seatsOf(game).length === 2 && this.agree(members.filter(o => entryOf(o).seat !== 'watch'));
+      for (const other of members) this.tellStart(other, game, entries, saves);
       await this.tellLobby();
     }
   }
 
-  tellStart(ws, game, entries) {
+  // a match of two begins: if both let it be saved, each one's line remembers who played, since the one left behind may be
+  // the one to send it, after the room has forgotten everything
+  agree(seated) {
+    const entries = seated.map(entryOf);
+    if (entries.length !== 2 || !entries.every(e => e.save)) return false;
+    const side = s => { const e = entries.find(x => x.seat === s); return { name: e.name, uid: e.uid || null }; };
+    const match = { w: side('w'), b: side('b') };
+    for (const ws of seated) ws.serializeAttachment({ ...entryOf(ws), match, saved: 0, savedAt: 0 });
+    return true;
+  }
+
+  async saveMatch(ws, msg) {
+    const me = entryOf(ws), now = Date.now(), match = me.match && cleanMatch(msg, THEMES);
+    if (!match || me.saved >= SAVE_MOST || now - me.savedAt < SAVE_GAP) return;
+    ws.serializeAttachment({ ...me, saved: me.saved + 1, savedAt: now });
+    await this.env.PLAYERS.get(this.env.PLAYERS.idFromName('players')).saveMatch(me.match, match);
+  }
+
+  tellStart(ws, game, entries, saves) {
     const { seat } = entryOf(ws), sides = game.sides || namesOf(entries, seatsOf(game)), them = sides[seat === 'w' ? 'b' : 'w'];
     sendEvent(ws, 'start', {
-      code: game.code, role: ROLE_OF[seat], timer: game.pace ? 0 : game.timer, ...(game.pace ? { pace: game.pace, at: Date.now(), referee: entryOf(ws).id === game.referee } : {}), cheat: cheatOn(game), sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
+      code: game.code, role: ROLE_OF[seat], timer: game.pace ? 0 : game.timer, ...(game.pace ? { pace: game.pace, at: Date.now(), referee: entryOf(ws).id === game.referee } : {}), cheat: cheatOn(game), ...(saves ? { saves } : {}), sides, map: { theme: game.theme, name: game.map, blocked: game.blocked },
       ...(seatsOf(game).length > 2 ? { seat, teams: game.teams, gone: game.gone || [] } : seat === 'watch' ? {} : { opponent: them.name, opponentAccount: them.account, opponentIcon: them.icon }),
     });
   }
@@ -201,10 +228,11 @@ export class Room extends DurableObject {
   async webSocketMessage(ws, message) {
     if (typeof message !== 'string' || message.length > MAX_MESSAGE) return;
     if (!this.ctx.getTags(ws).includes('in')) return;
-    const { seat } = entryOf(ws);
-    const game = await this.ctx.storage.get('game');
     let msg = null;
     try { msg = JSON.parse(message); } catch (e) { /* passed on as it is */ }
+    if (msg && msg.type === 'match-save') { await this.saveMatch(ws, msg); return; }   // also from a player whose opponent has gone
+    const { seat } = entryOf(ws);
+    const game = await this.ctx.storage.get('game');
     if (game && msg && ['seat', 'start', 'size', 'teams', 'team', 'cheat', 'aiout', 'pace'].includes(msg.type)) { await this.lobbyMessage(ws, msg, game); return; }
     if (game && game.pace && game.started) { await this.realtime(ws, game, msg, message); return; }
     if (seat === 'watch' || seat === 'done' || (game && !game.started)) return;

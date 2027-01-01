@@ -52,7 +52,7 @@ function replayClose(){
   replayLeave();
   if(w.from==='end'){if(replayMark)replayMark(!!w.kept);document.getElementById('game-over').classList.add('show');return;}
   goIntro();
-  if(w.from==='list')openReplays();
+  if(w.from==='list')openReplays();else if(w.from==='matches')openMatches();
 }
 // the match server's news (the opponent went) waits until the replay is closed
 function replayHold(f){if(!replayWatch)return false;replayWatch.held.push(f);return true;}
@@ -154,6 +154,8 @@ function replayControls(on){
   on_('rp-keep',async()=>{const w=replayWatch;await replayToggleKeep(w.r);if(replayWatch===w)replaySync();});
   on_('rp-share',()=>{replayPause();openReplayShare(r);});
   on_('rp-close',replayClose);
+  // other players' match (js/utils/match-replays.js): the developer only watches it
+  if(replayWatch.from==='matches')document.getElementById('rp-keep').style.display=document.getElementById('rp-share').style.display='none';
 }
 function replayPause(){const w=replayWatch;w.playing=false;clearTimeout(w.timer);replaySync();}
 function replayJump(k){
@@ -202,7 +204,8 @@ async function replayToggleKeep(r){
 // showGameOver (js/ui.js) calls this: the game is saved, and the row under the result's buttons offers it
 function replayAfterGame(result){
   const row=document.getElementById('go-replay');if(!row)return;
-  const r=replayFinish(result)||(replayRec&&replayRec.replay);
+  const ended=replayFinish(result),r=ended||(replayRec&&replayRec.replay);
+  if(ended)matchSaveSend(ended);   // an online match, for the developer (js/utils/match-replays.js)
   row.classList.toggle('show',!!r);if(!r)return;
   const watch=document.getElementById('go-watch'),keep=document.getElementById('go-keep'),share=document.getElementById('go-share');
   const mark=on=>{keep.textContent=on?'★ Kept':'☆ Keep replay';};

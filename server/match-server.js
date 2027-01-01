@@ -26,6 +26,7 @@
 //   GET  /replay/<CODE>  {data}: that replay
 //   GET  /comments       {comments}: all of them, for the developer's account only; /me tells that account {reader: true}
 //   GET  /players        {total, players}: every account's progress and time played, for the same account (utils/playtime.js)
+//   GET  /matches        {matches}: the online matches saved, and /matches/<id> {data}: one of them, for the same account (utils/matches.js)
 //   POST /comment        {words, name, version} in, {sent: true} or {error} out: a comment to the developer (utils/comments.js)
 // and one more WebSocket, for signed-in players with a name only:
 //   /me/live          friends: the list, who is online, requests and invites (Players)
@@ -94,6 +95,7 @@ export default {
     } else if (!isRoomCode(code)) {
       return new Response('Not a room code', { status: 400 });
     }
+    if (name) forward.searchParams.set('uid', claims.sub);   // whose match it is, if it is saved (room.js)
     forward.searchParams.set('code', code);
     return env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(forward, request));
   },
@@ -113,7 +115,8 @@ async function account(request, env, url, origin) {
     return data ? reply({ data }) : reply({ error: 'gone' }, 404);
   }
   const routes = { '/comment': 'POST', '/comments': 'GET', '/players': 'GET', '/me/replay': 'POST', '/me': 'GET', '/me/name': 'POST', '/me/icon': 'POST', '/me/progress': 'POST', '/me/delete': 'POST' };
-  const method = routes[url.pathname];
+  const match = url.pathname.match(/^\/matches(?:\/(\d{1,12}))?$/);
+  const method = match ? 'GET' : routes[url.pathname];
   if (!method) return new Response('SemunCraft match server\n', { headers: { 'content-type': 'text/plain' } });
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: {
@@ -143,6 +146,12 @@ async function account(request, env, url, origin) {
   }
   if (url.pathname === '/comments') return await reads() ? reply({ comments: await latestComments(env.COMMENTS) }) : reply({ error: 'notyours' }, 403);
   if (url.pathname === '/players') return await reads() ? reply(await store.everybody()) : reply({ error: 'notyours' }, 403);
+  if (match) {
+    if (!(await reads())) return reply({ error: 'notyours' }, 403);
+    if (!match[1]) return reply({ matches: await store.matches() });
+    const data = await store.match(Number(match[1]));
+    return data ? reply({ data }) : reply({ error: 'gone' }, 404);
+  }
   if (url.pathname === '/me/delete') {
     await unnameComments(env.COMMENTS, await store.lookup(claims.sub));
     return reply(await store.remove(claims.sub));

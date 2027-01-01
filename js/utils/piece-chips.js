@@ -113,6 +113,7 @@ function syncPieceChooser(){
     if(scryMode||blinkMode)list=[{icon:'cancel',text:'Cancel',short:'',name:'Cancel',enabled:true,act:cancelSkill}];
     else if(!skillPending())list=kingChooser?kingChips(i):p.type==='king'?[]:pieceOptions(i);
   }
+  if(typeof stepChips==='function')list=stepChips(i,list);   // js/utils/first-battle.js
   const sq=list.length?sqElAt(i):null;
   if(!sq){dropPieceChips();return;}
   const r=sq.getBoundingClientRect(),clip=document.getElementById('board-clip').getBoundingClientRect();

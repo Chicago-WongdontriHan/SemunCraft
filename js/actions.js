@@ -331,6 +331,9 @@ function kingAims(ki){return marching(pieces[ki].color)?new Set():getDragDests(k
 function handleClick(i,additive,pt){
   if(trainEditing()){if(!trainCarry)trainingPlace(i);return;}   // being built, not played (a carried piece lands on pointerup)
   const p=pieces[i];const mc=myColor();
+  // the first battle: what its step does not ask for is not there to tap (js/utils/first-battle.js, which the match
+  // server and the engine's tests do without)
+  const step=typeof onlyStep==='function'?onlyStep():undefined;
   if(scryMode){
     // any glowing square casts, aimed at the valid 3x3 that covers it; anywhere else puts the scry away
     const c=scrySrc>=0&&scryArea(scrySrc).has(i)?scryCenterFor(scrySrc,i):-1;
@@ -352,7 +355,7 @@ function handleClick(i,additive,pt){
     const srcI=[...selectedPieces][0];
     const sp=pieces[srcI];
     if(sp&&sp.color===mc&&srcI!==i){
-      const dests=getDragDests(srcI);
+      const dests=step===undefined?getDragDests(srcI):stepDests(srcI);
       // in a level without merging, tapping an ally the piece could merge with just selects that ally
       const refused=campaignLevel&&campaignLevel.noMerge&&dests.merge.has(i);
       // a Siege's one square is always an order (the user, 2026-12-29: clicking it only put the Siege down); where a piece
@@ -367,6 +370,8 @@ function handleClick(i,additive,pt){
       if(pawnBlocked(srcI).includes(i)){setStatus(sp.hero?heroBlockedMsg(sp):PAWN_BLOCKED_MSG);return;}   // the pawn stays in hand
     }
   }
+  if(step!==undefined)additive=false;
+  if(step&&(p?p.color===mc&&step.from!==i:kingSelected&&!stepSpawns(i))){setStatus('Tap what the bright ring shows');return;}
   if(p&&p.color===mc&&p.type==='siege'){
     if(selectedPieces.has(i)){
       // second tap on selected siege → unsiege it
@@ -383,7 +388,7 @@ function handleClick(i,additive,pt){
     render();setStatus(MARCH_MSG);return;
   }
   // with the King in hand to spawn, an enemy in his reach is still a target, as it is for any piece (the user, 2026-12-29)
-  if(kingSelected&&ki>=0&&p&&kingAims(ki).has(i)){kingSelected=false;executeDrop(ki,i,getDragDests(ki));return;}
+  if(kingSelected&&ki>=0&&p&&step===undefined&&kingAims(ki).has(i)){kingSelected=false;executeDrop(ki,i,getDragDests(ki));return;}
   if(p&&p.color===mc&&p.type==='king'){
     if(ordersOnly(mc)){setStatus(halfTurnMsg());return;}   // a King neither spawns nor moves on top of an order
     // tapping the king again puts it down; otherwise it opens in spawn mode while pawns are left

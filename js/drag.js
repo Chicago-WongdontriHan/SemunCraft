@@ -87,7 +87,7 @@ function moveGhost(x,y,type){
 }
 function startDrag(i,x,y,type){
   const p=pieces[i];
-  dragging=true;dragSrc=i;dragDests=getDragDests(i);
+  dragDests=stepDests(i);dragging=true;dragSrc=i;   // in this order: there is no step while dragging (js/utils/first-battle.js)
   const g=document.getElementById('ghost');
   g.textContent='';g.innerHTML=pieceSVG(pieceArt(p),p.color,mapTheme,Math.floor(sqPx*.86));
   moveGhost(x,y,type);g.style.display='block';
@@ -141,7 +141,7 @@ boardInput.addEventListener('pointerdown',e=>{
   press={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,i,
     canDrag:!!(p&&p.color===myColor()),
     // dragging the mouse across empty squares draws a box that selects a group
-    canBox:e.pointerType==='mouse'&&!p&&!kingSelected,box:false};
+    canBox:e.pointerType==='mouse'&&!p&&!kingSelected&&onlyStep()===undefined,box:false};
   try{boardInput.setPointerCapture(e.pointerId);}catch(err){}
 });
 
@@ -183,7 +183,7 @@ boardInput.addEventListener('pointermove',e=>{
   if(gesture){e.preventDefault();moveGesture();return;}
   if(!press||e.pointerId!==press.id)return;
   if(!dragging&&!press.box&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>(DRAG_START_PX[press.type]||6)){
-    if(press.canDrag&&!over&&!thinking&&isMyTurn())startDrag(press.i,e.clientX,e.clientY,press.type);
+    if(press.canDrag&&stepHolds(press.i)&&!over&&!thinking&&isMyTurn())startDrag(press.i,e.clientX,e.clientY,press.type);
     else if(press.carry){}                            // the training ground is carrying that piece itself
     // a board bigger than its frame slides under the finger
     else if(boardZoom>1.001){startSlide(press.x,press.y);moveGesture();return;}

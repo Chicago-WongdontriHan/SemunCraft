@@ -118,8 +118,10 @@ function syncPieceButtons(){
   // the King in spawn mode holds no selection of its own, but it is still the piece in hand
   const selIdx=pieceInHand();
   const sel=selIdx>=0?pieces[selIdx]:null;
-  const show=(id,on)=>{const b=document.getElementById(id);if(b)b.style.display=on?'':'none';return on?b:null;};  // a hidden button is handed back as null: there is nothing left to set on it
+  const fits=stepButtons();   // in the first battle, only the button its step needs
+  const show=(id,on)=>{on=on&&fits(id);const b=document.getElementById(id);if(b)b.style.display=on?'':'none';return on?b:null;};  // a hidden button is handed back as null: there is nothing left to set on it
   renderUpgrades();
+  document.getElementById('actions').classList.toggle('one-step',onlyStep()!==undefined);   // keeps its height while it is empty
   // in an AI vs AI match the panel belongs to the match controls
   document.getElementById('actions').classList.toggle('idle',watchOnly());
   if(watchOnly()){PIECE_BTNS.forEach(id=>show(id,false));return;}
@@ -164,7 +166,7 @@ function syncPieceButtons(){
   // Ambush is a pawn's alone (canDelay in js/state.js), the same condition the on-board chooser uses
   const delayBtn=document.getElementById('btn-delay');
   if(delayBtn){
-    delayBtn.style.display=(!!sel&&canDelay(selIdx))?'':'none';
+    delayBtn.style.display=(!!sel&&canDelay(selIdx)&&fits('btn-delay'))?'':'none';
     delayBtn.disabled=locked;
     delayBtn.classList.toggle('active-mode',orderTurns>0);
     delayBtn.innerHTML=uiLabel('ambush','Ambush: '+(orderTurns?'ON':'OFF'));

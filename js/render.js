@@ -20,19 +20,20 @@ function render(){
   document.body.classList.toggle('beach',onBeach());   // js/utils/beach.js
   const mc=viewColor();   // your own side's view, even while the other side is being played for you
   const ki=pieces.findIndex(p=>p&&p.color===mc&&p.type==='king');
-  const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i))):new Set();
-  const kingHits=kingSelected&&ki>=0&&!dragging?kingAims(ki):new Set();   // whom he can strike, while he is in hand to spawn
+  const oneStep=onlyStep()!==undefined;   // the first battle shows only the move it asks for (js/utils/first-battle.js)
+  const prodTgts=kingSelected&&ki>=0?new Set(adj8(ki).filter(i=>!pieces[i]&&!isTileBlocked(i)&&(!oneStep||stepSpawns(i)))):new Set();
+  const kingHits=kingSelected&&ki>=0&&!dragging&&!oneStep?kingAims(ki):new Set();   // whom he can strike, while he is in hand to spawn
   const targets=sideTargets(mc);
   // enemies straight beside a pawn of yours, which it can't attack: {enemy: [pawns]}
   const pawnBlocks=new Map();
-  pieces.forEach((q,k)=>{if(q&&q.color===mc&&q.type==='pawn')pawnBlocked(k).forEach(j=>pawnBlocks.set(j,[...(pawnBlocks.get(j)||[]),k]));});
+  if(!oneStep)pieces.forEach((q,k)=>{if(q&&q.color===mc&&q.type==='pawn')pawnBlocked(k).forEach(j=>pawnBlocks.set(j,[...(pawnBlocks.get(j)||[]),k]));});
   const pawnUp=dragging?dragSrc:selectedPieces.size===1&&!kingSelected&&!targetMode?[...selectedPieces][0]:-1;   // the piece in hand
   // compute range highlight for single selected piece
   let selDests=null;
   if(selectedPieces.size===1&&!dragging&&!kingSelected&&!targetMode&&!(typeof blinkMode!=='undefined'&&blinkMode)){
     const selIdx=[...selectedPieces][0];
     const selP=pieces[selIdx];
-    if(selP&&selP.color===mc)selDests=getDragDests(selIdx);
+    if(selP&&selP.color===mc)selDests=stepDests(selIdx);
   }
   // delayed orders: the squares an order can reserve, and where the orders already out are going
   const inHand=typeof pieceInHand==='function'?pieceInHand():-1;

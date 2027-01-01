@@ -194,7 +194,7 @@ function tutPoll(){
     const h=document.getElementById('tut-hint'),t=tutTurnLine();if(h&&h.textContent!==t)h.textContent=t;
   }
   const s=guideNow(),tap=s&&guideTap(s),said=s?[s.text,tap&&tap.say,tap&&typeof tap.at!=='object'?tap.at:''].join('|'):'';
-  if(said!==tutSaid){tutSaid=said;syncSkillTip();}
+  if(said!==tutSaid){tutSaid=said;stepRedraw();syncSkillTip();}
 }
 // the guided board is finished
 function tutDone(){

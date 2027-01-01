@@ -85,7 +85,8 @@ function afterSkill(key){
   document.addEventListener('click',e=>{
     if(held){held=false;if(at(e)){e.stopPropagation();e.preventDefault();return;}}   // it was held to be read, not pressed
     const b=at(e),k=b&&!b.disabled?tipKey(b):'';
-    if(k&&TIP_AT_ONCE.has(k))afterSkill(k);else tipUntil=null;
+    const told=isTutorialActive()&&!tutStageDef().check;   // a guided board has said it in its own words
+    if(k&&TIP_AT_ONCE.has(k)&&!told)afterSkill(k);else tipUntil=null;
   },true);
   if(window.addEventListener)window.addEventListener('resize',()=>syncSkillTip());
   document.addEventListener('scroll',()=>{if(typeof syncStageGuide==='function')syncStageGuide();},true);

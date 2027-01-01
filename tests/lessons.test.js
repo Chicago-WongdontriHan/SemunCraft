@@ -7,8 +7,8 @@ vm.runInContext(src+'\nthis.L=TUT_LESSONS;this.G=TUT_GROUPS;',box);
 const {L,G}=box;
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
 const words=t=>t.replace(/<[^>]+>/g,' ').trim().split(/\s+/).length;
-ok('the first battle is one board of six steps, and a practice board has three at most',()=>{
-  assert.strictEqual(L[0].id,'first');assert.strictEqual(L[0].stages.length,1);assert.strictEqual(L[0].stages[0].prompts.filter(p=>!p.opening).length,6);
+ok('the first battle is one board of seven steps, and a practice board has three at most',()=>{
+  assert.strictEqual(L[0].id,'first');assert.strictEqual(L[0].stages.length,1);assert.strictEqual(L[0].stages[0].prompts.filter(p=>!p.opening).length,7);
   for(const l of L.slice(1))assert(l.stages[0].prompts.length<=3&&!l.stages[0].check,l.id);
 });
 ok('whatever a step says is 15 words at most, and a challenge 20',()=>{

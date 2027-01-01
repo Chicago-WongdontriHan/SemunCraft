@@ -1,5 +1,5 @@
 // ── THE TUTORIAL'S LESSONS ───────────────────────────────────────────────────
-// A first battle of six steps, then Practice: one small board for each thing worth trying, in any order (the user,
+// A first battle of seven steps, then Practice: one small board for each thing worth trying, in any order (the user,
 // 2027-01-01: "tutorial is lengthy and hard to follow, too many steps"; until then it was eleven lessons, 33 boards).
 // js/tutorial.js runs them, through the campaign's own loader and on the game's real rules.
 //
@@ -49,7 +49,7 @@ function gMerge(from,to,text){
   return gWalk(from,at=>getDragDests(at).merge.has(to),'Bring the two side by side first.');
 }
 // the two pawns to merge: the pair whose knight is the fewest jumps from striking `t`, or any two to bring together
-function gKnight(t,text){
+function tutPair(t){
   const plain=tPlain();let best=null;
   for(const a of plain)for(const b of plain)if(a!==b&&getDragDests(a).merge.has(b)){
     const pa=pieces[a],pb=pieces[b];
@@ -58,7 +58,13 @@ function gKnight(t,text){
     pieces[a]=pa;pieces[b]=pb;
     if(w.to>=0&&(!best||w.n<best.n))best={a,b,n:w.n};
   }
-  return best?gMerge(best.a,best.b,text):gMerge(plain[0],plain[1],text);
+  return best?[best.a,best.b]:plain.slice(0,2);
+}
+const gKnight=(t,text)=>gMerge(...tutPair(t),text);
+// the pawn to give a helmet: one the knight does not need, since a helmet pawn merges into a rook
+function gHelmet(t,text){
+  const plain=tPlain(),pair=tutPair(t),from=plain.find(i=>!pair.includes(i))??plain[0];
+  return from===undefined||spawnRemaining()<1?null:{do:'fortify',from,text};
 }
 const gSkip=text=>({do:'skip',text});
 // end the turn if `t` is in reach of a piece of this kind, and walk it there if not
@@ -67,7 +73,7 @@ const tPlain=()=>tW('pawn').filter(i=>!pieces[i].fortified);
 const tHelmet=()=>tW('pawn').find(i=>pieces[i].fortified);
 
 const TUT_LESSONS=[
-  {id:'first',group:'first',title:'Your First Battle',sub:'Six steps to a win',
+  {id:'first',group:'first',title:'Your First Battle',sub:'Seven steps to a win',
    // laid out as a regular game is, on a smaller board (the user, 2027-01-01): the King in his corner, three pawns on the
    // enemy's side of him, and the enemy the same across from him. They play for real (the user, the same day: with nobody
    // ever struck, it gave the "false impression that enemy never attacks me"): one pawn comes at you, the others strike
@@ -88,6 +94,9 @@ const TUT_LESSONS=[
        done:c=>tB('pawn').length<3&&c.ready},
       {guide:()=>{const k=tW('king')[0];return k!==undefined&&spawnRemaining()>=1?{do:'spawn',from:k,text:'Your King makes pawns, for 1 Gold each. Make one.'}:null;},
        done:c=>(c.ev('spawn').length>0||tW('knight').length>0||tW('king').length>0&&spawnSquare(tW('king')[0])<0)&&c.ready},
+      // Fortify comes before the merge (the user, 2027-01-01)
+      {guide:()=>gHelmet(tB('king')[0],'Fortify this pawn: a helmet gives it 3 Health, for 1 Gold.'),
+       done:c=>(tHelmet()!==undefined||c.ev('fortify').length>0||tW('knight').length>0)&&c.ready},
       {guide:()=>tPlain().length<2&&tW('king').length&&spawnRemaining()>=1?{do:'spawn',from:tW('king')[0],text:'A knight takes two pawns. Make one more.'}
          :gKnight(tB('king')[0],'Two pawns side by side make a knight. Merge them.'),
        done:c=>tW('knight').length>0&&c.ready},

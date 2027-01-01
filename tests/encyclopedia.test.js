@@ -27,6 +27,15 @@ ok('the little boards show the engine’s squares, and put the game’s own boar
   for(const e of P){const r=J('encyReach({type:"'+e.type+'"})');assert.deepStrictEqual([r.move.length,r.hit.length],count[e.type],e.type);}
   assert.deepStrictEqual(J('[COLS,ROWS,pieces.length,tileData.length]'),before);
 });
+ok('in the merging film every piece strikes only what it can reach',()=>{
+  game.run(fs.readFileSync(path.join(__dirname,'..','js/utils/film-board.js'),'utf8').replace(/^const |^let /gm,'var '));
+  const show=J('FILM_SHOW');
+  assert.strictEqual(Object.keys(show).length,7);
+  for(const t in show){
+    const {at,hit}=J('encyReach({type:"'+t+'"})'),sq=show[t].foes.map(([r,c])=>at+r*9+c);
+    sq.forEach((j,k)=>assert(hit.includes(j)||show[t].splash&&k>0&&Math.max(...show[t].foes[k].map((v,d)=>Math.abs(v-show[t].foes[0][d])))===1,t+k));
+  }
+});
 ok('every page draws, with every upgrade, skill and rule on it',()=>{
   const page=Object.fromEntries(J('Object.keys(ENCY_PAGES)').map(k=>[k,game.run('ENCY_PAGES.'+k+'()')]));
   for(const k in page)assert(!/undefined|NaN|null/.test(page[k]),k);

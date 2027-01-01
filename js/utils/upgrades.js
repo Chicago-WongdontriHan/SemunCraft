@@ -140,9 +140,12 @@ const UPGRADE_TEXT={
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
 // Deep Mine is a pickaxe over gold and Far Sight a spyglass. Three show pieces at it (the user, 2027-01-01): Masonry the King with
-// the knight and the rook he can now make, Long Stride a rook at speed, Double March two pawns charging together. A box wears a piece only once one is picked for it.
+// the knight and the rook he can now make, Long Stride a rook at speed, Double March two pawns
+// taking one step each, side by side (no speed lines: it is "not speed up but two pieces moving at their own speed together"). A box wears a piece only once one is picked for it.
 const UP_PLUS='<g fill="none" stroke-linecap="round"><path d="M37 30v12M31 36h12" stroke="#1d160c" stroke-width="8"/><path d="M37 30v12M31 36h12" stroke="#8FE39A" stroke-width="4"/></g>';
 const upSpeed=d=>[['#1d160c',6.4],['#F0B73A',3.4]].map(([c,w])=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>').join('');
+// an arrow pointing one step up, its tip at x,y
+const upStep=(x,y)=>[['#1d160c',6.4],['#F0B73A',3.2]].map(([c,w])=>'<path d="M'+x+' '+(y+9)+'V'+y+'M'+(x-5)+' '+(y+4.5)+'L'+x+' '+y+'L'+(x+5)+' '+(y+4.5)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>').join('');
 // a piece's own drawing inside the 48x48 picture, leaning forward by `lean` degrees
 const upPiece=(t,x,y,size,lean)=>'<g transform="translate('+x+','+y+')'+(lean?' skewX('+lean+')':'')+'">'+pieceSVG(t,'w','forest',size,true)+'</g>';
 const UPGRADE_ART={
@@ -157,7 +160,7 @@ const UPGRADE_ART={
     +upPiece('knight',-4,-1,30)+upPiece('rook',22,-1,30)+upPiece('king',5,10,38);},
   farSight:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3.5 34 L13 26.5 L18 33 L8.5 40.5 Z" fill="#8A5A2B"/><path d="M12 24.5 L25 15 L31.5 23.5 L18.5 33.5 Z" fill="#B97A3D"/>'
     +'<path d="M23.5 12.5 L37 3.5 L45.5 15 L32.5 25 Z" fill="#F0B73A"/><path d="M37 3.5 L40 1.8 L47.6 12.6 L45.5 15 Z" fill="#8FD3F0"/></g><path d="M27.5 13.5 L37 7" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>'+UP_PLUS,
-  get doubleMove(){return upSpeed('M4 13H12M3 23H9M4 33H10')+upPiece('pawn',1,0,42,-8)+upPiece('pawn',14,5,42,-8);},
+  get doubleMove(){return upStep(13,4)+upStep(35,4)+upPiece('pawn',-6,11,38)+upPiece('pawn',16,11,38);},
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';

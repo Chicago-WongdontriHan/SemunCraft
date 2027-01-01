@@ -8,7 +8,7 @@ const {L,G}=box;
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
 const words=t=>t.replace(/<[^>]+>/g,' ').trim().split(/\s+/).length;
 ok('the first battle is one board of six steps, and a practice board has three at most',()=>{
-  assert.strictEqual(L[0].id,'first');assert.strictEqual(L[0].stages.length,1);assert.strictEqual(L[0].stages[0].prompts.length,6);
+  assert.strictEqual(L[0].id,'first');assert.strictEqual(L[0].stages.length,1);assert.strictEqual(L[0].stages[0].prompts.filter(p=>!p.opening).length,6);
   for(const l of L.slice(1))assert(l.stages[0].prompts.length<=3&&!l.stages[0].check,l.id);
 });
 ok('whatever a step says is 15 words at most, and a challenge 20',()=>{
@@ -32,5 +32,14 @@ ok('pieces stand on the board, one to a free square',()=>{
 ok('a challenge has a name, a turn limit and a hint',()=>{
   const c=L.filter(l=>l.stages[1]);assert.strictEqual(c.length,11);
   for(const l of c){const s=l.stages[1];assert(s.title&&s.check.turnLimit&&s.check.hint,l.id);}
+});
+ok('the merging film shows the merges the game makes, each one once',()=>{
+  const film=fs.readFileSync(path.join(__dirname,'../js/utils/merge-film.js'),'utf8'),act=fs.readFileSync(path.join(__dirname,'../js/actions.js'),'utf8').replace(/\r/g,'');
+  const b=vm.createContext({elixir:{w:9},elixirCost:()=>0});
+  const rule=act.slice(act.indexOf('function mergeResultType('),act.indexOf('\n}\n',act.indexOf('function mergeResultType('))+3);
+  vm.runInContext(film+rule+'\nthis.F=MERGE_FILM;this.R=mergeResultType;',b);
+  const p=t=>({color:'w',type:t==='helmet'?'pawn':t,fortified:t==='helmet'});
+  for(const[a,c,to]of b.F)assert.strictEqual(b.R(p(a),p(c)),to,a+' + '+c);
+  assert.strictEqual(new Set(b.F.map(f=>f[2])).size,8);
 });
 console.log(n+' tests passed');

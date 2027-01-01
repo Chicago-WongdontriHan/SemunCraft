@@ -85,6 +85,7 @@ function guideNow(){
 function guideTap(s){
   if(s.do==='skip')return{at:'#btn-skip',say:'Press <b>Skip turn</b>.'};
   if(s.do==='tip')return null;
+  if(s.do==='tap')return{at:s.to,say:s.say};
   if(s.do==='research')return guideResearch(s);
   const held=pieceInHand()===s.from,names={siege:'Siege Tower',guardian:'Guardian',mage:'Mage',paladin:'Paladin'};
   if(s.corner!==undefined&&meteorMode)return{at:guideCorner(s.corner),say:'Tap where the four squares meet.'};

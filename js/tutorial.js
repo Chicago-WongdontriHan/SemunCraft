@@ -111,13 +111,18 @@ function tutRenderCard(){
   document.getElementById('tut-title').textContent=tutTitle();
   const desc=document.getElementById('tut-desc'),hint=document.getElementById('tut-hint'),next=document.getElementById('tut-next');
   const over=tutState!=='play';
-  desc.innerHTML=tutState==='lost'?'<b>Not this time:</b> '+(campaignDefeat||'your pieces are gone')+'.':over?'<b>Well done!</b>':st.check?st.check.text:'';
-  hint.innerHTML=st.check&&(tutState==='lost'||(!over&&tutFails>0))?'Hint: '+st.check.hint:over?'':st.check?tutTurnLine():'Step '+(tutPrompt+1)+' of '+st.prompts.length;
+  desc.innerHTML=tutState==='lost'?'<b>Not this time:</b> '+(campaignDefeat||'your pieces are gone')+'.':over?'<b>Well done!</b>':st.check?st.check.text:st.goal?'<b>'+st.goal+'</b>':'';
+  hint.innerHTML=st.check&&(tutState==='lost'||(!over&&tutFails>0))?'Hint: '+st.check.hint:over?'':st.check?tutTurnLine():tutStepLine(st);
   next.textContent=tutState==='lost'?'↺ Try again':over?tutNextLabel():'Skip ›';
   next.style.display=tutFirstWon()?'none':'';   // Practice has its own button beside it
   next.classList.toggle('tut-primary',over);   // gold once there's somewhere to go
   document.getElementById('tut-campaign').style.display=tutFirstWon()?'':'none';
   requestAnimationFrame(()=>tutPositionCard());
+}
+// an opening is not counted as a step
+function tutStepLine(st){
+  const before=st.prompts.filter(p=>p.opening).length;
+  return tutPrompt<before?'':'Step '+(tutPrompt-before+1)+' of '+(st.prompts.length-before);
 }
 function tutTurnLine(){
   const ck=tutStageDef().check;
@@ -172,7 +177,7 @@ function tutPoll(){
     const pr=st.prompts[tutPrompt];
     if(pr&&pr.done(tutNow())){
       tutPrompt++;tutPromptFrom=tutEvents.length;tutPromptTurn=whiteTurnCount;
-      if(tutPrompt>=st.prompts.length)tutDone();else tutRenderCard();
+      if(tutPrompt>=st.prompts.length)tutDone();else{tutRenderCard();if(pr.film)showMergeFilm();}
     }
   }else if(tutState==='play'&&st.check&&!tutFails){
     const h=document.getElementById('tut-hint'),t=tutTurnLine();if(h&&h.textContent!==t)h.textContent=t;
@@ -188,7 +193,7 @@ function tutDone(){
 // the step to show on the board now (guideNow in js/utils/stage-guide.js), or null
 function tutGuideNow(){
   const st=tutStageDef();
-  if(!st||st.check||tutState!=='play'||!tutReady()||document.getElementById('tut-select').classList.contains('show'))return null;
+  if(!st||st.check||tutState!=='play'||!tutReady()||filmOpen()||document.getElementById('tut-select').classList.contains('show'))return null;
   const pr=st.prompts[tutPrompt];
   if(!pr||pr.done(tutNow()))return null;
   return pr.guide()||{do:'tip',text:'That went another way. Press ↺ Restart to try again.'};
@@ -201,6 +206,8 @@ function tutCheckAction(type,info){
   tutEvents.push({type,info:info||{},piece:from>=0&&pieces[from]?pieces[from].type:null,turn:whiteTurnCount,n:tutEvents.length});
   tutLastAct=Date.now();
 }
+// any touch, for a step that only asks to be read
+document.addEventListener('pointerdown',()=>{if(tutLesson&&tutState==='play')tutEvents.push({type:'tap',info:{},piece:null,turn:whiteTurnCount,n:tutEvents.length});},true);
 // startWhiteTurn (js/game.js) has played the start of White's turn out: orders landed, meteors fell
 function tutWhiteTurn(){tutTurnSeen=whiteTurnCount;}
 
@@ -372,7 +379,7 @@ function tutPositionCard(){
 function tutFitCard(card,shrink){
   const at=(c,id)=>c.querySelector('#tut-'+id),ck=!!tutStageDef().check;
   keepSize(card,[card.style.maxHeight,card.style.fontSize,card.className,ck,at(card,'campaign').style.display].join(),
-    ()=>TUT_LESSONS.flatMap(l=>l.stages.filter(st=>!!st.check===ck).flatMap(st=>!ck?[[l.title,'<b>Well done!</b>',''],[l.title,'','Step 1 of 6']]
+    ()=>TUT_LESSONS.flatMap(l=>l.stages.filter(st=>!!st.check===ck).flatMap(st=>!ck?[[l.title,'<b>Well done!</b>',''],[l.title,st.goal?'<b>'+st.goal+'</b>':'','Step 1 of 6']]
       :[[st.title,st.check.text,'Hint: '+st.check.hint],[st.title,'<b>Not this time:</b> '+TUT_LONG_DEFEAT+'.','Hint: '+st.check.hint]])),
     (c,[title,text,hint])=>{at(c,'title').textContent=title;at(c,'desc').innerHTML=text;at(c,'hint').innerHTML=hint;if(shrink)tutFitText(c);});
 }
@@ -414,7 +421,8 @@ function tutShowMenu(){
 function tutShowList(id=tutLesson&&tutLesson.group){
   const g=TUT_GROUPS.find(x=>x.id===id),passed=tutPassed();
   if(!g){tutShowMenu();return;}
-  tutOpenBox('📖 '+g.name,g.lessons.map(l=>{
+  const film=id==='pieces'?[tutMenuRow('▶','What makes what','Every merge, in a short film','',()=>showMergeFilm())]:[];
+  tutOpenBox('📖 '+g.name,[...film,...g.lessons.map(l=>{
     const b=tutMenuRow('',l.title,l.sub,passed[l.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(l.id)));
     if(l.stages[1]){
       const t=document.createElement('button');
@@ -424,7 +432,7 @@ function tutShowList(id=tutLesson&&tutLesson.group){
     }
     if(tutLesson===l)b.classList.add('tut-current');
     return b;
-  }),tutShowMenu);
+  })],tutShowMenu);
 }
 function tutHideList(){const el=document.getElementById('tut-select');if(el)el.classList.remove('show');}
 
@@ -435,7 +443,7 @@ function tutEnd(){
   try{localStorage.setItem(TUTORIAL_DONE_STORE,'1');}catch(e){}
   if(typeof progressEarned==='function')progressEarned();
   document.getElementById('tutorial-overlay').classList.remove('show');
-  tutHideList();tutHideCleared();
+  tutHideList();tutHideCleared();closeMergeFilm();
   if(tutTimer){clearInterval(tutTimer);tutTimer=null;}
   if(tutQueued){clearInterval(tutQueued);tutQueued=null;}
   tutLesson=null;

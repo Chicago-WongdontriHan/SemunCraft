@@ -13,7 +13,7 @@
 // move), dummy (never fires), ai ('hunt', 'march' or 'pace'; holds and fires without one).
 // A prompt: guide(), the step to show as js/utils/stage-guide.js takes it ({do, from, to, text}), read off the board each
 // time, so that another way round is followed too, or null when the board has gone past helping; and done(c), where
-// c.ev(type) lists the events since the step began, c.turns counts the turns and c.ready says your turn has settled.
+// c.ev(type) lists the events since the step began ('tap' is any touch), `film` plays the merging film once the step is done (js/utils/merge-film.js), `opening` marks words that come before the first step, c.turns counts the turns and c.ready says your turn has settled.
 
 // ── helpers the lessons are written with ──
 function tutAll(color,type){const o=[];pieces.forEach((p,i)=>{if(p&&p.color===color&&(!type||p.type===type))o.push(i);});return o;}
@@ -25,27 +25,40 @@ const tHits=t=>at=>t!==undefined&&fireRange(at).includes(t);
 const tAims=t=>tW().some(i=>tHits(t)(i));
 const DUMMY={dummy:true};
 const PACER={dummy:true,ai:'pace'};   // walks to and fro, so that the enemy's turn can be seen passing
-// the first square on the shortest way for piece i to one where ok(square) holds, or -1; 0 steps is no way
-function tutWay(i,ok){
-  const p=pieces[i],first=p.firstMove,seen=new Set([i]),line=[[i,-1]];
-  let found=-1;
+// the shortest way for piece i to another square where ok(square) holds: {to: its first square, or -1, n: how many moves}
+function tutTrip(i,ok){
+  const p=pieces[i],first=p.firstMove,seen=new Set([i]),line=[[i,-1,0]];
+  let found=-1,n=0;
   pieces[i]=null;
   for(let k=0;k<line.length&&found<0;k++){
-    const [at,step]=line[k];
+    const [at,step,far]=line[k];
     pieces[at]=p;p.firstMove=first&&at===i;
-    if(at!==i&&ok(at))found=step;
-    else for(const j of getDragDests(at).move)if(!seen.has(j)){seen.add(j);line.push([j,step<0?j:step]);}
+    if(at!==i&&ok(at)){found=step;n=far;}
+    else for(const j of getDragDests(at).move)if(!seen.has(j)){seen.add(j);line.push([j,step<0?j:step,far+1]);}
     pieces[at]=null;
   }
   pieces[i]=p;p.firstMove=first;
-  return found;
+  return{to:found,n};
 }
+function tutWay(i,ok){return tutTrip(i,ok).to;}
 // the kinds of step: walk there, merge those two (or bring them together), strike, end the turn
 function gWalk(i,ok,text){const to=i===undefined?-1:tutWay(i,ok);return to<0?null:{do:'move',from:i,to,text};}
 function gMerge(from,to,text){
   if(from===undefined||to===undefined||from===to)return null;
   if(getDragDests(from).merge.has(to))return{do:'merge',from,to,text};
   return gWalk(from,at=>getDragDests(at).merge.has(to),'Bring the two side by side first.');
+}
+// the two pawns to merge: the pair whose knight is the fewest jumps from striking `t`, or any two to bring together
+function gKnight(t,text){
+  const plain=tPlain();let best=null;
+  for(const a of plain)for(const b of plain)if(a!==b&&getDragDests(a).merge.has(b)){
+    const pa=pieces[a],pb=pieces[b];
+    pieces[a]=null;pieces[b]=freshPiece('knight','w');
+    const w=tHits(t)(b)?{to:b,n:0}:tutTrip(b,tHits(t));
+    pieces[a]=pa;pieces[b]=pb;
+    if(w.to>=0&&(!best||w.n<best.n))best={a,b,n:w.n};
+  }
+  return best?gMerge(best.a,best.b,text):gMerge(plain[0],plain[1],text);
 }
 const gSkip=text=>({do:'skip',text});
 // end the turn if `t` is in reach of a piece of this kind, and walk it there if not
@@ -55,20 +68,27 @@ const tHelmet=()=>tW('pawn').find(i=>pieces[i].fortified);
 
 const TUT_LESSONS=[
   {id:'first',group:'first',title:'Your First Battle',sub:'Six steps to a win',
-   stages:[{board:{cols:4,rows:5,gold:2},
-     white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:3}],
-     black:[{type:'king',r:0,c:0,hp:1,...DUMMY},{type:'pawn',r:2,c:0,...DUMMY}],
-     outro:'Bring down the enemy King and you win. That is the whole game.',
+   // laid out as a regular game is, on a smaller board (the user, 2027-01-01): the King in his corner, three pawns on the
+   // enemy's side of him, and the enemy the same across from him. Nobody there fires, and their King falls to one hit
+   stages:[{board:{cols:5,rows:5,gold:8},
+     white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:0},{type:'pawn',r:3,c:1},{type:'pawn',r:4,c:1}],
+     black:[{type:'king',r:0,c:4,hp:1,...DUMMY},{type:'pawn',r:0,c:3,...DUMMY},{type:'pawn',r:1,c:3,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
+     goal:'Your goal: destroy the black King.',   // on the card all through, and said first (the user, 2027-01-01)
+     outro:'Destroy the black King and you win. That is the whole game.',
      prompts:[
-      {guide:()=>gWalk(tW('pawn')[0],tHits(tB('pawn')[0]),'You move one piece a turn. Take your pawn to the ringed square.'),
-       done:c=>!tB('pawn').length||tAims(tB('pawn')[0])&&c.ready},
-      {guide:()=>gShoot('pawn',tB('pawn')[0],'Pawns strike diagonally, by themselves. End your turn and watch.'),
-       done:c=>!tB('pawn').length&&c.ready},
-      {guide:()=>tW('king').length&&spawnRemaining()>=1?{do:'spawn',from:tW('king')[0],text:'Your King makes pawns, for 1 Gold each. Make one.'}:null,
-       done:c=>(tPlain().length>1||tW('knight').length>0)&&c.ready},
-      {guide:()=>{const[a,b]=tPlain().sort((x,y)=>!!pieces[y].firstMove-!!pieces[x].firstMove);return gMerge(a,b,'Two pawns side by side make a knight. Merge them.');},
+      {opening:true,guide:()=>tB('king').length?{do:'tap',to:tB('king')[0],text:'Your goal: destroy the black King.',say:'Tap him to begin.'}:null,
+       done:c=>c.ev('tap').length>0},
+      {guide:()=>{const ok=at=>tB('pawn').some(t=>tHits(t)(at));
+         const best=tW('pawn').map(i=>({i,...tutTrip(i,ok)})).filter(x=>x.to>=0).sort((a,b)=>a.n-b.n)[0];
+         return best?gWalk(best.i,ok,'You move one piece a turn. Take this pawn to the ringed square.'):null;},
+       done:c=>tB('pawn').length<3||tW('pawn').some(i=>tB('pawn').some(t=>tHits(t)(i)))&&c.ready},
+      {guide:()=>gShoot('pawn',tB('pawn').find(tAims)??tB('pawn')[0],'Pawns strike diagonally, by themselves. End your turn and watch.'),
+       done:c=>tB('pawn').length<3&&c.ready},
+      {guide:()=>{const k=tW('king')[0];return k!==undefined&&spawnRemaining()>=1&&spawnSquare(k)>=0?{do:'spawn',from:k,text:'Your King makes pawns, for 1 Gold each. Make one.'}:null;},
+       done:c=>(c.ev('spawn').length>0||tPlain().length>3||tW('knight').length>0)&&c.ready},
+      {film:true,guide:()=>gKnight(tB('king')[0],'Two pawns side by side make a knight. Merge them.'),
        done:c=>tW('knight').length>0&&c.ready},
-      {guide:()=>gWalk(tW('knight')[0],tHits(tB('king')[0]),'A knight jumps in an L. Jump toward the enemy King.'),
+      {guide:()=>gWalk(tW('knight')[0],tHits(tB('king')[0]),'A knight jumps in an L. Jump toward the black King.'),
        done:c=>tW('knight').some(tHits(tB('king')[0]))&&c.ready},
       {guide:()=>gShoot('knight',tB('king')[0],'Knights strike in an L too. End your turn and win!'),
        done:c=>!tB('king').length&&c.ready},

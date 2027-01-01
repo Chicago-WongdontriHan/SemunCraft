@@ -232,12 +232,15 @@ const TUT_LESSONS=[
       {guide:()=>{const s=tW('siege')[0],to=s===undefined?undefined:adj8(s).find(j=>!pieces[j]&&!isTileBlocked(j));return to===undefined?null:{do:'move',from:s,to,text:'It rolls 1 square, and arrives after the enemy’s turn.'};},
        done:c=>c.ev('order').length>0&&c.ready},
      ]}]},
-  {id:'guardian',group:'pieces',title:'Guardian',sub:'Rook + knight. Hits a whole line',
+  {id:'guardian',group:'pieces',title:'Guardian',sub:'Rook + knight. Hits a line, or an L',
    stages:[{board:{cols:6,rows:6,elixir:1},reach:'guardian',
-     white:[{type:'rook',r:5,c:2},{type:'knight',r:5,c:1}],black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:2}],
+     white:[{type:'rook',r:5,c:2},{type:'knight',r:5,c:1}],black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:2},{type:'pawn',r:3,c:4}],   // the last one for the L
      prompts:[
       {guide:()=>gMerge(tW('knight')[0],tW('rook')[0],'A rook and a knight make a Guardian, for 1 Elixir. Merge them.'),done:c=>tW('guardian').length>0&&c.ready},
-      {guide:()=>gShoot('guardian',tB()[0],'It strikes everyone on a straight line at once. End your turn.'),done:c=>!tB().length&&c.ready},
+      {guide:()=>gShoot('guardian',tB().find(i=>COL(i)===2),'It strikes everyone on a straight line at once. End your turn.'),done:c=>!tB().some(i=>COL(i)===2)&&c.ready},
+      {guide:()=>{const g=tW('guardian')[0],t=tB()[0],ell=at=>kJumps(at).includes(t);if(g===undefined||t===undefined)return null;
+         return ell(g)?gSkip('The pawn is an L away. End your turn.'):gWalk(g,ell,'It also strikes in an L, like a knight. Move an L away.');},
+       done:c=>!tB().length&&c.ready},
      ]},
     {title:'One Line',board:{cols:7,rows:7,elixir:1},
      white:[{type:'rook',r:5,c:2},{type:'knight',r:6,c:1}],
@@ -309,12 +312,13 @@ const TUT_LESSONS=[
    stages:[{board:{cols:5,rows:6,fog:true,upgrades:[],has:['farSight']},
      white:[{type:'king',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3}],
      prompts:[{guide:()=>gShoot('rook',tB().find(tAims)??tB()[0],'Everyone sees 3 squares, so your rook needs no help. End your turn.'),done:c=>!tB().length&&c.ready}]}]},
-  {id:'doubleMove',group:'upgrades',title:'Double March',sub:'Two moves a turn',
+  {id:'doubleMove',group:'upgrades',title:'Double March',sub:'Any two pieces move in one turn',
    stages:[{board:{cols:5,rows:5,upgrades:[],has:['doubleMove']},
-     white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:1,first:false},{type:'pawn',r:3,c:3,first:false}],black:[],
+     white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:1,first:false},{type:'knight',r:4,c:3}],black:[],   // two kinds: it is not only for pawns (the user)
      prompts:[
-      {guide:()=>gWalk(tW('pawn').find(i=>ROW(i)===3),at=>ROW(at)===2,'You may move two pieces a turn now. Move the first.'),done:c=>c.ev('move').length>0&&c.ready},
-      {guide:()=>gWalk(tW('pawn').find(i=>ROW(i)===3),at=>ROW(at)===2,'Your turn is not over. Move the other one too.'),done:c=>c.ev('move').length>0&&c.ready},
+      {guide:()=>gWalk(tW('pawn')[0],at=>ROW(at)===2,'Any two of your pieces may move in one turn. Move the pawn.'),done:c=>c.ev('move').length>0&&c.ready},
+      {guide:()=>{const k=tW('knight')[0];return pieces[k]&&!pieces[k].marched?gWalk(k,at=>ROW(at)===2,'Same turn: now the knight. Any kind of piece can go.')
+         :gWalk(tW('pawn')[0],at=>ROW(at)<3,'Same turn: now the pawn. Any kind of piece can go.');},done:c=>c.ev('move').length>0&&c.ready},
      ]}]},
 ];
 // The three pages of Advanced Tutorials

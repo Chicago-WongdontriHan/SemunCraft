@@ -54,7 +54,7 @@ function filmScene(k,again){
   filmTimers.push(setTimeout(()=>{
     stage.innerHTML=filmBoard(c);
     document.getElementById('film-say').innerHTML='<b>'+filmName(c)+'</b>: '+FILM_SHOW[c].say().replace(/^./,x=>x.toLowerCase());
-    if(!still)filmTimers.push(setTimeout(()=>filmStrike(c,stage.firstChild),FILM_HIT),setTimeout(()=>filmScene(k,true),FILM_AGAIN));
+    if(!still)filmTimers.push(setTimeout(()=>filmStrike(c,stage.firstChild),FILM_HIT),setTimeout(()=>filmScene(k,true),FILM_AGAIN+(FILM_SHOW[c].longer||0)));
   },FILM_RANGE));
 }
 // quiet: the lesson is being left, so nothing follows the film

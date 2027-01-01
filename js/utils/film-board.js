@@ -3,13 +3,14 @@
 // 2027-01-01: "after merge, show how it attacks and the range in the video"). The lit squares are asked of the game's
 // own rules (encyReach in js/utils/encyclopedia.js); the blow is a small drawing in the manner of js/utils/strikes.js,
 // since the real ones are drawn on the board being played.
-// `foes` are the enemies in the order they are hit, counted in rows and columns from the piece; `size` the squares across
+// `foes` are the enemies in the order they are hit, counted in rows and columns from the piece; `size` the squares across,
+// `longer` the ms a second blow needs
 const FILM_SHOW={
   bishop:{say:()=>'Strikes '+BISHOP_REACH+' squares diagonally',foes:[[-3,3]]},
   queen:{say:()=>'Strikes 2 squares, all 8 ways',foes:[[-2,0]]},
   rook:{say:()=>'Strikes 3 squares straight',foes:[[0,3]]},
   siege:{say:()=>'Shells far, and all around it',foes:[[-3,0],[-3,1],[-4,-1]],splash:true,size:9},
-  guardian:{say:()=>'Strikes a whole line, or in an L',foes:[[0,1],[0,2],[0,3]]},
+  guardian:{say:()=>'Strikes a whole line, or in an L',foes:[[0,1],[0,2],[0,3],[-2,-1]],longer:900},   // the line, then the L
   paladin:{say:()=>'One hit destroys any piece',foes:[[-2,1]],foe:'queen'},
   mage:{say:()=>'Burns everyone on a bent line',foes:[[-1,0],[-2,1],[-3,2]]},
 };
@@ -60,10 +61,14 @@ function filmStrike(type,board){
       pts.forEach((p,k)=>fall(k));
     });
   }else if(type==='guardian'){
-    const g=fxEl('g',{},into),down=new Set();
-    for(let k=0;k<8;k++)fxEl('path',{d:'M-.8 -2 L0 -3.8 L.8 -2 Z',fill:'#8b93a1',...ink,transform:'rotate('+k*45+')'},g);
-    fxEl('circle',{r:2.3,fill:'#6b7280',...ink},g);
-    fly(g,end,0,540,()=>{},t=>pts.forEach((p,k)=>{if(t>=(k+1)/pts.length-.02&&!down.has(k)){down.add(k);fall(k);}}));
+    const ball=(to,pass,done)=>{
+      const g=fxEl('g',{},into);
+      for(let k=0;k<8;k++)fxEl('path',{d:'M-.8 -2 L0 -3.8 L.8 -2 Z',fill:'#8b93a1',...ink,transform:'rotate('+k*45+')'},g);
+      fxEl('circle',{r:2.3,fill:'#6b7280',...ink},g);
+      fly(g,to,0,540,done,pass);
+    };
+    const line=pts.slice(0,3),down=new Set();
+    ball(line[2],t=>line.forEach((p,k)=>{if(t>=(k+1)/3-.02&&!down.has(k)){down.add(k);fall(k);}}),()=>setTimeout(()=>ball(pts[3],null,()=>fall(3)),500));
   }else if(type==='mage'){
     pts.forEach((p,k)=>setTimeout(()=>{
       const g=fxEl('g',{},into);

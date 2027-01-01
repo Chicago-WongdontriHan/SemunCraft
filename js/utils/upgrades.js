@@ -132,15 +132,19 @@ function dropHand(){
 const UPGRADE_TEXT={
   attack:{name:'Attack +1',icon:'attackUp',text:'Pick one kind of piece. Its shots do 1 more damage to the piece they aim at. Once ready, you can research it once more, for a second kind.'},
   health:{name:'Health +1',icon:'healthUp',text:'Pick one kind of piece. Those you have and those you make later get 1 more HP. Once ready, you can research it once more, for a second kind.'},
-  masonry:{name:'Masonry',icon:'masonry',art:'rook',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
+  masonry:{name:'Masonry',icon:'masonry',text:'Your King can recruit a Knight (3 Gold) or a Rook (4 Gold) onto a square beside him.'},
   deepMine:{name:'Deep Mine',icon:'deepMine',text:'Every gold mine you hold pays double: a third of a Gold each turn, not a sixth.'},
   longStride:{name:'Long Stride',icon:'longStride',text:'Your Rooks, Bishops and Queens move any distance along their lines, as in chess, as far as your side can see: the whole line with Map Cheat on. Their attacks stay the same.'},
   farSight:{name:'Far Sight',icon:'farSight',text:'Every piece of yours sees 1 square farther, so Rooks and Siege Towers need a spotter less often. What a piece can hit stays the same. No use with Map Cheat on, which shows everything.'},
   doubleMove:{name:'Double March',icon:'doubleMove',text:'After you move a piece, you may move another one in the same turn, or press Skip turn to stop at one. Neither fires that turn. Only plain moves count: a merge, a spawn or an ambush still takes the whole turn.'},
 };
 // pictures of their own, with no piece in them (the user, 2026-12-28): Attack and Health are for any piece you pick,
-// Deep Mine is a pickaxe over gold, Long Stride an arrow across the board and Far Sight a spyglass. A box wears a piece only once one is picked for it.
+// Deep Mine is a pickaxe over gold and Far Sight a spyglass. Three show pieces at it (the user, 2027-01-01): Masonry the King with
+// the knight and the rook he can now make, Long Stride a rook at speed, Double March two pawns charging together. A box wears a piece only once one is picked for it.
 const UP_PLUS='<g fill="none" stroke-linecap="round"><path d="M37 30v12M31 36h12" stroke="#1d160c" stroke-width="8"/><path d="M37 30v12M31 36h12" stroke="#8FE39A" stroke-width="4"/></g>';
+const upSpeed=d=>[['#1d160c',6.4],['#F0B73A',3.4]].map(([c,w])=>'<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>').join('');
+// a piece's own drawing inside the 48x48 picture, leaning forward by `lean` degrees
+const upPiece=(t,x,y,size,lean)=>'<g transform="translate('+x+','+y+')'+(lean?' skewX('+lean+')':'')+'">'+pieceSVG(t,'w','forest',size,true)+'</g>';
 const UPGRADE_ART={
   attack:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M41 5 L39 15 L20 34 L13 27 L32 8 Z" fill="#E9EEF2"/><path d="M41 5 L16.5 30.5" fill="none" stroke="#9AA9B4" stroke-width="2"/>'
     +'<path d="M8.5 25 L12 21.5 L26 35.5 L22.5 39 Z" fill="#F0B73A"/><path d="M13.5 30 L18 34.5 L10.5 42 L6 37.5 Z" fill="#8A5A2B"/></g>'+UP_PLUS,
@@ -148,13 +152,12 @@ const UPGRADE_ART={
     +'<path d="M11.5 17.5 A5 5 0 0 1 16 12.6" fill="none" stroke="#FFC9C4" stroke-width="3" stroke-linecap="round"/>'+UP_PLUS,
   deepMine:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M11 43 L31 14 L35.5 17 L15.5 46 Z" fill="#8A5A2B"/><path d="M13 9 C24 2 39 7 45 23 C36 15 26 12 14 14.5 Z" fill="#DDE3E7"/>'
     +'<path d="M23 45 L25.5 37 L32 34 L36 38 L42 35.5 L46 45 Z" fill="#F0B73A"/></g><path d="M29 40 L32 37.5 M39 41 L41.5 39" stroke="#FFF0B8" stroke-width="2.4" stroke-linecap="round"/>',
-  longStride:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 32 H16 V44 H4 Z" fill="#7C9C4B"/><path d="M16 20 H28 V32 H16 Z" fill="#7C9C4B"/><path d="M28 8 H40 V20 H28 Z" fill="#7C9C4B"/>'
-    +'<path d="M8 36 L31 13 L25.5 7.5 L44 4 L40.5 22.5 L35 17 L12 40 Z" fill="#F0B73A"/></g><path d="M12.5 36 L36 12.5" fill="none" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>',
+  get longStride(){return upSpeed('M5 13H19M9 23H17M4 33H15M10 43H20')+upPiece('rook',17,2,42,-14);},
+  get masonry(){return '<circle cx="24" cy="27" r="17" fill="#F0B73A" opacity=".35"/><circle cx="24" cy="27" r="12.5" fill="#FFE08A" opacity=".55"/>'
+    +upPiece('knight',-4,-1,30)+upPiece('rook',22,-1,30)+upPiece('king',5,10,38);},
   farSight:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3.5 34 L13 26.5 L18 33 L8.5 40.5 Z" fill="#8A5A2B"/><path d="M12 24.5 L25 15 L31.5 23.5 L18.5 33.5 Z" fill="#B97A3D"/>'
     +'<path d="M23.5 12.5 L37 3.5 L45.5 15 L32.5 25 Z" fill="#F0B73A"/><path d="M37 3.5 L40 1.8 L47.6 12.6 L45.5 15 Z" fill="#8FD3F0"/></g><path d="M27.5 13.5 L37 7" stroke="#FFF0B8" stroke-width="2.2" stroke-linecap="round"/>'+UP_PLUS,
-  doubleMove:'<g stroke="#1d160c" stroke-width="2.4" stroke-linejoin="round"><path d="M3 29 H15 V41 H3 Z" fill="#7C9C4B"/><path d="M21 33 H33 V45 H21 Z" fill="#7C9C4B"/>'
-    +'<path d="M6 34 V17 H1.5 L9 5 L16.5 17 H12 V34 Z" fill="#F0B73A"/><path d="M24 39 V20 H18.5 L27 7 L35.5 20 H30 V39 Z" fill="#F0B73A"/></g>'
-    +'<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M36.5 31 C37 26 45.5 26.5 44.5 32 C44 35.5 38.5 38 36.5 42.5 H45.5" stroke="#1d160c" stroke-width="7.4"/><path d="M36.5 31 C37 26 45.5 26.5 44.5 32 C44 35.5 38.5 38 36.5 42.5 H45.5" stroke="#8FE39A" stroke-width="3.4"/></g>',
+  get doubleMove(){return upSpeed('M4 13H12M3 23H9M4 33H10')+upPiece('pawn',1,0,42,-8)+upPiece('pawn',14,5,42,-8);},
 };
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const pluralPiece=p=>cap1(p)+'s';
@@ -173,7 +176,7 @@ function upgradeState(color,id){
   const r=research[color];return r&&r.id===id?turnsText(r.turns):'';
 }
 // Seven square picture boxes in two lines (one line until Double March made them seven; the user, 2026-12-29: "if upgrade is too many, use two lines?") (the user, 2026-12-27): the upgrade's own picture (UPGRADE_ART), or the piece
-// it is for (Masonry's Rook, or the one picked) with the upgrade's sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
+// it is for (the one picked) with the upgrade's sign in the corner. A number is the turns left, a tick is ready. The words are all on the card.
 // Called by syncUI and, through syncPieceButtons, by every render.
 function renderUpgrades(){
   const box=document.getElementById('upgrades-box'),el=document.getElementById('upgrades');if(!box||!el)return;

@@ -52,7 +52,7 @@ const encyNames={pawn:'Pawn',fortified:'Fortified Pawn',knight:'Knight',bishop:'
 // The rest of the rules, in groups: [name, icon (UI_ICONS), text, only where]
 const ENCY_RULES=()=>[
   ['Your turn',[
-    ['One action a turn','next','Move, merge, spawn, heal, cast, fortify or research: any one of these is your turn. You can also skip. With Double March you may move two pieces.'],
+    ['One action a turn','next','Move, merge, spawn, heal, cast, fortify or research: any one of these is your turn. You can also skip, and a turn with nothing left to do ends by itself. With Double March you may move two pieces.'],
     ['Attacks','attackUp','After your action, every piece of yours with an enemy in range fires by itself, once. The piece that just moved or healed holds its fire. A hit does 1 damage unless the piece says otherwise.'],
     ['Choosing a target','target','Drag a piece onto an enemy to aim it there: that is your turn. Right-click the piece, then the enemy, to aim without using the turn. With no target chosen, a piece picks the enemy King first, then usually the weakest enemy.'],
     ['Merging','merge','Drag a piece onto a friend beside it to make a stronger one at full HP. The Pieces tab shows every recipe.'],

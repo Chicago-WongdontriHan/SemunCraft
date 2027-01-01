@@ -25,7 +25,7 @@ const SKILL_TREE=[
     {id:'barrel',at:[2,2],cost:5,needs:['flask'],name:'Elixir Barrel',art:'paladin',icon:'extract',text:'Another 2 Elixir at the start.',line:'+2 Elixir'},
     {id:'mines',at:[1,3],cost:4,needs:['digger'],name:'Deep Mine',up:'deepMine',icon:'deepMine',text:'Every gold mine you hold pays double.',line:'mines pay double'},
     {id:'mud',at:[2,4],cost:4,needs:['mines'],name:'Muddy Roads',art:'siege',icon:'delay',text:'Every wave comes 1 turn later, and an enemy King starts with 1 less Gold.',line:'the enemy is slowed down'},
-    {id:'masonry',at:[0,5],cost:6,needs:['vault','mines'],name:'Masonry',art:'rook',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
+    {id:'masonry',at:[0,5],cost:6,needs:['vault','mines'],name:'Masonry',up:'masonry',icon:'masonry',text:'Your King can spawn a Knight for 3 Gold or a Rook for 4, not only pawns.',line:'your King spawns Knights and Rooks'}]},
   {name:'Army',tint:'red',skills:[
     {id:'armor',at:[1,0],cost:4,name:'Royal Armor',art:'king',icon:'healthUp',text:'Your King has 2 more Health.',line:'King +2 Health'},
     {id:'squire',at:[2,0],cost:3,name:'Squire',art:'fortified',icon:'spawn',text:'A pawn in a helmet stands by your King from the start.',line:'a helmet pawn by your King'},

@@ -198,6 +198,7 @@ function syncUI(){
   syncPieceButtons();                      // the whole piece panel, Spawn and Merge included
   renderResources();
   updateViewportControls();
+  if(typeof syncAutoPass==='function')syncAutoPass();   // js/utils/auto-pass.js
 }
 
 // ── RESOURCES ────────────────────────────────────────────────────────────────

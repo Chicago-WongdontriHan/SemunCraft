@@ -48,7 +48,7 @@ function resizeBoard(){
     availH=Math.floor(vh*0.6);
     // a lesson's card stands under the buttons (tutPositionCard), so the board leaves it room
     if(isTutorialActive())availH=Math.min(availH,vh-topH-document.getElementById('left-panel').offsetHeight
-      -document.getElementById('right-panel').offsetHeight-Math.min(230,Math.floor(vh*.3))-24);
+      -document.getElementById('right-panel').offsetHeight-(campaignLevel&&campaignLevel.judge?Math.min(230,Math.floor(vh*.3)):110)-24);   // a guided board's card has next to nothing on it
     panelWL=0;panelWR=0;
   }else{
     // desktop / landscape: panels are side columns

@@ -45,6 +45,8 @@ function showSpSetup(){
   if(findMapById(spMapId).id!==spMapId)spMapId='random-forest';   // a saved map since deleted
   selectSpMap(spMapId);   // fresh preview + titleTileData for whichever map is (still) selected, and
                           // (re)builds the map list itself — see selectSpMap
+  // new to the pieces: one line to where each can be tried (js/tutorial.js)
+  document.getElementById('sp-practice').style.display=TUT_GROUPS.some(g=>g.lessons.some(l=>tutPassed()[l.id]))||loadCampaignProgress().some(Boolean)?'none':'';
   overlay.classList.add('show');fitSpDesc();
 }
 function renderSpOpponents(){

@@ -45,7 +45,7 @@ function syncSkillTip(){
   if(tipOver&&!tipOver.isConnected)tipOver=null;
   if(tipUntil&&Date.now()>=tipUntil.till)tipUntil=null;
   const guide=typeof syncStageGuide==='function'&&syncStageGuide();   // js/utils/stage-guide.js: its own words, on the board
-  const key=tipKey(tipOver)||aimedSkill()||(tipUntil&&!guide?tipUntil.key:'');
+  const key=tipKey(tipOver)||(guide&&isTutorialActive()?'':aimedSkill())||(tipUntil&&!guide?tipUntil.key:'');
   let box=document.getElementById('skill-tip');
   if(!key){if(box)box.hidden=true;return;}
   if(!box){box=document.createElement('div');box.id='skill-tip';box.setAttribute('role','status');document.body.appendChild(box);}

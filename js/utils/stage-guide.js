@@ -75,7 +75,8 @@ function hasGuide(id){return [0,2,12].includes(id)||!!NEW_HERE[id];}
 const GUIDE_AGAIN='You can learn it again any time in the Tutorial, on the title screen.';
 // the step now, for the stage being played
 function guideNow(){
-  if(!campaignLevel||isTutorialActive()||over||thinking||dragging||turnPlaying||turn!=='w')return null;
+  if(isTutorialActive())return over||thinking||dragging||turnPlaying||turn!=='w'?null:tutGuideNow();   // a lesson's own steps (js/utils/lessons.js)
+  if(!campaignLevel||over||thinking||dragging||turnPlaying||turn!=='w')return null;
   const step=guideFirst(campaignLevel.id)&&guideStep(campaignLevel.id,pieces,pawnRange,{gold:Math.floor(spawnRemaining()),helpers:campaignLevel.white.length>1,
     strikes:i=>[...getDragDests(i).attack],merges:i=>[...getDragDests(i).merge]});
   return step||newGuideNow();   // js/utils/new-guide.js: what the stage brings in
@@ -84,15 +85,39 @@ function guideNow(){
 function guideTap(s){
   if(s.do==='skip')return{at:'#btn-skip',say:'Press <b>Skip turn</b>.'};
   if(s.do==='tip')return null;
-  const held=pieceInHand()===s.from;
+  if(s.do==='research')return guideResearch(s);
+  const held=pieceInHand()===s.from,names={siege:'Siege Tower',guardian:'Guardian',mage:'Mage',paladin:'Paladin'};
+  if(s.corner!==undefined&&meteorMode)return{at:guideCorner(s.corner),say:'Tap where the four squares meet.'};
+  if(s.then!==undefined&&scryMode)return{at:s.then,say:'Tap the ringed square.'};
   if(s.do==='look')return{at:s.from,say:'Tap '+s.name+'.'};
   if(s.do==='use')return held?{at:s.btn,say:'Press <b>'+s.press+'</b>.'}:{at:s.from,say:'Tap '+s.name+'.'};
-  if(!held)return{at:s.from,say:'Tap your '+(pieces[s.from].type)+'.'};
+  if(!held)return{at:s.from,say:'Tap your '+(names[pieces[s.from].type]||pieces[s.from].type)+'.'};
+  if(s.do==='recruit')return guideRecruit(s);
   if(s.do==='spawn'){const to=kingSelected?spawnSquare(s.from):-1;return to>=0?{at:to,say:'Tap the pale pawn.'}:{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};}
   if(s.do==='fortify')return{at:'#btn-fortify',say:'Press <b>Fortify</b>.'};
   if(s.do==='merge')return{at:s.to,say:'Tap the '+pieces[s.to].type+' to merge with.'};
   if(s.do==='ambush'&&!orderTurns)return{at:'#btn-delay',say:'Press <b>Ambush</b>.'};
-  return{at:s.to,say:s.do==='attack'?'Tap the enemy.':'Tap the ringed square.'};
+  return{at:s.to,say:s.say?s.say:s.do==='attack'?'Tap the enemy.':'Tap the ringed square.'};
+}
+// the corner a Meteor is aimed by, as something to ring: the middle of its 2x2
+function guideCorner(a){
+  const box=()=>{const p=sqElAt(a).getBoundingClientRect(),q=sqElAt(a+COLS+1).getBoundingClientRect(),x=(p.right+q.left)/2,y=(p.bottom+q.top)/2,h=p.width*.3;
+    return{left:x-h,top:y-h,right:x+h,bottom:y+h,width:2*h,height:2*h};};
+  return{offsetWidth:1,getBoundingClientRect:box};
+}
+// an upgrade: its box, then on its card the piece, then Research
+function guideResearch(s){
+  const name=UPGRADE_TEXT[s.id].name,card=upgradePinned&&upgradeCardId===s.id?'#upgrade-card ':'';
+  if(!card)return{at:'.up-btn[data-up="'+s.id+'"]',say:'Tap <b>'+name+'</b>.'};
+  if(s.piece&&upgradePick!==s.piece)return{at:card+'.up-pick[onclick*="'+s.piece+'"]',say:'Tap <b>'+cap1(s.piece)+'</b>.'};
+  return{at:card+'.up-row .king-choice-btn',say:'Press <b>Research</b>.'};
+}
+// Masonry: the King in hand, Spawn, what to make, and where
+function guideRecruit(s){
+  const name=cap1(s.piece);
+  if(kingRecruit===s.piece){const to=spawnSquare(s.from);return to<0?null:{at:to,say:'Tap the pale '+s.piece+'.'};}
+  if(kingChooser&&kingChooser.pick)return{at:'#piece-chips .chip[aria-label^="'+name+'"]',say:'Press the <b>'+name+'</b>.'};
+  return{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};
 }
 // Where the guide's words go: on the board itself, beside what is to be tapped (the user, 2026-12-30: "guide should appear on
 // the board, so that players don't miss"). `tiles` are {left,top,right,bottom,cost}, the cost of covering each; `sizes` the
@@ -123,7 +148,7 @@ function notePlace(sizes,clip,tiles,target){
 }
 // the button of a skill: the one over the piece on the board where there is one, not its twin in the panel
 function guideButton(at){
-  const b=document.querySelector(at),k=b&&tipKey(b);
+  const b=document.querySelector(at),k=b&&!b.closest('#piece-chips')&&tipKey(b);
   return k&&pieceChips&&pieceChips.querySelector('.chip[data-tip="'+k+'"]')||b;
 }
 let noteSizes={};
@@ -141,6 +166,7 @@ function placeGuideNote(note,s,tap,el){
     tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:mine?90:!q.classList.contains('fog')&&q.querySelector('.piece')?8:q.querySelector('.guide')?1.5:.3});
   }
   document.querySelectorAll('#piece-chips .chip').forEach(c=>{const r=c.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});});
+  if(tap&&typeof tap.at==='object'){const r=el.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});}   // a corner to tap, not a square
   const about=el||(s.about!==undefined?sqElAt(s.about):null)||(held>=0?sqElAt(held):null),t=about&&about.getBoundingClientRect(),b=notePlace(noteSizes.list,clip,tiles,t);
   st.width=b.w+'px';st.left=b.left+'px';st.top=b.top+'px';
   // the tail points at it
@@ -155,7 +181,7 @@ function placeGuideNote(note,s,tap,el){
 function syncStageGuide(){
   const s=guideNow(),tap=s&&guideTap(s);
   let ring=document.getElementById('guide-ring'),note=document.getElementById('guide-note');
-  let el=tap&&(typeof tap.at==='string'?guideButton(tap.at):sqElAt(tap.at));
+  let el=tap&&(typeof tap.at==='string'?guideButton(tap.at):typeof tap.at==='object'?tap.at:sqElAt(tap.at));
   if(el&&!el.offsetWidth)el=null;
   if(el&&typeof tap.at==='number'){   // zoomed in and slid away: nothing to ring
     const r=el.getBoundingClientRect(),c=document.getElementById('board-clip').getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;

@@ -286,7 +286,7 @@ function renderIntroMenu(){
   const primary=document.getElementById('intro-primary');if(!primary)return;
   const fresh=introNewPlayer();
   let main,sub;
-  if(fresh){main='📖 Learn to Play';sub='New here? Start with the tutorial';}
+  if(fresh){main='📖 Learn to Play';sub='New here? Win your first battle in 2 minutes';}
   else{
     const next=campaignNextLevel(),progress=loadCampaignProgress();
     if(next<0){   // every level won: the list, with the stars still to get
@@ -303,7 +303,7 @@ function renderIntroMenu(){
   document.getElementById('intro-card').style.cssText='';   // hidden in the page until now, so no wrong button flashes up
 }
 function introPrimary(){
-  if(introNewPlayer()){tutShowMenu();return;}
+  if(introNewPlayer()){tutStartLesson('first');return;}   // straight into it: nothing to choose yet
   openCampaign();   // the campaign's page: how far you are, then a stage to pick
 }
 

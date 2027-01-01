@@ -52,9 +52,9 @@ function makeStep(want,c,own,near){   // `near`: only pieces that stand ready, n
   // two pieces that make `into`: merge them, or bring them together
   const join=(as,bs,into,text)=>{
     for(const a of as)for(const b of bs)if(a!==b&&c.merges(a).includes(b))return{do:'merge',from:a,to:b,text};
-    let best=null;
-    if(!near)for(const a of as)for(const b of bs)if(a!==b)for(const[x,y]of[[a,b],[b,a]])for(const to of c.moves(x))if(far(to,y)<far(x,y)&&(!best||far(to,y)<best.d))best={d:far(to,y),do:'move',from:x,to,text:'Bring them together: side by side they make '+names[into]+'.'};
-    return best&&{do:best.do,from:best.from,to:best.to,text:best.text};
+    let best=null;const ways=[];   // every step that brings two of them nearer, for the judge to choose from (js/utils/guide-judge.js)
+    if(!near)for(const a of as)for(const b of bs)if(a!==b)for(const[x,y]of[[a,b],[b,a]])for(const to of c.moves(x))if(far(to,y)<far(x,y)&&ways.push([x,to])&&(!best||far(to,y)<best.d))best={d:far(to,y),do:'move',from:x,to,text:'Bring them together: side by side they make '+names[into]+'.'};
+    return best&&{do:best.do,from:best.from,to:best.to,ways,text:best.text};
   };
   const spawn=k=>king!==undefined&&g>=1&&c.room?{do:'spawn',from:king,text:'Spawn a pawn for '+pay+'.'+k}:null;
   const knight=()=>plain.length>1?join(plain,plain,'knight','Merge two pawns into a knight.'+why('knight')):spawn(' Two pawns make a knight.');
@@ -73,6 +73,9 @@ function makeStep(want,c,own,near){   // `near`: only pieces that stand ready, n
 // hand), `turn`, `tiles` (the names of the squares) and `ready(skill, i)`
 function newStep(list,c,done){
   const B=c.board,own=B.map((p,i)=>p&&p.color==='w'?i:-1).filter(i=>i>=0),find=x=>own.find(i=>(x.is||(p=>p.type===x.type))(B[i]));
+  // ... and never the same step again on a later turn: two pieces that can't meet would be sent to and fro
+  const again=g=>{if(!g||g.do!=='move')return g;const k='went'+g.from+'>'+g.to;if(done[k]!==undefined&&done[k]!==c.turn)return null;done[k]=c.turn;return g;};
+  const judge=g=>again(g&&c.judge?c.judge(g):g);   // only when it is a good move as well (js/utils/guide-judge.js)
   for(const[kind,name,near]of list){
     const key=kind+name;
     if(done.has(key))continue;
@@ -104,17 +107,18 @@ function newStep(list,c,done){
     if(kind==='make'){
       if(own.some(i=>B[i].type===name)){done.add(key);continue;}
       if(c.busy)return null;   // somebody can be struck now: the merge can wait
-      const s=makeStep(name,c,own,near);
+      const s=judge(makeStep(name,c,own,near));
       if(s)return s;
     }
     if(kind==='hold'){
       const at=c.tiles.indexOf(name);
       if(at<0||own.some(i=>i===at&&plainPawn(B[i]))){done.add(key);continue;}
       const far=(a,b)=>Math.max(Math.abs(Math.floor(a/c.cols)-Math.floor(b/c.cols)),Math.abs(a%c.cols-b%c.cols));
-      let best=null;
-      for(const i of own)if(plainPawn(B[i]))for(const to of c.moves(i))if(far(to,at)<far(i,at)&&(!best||far(to,at)<best.d))best={d:far(to,at),from:i,to};
-      if(best)return{do:'move',from:best.from,to:best.to,text:name==='mine'?'Walk a plain pawn onto the gold mine: while it stands there you earn Gold twice as fast.'
-        :'Walk a plain pawn onto the spring: while it stands there it draws half an Elixir each turn.'};
+      let best=null;const ways=[];
+      for(const i of own)if(plainPawn(B[i]))for(const to of c.moves(i))if(far(to,at)<far(i,at)&&ways.push([i,to])&&(!best||far(to,at)<best.d))best={d:far(to,at),from:i,to};
+      const s=judge(best&&{do:'move',from:best.from,to:best.to,ways,text:name==='mine'?'Walk a plain pawn onto the gold mine: while it stands there you earn Gold twice as fast.'
+        :'Walk a plain pawn onto the spring: while it stands there it draws half an Elixir each turn.'});
+      if(s)return s;
     }
     if(kind==='use'){
       const s=NEW_USE[name],i=find(s);
@@ -145,8 +149,9 @@ function newGuideNow(){
     hiding:i=>tileData[i]!=='undergrowth'?'':pieces[i].color==='w'?(pieces[i].exposedAt===i?'shown':'hidden')
       :!mapCheat&&!isTileVisible(i)?'':hiddenFromView(i,'w')?'hidden':'shown',
     moves:i=>[...getDragDests(i).move],merges:i=>[...getDragDests(i).merge],
+    judge:typeof judgedStep==='function'?g=>judgedStep(g):undefined,
     used:(k,i)=>k==='meteor'?meteors.length>0:k==='scry'?scans.length>0:k==='blink'?pieces[i].blinked!==undefined:k==='whirl'?pieces[i].whirled!==undefined:!!pieces[i].cross,
-    ready:(k,i)=>k==='meteor'||k==='scry'?(pieces[i].mana||0)>=2:k==='blink'?blinkWait(i)===0&&!pieces[i].landed
+    ready:(k,i)=>k==='meteor'?(pieces[i].mana||0)>=2&&pieces.some((p,j)=>isFoe(p,'w')&&cheb(i,j)<=METEOR_REACH&&(mapCheat||isTileVisible(j))):k==='scry'?(pieces[i].mana||0)>=2:k==='blink'?blinkWait(i)===0&&!pieces[i].landed
       :k==='whirl'?whirlWait(i)===0&&pieces.some((p,j)=>isFoe(p,'w')&&cheb(i,j)<=2):!ordersOnly('w')};
   const step=newStep((guideFirst(campaignLevel.id)&&NEW_HERE[campaignLevel.id]||[]).concat(tree),c,newDone);
   const learned=tree.filter(x=>newDone.has(x[0]+x[1])).map(x=>x[1]);

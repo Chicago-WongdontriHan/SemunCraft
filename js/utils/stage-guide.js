@@ -69,7 +69,7 @@ function guideStep(id,board,reach,more){
     if(bishop===undefined&&knight===3&&has([2,7,11]))return{do:'ambush',from:2,to:8,text:'The middle pawn can hit the knight. Ambush with the top pawn to finish it.'};
     if(bishop===undefined&&foes.length===1&&mine.length>1)return{do:'tip',text:'Now the knight: strike it on a diagonal.'};
   }
-  if(id===12&&mine.some(i=>board[i].type==='king'))return guideGold(board,mine,more);
+  if(id===12&&mine.some(i=>board[i].type==='king')){const g=guideGold(board,mine,more);return more.judge?more.judge(g,true):g;}
   return null;
 }
 // a stage not won yet, on any difficulty; and whether it has a guide at all
@@ -81,7 +81,7 @@ function guideNow(){
   if(isTutorialActive())return over||thinking||dragging||turnPlaying||turn!=='w'?null:tutGuideNow();   // a lesson's own steps (js/utils/lessons.js)
   if(!campaignLevel||over||thinking||dragging||turnPlaying||turn!=='w')return null;
   const step=guideFirst(campaignLevel.id)&&guideStep(campaignLevel.id,pieces,pawnRange,{gold:Math.floor(spawnRemaining()),helpers:campaignLevel.white.length>1,
-    strikes:i=>[...getDragDests(i).attack],merges:i=>[...getDragDests(i).merge]});
+    strikes:i=>[...getDragDests(i).attack],merges:i=>[...getDragDests(i).merge],judge:typeof judgedStep==='function'?judgedStep:undefined});
   return step||newGuideNow();   // js/utils/new-guide.js: what the stage brings in
 }
 // what to tap next for it: a square, or a button of the panel
@@ -96,8 +96,9 @@ function guideTap(s){
   if(s.do==='look')return{at:s.from,say:'Tap '+s.name+'.'};
   if(s.do==='use')return held?{at:s.btn,say:'Press <b>'+s.press+'</b>.'}:{at:s.from,say:'Tap '+s.name+'.'};
   if(!held)return{at:s.from,say:'Tap your '+(names[pieces[s.from].type]||pieces[s.from].type)+'.'};
+  if(s.do==='move'&&kingSelected)return{at:'#piece-chips .chip[aria-label^="Move"]',say:'Press <b>Move</b>.'};   // the King comes up ready to spawn
   if(s.do==='recruit')return guideRecruit(s);
-  if(s.do==='spawn'){const to=kingSelected?spawnSquare(s.from):-1;return to>=0?{at:to,say:'Tap the pale pawn.'}:{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};}
+  if(s.do==='spawn'){const to=kingSelected?s.to??spawnSquare(s.from):-1;return to>=0?{at:to,say:'Tap the pale pawn.'}:{at:'#btn-spawn',say:'Press <b>Spawn</b>.'};}
   if(s.do==='fortify')return{at:'#btn-fortify',say:'Press <b>Fortify</b>.'};
   if(s.do==='merge')return{at:s.to,say:'Tap the '+pieces[s.to].type+' to merge with.'};
   if(s.do==='ambush'&&!orderTurns)return{at:'#btn-delay',say:'Press <b>Ambush</b>.'};

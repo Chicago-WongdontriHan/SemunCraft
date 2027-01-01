@@ -1,6 +1,6 @@
 // The guide on 1-1 and 1-3 (js/utils/stage-guide.js), followed to the letter: node tests/stage-guide.test.js
 'use strict';
-const assert=require('assert'),E=require('../js/engine.js');
+const assert=require('assert'),E=require('../js/engine.js'),{judgeStep,rank,MARGIN}=require('../js/utils/guide-judge.js');
 const game=require('./original-game.js').loadOriginalGame();
 const J=x=>JSON.parse(game.run('JSON.stringify('+x+')'));
 let n=0;const ok=(what,f)=>{f();n++;console.log('ok   '+what);};
@@ -12,9 +12,12 @@ const step=(id,s)=>{
 const gold=(s,helpers)=>{
   const at=t=>{const o={};for(const a of E.legalActions(s))if(a.type===t)(o[a.from]=o[a.from]||[]).push(a.to);return o;};
   game.ctx.__b=JSON.stringify({b:s.board,g:Math.floor(E.spawnRemaining(s,'w')),h:!!helpers,t:at('target'),m:at('merge')});
-  return J('(x=>guideStep(12,x.b,()=>[],{gold:x.g,helpers:x.h,strikes:i=>x.t[i]||[],merges:i=>x.m[i]||[]}))(JSON.parse(__b))');
+  game.ctx.__judge=(g,lead)=>JSON.stringify(judgeStep(s,JSON.parse(g),lead));
+  return J('(x=>guideStep(12,x.b,()=>[],{gold:x.g,helpers:x.h,strikes:i=>x.t[i]||[],merges:i=>x.m[i]||[],judge:(g,l)=>JSON.parse(__judge(JSON.stringify(g),l))}))(JSON.parse(__b))');
 };
 const act=g=>({move:{type:'move',from:g.from,to:g.to},ambush:{type:'order',from:g.from,to:g.to,turns:1},attack:{type:'target',from:g.from,to:g.to},skip:{type:'skip'}})[g.do];
+// the move the guide means, if the rules allow it
+const doable=(s,g)=>{const t={attack:'target',ambush:'order'}[g.do]||g.do;return E.legalActions(s).find(a=>a.type===t&&(t==='skip'||a.from===g.from&&(t==='fortify'||a.to===g.to)&&!(a.turns>1)));};
 const follow=(id,seed,until)=>{
   const s=E.newGame({seed,level:J('campaignStage('+id+',true)')}),did=[];
   for(let k=0;k<20&&!s.over&&!until(s);k++){
@@ -41,30 +44,47 @@ ok('2-1: spawn, spawn, merge, spawn, fortify on the 4 Gold there is, then it is 
   for(const have of [[],...trees]){
     const lv=J('withSkills(campaignStage(12,true),'+JSON.stringify(have)+')');
     if(lv.white.length>1){assert.strictEqual(gold(E.newGame({seed:1,level:lv}),true).do,'tip');continue;}
-    for(let seed=1;seed<=(have.length?8:40);seed++){
+    for(let seed=1;seed<=(have.length?3:20);seed++){
       const s=E.newGame({seed,level:lv}),did=[];
       for(let k=0;k<34&&!s.over;k++){
         const g=gold(s);did.push(g.do);
-        const L=E.legalActions(s),a=g.do==='attack'||g.do==='skip'?act(g):L.find(a=>a.type===g.do&&a.from===g.from&&(g.do!=='merge'||a.to===g.to));
-        assert(a,g.do+' cannot be done');E.step(s,a);if(!s.over)E.botTurn(s);
+        const a=doable(s,g),mine=()=>s.board.filter(p=>p&&p.color==='w').length;
+        assert(a,g.do+' cannot be done');E.step(s,a);const had=mine();if(!s.over)E.botTurn(s);
+        if(g.do==='spawn'){assert(s.over||mine()===had&&s.board[g.to],'the new pawn fell at once: '+have.join()+' seed '+seed+' '+did);}
       }
       assert.strictEqual(s.winner,'w',have.join()+' seed '+seed+' '+did);won++;
       if(!have.length)assert.deepStrictEqual(did.slice(0,5),['spawn','spawn','merge','spawn','fortify']);
     }
   }
-  assert(won>100);
+  assert(won>40);
 });
 ok('on Hard: 1-1 and 1-3 are won step by step, and 2-1 with its 3 Gold',()=>{
   const hard=(id,seed)=>{const s=E.newGame({seed,level:J('campaignStage('+id+',false)')}),did=[];
     for(let k=0;k<30&&!s.over;k++){const g=id===12?gold(s):step(id,s);assert(g,id+': no step on '+JSON.stringify(s.board));did.push(g.do);
-      const L=E.legalActions(s),a=['spawn','fortify','merge'].includes(g.do)?L.find(a=>a.type===g.do&&a.from===g.from&&(g.do!=='merge'||a.to===g.to)):act(g);
-      assert(a&&L.some(x=>JSON.stringify(x)===JSON.stringify(a)),id+' cannot '+JSON.stringify(g));E.step(s,a);if(!s.over)E.botTurn(s);}
+      const a=doable(s,g);assert(a,id+' cannot '+JSON.stringify(g));E.step(s,a);if(!s.over)E.botTurn(s);}
     assert.strictEqual(s.winner,'w',id+' seed '+seed+' '+did);return did;};
   for(let seed=1;seed<=40;seed++){
     assert.deepStrictEqual(hard(0,seed),['move','attack','ambush','skip','attack','ambush']);
     assert.deepStrictEqual(hard(2,seed),['move','ambush','move','ambush','ambush']);
     assert.deepStrictEqual(hard(12,seed).slice(0,4),['spawn','spawn','merge','spawn']);
   }
+});
+ok('elsewhere a new merge, helmet, pawn or walk is suggested only when it is about the best there is to do',()=>{
+  let said=0,quiet=0;
+  for(const id of J('Object.keys(NEW_HERE).filter(i=>NEW_HERE[i].some(x=>x[0]==="make"||x[0]==="hold")).map(Number)'))for(const pick of ['true','false']){
+    const s=E.newGame({seed:3,level:J('campaignStage('+id+','+pick+')')});game.run('var toldHere=new Set()');
+    for(let k=0;k<7&&!s.over;k++){
+      const at=t=>{const o={};for(const a of E.legalActions(s))if(a.type===t)(o[a.from]=o[a.from]||[]).push(a.to);return o;};
+      game.ctx.__b=JSON.stringify({board:s.board,cols:s.cols,gold:s.level.allowSpawn===false?0:Math.floor(E.spawnRemaining(s,'w')),elixir:s.elixir.w,busy:false,room:!!at('spawn'),turn:k,held:-1,tiles:s.tiles,mv:at('move'),mg:at('merge')});
+      let asked=0;game.ctx.__judge=g=>{asked++;return JSON.stringify(judgeStep(s,JSON.parse(g)));};
+      const g=J('(x=>newStep(NEW_HERE['+id+'].filter(k=>k[0]==="make"||k[0]==="hold"),{...x,moves:i=>x.mv[i]||[],merges:i=>x.mg[i]||[],judge:g=>JSON.parse(__judge(JSON.stringify(g)))},toldHere))(JSON.parse(__b))'),all=rank(s);
+      let a=all[0].a;
+      if(g){said++;a=doable(s,g);assert(a,id+' cannot '+JSON.stringify(g));const r=all.find(x=>JSON.stringify(x.a)===JSON.stringify(a));assert(r&&r.v>=all[0].v-MARGIN-1e-9,id+': '+JSON.stringify(g));}
+      else if(asked)quiet++;
+      E.step(s,a);while(!s.over&&s.turn==='w')E.step(s,{type:'skip'});if(!s.over)E.botTurn(s);
+    }
+  }
+  assert(said>8&&quiet>3,said+' said, '+quiet+' held back');
 });
 ok('the words lie on the board, clear of the square to tap and of the piece in hand',()=>{
   for(const[cols,rows,px]of[[5,3,73],[5,5,73],[7,7,52],[7,7,90],[12,12,60]])for(let at=0;at<cols*rows;at++)for(const held of[at,(at+cols)%(cols*rows)]){

@@ -30,11 +30,10 @@ ok('1-1: move, attack, skip, attack twice, skip until the ambush lands, attack, 
     assert.strictEqual(s.winner,'w');assert.deepStrictEqual(did,['move','attack','skip','attack','attack','skip','skip','attack']);
   }
 });
-ok('1-3: two ambushes kill the bishop, and nobody is lost',()=>{
+ok('1-3: two ambushes kill the bishop, two more steps the knight, and nobody is lost',()=>{
   for(let seed=1;seed<=40;seed++){
-    const{s,did}=follow(2,seed,s=>!s.board.some(p=>p&&p.type==='bishop'));
-    assert.deepStrictEqual(did,['ambush','ambush']);assert.strictEqual(s.board.filter(p=>p&&p.color==='w').length,3);
-    assert.strictEqual(step(2,s).do,'tip');
+    const{s,did}=follow(2,seed,()=>false);assert.strictEqual(s.winner,'w');
+    assert.deepStrictEqual(did,['ambush','ambush','move','ambush']);assert.strictEqual(s.board.filter(p=>p&&p.color==='w').length,3);
   }
 });
 ok('2-1: spawn, spawn, merge, spawn, fortify on the 4 Gold there is, then it is won, with any skill that brings no friend',()=>{

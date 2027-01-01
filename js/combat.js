@@ -170,7 +170,7 @@ function computeActions(color,only){   // only: just these pieces' shots (landin
 
 // the Paladin's leap: the same arc a knight's move draws, timed to land as the target falls
 function paladinLeapAnim(from,to,color,cb){
-  animatePieceMove(from,to,'paladin',color,color==='b',cb,260);
+  animatePieceMove(from,to,'paladin',color,color==='b',cb,typeof PALADIN_MS==='number'?PALADIN_MS:260);
 }
 function executeActions(actions,color,cb){
   if(!actions.length){cb();return;}
@@ -215,7 +215,7 @@ function executeActions(actions,color,cb){
     // (a Scarecrow never falls, so there is no square to leap to: the lance simply strikes it, below)
     if(action==='attack'&&ap&&ap.type==='paladin'&&pieces[target]&&!(pieces[target]&&pieces[target].type==='scarecrow')){
       // its charge always lands: the leap is the strike (paladinCharge in js/utils/strikes.js)
-      setTimeout(()=>{if(typeof paladinCharge==='function')paladinCharge(attacker,target,260);paladinLeapAnim(attacker,target,ap.color,done);},80);
+      setTimeout(()=>{if(typeof paladinCharge==='function')paladinCharge(attacker,target,PALADIN_MS);paladinLeapAnim(attacker,target,ap.color,done);},80);
       return;
     }
     const type=action==='heal'?'heal':(ap?.type||'pawn');

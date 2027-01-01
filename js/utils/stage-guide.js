@@ -55,16 +55,19 @@ function guideStep(id,board,reach,more){
     const has=l=>l.length===mine.length&&l.every(i=>mine.includes(i)),bishop=foes.find(i=>board[i].type==='bishop');
     const knight=foes.find(i=>board[i].type==='knight'),full=foes.some(i=>board[i].type==='knight'&&board[i].maxHp>2);
     if(full||has([2,10,12])){   // on Hard the knight has all his Health
-      if(has([0,5,10])&&bishop===4&&knight===9)return{do:'move',from:0,to:1,text:'Step your top pawn 1 square to the right and draw the knight in.'};
-      if(has([1,5,10])&&bishop===4&&knight===2)return{do:'ambush',from:5,to:7,text:'Set an Ambush with the middle pawn, 2 squares to the right.'};
-      if(has([1,7,10])&&bishop===4&&knight===13)return{do:'move',from:1,to:2,text:'Move the top pawn 1 square to the right, next to the middle one.'};
-      if(has([2,7,10])&&bishop===4&&knight===6)return{do:'ambush',from:7,to:12,text:'Set an Ambush just below: the knight is weak, and the bishop will step out.'};
-      if(has([2,10,12])&&bishop===8&&knight===undefined)return{do:'ambush',from:12,to:8,text:'The knight is down. Now set an Ambush on the bishop himself.'};
+      if(has([0,5,10])&&bishop===4&&knight===9)return{do:'move',from:0,to:1,text:'Move the top pawn 1 square right, to draw the knight in.'};
+      if(has([1,5,10])&&bishop===4&&knight===2)return{do:'ambush',from:5,to:7,text:'Ambush with the middle pawn, 2 squares right. It lands after the enemy moves.'};
+      if(has([1,7,10])&&bishop===4&&knight===13)return{do:'move',from:1,to:2,text:'Move the top pawn 1 square right, above the middle one.'};
+      if(has([2,7,10])&&bishop===4&&knight===6)return{do:'ambush',from:7,to:12,text:'Ambush with the middle pawn, 1 square down. The bishop will step out.'};
+      if(has([2,10,12])&&bishop===8&&knight===undefined)return{do:'ambush',from:12,to:8,text:'The knight is down! A pawn that just landed can’t move, but it can Ambush: aim at the bishop.'};
       return null;
     }
-    if(bishop===4&&has([0,5,10]))return{do:'ambush',from:5,to:7,text:'Set an Ambush with the middle pawn, 2 squares to the right.'};
-    if(bishop===4&&has([0,7,10]))return{do:'ambush',from:0,to:2,text:'Now the top pawn, 2 squares to the right. The bishop will step out, and your pawn lands beside it and strikes first.'};
-    if(bishop===undefined&&foes.length===1&&mine.length===3)return{do:'tip',text:'The bishop is down! Now the knight: land an Ambush on a diagonal beside it, or let it come and strike.'};
+    if(bishop===4&&has([0,5,10]))return{do:'ambush',from:5,to:7,text:'Ambush with the middle pawn, 2 squares right. It lands after the enemy moves.'};
+    if(bishop===4&&has([0,7,10]))return{do:'ambush',from:0,to:2,text:'Now the top pawn, 2 squares right. The bishop steps out, and you strike first.'};
+    // on to the knight (until 2027-01-01 it left off here with a hint, over two of the pawns; the user: "looks little bit off")
+    if(bishop===undefined&&knight===12&&has([2,7,10]))return{do:'move',from:10,to:11,text:'The bishop is down! Move the bottom pawn 1 square right.'};
+    if(bishop===undefined&&knight===3&&has([2,7,11]))return{do:'ambush',from:2,to:8,text:'The middle pawn can hit the knight. Ambush with the top pawn to finish it.'};
+    if(bishop===undefined&&foes.length===1&&mine.length>1)return{do:'tip',text:'Now the knight: strike it on a diagonal.'};
   }
   if(id===12&&mine.some(i=>board[i].type==='king'))return guideGold(board,mine,more);
   return null;
@@ -159,12 +162,12 @@ function placeGuideNote(note,s,tap,el){
   const px=sq0.getBoundingClientRect().height,clip={left:Math.max(wrap.left,0)+3,top:Math.max(wrap.top,0)+3,right:Math.min(wrap.right,innerWidth)-3,bottom:Math.min(wrap.bottom,innerHeight)-3};
   const wide=clip.right-clip.left,font=Math.max(14,Math.min(18,px*.2)),key=[note.dataset.key,wide|0,font].join();
   st.fontSize=font+'px';
-  if(noteSizes.key!==key)noteSizes={key,list:[...new Set([font*13,font*18,font*24].map(w=>Math.min(wide,Math.round(w))))].map(w=>{st.width=w+'px';return{w,h:note.offsetHeight};})};
+  if(noteSizes.key!==key)noteSizes={key,list:[...new Set((pieces.length>40?[13,18,24]:[10,13,16,18,21,24]).map(k=>k*font).map(w=>Math.min(wide,Math.round(w))))].map(w=>{st.width=w+'px';return{w,h:note.offsetHeight};})};
   const held=pieceInHand(),tiles=[];
   for(let i=0;i<pieces.length;i++){
     const q=sqElAt(i);if(!q)continue;
     const r=q.getBoundingClientRect(),mine=i===held||i===s.from||i===s.to||i===s.about||tap&&tap.at===i;
-    tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:mine?90:!q.classList.contains('fog')&&q.querySelector('.piece')?8:q.querySelector('.guide')?1.5:.3});
+    tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:mine?90:!q.classList.contains('fog')&&q.querySelector('.piece')?24:q.querySelector('.guide')?1.5:.3});
   }
   document.querySelectorAll('#piece-chips .chip').forEach(c=>{const r=c.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});});
   if(tap&&typeof tap.at==='object'){const r=el.getBoundingClientRect();tiles.push({left:r.left,top:r.top,right:r.right,bottom:r.bottom,cost:90});}   // a corner to tap, not a square

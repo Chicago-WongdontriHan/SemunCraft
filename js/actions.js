@@ -430,7 +430,9 @@ function handleClick(i,additive,pt){
     const gSz=selectedPieces.size;
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
     const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
-    setStatus(gSz===1&&pieces[[...selectedPieces][0]].landed?LANDED_MSG:hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    const stuck=gSz===1&&pieces[[...selectedPieces][0]].landed;
+    if(stuck)showFloatingMessage('Can’t move again this turn',[...selectedPieces][0]);
+    setStatus(stuck?LANDED_MSG:hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();

@@ -192,20 +192,49 @@ const STRIKES={
     },()=>{g.remove();cb();});
   },
 };
-// the Paladin's leap, which ends on the square of whoever it felled (executeActions in js/combat.js): two streaks of
-// gold behind the horses as they go, and the ground giving as they land
+// The Paladin's leap, which ends on the square of whoever it felled (executeActions in js/combat.js). One blow of his
+// fells anyone, and he is two knights and 3 Elixir, so it has to look like far more than a Knight's (the user, 2027-01-01:
+// "paladin needs upgraded effect than a knight"): he gathers gold light, goes higher and longer behind a lance of light,
+// with a broad band of gold after him, and where he lands the ground cracks under a burst.
+const PALADIN_MS=460;
 function paladinCharge(from,to,ms){
   if(fastPlay()||calm())return;
-  const a=sqCenter(from),t=sqCenter(to),d=Math.hypot(t.sx-a.sx,t.sy-a.sy)||1,nx=-(t.sy-a.sy)/d,ny=(t.sx-a.sx)/d;
-  const at=k=>[a.sx+(t.sx-a.sx)*k,a.sy+(t.sy-a.sy)*k-Math.sin(k*Math.PI)*sqPx*.7];
+  const a=sqCenter(from),t=sqCenter(to),d=Math.hypot(t.sx-a.sx,t.sy-a.sy)||1,nx=-(t.sy-a.sy)/d,ny=(t.sx-a.sx)/d,q=sqPx;
+  const at=k=>{const e=k*k*(3-2*k);return[a.sx+(t.sx-a.sx)*e,a.sy+(t.sy-a.sy)*e-Math.sin(k*Math.PI)*q*WALK_UP.charge];};   // the way he is drawn (walkPose)
   SFX.hooves();
-  [-1,0,1].forEach(s=>{const e=fxEl('path',{fill:'none',stroke:s?'#FFD75A':'#fff','stroke-width':sqPx*(s?.05:.03),'stroke-linecap':'round'});
-    fxRun(ms+160,k=>{const f=Math.min(1,k*(ms+160)/ms),b=Math.max(0,f-.45)+fxPart(k,ms/(ms+160),1)*.45;let p='';
-      for(let n=0;n<=6;n++){const[x,y]=at(b+(f-b)*n/6);p+=(n?'L':'M')+(x+nx*s*sqPx*.2).toFixed(1)+' '+(y+ny*s*sqPx*.2).toFixed(1);}
-      e.setAttribute('d',p);e.setAttribute('opacity',.8*(1-fxPart(k,.7,1)));},()=>e.remove());});
-  setTimeout(()=>paladinStomp(t),ms);
+  fxRing(a.sx,a.sy+q*.25,.8,'#FFD75A',300,.5);fxStar(a.sx+q*.2,a.sy-q*.3,.4,'#FFF3B0',240);
+  const tail=160,g=fxEl('g',{fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});
+  const bands=[['#FFB52E',.5,.3,0],['#FFE27A',.26,.5,0],['#FFD75A',.06,.95,-.27],['#FFD75A',.06,.95,.27],['#fff',.07,.95,0]].map(([c,w,o,side])=>({e:fxEl('path',{stroke:c,'stroke-width':q*w},g),o,side}));
+  fxRun(ms+tail,k=>{
+    const T=k*(ms+tail)/ms,f=Math.min(1,T),b=Math.max(0,Math.min(1,T-.5));
+    for(const{e,o,side}of bands){let p='';
+      for(let n=0;n<=10;n++){const[x,y]=at(b+(f-b)*n/10);p+=(n?'L':'M')+(x+nx*side*q).toFixed(1)+' '+(y+ny*side*q).toFixed(1);}
+      e.setAttribute('d',p);e.setAttribute('opacity',o*(1-fxPart(k,.72,1)));}
+  },()=>g.remove());
+  // the lance goes before him and comes down on the enemy
+  const l=fxEl('g',{opacity:0});
+  fxEl('path',{d:'M'+q*.95+' 0 L'+q*.2+' '+-q*.13+' L'+-q*.35+' '+-q*.05+' V'+q*.05+' L'+q*.2+' '+q*.13+' Z',fill:'#FFC93A',opacity:.8},l);
+  fxEl('path',{d:'M'+q*.85+' 0 L'+q*.2+' '+-q*.05+' H'+-q*.3+' V'+q*.05+' H'+q*.2+' Z',fill:'#FFFBE6'},l);
+  fxRun(ms,k=>{
+    const[x,y]=at(k),[x0,y0]=at(Math.max(0,k-.06)),[x1,y1]=at(Math.min(1,k+.06)),s=.7+.3*fxPart(k,.3,.9);
+    l.setAttribute('transform',fxAt(x,y-q*.05,Math.atan2(y1-y0,x1-x0)*180/Math.PI,s));l.setAttribute('opacity',fxPart(k,.18,.35));
+  },()=>l.remove());
+  setTimeout(()=>paladinStomp(t),ms*.94);
 }
-function paladinStomp(t){fxRing(t.sx,t.sy+sqPx*.25,.95,'#FFD75A',380,.5);fxPuffs(t.sx,t.sy+sqPx*.3,{n:9,spread:.75,flat:.4});fxStar(t.sx,t.sy,.5,'#FFF3B0',260);}
+function paladinStomp(t){
+  const q=sqPx,x=t.sx,y=t.sy,low=y+q*.25;
+  SFX.smite();
+  if(typeof fxCracks==='function')fxCracks(x,low,.8,7,3);
+  // light standing up out of the ground, and a flash
+  const fade=fxEl('linearGradient',{id:'paladin-beam',x1:0,y1:1,x2:0,y2:0});
+  fxEl('stop',{offset:0,'stop-color':'#FFE27A'},fade);fxEl('stop',{offset:1,'stop-color':'#FFE27A','stop-opacity':0},fade);
+  const beam=fxEl('path',{d:'M'+(x-q*.3)+' '+low+' L'+(x-q*.44)+' '+(y-q*1.1)+' H'+(x+q*.44)+' L'+(x+q*.3)+' '+low+' Z',fill:'url(#paladin-beam)'}),flash=fxEl('circle',{cx:x,cy:y,fill:'#FFFBE6'});
+  fxRun(420,k=>{beam.setAttribute('opacity',.85*(1-k)*(1-k));flash.setAttribute('r',q*(.3+.5*Math.min(1,k*3)));flash.setAttribute('opacity',.9*(1-fxPart(k,0,.5)));},()=>{beam.remove();flash.remove();fade.remove();});
+  fxRing(x,low,1.3,'#FFD75A',460,.5);setTimeout(()=>fxRing(x,low,.85,'#FFF3B0',380,.5),90);
+  fxStar(x,y,1,'#FFD75A',380);fxStar(x,y,.62,'#fff',300,45);
+  fxChips(x,y,{n:10,spread:2,r:.06,fill:'#FFD75A',ms:520});
+  fxPuffs(x,y+q*.3,{n:12,spread:.95,flat:.4,r:.11,ms:480});
+}
 
 // a sword's mark where a pawn's swing lands; Pip's is wider, and shows on everyone his Powers let it reach
 function swordMarks(attacker,target,a,t){

@@ -6,7 +6,7 @@ let bgmVol=0.35,sfxVol=0.70;
 
 function getAudioCtx(){
   if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();bgmGain=audioCtx.createGain();bgmGain.gain.value=bgmVol;bgmGain.connect(audioCtx.destination);sfxGain=audioCtx.createGain();sfxGain.gain.value=sfxVol;sfxGain.connect(audioCtx.destination);}
-  if(audioCtx.state==='suspended')audioCtx.resume();
+  wakeAudio();
   return audioCtx;
 }
 
@@ -22,28 +22,47 @@ function toggleBgm(){
 // ── STARTING THE MUSIC ───────────────────────────────────────────────────────
 // The music plays from the moment the app opens, over the title screen, not from the first game. A
 // browser only lets sound out after the page has been touched — always so on a phone — so this starts
-// the tune straight away and, while the audio is still held back, waits for the first touch, click or
-// key, wherever it lands, the title screen's own buttons included. Notes scheduled meanwhile wait
-// silently: a held context's clock doesn't run, so they sound in order the moment it is let go.
-function bgmAutoStart(){
-  if(bgmPaused)return;
-  const ctx=getAudioCtx();                       // resumes by itself where the browser allows it
-  if(!bgmPlaying)startBgm();
-  if(ctx.state==='running')return;
-  const events=['pointerdown','touchstart','keydown','click'];
-  const done=()=>events.forEach(e=>document.removeEventListener(e,kick,true));
-  const kick=()=>{
-    const c=getAudioCtx();                       // getAudioCtx resumes a held context
-    if(!bgmPaused&&!bgmPlaying)startBgm();
-    if(c.state==='running')done();
-  };
-  events.forEach(e=>document.addEventListener(e,kick,true));
+// the tune straight away and every touch, click or key, wherever it lands, lets held-back audio go.
+// Notes scheduled meanwhile wait silently: a held context's clock doesn't run, so they sound in order
+// the moment it is let go.
+// The listening never ends: an iPhone takes the sound away again whenever the app is left, the screen
+// locks or a call comes in, and often gives it back only to a new touch. iOS counts the finger lifting
+// (touchend), not its landing, and sends no click at all for a tap on a bare part of the screen.
+const AUDIO_WAKERS=['pointerdown','touchstart','pointerup','touchend','click','keydown'];
+let audioMark=null;   // the audio clock as last seen, {ctx: its seconds, at: ms on the page's own clock}
+const markAudio=()=>{audioMark={ctx:audioCtx.currentTime,at:performance.now()};};
+// 'suspended', or 'interrupted' on an iPhone: anything but running is asked to go on
+function wakeAudio(){
+  if(audioCtx.state==='running'||audioCtx.state==='closed')return;
+  const p=audioCtx.resume();if(p&&p.catch)p.catch(()=>{});   // refused: the next touch asks again
 }
-// coming back to the app (a phone suspends its audio in the background) picks the tune up again
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState!=='visible'||bgmPaused||!audioCtx)return;
-  if(audioCtx.state==='suspended')audioCtx.resume();
-});
+function audioTouched(){
+  const ctx=getAudioCtx();
+  // iOS can also call the audio running while its clock stands still; only stopping it first frees it
+  if(ctx.state==='running'&&audioMark&&performance.now()-audioMark.at>400){
+    if(ctx.currentTime===audioMark.ctx){
+      const p=ctx.suspend();if(p&&p.catch)p.catch(()=>{});
+      const q=ctx.resume();if(q&&q.catch)q.catch(()=>{});
+    }
+    markAudio();
+  }
+  if(!bgmPaused&&!bgmPlaying)startBgm();
+}
+function bgmAutoStart(){
+  if(!bgmPaused){
+    getAudioCtx();                               // resumes by itself where the browser allows it
+    if(!bgmPlaying)startBgm();
+    markAudio();
+  }
+  AUDIO_WAKERS.forEach(e=>document.addEventListener(e,audioTouched,{capture:true,passive:true}));
+}
+// coming back to the app picks the tune up again at once where the phone allows it
+function audioBack(){
+  if(document.visibilityState!=='visible'||!audioCtx)return;
+  wakeAudio();markAudio();
+}
+document.addEventListener('visibilitychange',audioBack);
+window.addEventListener('pageshow',audioBack);
 
 // ── BGM: procedural ambient loop ──────────────────────────────────────────────
 // startBgm() / stopBgm() live in music.js (medieval dance tunes per map theme)

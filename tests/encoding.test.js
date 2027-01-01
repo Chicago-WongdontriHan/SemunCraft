@@ -5,13 +5,14 @@
 'use strict';
 const path=require('path'),{spawn}=require('child_process');
 const E=require('../js/engine.js');
-const {createEncoder,potential,LATEST,LAYOUTS,CHANNELS,V2_CHANNEL_INDEX:CH2,V2_SLOT,V3_SLOT,V3_CHANNEL}=require('../rl/encoding.js');
+const {createEncoder,potential,LATEST,LAYOUTS,CHANNELS,V2_CHANNEL_INDEX:CH2,V2_SLOT,V3_SLOT,V3_CHANNEL,V4_KEYS,V4_CHANNEL,V4_SLOT}=require('../rl/encoding.js');
 const LEVELS=require('../rl/levels.js')().filter(l=>!l.chessMoves);   // (no network plays the stage of long chess moves, which have no slot)
 
-const enc=createEncoder({grid:11});                 // the latest, version 3 (version 2 and the bishop's Strip)
+const enc4=createEncoder({grid:11});                // the latest, version 4 (version 3 and the upgrades)
+const enc=createEncoder({grid:11,version:3});       // the networks trained 2026-10-03 to 2026-12-08
 const enc2=createEncoder({grid:11,version:2});      // the networks trained 2026-09-15 to 2026-10-03
 const enc1=createEncoder({grid:11,version:1});      // the networks in models/ trained before that
-const ENCODERS=[enc1,enc2,enc];
+const ENCODERS=[enc1,enc2,enc,enc4];
 const P=enc.grid*enc.grid;
 const V1_FIRST=31;      // version 1's moves-first channel (White in the classic turn order)
 const V1_ONLY=new Set(['scry','fortify','order','meteor']);   // actions version 1 has no slot for
@@ -49,13 +50,16 @@ function* positions(count){
   let n=0;
   for(let g=0;n<count;g++){
     const kind=g%6,seed=g+1,aiSight=g%3===0;
-    const s=kind===0?E.newGame({seed,mode:'pvp',fog:g%10===0,aiSight,maxTurns:200})
+    const s=kind===0?E.newGame({seed,mode:'pvp',fog:g%10===0,aiSight,maxTurns:200,upgrades:g%4<2})
       :kind===1?E.newGame({seed,mode:'classic',difficulty:g%3?'hard':'easy',fog:g%10===1,aiSight,maxTurns:200})
       :kind===2?E.newGame({seed,level:LEVELS[Math.floor(g/5)%LEVELS.length],maxTurns:200})
       :kind===3?E.newGame({seed,mode:'pvp',theme:g%2?'desert':'jungle',aiSight,maxTurns:200})
       :kind===4?E.newGame({seed,mode:'classic',fog:g%10===4,aiSight,maxTurns:200})
-      :E.newGame({seed,mode:'pvp',theme:['forest','jungle','desert','ocean'][g%4],aiSight,maxTurns:120});
-    if(kind===5)scatter(s,pick);
+      :E.newGame({seed,mode:'pvp',theme:['forest','jungle','desert','ocean'][g%4],aiSight,maxTurns:120,upgrades:true});
+    if(kind===5){
+      scatter(s,pick);
+      for(const c of ['w','b'])for(const id of ['longStride','doubleMove','masonry'])if(pick()<.5)s.upgrades[c][id]=true;
+    }
     const bot=kind===1||kind===2;
     while(!s.over&&n<count){
       if(bot&&s.turn==='b'){E.botTurn(s);continue;}
@@ -86,7 +90,8 @@ function mirror(s){
   const flip=t=>{const o={};for(const k in t)o[rot(+k)]=rot(t[k]);return o;};
   m.targets={w:flip(s.targets.b),b:flip(s.targets.w)};
   m.turn=swap(s.turn);
-  for(const k of ['turnCount','spawns','elixir','mineTurns','goldSpent','orderLeft','aiSight'])m[k]=pair(s[k]);
+  for(const k of ['turnCount','spawns','elixir','mineTurns','goldSpent','orderLeft','aiSight','upgrades','research','upgradesOn'])m[k]=pair(s[k]);
+  m.springs={};for(const i in s.springs)m.springs[rot(+i)]=Object.assign({},s.springs[i]);
   const spells=list=>(list||[]).map(x=>Object.assign({},x,{tiles:x.tiles.map(rot),color:swap(x.color)}));
   m.scans=spells(s.scans);m.meteors=spells(s.meteors);m.flares=spells(s.flares);
   m.moved=s.moved>=0?rot(s.moved):-1;
@@ -118,12 +123,14 @@ function emptyBoard(opts){
 
 (async()=>{
   await section('the layouts: channel and slot counts, and each version\'s own actions',()=>{
-    if(LATEST!==3||enc.version!==3||enc2.version!==2||enc1.version!==1)fail('versions '+LATEST+' '+enc.version+' '+enc2.version+' '+enc1.version);
+    if(LATEST!==4||enc4.version!==4||enc.version!==3||enc2.version!==2||enc1.version!==1)fail('versions '+LATEST+' '+enc.version+' '+enc2.version+' '+enc1.version);
     if(enc1.channels!==32||enc1.slots!==82||enc1.onBoard!==19||enc1.numActions!==11*11*82+1)fail('version 1 changed: '+JSON.stringify(LAYOUTS[1]));
     if(enc2.channels!==54||enc2.slots!==159||enc2.onBoard!==42||enc2.numActions!==11*11*159+1)fail('version 2 changed: '+JSON.stringify(LAYOUTS[2]));
-    if(enc.channels!==55||enc.slots!==160||enc.onBoard!==42||enc.numActions!==11*11*160+1||CHANNELS!==55)fail('version 3: '+JSON.stringify(LAYOUTS[3]));
+    if(enc.channels!==55||enc.slots!==160||enc.onBoard!==42||enc.numActions!==11*11*160+1)fail('version 3: '+JSON.stringify(LAYOUTS[3]));
     if(V3_CHANNEL.stripped!==54||V3_SLOT.strip!==159)fail('version 3 adds its channel and slot at the end: '+JSON.stringify([V3_CHANNEL,V3_SLOT]));
-    for(const e of [enc2,enc])if(CH2.onBoard!==e.onBoard||e.channelNames.length!==e.channels)fail('version '+e.version+' channel names');
+    if(enc4.channels!==100||enc4.slots!==229||enc4.onBoard!==42||CHANNELS!==100||V4_SLOT.research!==160||V4_SLOT.end!==229)fail('version 4: '+JSON.stringify([LAYOUTS[4],V4_SLOT]));
+    for(const s of positions(300)){const a=enc.observe(s),b=enc4.observe(s);if(Buffer.compare(Buffer.from(a),Buffer.from(b.subarray(0,a.length)))!==0){fail('version 4 changes a plane of version 3');break;}}
+    for(const e of [enc2,enc,enc4])if(CH2.onBoard!==e.onBoard||e.channelNames.length!==e.channels)fail('version '+e.version+' channel names');
     // version 3 is version 2 with a channel more: the first 54 planes are the same
     {const s=emptyBoard().s;s.board[40]={type:'bishop',color:'w',hp:2,maxHp:2,mana:1};
       const o2=enc2.observe(s,'w'),o3=enc.observe(s,'w');
@@ -173,6 +180,8 @@ function emptyBoard(opts){
           if(e.version===1&&V1_ONLY.has(a.type)){if(k>=0)fail('version 1 gives '+a.type+' an index');continue;}
           // a bishop's Strip has a slot from version 3 on (actionIndex); a network of an older one never strips
           if(a.type==='strip'&&e.version<3){if(k>=0)fail('version '+e.version+' gives a strip an index');strips++;continue;}
+          // the upgrades, and moves longer than 4 squares (Long Stride), have slots from version 4 on
+          if(e.version<4&&(a.type==='research'||a.type==='recruit'||a.type==='move'&&E.cheb(s,a.from,a.to)>4)){if(k>=0)fail('version '+e.version+' gives '+a.type+' an index');continue;}
           if(k<0){
             // only a lock on a target more than 4 squares away is out of reach of the slots
             if(a.type!=='target')fail('version '+e.version+': no index for '+JSON.stringify(a));
@@ -193,6 +202,7 @@ function emptyBoard(opts){
       // (a heal and a heal-lock are rare at random — a change to the rules can leave none among these positions:
       // a heal is built by hand below, a heal-lock in the next section)
       if(e.version>1)for(const t of ['order','scry','meteor','fortify','unsiege','target'])if(!kinds[t])fail('no '+t+' among the positions');
+      if(e.version>=4)for(const t of ['research','recruit'])if(!kinds[t])fail('no '+t+' among the positions');
       {const{s,put}=emptyBoard();
         const bishop=put(4,4,'bishop','w',{mana:2}),knight=put(2,2,'knight','w',{hp:1});   // (two squares off: out of merging reach)
         const heal={type:'heal',from:bishop,to:knight},back=e.legalMap(s).get(e.actionIndex(s,heal));
@@ -254,6 +264,48 @@ function emptyBoard(opts){
     put(5,3,'pawn','b');   // on the busy bishop's diagonal, and off the other's (they reach 3)
     const a=enc.legalMap(s).get(enc.actionIndex(s,{type:'scry',from:busy,to:4*9+4}));
     if(!a||a.from!==idle)fail('the Scry went to '+JSON.stringify(a)+', not the bishop with nothing to shoot');
+  });
+
+  await section('version 4: research, recruits, long moves and a second move, as White and as Black',()=>{
+    for(const side of ['w','b']){
+      const other=side==='w'?'b':'w',{s,at,put}=emptyBoard({upgrades:true});
+      s.turn=side;
+      const r=side==='w'?8:0,king=at(r,side==='w'?0:8),rook=put(r,side==='w'?1:7,'rook',side);
+      put(side==='w'?6:2,4,'pawn',side);
+      const by=(e,a)=>e.legalMap(s).get(e.actionIndex(s,a)),ch=(o,k)=>o[V4_CHANNEL[k]*P];
+      // every research on offer has its own index
+      const offers=E.legalActions(s).filter(a=>a.type==='research'),seen=new Set(offers.map(a=>enc4.actionIndex(s,a)));
+      if(offers.length!==V4_KEYS.length||seen.size!==offers.length||seen.has(-1))fail(side+': '+offers.length+' researches, '+seen.size+' indices');
+      if(enc.actionIndex(s,offers[0])!==-1)fail(side+': version 3 gave a research an index');
+      // started, it shows on its way to both; finished, whole
+      const pick=offers.find(a=>a.upgrade==='attack'&&a.piece==='rook'),c=E.clone(s);
+      E.act(c,pick);
+      let o=enc4.observe(c,side);
+      if(!(ch(o,'own attack:rook')<128)||!ch(o,'ownResearch')||ch(o,'enemyResearch'))fail(side+': research under way');
+      c.research[side]=null;c.upgrades[side]={attack:'rook',attack2:'queen',doubleMove:true};
+      o=enc4.observe(c,side);const e=enc4.observe(c,other);
+      for(const k of ['attack:rook','attack:queen','doubleMove'])if(ch(o,'own '+k)!==255||ch(e,'enemy '+k)!==255||ch(o,'enemy '+k))fail(side+': '+k+' is not shown');
+      // the second Attack is named by the same slot as the first
+      c.upgrades[side]={attack:'rook'};
+      const two=E.legalActions(c).find(a=>a.upgrade==='attack2'&&a.piece==='queen'),one=offers.find(a=>a.upgrade==='attack'&&a.piece==='queen');
+      if(!two||enc4.actionIndex(c,two)!==enc4.actionIndex(s,one))fail(side+': attack2 has a slot of its own');
+      // recruits, and a Rook's run across the whole board
+      s.upgrades[side]={masonry:true,longStride:true,farSight:true};
+      for(const piece of ['knight','rook']){
+        const a=E.legalActions(s).find(x=>x.type==='recruit'&&x.piece===piece),b=a&&by(enc4,a);
+        if(!b||b.piece!==piece||b.to!==a.to)fail(side+': recruiting a '+piece+' decodes to '+JSON.stringify(b));
+      }
+      s.aiSight=null;
+      const far=E.legalActions(s).filter(a=>a.type==='move'&&a.from===rook&&E.cheb(s,a.from,a.to)>4);
+      if(!far.length)fail(side+': no long move to test');
+      for(const a of far){const b=by(enc4,a);if(!b||b.to!==a.to||enc4.actionIndex(s,a)%enc4.slots<V4_SLOT.far)fail(side+': a long move decodes to '+JSON.stringify(b));if(enc.actionIndex(s,a)!==-1)fail('version 3 gave a long move an index');}
+      // after the first move of a Double March only moves are left, and the one that marched is marked
+      s.upgrades[side]={doubleMove:true};s.turn=side;
+      E.step(s,E.legalActions(s).find(a=>a.type==='move'&&a.from===rook));
+      if(s.turn!==side)fail(side+': Double March ended the turn');
+      o=enc4.observe(s,side);
+      if(!ch(o,'march')||count(o,V4_CHANNEL.spent)!==1)fail(side+': the march is not shown');
+    }
   });
 
   await section('Black sees the board exactly as White sees the mirrored board',()=>{
@@ -355,8 +407,8 @@ function emptyBoard(opts){
       {seed:3,levels:[0,1],shaping:0.1},
       {seed:4,mode:'classic',opponent:'external',agentColor:'b'},
     ]});
-    if(init.grid!==11||init.encoding!==LATEST||init.channels!==CHANNELS||init.slots!==enc.slots||init.onBoard!==enc.onBoard
-      ||init.actions!==enc.numActions||init.envs!==4)fail('init reply '+JSON.stringify(init));
+    if(init.grid!==11||init.encoding!==LATEST||init.channels!==CHANNELS||init.slots!==enc4.slots||init.onBoard!==enc4.onBoard
+      ||init.actions!==enc4.numActions||init.envs!==4)fail('init reply '+JSON.stringify(init));
     let res=(await w.call({cmd:'reset'})).results;
     if(res[1].seat!=='opponent')fail('pvp: with the agent as Black the external opponent should move first');
     if(res[3].seat!=='opponent')fail('classic: with the agent as Black the external opponent should move first');
@@ -380,6 +432,8 @@ function emptyBoard(opts){
     }
     const illegal=await w.call({cmd:'step',envs:[0],actions:[-5]});
     if(!String(illegal.error).includes('not legal'))fail('illegal action not reported: '+JSON.stringify(illegal));
+    const badBonus=await w.call({cmd:'configure',envs:[0],config:{researchBonus:-1}}),badUp=await w.call({cmd:'configure',envs:[0],config:{upgrades:1}});
+    if(!badBonus.error||!badUp.error)fail('a bad researchBonus or upgrades accepted');
     const badKey=await w.call({cmd:'configure',envs:[0],config:{colour:'w'}});
     if(!badKey.error)fail('unknown config key accepted');
     const botInPvp=await w.call({cmd:'configure',envs:[0],config:{mode:'pvp',opponent:'bot'}});
@@ -438,9 +492,24 @@ function emptyBoard(opts){
     return games+' games finished; strategies drawn: '+[...drawn].join(', ');
   });
 
+  await section('researchBonus pays once for each research, and upgrades:false takes them off the table',async()=>{
+    const w=startWorker(),slots=enc4.slots,research=k=>k<enc4.numActions-1&&k%slots>=V4_SLOT.research&&k%slots<V4_SLOT.recruit;
+    await w.call({cmd:'init',grid:11,envs:[
+      {seed:1,mode:'classic',opponent:'bot',difficulty:'easy',researchBonus:.25},
+      {seed:1,mode:'classic',opponent:'bot',difficulty:'easy',upgrades:false},
+    ]});
+    let res=(await w.call({cmd:'reset'})).results;
+    if(!res[0].legal.some(research))fail('no research on offer');
+    if(res[1].legal.some(research))fail('research on offer with upgrades false');
+    res=(await w.call({cmd:'step',envs:[0],actions:[res[0].legal.find(research)]})).results;
+    if(res[0].done||Math.abs(res[0].reward-.25)>1e-9)fail('a research paid '+res[0].reward);
+    if(res[0].legal.some(research))fail('a second research on offer while one is under way');
+    await w.call({cmd:'close'});
+  });
+
   await section("blackOrders:false keeps delayed orders out of Black's hands, and only Black's",async()=>{
-    const w=startWorker(),pick=E.makeRandom(11),slots=enc.slots;
-    const orderSlot=k=>k<enc.numActions-1&&k%slots>=V2_SLOT.order&&k%slots!==V3_SLOT.strip;   // (the Strip slot comes after the orders)
+    const w=startWorker(),pick=E.makeRandom(11),slots=enc4.slots;
+    const orderSlot=k=>k<enc4.numActions-1&&k%slots>=V2_SLOT.order&&k%slots<V3_SLOT.strip;   // (the Strip slot and version 4's come after the orders)
     // A: the scripted opponent (White) may order, the agent (Black) may not; B: a network opponent as Black may not,
     // the agent (White) may; C: the default lets Black order; D: pvp is symmetric, whatever the flag says
     const init=await w.call({cmd:'init',grid:11,envs:[

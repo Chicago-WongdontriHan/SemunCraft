@@ -5,7 +5,7 @@
 // both colors. Loads as a classic <script> after js/engine.js (global
 // SemunEncoding) or in Node, so training and the browser share one encoding.
 //
-// Three versions live here, and a network must be played with the one it was trained on (the `encoding`
+// Four versions live here, and a network must be played with the one it was trained on (the `encoding`
 // in its exported meta; js/netai.js reads it):
 //   1  the networks trained through 2026-09-14 (models/*.js): 32 channels, 82 action slots per cell. It
 //      predates Scry, orders, helmets, the Meteor, Elixir and the new units: those actions are left out
@@ -13,15 +13,19 @@
 //   2  54 channels and 159 slots per cell — every unit on its own channel, helmets, Gold and Elixir, the
 //      mines and springs, orders and Meteors on their way, the side's real sight, and every action the
 //      engine offered until 2026-10-03, Scry, orders, helmets and the Meteor included.
-//   3  the current rules (LATEST): version 2 plus the bishop's Strip (2026-10-03) — a 55th channel for a
+//   3  the rules until the upgrades: version 2 plus the bishop's Strip (2026-10-03) — a 55th channel for a
 //      pawn whose helmet was stripped (it can never be fortified again), and a 160th slot per cell, "strip
 //      the helmet on this square". A version-2 network grows into it (upgrade_state in rl/ppo.py): the
 //      new channel's weights start at nought, so it plays as before until it learns to read it.
+//   4  the current rules (LATEST, 2027-01-01): version 3 plus the upgrades — who has what, what is being
+//      researched, a slot for each thing to research and for Masonry's recruits — the long moves of Long
+//      Stride, what a spring still holds, and the pieces that may not move again this turn. A version-3
+//      network grows into it the same way.
 (function(root){
 'use strict';
 const E=typeof module!=='undefined'&&module.exports?require('../js/engine.js'):root.SemunEngine;
 
-const LATEST=3;
+const LATEST=4;
 // actions on a square up to 4 rows and 4 columns away (a siege tower's reach): 9x9 offsets per cell
 const WINDOW=4,SIDE=2*WINDOW+1,OFFSETS=SIDE*SIDE,CENTRE=WINDOW*SIDE+WINDOW;
 
@@ -96,10 +100,36 @@ const V3_STRIPPED=V2_NAMES.length;   // 54
 const V3_STRIP=V2_SLOTS;             // 159
 const V3_SLOTS=V2_SLOTS+1;           // 160
 
+// ── VERSION 4 ────────────────────────────────────────────────────────────────
+// version 3 with the upgrades (js/engine.js's UPGRADES), again all at the end. Attack +1 and Health +1 name a
+// type of piece, and a second one later (`attack2`): a channel and a slot for each type, the same slot for the
+// first and the second, since the engine only ever offers one of the two.
+const V4_PLAIN=['masonry','deepMine','longStride','farSight','doubleMove'];
+const V4_KEYS=[...E.ATTACK_PIECES.map(t=>'attack:'+t),...E.HEALTH_PIECES.map(t=>'health:'+t),...V4_PLAIN];
+const V4_LIST=[
+  // 1 once it is there; on its way, up to a half as its turns run down
+  ...V4_KEYS.map(k=>['own '+k,'own '+k]),...V4_KEYS.map(k=>['enemy '+k,'enemy '+k]),
+  ['ownResearch','own research under way (turns left / 5)'],['enemyResearch','enemy research under way (turns left / 5)'],
+  ['ownMay','this side may research'],['enemyMay','the enemy may research'],
+  ['stock','what a spring still holds / 3'],
+  ['spent','own piece that may not move again this turn (it came in by order, or marched)'],
+  ['march','the second move of a Double March'],
+];
+const V4_NAMES=[...V3_NAMES,...V4_LIST.map(x=>x[1])];
+const V4_CH={};
+V4_LIST.forEach(([k],i)=>{V4_CH[k]=V3_NAMES.length+i;});
+// per cell, after the 160: what the King standing here researches (V4_KEYS), a Knight or a Rook recruited here,
+// and moves longer than the 9x9 window (Long Stride): 8 directions, 5 to 10 squares
+const V4_RESEARCH=V3_SLOTS,V4_RECRUIT=V4_RESEARCH+V4_KEYS.length,V4_FAR=V4_RECRUIT+2;
+const FAR_MAX=10,FAR_STEPS=FAR_MAX-WINDOW;
+const V4_SLOTS=V4_FAR+8*FAR_STEPS;
+const upgradeKey=(id,piece)=>piece?id.replace('2','')+':'+piece:id;   // 'attack2', 'rook' → 'attack:rook'
+
 const LAYOUTS={
   1:{version:1,names:V1_NAMES,channels:V1_NAMES.length,slots:V1_SLOTS,onBoard:V1_CH.onBoard},
   2:{version:2,names:V2_NAMES,channels:V2_NAMES.length,slots:V2_SLOTS,onBoard:V2_CH.onBoard},
   3:{version:3,names:V3_NAMES,channels:V3_NAMES.length,slots:V3_SLOTS,onBoard:V2_CH.onBoard},
+  4:{version:4,names:V4_NAMES,channels:V4_NAMES.length,slots:V4_SLOTS,onBoard:V2_CH.onBoard},
 };
 
 // createEncoder({grid: 11, version: LATEST, sightPlane: true}) handles boards up to grid×grid, placed in
@@ -128,6 +158,15 @@ function createEncoder(opts){
     const dr=Math.floor(t/G)-Math.floor(f/G),dc=t%G-f%G;
     if(Math.abs(dr)>window||Math.abs(dc)>window)return -1;
     return(dr+window)*n+dc+window;
+  }
+
+  // version 4: the slot of a move along a line beyond the window, or -1
+  function farSlot(s,a,b,side){
+    const f=cell(s,a,side),t=cell(s,b,side),dr=Math.floor(t/G)-Math.floor(f/G),dc=t%G-f%G;
+    const n=Math.max(Math.abs(dr),Math.abs(dc));
+    if(n<=WINDOW||n>FAR_MAX||(dr&&dc&&Math.abs(dr)!==Math.abs(dc)))return -1;
+    const d=(Math.sign(dr)+1)*3+Math.sign(dc)+1;   // 0-8, 4 the centre
+    return V4_FAR+(d>4?d-1:d)*FAR_STEPS+n-WINDOW-1;
   }
 
   // observe(state, side = side to move) → Uint8Array of CHANNELS×grid×grid values 0–255
@@ -234,6 +273,32 @@ function createEncoder(opts){
     fill(CH.spawn,s.level&&s.level.allowSpawn===false?0:1);
     fill(CH.classic,s.mode==='classic'?1:0);
     fill(CH.first,s.mode==='classic'&&side==='w'?1:0);
+    if(version>=4){
+      const U=V4_CH;
+      for(const[who,color]of[['own',side],['enemy',enemy]]){
+        const has=(s.upgrades&&s.upgrades[color])||{},r=s.research&&s.research[color];
+        for(const id in has){
+          // true, or the piece it was picked for (the campaign's skills name lists: `attacks`)
+          const v=has[id],list=Array.isArray(v)?v:[v];
+          for(const x of list){const ch=U[who+' '+upgradeKey(id.replace(/s$/,''),x===true?null:x)];if(x&&ch!==undefined)fill(ch,1);}
+        }
+        if(r){
+          const ch=U[who+' '+upgradeKey(r.id,r.piece)],total=E.UPGRADES[r.id].turns;
+          if(ch!==undefined)fill(ch,.5*(1-r.turns/(total+1)));
+          fill(U[who+'Research'],r.turns/5);
+        }
+        fill(U[who+'May'],s.upgradesOn&&s.upgradesOn[color]?1:0);
+      }
+      let march=false;
+      for(let i=0;i<B.length;i++){
+        const p=B[i];
+        if(s.tiles[i]==='spring'&&s.springs&&s.springs[i])set(U.stock,cell(s,i,side),s.springs[i].stock/3);
+        if(!p||p.color!==side)continue;
+        if(p.landed||p.marched)set(U.spent,cell(s,i,side),1);
+        if(p.marched)march=true;
+      }
+      fill(U.march,march?1:0);
+    }
     return out;
   }
 
@@ -248,9 +313,14 @@ function createEncoder(opts){
   function actionIndex(s,a){
     const side=s.turn;
     if(a.type==='skip')return SKIP;
-    // the upgrades (js/engine.js's UPGRADES) have no slot in any version yet: a network
-    // facing a side that researches plays on, it just never researches or recruits itself
-    if(a.type==='research'||a.type==='recruit')return -1;
+    // the upgrades (js/engine.js's UPGRADES) have slots from version 4 on: an older network facing a side that
+    // researches plays on, it just never researches or recruits itself
+    if(a.type==='research'||a.type==='recruit'){
+      if(version<4)return -1;
+      if(a.type==='recruit')return cell(s,a.to,side)*SLOTS+V4_RECRUIT+(a.piece==='rook'?1:0);
+      const u=V4_KEYS.indexOf(upgradeKey(a.upgrade,a.piece));
+      return u<0?-1:cell(s,a.from,side)*SLOTS+V4_RESEARCH+u;
+    }
     // (bishops strip by themselves since 2026-12-28: no Strip is offered any more, the slot only keeps its place)
     // a bishop's Strip: version 3 names it by the helmet's square; the versions before it have no slot
     // for it (it would share the target lock's), so their networks never strip
@@ -272,7 +342,8 @@ function createEncoder(opts){
         }
       }
     }
-    const k=offsetSlot(s,a.from,a.to,side,WINDOW);
+    let k=offsetSlot(s,a.from,a.to,side,WINDOW);
+    if(k<0&&version>=4&&a.type==='move')k=farSlot(s,a.from,a.to,side);
     return k<0?-1:cell(s,a.from,side)*SLOTS+k;
   }
 
@@ -331,7 +402,8 @@ const SemunEncoding={createEncoder,potential,LATEST,LAYOUTS,
   CHANNEL_NAMES:latest.names,CHANNELS:latest.channels,SLOTS:latest.slots,
   PIECE_VALUE,WINDOW,ORDER_WINDOW,ORDER_DELAYS,V2_CHANNEL_INDEX:V2_CH,
   V2_SLOT:{spawn:V2_SPAWN,scry:V2_SCRY,meteor:V2_METEOR,order:V2_ORDER,centre:CENTRE},
-  V3_CHANNEL:{stripped:V3_STRIPPED},V3_SLOT:{strip:V3_STRIP}};
+  V3_CHANNEL:{stripped:V3_STRIPPED},V3_SLOT:{strip:V3_STRIP},
+  V4_KEYS,V4_CHANNEL:V4_CH,V4_SLOT:{research:V4_RESEARCH,recruit:V4_RECRUIT,far:V4_FAR,end:V4_SLOTS}};
 if(typeof module!=='undefined'&&module.exports)module.exports=SemunEncoding;
 else root.SemunEncoding=SemunEncoding;
 })(typeof globalThis!=='undefined'?globalThis:this);

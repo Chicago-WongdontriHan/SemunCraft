@@ -65,7 +65,7 @@ MIX = {
 }
 NEXT_STAGE = {"easy": "hard", "hard": "league"}
 LOG_FIELDS = ["minutes", "update", "steps", "steps_per_s", "stage", "black_orders", "shaping", "resource_bonus", "merge_bonus",
-              "bishop_bonus", "rook_bonus", "strip_bonus", "elixir_unit_bonus", "lr",
+              "bishop_bonus", "rook_bonus", "strip_bonus", "elixir_unit_bonus", "research_bonus", "lr",
               "entropy_coef", "games",
               "win_easy", "win_hard", "win_scripted", "win_self_w", "win_self_b", "draws", "moves_per_game", "entropy",
               "value_loss", "approx_kl", "clip_frac"]
@@ -102,16 +102,17 @@ def parse_unit_weights(text):
     return out
 
 
-def env_config(kind, args, shaping, black=None, resource=0.0, merge=0.0, bishop=0.0, strip=0.0, elixir_unit=0.0, rook=0.0):
+def env_config(kind, args, shaping, black=None, resource=0.0, merge=0.0, bishop=0.0, strip=0.0, elixir_unit=0.0, rook=0.0, research=0.0):
     """Env config for a kind of opponent; `black` is the agent's share of Black games where the opponent
     allows either color (default --black-share; evaluations pass 0.5), `resource`, `merge`, `bishop`, `rook`,
-    `strip` and `elixir_unit` the current weights of the --*-bonus options. Whether Black may give orders is
+    `strip`, `elixir_unit` and `research` the current weights of the --*-bonus options. Whether Black may give orders is
     args.orders_for_black, which the trainer switches on."""
     black = args.black_share if black is None else black
     config = {"mode": "classic", "maxTurns": args.max_turns, "shaping": shaping, "gamma": args.gamma, "aiSight": True,
               "blackOrders": args.orders_for_black, "drawPenalty": args.draw_penalty, "turnPenalty": args.turn_penalty,
               "resourceBonus": resource, "mergeBonus": merge, "bishopBonus": bishop, "rookBonus": rook, "stripBonus": strip,
-              "elixirUnitBonus": elixir_unit, "elixirUnitWeights": args.elixir_unit_weights}
+              "elixirUnitBonus": elixir_unit, "elixirUnitWeights": args.elixir_unit_weights,
+              "researchBonus": research}
     if kind == "self":
         config.update(opponent="external", agentColor="random", agentBlack=black)
     elif kind == "scripted":
@@ -248,6 +249,7 @@ class Trainer:
         self.bishop_bonus = args.bishop_bonus   # (fading with the merge bonus, over --merge-anneal)
         self.rook_bonus = args.rook_bonus       # (the same)
         self.strip_bonus, self.elixir_unit_bonus = args.strip_bonus, args.elixir_unit_bonus   # (and these too)
+        self.research_bonus = args.research_bonus
         # may Black give orders yet? A checkpoint remembers; one from before this existed (its run let Black
         # give orders from the start) is treated like a new run
         args.orders_for_black = c.get("orders_for_black", args.black_orders == "always")
@@ -258,7 +260,8 @@ class Trainer:
         self.kinds = split(args.envs, MIX[self.stage])
         self.env = SemunCraftVecEnv(args.envs, [env_config(k, args, self.shaping, resource=self.resource_bonus,
                                                            merge=self.merge_bonus, bishop=self.bishop_bonus, rook=self.rook_bonus,
-                                                           strip=self.strip_bonus, elixir_unit=self.elixir_unit_bonus)
+                                                           strip=self.strip_bonus, elixir_unit=self.elixir_unit_bonus,
+                                                           research=self.research_bonus)
                                                 for k in self.kinds],
                                     num_workers=args.workers, seed=args.seed + self.update, encoding=args.encoding)
         self.layout = {"channels": self.env.channels, "slots": self.env.slots, "on_board": self.env.on_board}
@@ -280,6 +283,9 @@ class Trainer:
                     self.league.add_recent(path)
             for path in c.get("hall", []):
                 if os.path.exists(path):
+                    self.league.add_hall(path)
+            for path in args.hall_nets:
+                if path not in [p for p, _ in self.league.hall]:
                     self.league.add_hall(path)
             if c.get("anchor") and os.path.exists(c["anchor"]):
                 self.anchor = (c["anchor"], self.league.load(c["anchor"]))
@@ -384,7 +390,7 @@ class Trainer:
         for kind in sorted(set(self.kinds)):
             self.env.configure(env_config(kind, args, self.shaping, resource=self.resource_bonus, merge=self.merge_bonus,
                                           bishop=self.bishop_bonus, rook=self.rook_bonus, strip=self.strip_bonus,
-                                          elixir_unit=self.elixir_unit_bonus),
+                                          elixir_unit=self.elixir_unit_bonus, research=self.research_bonus),
                                [i for i, k in enumerate(self.kinds) if k == kind])
         if self.stage == "league":
             path = os.path.join(args.out, "snapshots", "league_start.pt")
@@ -413,12 +419,13 @@ class Trainer:
             self.env.configure({"resourceBonus": self.resource_bonus})
 
     def schedule_merge_bonus(self):
-        """--merge-bonus, --bishop-bonus, --rook-bonus, --strip-bonus and --elixir-unit-bonus fade linearly to 0 over
+        """--merge-bonus, --bishop-bonus, --rook-bonus, --strip-bonus, --elixir-unit-bonus and --research-bonus fade linearly to 0 over
         --merge-anneal updates from this run's start."""
         args = self.args
         knobs = (("merge_bonus", "mergeBonus", args.merge_bonus), ("bishop_bonus", "bishopBonus", args.bishop_bonus),
                  ("rook_bonus", "rookBonus", args.rook_bonus),
-                 ("strip_bonus", "stripBonus", args.strip_bonus), ("elixir_unit_bonus", "elixirUnitBonus", args.elixir_unit_bonus))
+                 ("strip_bonus", "stripBonus", args.strip_bonus), ("elixir_unit_bonus", "elixirUnitBonus", args.elixir_unit_bonus),
+                 ("research_bonus", "researchBonus", args.research_bonus))
         if not any(full for _, _, full in knobs):
             return
         left = max(0.0, 1.0 - (self.update - self.resource_start) / max(1, args.merge_anneal))
@@ -453,7 +460,7 @@ class Trainer:
                "steps_per_s": round(speed), "stage": self.stage, "black_orders": int(self.args.orders_for_black),
                "shaping": self.shaping, "resource_bonus": self.resource_bonus, "merge_bonus": self.merge_bonus,
                "bishop_bonus": self.bishop_bonus, "rook_bonus": self.rook_bonus, "strip_bonus": self.strip_bonus,
-               "elixir_unit_bonus": self.elixir_unit_bonus,
+               "elixir_unit_bonus": self.elixir_unit_bonus, "research_bonus": self.research_bonus,
                "lr": self.opt.param_groups[0]["lr"], "entropy_coef": self.entropy_coef, "games": self.games,
                "win_easy": rate(r["easy"]), "win_hard": rate(r["hard"]), "win_scripted": rate(r["scripted"]),
                "win_self_w": rate(r["self_w"]), "win_self_b": rate(r["self_b"]),
@@ -473,7 +480,8 @@ class Trainer:
                  + (" | bishop bonus %.4f" % self.bishop_bonus if self.args.bishop_bonus else "")
                  + (" | rook bonus %.4f" % self.rook_bonus if self.args.rook_bonus else "")
                  + (" | strip bonus %.4f" % self.strip_bonus if self.args.strip_bonus else "")
-                 + (" | elixir-unit bonus %.4f" % self.elixir_unit_bonus if self.args.elixir_unit_bonus else "")), flush=True)
+                 + (" | elixir-unit bonus %.4f" % self.elixir_unit_bonus if self.args.elixir_unit_bonus else "")
+                 + (" | research bonus %.4f" % self.research_bonus if self.args.research_bonus else "")), flush=True)
 
     def evaluate(self, start):
         args = self.args
@@ -563,6 +571,8 @@ def parse_args():
                         "a Guardian and a Siege all start from a Rook; fades with --merge-bonus. 0 = off")
     p.add_argument("--strip-bonus", type=float, default=0.0,
                    help="reward for each helmet the agent strips with a bishop (worker.js stripBonus); fades with --merge-bonus. 0 = off")
+    p.add_argument("--research-bonus", type=float, default=0.0,
+                   help="paid for each upgrade the agent starts to research, fading with --merge-anneal (worker.js researchBonus)")
     p.add_argument("--elixir-unit-bonus", type=float, default=0.0,
                    help="reward for each merge that makes a unit costing Elixir, times its weight (worker.js elixirUnitBonus; "
                         "--elixir-unit-weights, by default its Elixir: a Paladin 3, a Mage 2, a Guardian or Siege 1); fades "
@@ -592,6 +602,8 @@ def parse_args():
     p.add_argument("--pool", type=int, default=10, help="recent snapshots kept as self-play opponents")
     p.add_argument("--latest-prob", type=float, default=0.5, help="share of self-play games against the current network")
     p.add_argument("--hall-every", type=int, default=0, help="snapshots at multiples of this update join a permanent hall of fame (0 = off)")
+    p.add_argument("--hall-nets", nargs="*", default=[],
+                   help="networks (.pt) that join the hall of fame at the start, so a run also meets other runs' styles")
     p.add_argument("--hall-prob", type=float, default=0.2, help="share of self-play games against the hall of fame")
     p.add_argument("--active-opponents", type=int, default=4, help="recent snapshots in play at a time")
     p.add_argument("--refresh-opponents", type=int, default=10, help="updates between picking new snapshots to play")
@@ -606,6 +618,9 @@ def parse_args():
                    help="with --resume: grow the checkpoint's network into this newer encoding first (upgrade_state "
                         "in rl/ppo.py: the new channels and slots start at nought, the optimizer starts over, and the "
                         "league's older snapshots are grown the same way as they load)")
+    p.add_argument("--new-bias", type=float,
+                   help="with --to-encoding: the bias its new action slots start at (default: an old slot's average). A trained "
+                        "network's own choices score far higher, so new actions are hardly ever tried unless this is raised")
     return p.parse_args()
 
 
@@ -629,7 +644,7 @@ def main():
         args.width, args.blocks = checkpoint["args"]["width"], checkpoint["args"]["blocks"]
         args.encoding = checkpoint.get("encoding", 1)
         if args.to_encoding and args.to_encoding != args.encoding:
-            checkpoint["net"] = upgrade_state(checkpoint["net"], args.to_encoding)
+            checkpoint["net"] = upgrade_state(checkpoint["net"], args.to_encoding, args.new_bias)
             checkpoint["opt"] = None
             print("grew the network from encoding %d into %d" % (args.encoding, args.to_encoding), flush=True)
             args.encoding = checkpoint["encoding"] = args.to_encoding

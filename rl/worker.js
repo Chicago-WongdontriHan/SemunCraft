@@ -41,6 +41,8 @@ const DEFAULTS={
                         // network alike). Black's orders used to come due at the start of White's turn, a trap for Black,
                         // until the turn order was fixed (2026-09-28); train.py's --black-orders can still hold them back
   scriptedProfile:'random', // the scripted opponent's strategy (rl/scripted.js PROFILES): 'random' draws one each game
+  upgrades:true,        // standard games: both sides may research the upgrades, as in Play vs AI (js/engine.js UPGRADES). The
+                        // built-in bots never do, the scripted opponent does, a network from encoding 4 on can
   maxTurns:300,         // both sides' turns together; reaching it is a draw
   shaping:0,            // weight of the potential-based shaping reward (0 = win/loss only)
   gamma:0.99,           // the learner's discount, used by the shaping term
@@ -71,6 +73,9 @@ const DEFAULTS={
                         // --rook-bonus fades it out with --merge-bonus. 0 = off
   stripBonus:0,         // paid for each helmet the agent strips with a bishop (the user: "strip has not been properly
                         // used so far"); rl/train.py's --strip-bonus fades it out with --merge-bonus. 0 = off
+  researchBonus:0,      // paid for each upgrade the agent starts to research (nine a game at most). A network grown into encoding 4
+                        // has never researched, and what an upgrade is worth comes late and is small: this keeps it trying while it
+                        // learns to use them. rl/train.py's --research-bonus fades it out with --merge-bonus. 0 = off
   elixirUnitBonus:0,    // paid for each merge that makes a unit costing Elixir, times its weight (elixirUnitWeights), on
                         // top of any merge bonus; unsieging takes a Siege's back. rl/train.py's --elixir-unit-bonus
                         // fades it out with --merge-bonus. 0 = off
@@ -90,6 +95,7 @@ function withDefaults(base,config){
   if(!['w','b','random'].includes(c.agentColor))throw new Error('agentColor must be w, b or random');
   if(!(typeof c.agentBlack==='number'&&c.agentBlack>=0&&c.agentBlack<=1))throw new Error('agentBlack must be a number from 0 to 1');
   if(typeof c.blackOrders!=='boolean')throw new Error('blackOrders must be true or false');
+  if(typeof c.upgrades!=='boolean')throw new Error('upgrades must be true or false');
   if(!['easy','hard','random'].includes(c.difficulty))throw new Error('difficulty must be easy, hard or random');
   if(!THEMES.includes(c.theme)&&c.theme!=='random')throw new Error('unknown theme '+c.theme);
   if(c.levels!==null&&!Array.isArray(c.levels))throw new Error('levels must be a list or null');
@@ -103,6 +109,7 @@ function withDefaults(base,config){
   if(!(typeof c.rookBonus==='number'&&isFinite(c.rookBonus)&&c.rookBonus>=0))throw new Error('rookBonus must be a non-negative number');
   if(!(typeof c.stripBonus==='number'&&isFinite(c.stripBonus)&&c.stripBonus>=0))throw new Error('stripBonus must be a non-negative number');
   if(!(typeof c.elixirUnitBonus==='number'&&isFinite(c.elixirUnitBonus)&&c.elixirUnitBonus>=0))throw new Error('elixirUnitBonus must be a non-negative number');
+  if(!(typeof c.researchBonus==='number'&&isFinite(c.researchBonus)&&c.researchBonus>=0))throw new Error('researchBonus must be a non-negative number');
   if(c.elixirUnitWeights!==null){
     const w=c.elixirUnitWeights;
     if(typeof w!=='object'||Array.isArray(w))throw new Error('elixirUnitWeights must be null or {paladin, mage, guardian, siege}');
@@ -143,14 +150,14 @@ class Env{
     let level=c.levels&&c.levels.length?pick(c.levels):null;
     if(level===undefined)level=null;
     if(c.mode==='pvp'){
-      this.s=E.newGame({seed,mode:'pvp',theme,fog:c.fog,aiSight:c.aiSight,maxTurns:c.maxTurns});
+      this.s=E.newGame({seed,mode:'pvp',theme,fog:c.fog,aiSight:c.aiSight,maxTurns:c.maxTurns,upgrades:c.upgrades});
     }else if(level!==null){
       const lv=campaignLevels()[level];
       if(!lv)throw new Error('no campaign level '+level);
       this.s=E.newGame({seed,level:lv,fog:c.fog,maxTurns:c.maxTurns});
     }else{
       const difficulty=c.difficulty==='random'?pick(['easy','hard']):c.difficulty;
-      this.s=E.newGame({seed,mode:'classic',difficulty,theme,fog:c.fog,aiSight:c.aiSight,maxTurns:c.maxTurns});
+      this.s=E.newGame({seed,mode:'classic',difficulty,theme,fog:c.fog,aiSight:c.aiSight,maxTurns:c.maxTurns,upgrades:c.upgrades});
     }
     const s=this.s,bot=opponent==='bot';
     this.opponent=opponent;
@@ -173,6 +180,7 @@ class Env{
     if(side===this.agent){
       this.length++;
       const mb=this.config.mergeBonus,bb=this.config.bishopBonus,rb=this.config.rookBonus,sb=this.config.stripBonus,eb=this.config.elixirUnitBonus;
+      if(a.type==='research')this.merged+=this.config.researchBonus;
       if(mb||bb||rb||sb||eb){
         for(const e of events){
           if(e.type==='strip')this.merged+=sb;

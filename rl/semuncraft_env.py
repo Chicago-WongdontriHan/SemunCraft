@@ -36,9 +36,10 @@ WORKER = os.path.join(ROOT, "rl", "worker.js")
 ENCODINGS = {
     1: {"channels": 32, "slots": 82, "on_board": 19},   # the networks trained through 2026-09-14
     2: {"channels": 54, "slots": 159, "on_board": 42},  # through 2026-10-02
-    3: {"channels": 55, "slots": 160, "on_board": 42},  # the current rules: 2 plus the bishop's Strip
+    3: {"channels": 55, "slots": 160, "on_board": 42},  # 2 plus the bishop's Strip
+    4: {"channels": 100, "slots": 229, "on_board": 42},  # the current rules: 3 plus the upgrades and long moves
 }
-LATEST_ENCODING = 3
+LATEST_ENCODING = 4
 
 
 def find_node():

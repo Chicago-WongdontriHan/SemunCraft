@@ -4,7 +4,8 @@
 //   icons/icon-maskable.svg   the same with the pieces drawn smaller, inside the circle Android crops to
 //   icons/apple-touch-icon.png 180x180, icon-192.png, icon-512.png, icon-maskable-512.png
 // The PNGs are rendered by a headless Chrome (or Edge) — whichever is installed.
-// Run: node img/make-app-icons.js
+// Run: node img/make-app-icons.js, then raise the number in ?icon=N wherever the icons are named (SemunCraft.html,
+// index.html, privacy.html, manifest.webmanifest): phones keep the picture of an address they have seen.
 const fs=require('fs'),path=require('path'),vm=require('vm'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'icons');
 const ctx={console};vm.createContext(ctx);

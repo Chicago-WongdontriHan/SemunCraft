@@ -4,7 +4,7 @@
 // merged by video"). Drawn on the spot, so there is no video file to load. There are two
 // (the user, the same day: all at once "is too much"): the first battle's win shows the bishop, queen and rook (the
 // knight is made in the battle itself), and the pieces that cost Elixir wait for the Mine and Spring board, where
-// Elixir is met (`film` in js/utils/lessons.js). Practice: Pieces opens either again.
+// Elixir is met (`film` in js/utils/lessons.js). Advanced: Pieces opens either again.
 // It runs to the end by itself and stays there; the button goes on to the next merge, and closes only after the last
 // (the user, the same day: "the video ends only after bishop when I press Got it, let it show through").
 // With reduced motion asked for, nothing slides: each pair simply stands beside what it makes.

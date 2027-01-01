@@ -1,5 +1,5 @@
 // ── TUTORIAL ─────────────────────────────────────────────────────────────────
-// Learn to Play: one short first battle, then Practice, a small board for each thing worth trying, in any order.
+// Learn to Play: one short first battle, then the Advanced Tutorials (called Practice for a few hours; the user, 2027-01-01), a small board for each thing worth trying, in any order.
 // The lessons are written in js/utils/lessons.js, in the same shape as a campaign level (js/campaign.js), and played
 // through the campaign's own loader (setupLevel) and win check (checkCampaignWin, which asks a challenge's `judge`
 // first), so they run on the game's real rules and nothing in the rules knows about the tutorial.
@@ -107,14 +107,14 @@ function tutJudge(ck){
 function tutRenderCard(){
   const st=tutStageDef();if(!st)return;
   const g=TUT_GROUPS.find(x=>x.id===tutLesson.group);
-  document.getElementById('tut-step').textContent=(g?'Practice · '+g.name:'Learn to Play')+(st.check?' · Challenge':'');
+  document.getElementById('tut-step').textContent=(g?'Advanced · '+g.name:'Learn to Play')+(st.check?' · Challenge':'');
   document.getElementById('tut-title').textContent=tutTitle();
   const desc=document.getElementById('tut-desc'),hint=document.getElementById('tut-hint'),next=document.getElementById('tut-next');
   const over=tutState!=='play';
   desc.innerHTML=tutState==='lost'?'<b>Not this time:</b> '+(campaignDefeat||'your pieces are gone')+'.':over?'<b>Well done!</b>':st.check?st.check.text:st.goal?'<b>'+st.goal+'</b>':'';
   hint.innerHTML=st.check&&(tutState==='lost'||(!over&&tutFails>0))?'Hint: '+st.check.hint:over?'':st.check?tutTurnLine():tutStepLine(st);
   next.textContent=tutState==='lost'?'↺ Try again':over?tutNextLabel():'Skip ›';
-  next.style.display=tutFirstWon()?'none':'';   // Practice has its own button beside it
+  next.style.display=tutFirstWon()?'none':'';   // the Advanced Tutorials have their own button beside it
   next.classList.toggle('tut-primary',over);   // gold once there's somewhere to go
   document.getElementById('tut-campaign').style.display=tutFirstWon()?'':'none';
   requestAnimationFrame(()=>tutPositionCard());
@@ -128,12 +128,12 @@ function tutTurnLine(){
   const ck=tutStageDef().check;
   return ck.turnLimit?'Turn '+Math.min(whiteTurnCount+1,ck.turnLimit)+' of '+ck.turnLimit:'';
 }
-// what comes after this lesson on its page of Practice, or null
+// what comes after this lesson on its page of the Advanced Tutorials, or null
 function tutNextLesson(){
   const g=TUT_GROUPS.find(x=>x.id===tutLesson.group);
   return g&&g.lessons[g.lessons.indexOf(tutLesson)+1]||null;
 }
-function tutNextLabel(){const l=tutNextLesson();return l?'Next: '+l.title+' ›':'📖 Practice';}
+function tutNextLabel(){const l=tutNextLesson();return l?'Next: '+l.title+' ›':'📖 Advanced Tutorials';}
 // the card's first button: on to the next, or this challenge again
 function tutPrimary(){tutWhenIdle(()=>{
   if(!tutLesson)return;
@@ -234,7 +234,7 @@ function tutLevelEnd(result){
 }
 
 // ── A BOARD CLEARED OR FAILED ────────────────────────────────────────────────
-// A box asks what is next: after the first battle the campaign, or Practice; after a practice board the next one, its
+// A box asks what is next: after the first battle the campaign, or the Advanced Tutorials; after one of those the next one, its
 // challenge, or the list; after a failed challenge, the reason and the hint, to try again. There is nothing to read on
 // it but that. It waits a moment, so the last shot is seen. ✕ closes it onto the finished board.
 let tutClearTimer=null;
@@ -251,7 +251,7 @@ function tutShowResult(wait=900){
     at('next').className='go-btn '+(first?'secondary':'primary');
     at('campaign').style.display=first?'':'none';
     at('challenge').style.display=tutState==='done'&&tutLesson.stages[1]?'':'none';
-    at('menu').textContent=first?'☰ Main menu':'📖 Practice';
+    at('menu').textContent=first?'☰ Main menu':'📖 Tutorials';
     document.getElementById('tut-clear').classList.toggle('lost',lost);
     document.getElementById('tut-clear').classList.add('show');tutFitClear();
     at(first?'campaign':'next').focus({preventScroll:true});
@@ -397,8 +397,8 @@ function tutFitText(card){
 window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(isTutorialActive())tutPositionCard();}));   // after resizeBoard has laid the panels out
 
 // ── THE TUTORIAL'S MENU ──
-// The first battle and the three pages of Practice (tutShowMenu: 📖 Tutorial on the title screen), then a page's boards
-// (tutShowList; ☰ Practice on the card opens the page being played). Back goes up a step. A first visit's Learn to Play
+// The first battle and the three pages of Advanced Tutorials (tutShowMenu: 📖 Tutorial on the title screen), then a page's boards
+// (tutShowList; ☰ Tutorials on the card opens the page being played). Back goes up a step. A first visit's Learn to Play
 // skips it all and starts the battle (introPrimary in js/ui.js).
 function tutMenuRow(num,name,sub,tick,onclick){
   const b=document.createElement('div');
@@ -418,7 +418,7 @@ function tutOpenBox(title,rows,back){
 function tutShowMenu(){
   const passed=tutPassed(),first=TUT_LESSONS[0];
   tutOpenBox('📖 Tutorial',[tutMenuRow('⚔',first.title,first.sub,passed[first.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(first.id))),
-    ...TUT_GROUPS.map(g=>tutMenuRow(g.icon,'Practice: '+g.name,g.sub,
+    ...TUT_GROUPS.map(g=>tutMenuRow(g.icon,'Advanced: '+g.name,g.sub,
       g.lessons.filter(l=>passed[l.id]).length+' / '+g.lessons.length,()=>tutShowList(g.id)))],tutHideList);
 }
 function tutShowList(id=tutLesson&&tutLesson.group){
@@ -426,7 +426,7 @@ function tutShowList(id=tutLesson&&tutLesson.group){
   if(!g){tutShowMenu();return;}
   const film=id==='pieces'?[tutMenuRow('▶','Film: Merging','Bishop, queen and rook','',()=>showMergeFilm('basic')),
     tutMenuRow('▶','Film: Elixir Pieces','Merges that cost Elixir','',()=>showMergeFilm('elixir'))]:[];
-  tutOpenBox('📖 '+g.name,[...film,...g.lessons.map(l=>{
+  tutOpenBox('Advanced: '+g.name,[...film,...g.lessons.map(l=>{
     const b=tutMenuRow('',l.title,l.sub,passed[l.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(l.id)));
     if(l.stages[1]){
       const t=document.createElement('button');

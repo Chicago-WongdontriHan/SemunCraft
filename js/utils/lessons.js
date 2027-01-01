@@ -1,5 +1,5 @@
 // ── THE TUTORIAL'S LESSONS ───────────────────────────────────────────────────
-// A first battle of seven steps, then Practice: one small board for each thing worth trying, in any order (the user,
+// A first battle of seven steps, then the Advanced Tutorials: one small board for each thing worth trying, in any order (the user,
 // 2027-01-01: "tutorial is lengthy and hard to follow, too many steps"; until then it was eleven lessons, 33 boards).
 // js/tutorial.js runs them, through the campaign's own loader and on the game's real rules.
 //
@@ -316,7 +316,7 @@ const TUT_LESSONS=[
       {guide:()=>gWalk(tW('pawn').find(i=>ROW(i)===3),at=>ROW(at)===2,'Your turn is not over. Move the other one too.'),done:c=>c.ev('move').length>0&&c.ready},
      ]}]},
 ];
-// The three pages of Practice
+// The three pages of Advanced Tutorials
 const TUT_GROUPS=[
   {id:'moves',name:'Moves',icon:'♟',sub:'Ambush, Fog, Gold and Elixir'},
   {id:'pieces',name:'Pieces',icon:'♛',sub:'What merges into what, and how each one strikes'},

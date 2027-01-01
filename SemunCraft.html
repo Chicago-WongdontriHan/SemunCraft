@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="SemunCraft">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <!-- fetch the UI font with the page, so the title does not flash in a fallback face -->
-<link rel="preload" href="fonts/LilitaOne.woff2?v=20270101o" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/LilitaOne.woff2?v=20270101p" as="font" type="font/woff2" crossorigin>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 /* a double tap must not zoom the page: the board has its own pinch and zoom (js/drag.js) */
@@ -78,13 +78,13 @@ html,body{width:100%;height:100%;overflow:hidden;}
 body{font-family:var(--ui-font);background:#0c1a08;color:#c8d4a0;display:flex;flex-direction:column;align-items:center;height:100vh;height:100dvh;padding:6px 10px 4px;gap:5px;background-image:radial-gradient(ellipse at 20% 10%,rgba(30,60,10,.6) 0%,transparent 50%),radial-gradient(ellipse at 80% 90%,rgba(10,40,5,.7) 0%,transparent 50%);}
 
 /* ── INTRO ── */
-@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20270101o) format('woff2');font-display:swap;}
+@font-face{font-family:'Lilita One';src:url(fonts/LilitaOne.woff2?v=20270101p) format('woff2');font-display:swap;}
 /* the title screen: a war scene behind (Battle Lines on wide screens, The Clash on tall ones, from
    img/make-title-wallpapers.js), the SemunCraft title, and the menu on a translucent card. Every
    size follows --tw, the title's width, so the whole menu scales with the screen and still fits. */
 #intro{--tw:min(92vw,640px,60vh);position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:calc(var(--tw)*.02);padding:12px 8px;overflow-y:auto;
-  background:#8ED6F2 url(img/title-wide.svg?v=20270101o) center bottom/cover no-repeat;}
-@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20270101o);}}
+  background:#8ED6F2 url(img/title-wide.svg?v=20270101p) center bottom/cover no-repeat;}
+@media (orientation:portrait){#intro{background-image:url(img/title-tall.svg?v=20270101p);}}
 #intro-title{width:var(--tw);height:auto;display:block;flex-shrink:0;overflow:visible;}
 #intro-title text{font-family:'Lilita One',Georgia,serif;font-size:120px;text-anchor:middle;stroke-linejoin:round;}
 #intro-title .title-shadow{fill:#2A1706;stroke:#2A1706;stroke-width:20px;}
@@ -407,16 +407,22 @@ body.aivsai #aivsai-pick{display:flex;}
 #skill-tip p{margin:0;line-height:1.25;text-wrap:pretty;}
 #skill-tip i{font-style:normal;color:#C8F040;}
 /* what to tap next, on the first stages (js/utils/stage-guide.js) */
-#guide-ring{position:fixed;z-index:61;box-sizing:border-box;pointer-events:none;border:3px solid #C8F040;border-radius:7px;box-shadow:0 0 16px 4px #C8F040;}
-#guide-ring.foe{border-color:#FF4A36;box-shadow:0 0 16px 4px #FF4A36;}#guide-ring[hidden]{display:none;}body:has(#upgrade-card) #guide-ring{z-index:801;}   /* on the card of an upgrade, in a lesson */
+#guide-ring{position:fixed;z-index:61;box-sizing:border-box;pointer-events:none;--ring:#E6FF1F;--ring-in:rgba(230,255,31,.26);border-radius:9px;background:var(--ring-in);}
+#guide-ring::before,#guide-ring::after{content:'';position:absolute;inset:0;border:5px solid var(--ring);border-radius:inherit;}
+#guide-ring::before{box-shadow:0 0 0 3px #16200A,inset 0 0 0 2px #16200A,0 0 26px 10px var(--ring);}   /* dark on both sides of the bright line: it shows on every map (the user, 2027-01-01: "too dim to notice") */
+#guide-ring::after{opacity:0;}
+/* in a lesson all the rest goes darker, so that the one thing to tap stands out (not over an upgrade's card: its words are to be read).
+   Only the line moves, in ::before and ::after: this large shadow stays still, which is kinder to a phone */
+body:has(#tutorial-overlay.show):not(:has(#upgrade-card)) #guide-ring{box-shadow:0 0 0 200vmax rgba(0,0,0,.36);}
+#guide-ring.foe{--ring:#FF3B26;--ring-in:rgba(255,59,38,.2);}#guide-ring[hidden]{display:none;}body:has(#upgrade-card) #guide-ring{z-index:801;}   /* on the card of an upgrade, in a lesson */
 #guide-note{position:fixed;z-index:62;box-sizing:border-box;pointer-events:none;padding:7px 11px;background:#FFF6DC;border:3px solid #6B8E12;border-radius:10px;box-shadow:0 5px 16px rgba(0,0,0,.6);color:#2B1D0A;font-family:var(--ui-font);line-height:1.25;}
 #guide-note[hidden]{display:none;}#guide-note p{margin:0;text-align:center;text-wrap:pretty;}#guide-note i{font-style:normal;color:#3F6A00;font-weight:700;display:block;}
 #guide-note .tail{position:absolute;width:12px;height:12px;background:#FFF6DC;border:solid #6B8E12;border-width:0 3px 3px 0;display:none;}
 #guide-note .down{display:block;bottom:-9px;transform:rotate(45deg);}#guide-note .up{display:block;top:-9px;transform:rotate(225deg);}#guide-note .left{display:block;left:-9px;transform:rotate(135deg);}#guide-note .right{display:block;right:-9px;transform:rotate(-45deg);}
 /* what to press in the camp and the skill tree the first time (js/utils/skill-guide.js) */
-.guide-glow{outline:3px solid #C8F040!important;outline-offset:2px;border-radius:7px;box-shadow:0 0 16px 4px #C8F040!important;}
-@media (prefers-reduced-motion:no-preference){#guide-ring{animation:guideRing 1.1s ease-in-out infinite alternate;}
-.guide-glow{animation:guideGlow 1.1s ease-in-out infinite alternate;}@keyframes guideGlow{to{outline-color:rgba(200,240,64,.35);}}@keyframes guideRing{to{opacity:.45;}}}
+.guide-glow{outline:5px solid #E6FF1F!important;outline-offset:2px;border-radius:7px;box-shadow:0 0 0 2px #16200A,0 0 26px 10px #E6FF1F!important;}
+@media (prefers-reduced-motion:no-preference){#guide-ring::before{animation:guideRing .6s ease-in-out infinite alternate;}#guide-ring::after{animation:guidePing 1.2s ease-out infinite;}
+.guide-glow{animation:guideGlow 1.1s ease-in-out infinite alternate;}@keyframes guideGlow{to{outline-offset:6px;}}@keyframes guideRing{to{transform:scale(1.07);}}@keyframes guidePing{from{opacity:.95;transform:scale(1);}to{opacity:0;transform:scale(1.5);}}}
 #skill-tip b{color:var(--gold-lit);}#skill-tip p>b:first-child{margin-right:.35em;}
 /* the options of the piece in hand, over its head on its own square (js/utils/piece-chips.js); the gaps let taps through */
 #piece-chips,#bishop-choice{position:fixed;z-index:790;display:grid;grid-auto-rows:minmax(0,1fr);gap:2px;justify-content:center;pointer-events:none;box-sizing:border-box;}
@@ -976,7 +982,7 @@ button.campaign-level-btn{width:100%;text-align:left;color:var(--parch);}
 #tut-clear.lost h2{color:#FF8A6A;}
 #tut-clear.lost #tut-clear-again{display:none;}
 #tut-clear.lost #tut-clear-btns{grid-template-columns:1fr;}
-.tut-watch{outline:3px solid #FFD24A;outline-offset:-1px;border-radius:8px;background:rgba(255,210,74,.18);}@media (prefers-reduced-motion:no-preference){.tut-watch{animation:tutWatch 1s ease-in-out infinite alternate;}}#resources.tut-watch{align-self:stretch;width:100%;box-sizing:border-box;}@keyframes tutWatch{to{outline-color:rgba(255,210,74,.35);background:rgba(255,210,74,.04);}}   /* a part of the page a lesson points out */
+.tut-watch{outline:5px solid #FFD21F;outline-offset:-1px;border-radius:8px;background:rgba(255,210,74,.3);box-shadow:0 0 22px 8px rgba(255,210,31,.75);position:relative;z-index:62;}@media (prefers-reduced-motion:no-preference){.tut-watch{animation:tutWatch 1s ease-in-out infinite alternate;}}#resources.tut-watch{align-self:stretch;width:100%;box-sizing:border-box;}@keyframes tutWatch{to{outline-offset:3px;background:rgba(255,210,74,.12);}}   /* a part of the page a lesson points out */
 #tut-clear-next{flex-direction:column;}#tut-clear-next small{display:block;font-size:var(--m-small);letter-spacing:0;opacity:.85;margin-top:2px;white-space:normal;}
 .tut-clear-hint{display:block;margin-top:10px;color:var(--gold-lit);}
 #leave-ask,#reset-ask{display:none;position:fixed;inset:0;z-index:660;background:rgba(0,0,0,.72);align-items:center;justify-content:center;}
@@ -2270,107 +2276,107 @@ body.watching :is(#actions,#upgrades-box,#btn-mapcheat,.panel-label:has(+#action
 <!-- ── SCRIPTS ── -->
 <!-- ?v= is the release version: bump it on every release so browsers (GitHub Pages lets them
      cache files for 10 minutes) never mix old cached scripts with new ones -->
-<script src="js/utils/install.js?v=20270101o"></script>
-<script src="js/constants.js?v=20270101o"></script>
-<script src="js/state.js?v=20270101o"></script>
-<script src="js/utils/big-game.js?v=20270101o"></script>
-<script src="js/utils/boss-rules.js?v=20270101o"></script>
-<script src="js/utils/finale-rules.js?v=20270101o"></script>
-<script src="js/utils/press-goal.js?v=20270101o"></script>
-<script src="js/utils/hero-rules.js?v=20270101o"></script>
-<script src="js/utils/swarm-rules.js?v=20270101o"></script>
-<script src="js/utils/guard-rules.js?v=20270101o"></script>
-<script src="js/utils/fit-size.js?v=20270101o"></script>
-<script src="js/utils/upgrades.js?v=20270101o"></script>
-<script src="js/utils/unit-list.js?v=20270101o"></script>
-<script src="js/audio.js?v=20270101o"></script>
-<script src="js/utils/voices.js?v=20270101o"></script>
-<script src="js/music.js?v=20270101o"></script>
-<script src="js/utils/title-song.js?v=20270101o"></script>
-<script src="pieces/pieces.js?v=20270101o"></script>
-<script src="pieces/forest.js?v=20270101o"></script>
-<script src="pieces/jungle.js?v=20270101o"></script>
-<script src="pieces/desert.js?v=20270101o"></script>
-<script src="pieces/ocean.js?v=20270101o"></script>
-<script src="pieces/units-art.js?v=20270101o"></script>
-<script src="js/movement.js?v=20270101o"></script>
-<script src="js/utils/chess-moves.js?v=20270101o"></script>
-<script src="js/themes.js?v=20270101o"></script>
-<script src="js/maps.js?v=20270101o"></script>
-<script src="js/utils/map-tiles.js?v=20270101o"></script>
-<script src="js/scenery.js?v=20270101o"></script>
-<script src="js/render.js?v=20270101o"></script>
-<script src="js/utils/strikes.js?v=20270101o"></script>
-<script src="js/utils/mage-fire.js?v=20270101o"></script>
-<script src="js/utils/walks.js?v=20270101o"></script>
-<script src="js/combat.js?v=20270101o"></script>
-<script src="js/utils/skill-fx.js?v=20270101o"></script>
-<script src="js/utils/boss.js?v=20270101o"></script>
-<script src="js/utils/finale.js?v=20270101o"></script>
-<script src="js/utils/hero-moves.js?v=20270101o"></script>
-<script src="js/utils/swarm.js?v=20270101o"></script>
-<script src="js/utils/guards.js?v=20270101o"></script>
-<script src="js/utils/meteor.js?v=20270101o"></script>
-<script src="js/utils/siege-shot.js?v=20270101o"></script>
-<script src="js/utils/guardian-shot.js?v=20270101o"></script>
-<script src="js/utils/landing.js?v=20270101o"></script>
-<script src="js/utils/auto-pass.js?v=20270101o"></script>
-<script src="js/utils/double-march.js?v=20270101o"></script>
-<script src="js/animals.js?v=20270101o"></script>
-<script src="js/actions.js?v=20270101o"></script>
-<script src="js/utils/piece-chips.js?v=20270101o"></script>
-<script src="js/utils/skill-tip.js?v=20270101o"></script>
-<script src="js/utils/stage-guide.js?v=20270101o"></script>
-<script src="js/utils/new-guide.js?v=20270101o"></script>
-<script src="js/utils/skill-guide.js?v=20270101o"></script>
-<script src="js/ui.js?v=20270101o"></script>
-<script src="js/utils/film-board.js?v=20270101o"></script>
-<script src="js/utils/merge-film.js?v=20270101o"></script>
-<script src="js/utils/lessons.js?v=20270101o"></script>
-<script src="js/tutorial.js?v=20270101o"></script>
-<script src="js/campaign.js?v=20270101o"></script>
-<script src="js/utils/chapter-land.js?v=20270101o"></script>
-<script src="js/utils/chapters.js?v=20270101o"></script>
-<script src="js/utils/waves.js?v=20270101o"></script>
-<script src="js/utils/boss-art.js?v=20270101o"></script>
-<script src="js/utils/pirates.js?v=20270101o"></script>
-<script src="js/utils/beach.js?v=20270101o"></script>
-<script src="js/utils/finale-art.js?v=20270101o"></script>
-<script src="js/utils/chapter-end.js?v=20270101o"></script>
-<script src="js/utils/comments.js?v=20270101o"></script>
-<script src="js/utils/players-list.js?v=20270101o"></script>
-<script src="js/utils/gate.js?v=20270101o"></script>
-<script src="js/utils/undo.js?v=20270101o"></script>
-<script src="js/utils/camp.js?v=20270101o"></script>
-<script src="js/utils/ending.js?v=20270101o"></script>
-<script src="js/utils/skills.js?v=20270101o"></script>
-<script src="js/utils/special-star.js?v=20270101o"></script>
-<script src="js/utils/easy.js?v=20270101o"></script>
-<script src="js/utils/hard.js?v=20270101o"></script>
-<script src="js/training.js?v=20270101o"></script>
-<script src="js/utils/turn-clock.js?v=20270101o"></script>
-<script src="js/utils/realtime.js?v=20270101o"></script>
-<script src="js/utils/realtime-queue.js?v=20270101o"></script>
-<script src="js/pvp.js?v=20270101o"></script>
-<script src="js/account.js?v=20270101o"></script>
-<script src="js/utils/player-icons.js?v=20270101o"></script>
-<script src="js/utils/friends.js?v=20270101o"></script>
-<script src="js/utils/waiting-room.js?v=20270101o"></script>
-<script src="js/utils/playtime.js?v=20270101o"></script>
-<script src="js/utils/progress.js?v=20270101o"></script>
-<script src="js/ai.js?v=20270101o"></script>
-<script src="js/game.js?v=20270101o"></script>
-<script src="js/drag.js?v=20270101o"></script>
-<script src="js/resize.js?v=20270101o"></script>
-<script src="js/utils/replay-record.js?v=20270101o"></script>
-<script src="js/utils/replay-store.js?v=20270101o"></script>
-<script src="js/utils/replay-view.js?v=20270101o"></script>
-<script src="js/utils/encyclopedia.js?v=20270101o"></script>
+<script src="js/utils/install.js?v=20270101p"></script>
+<script src="js/constants.js?v=20270101p"></script>
+<script src="js/state.js?v=20270101p"></script>
+<script src="js/utils/big-game.js?v=20270101p"></script>
+<script src="js/utils/boss-rules.js?v=20270101p"></script>
+<script src="js/utils/finale-rules.js?v=20270101p"></script>
+<script src="js/utils/press-goal.js?v=20270101p"></script>
+<script src="js/utils/hero-rules.js?v=20270101p"></script>
+<script src="js/utils/swarm-rules.js?v=20270101p"></script>
+<script src="js/utils/guard-rules.js?v=20270101p"></script>
+<script src="js/utils/fit-size.js?v=20270101p"></script>
+<script src="js/utils/upgrades.js?v=20270101p"></script>
+<script src="js/utils/unit-list.js?v=20270101p"></script>
+<script src="js/audio.js?v=20270101p"></script>
+<script src="js/utils/voices.js?v=20270101p"></script>
+<script src="js/music.js?v=20270101p"></script>
+<script src="js/utils/title-song.js?v=20270101p"></script>
+<script src="pieces/pieces.js?v=20270101p"></script>
+<script src="pieces/forest.js?v=20270101p"></script>
+<script src="pieces/jungle.js?v=20270101p"></script>
+<script src="pieces/desert.js?v=20270101p"></script>
+<script src="pieces/ocean.js?v=20270101p"></script>
+<script src="pieces/units-art.js?v=20270101p"></script>
+<script src="js/movement.js?v=20270101p"></script>
+<script src="js/utils/chess-moves.js?v=20270101p"></script>
+<script src="js/themes.js?v=20270101p"></script>
+<script src="js/maps.js?v=20270101p"></script>
+<script src="js/utils/map-tiles.js?v=20270101p"></script>
+<script src="js/scenery.js?v=20270101p"></script>
+<script src="js/render.js?v=20270101p"></script>
+<script src="js/utils/strikes.js?v=20270101p"></script>
+<script src="js/utils/mage-fire.js?v=20270101p"></script>
+<script src="js/utils/walks.js?v=20270101p"></script>
+<script src="js/combat.js?v=20270101p"></script>
+<script src="js/utils/skill-fx.js?v=20270101p"></script>
+<script src="js/utils/boss.js?v=20270101p"></script>
+<script src="js/utils/finale.js?v=20270101p"></script>
+<script src="js/utils/hero-moves.js?v=20270101p"></script>
+<script src="js/utils/swarm.js?v=20270101p"></script>
+<script src="js/utils/guards.js?v=20270101p"></script>
+<script src="js/utils/meteor.js?v=20270101p"></script>
+<script src="js/utils/siege-shot.js?v=20270101p"></script>
+<script src="js/utils/guardian-shot.js?v=20270101p"></script>
+<script src="js/utils/landing.js?v=20270101p"></script>
+<script src="js/utils/auto-pass.js?v=20270101p"></script>
+<script src="js/utils/double-march.js?v=20270101p"></script>
+<script src="js/animals.js?v=20270101p"></script>
+<script src="js/actions.js?v=20270101p"></script>
+<script src="js/utils/piece-chips.js?v=20270101p"></script>
+<script src="js/utils/skill-tip.js?v=20270101p"></script>
+<script src="js/utils/stage-guide.js?v=20270101p"></script>
+<script src="js/utils/new-guide.js?v=20270101p"></script>
+<script src="js/utils/skill-guide.js?v=20270101p"></script>
+<script src="js/ui.js?v=20270101p"></script>
+<script src="js/utils/film-board.js?v=20270101p"></script>
+<script src="js/utils/merge-film.js?v=20270101p"></script>
+<script src="js/utils/lessons.js?v=20270101p"></script>
+<script src="js/tutorial.js?v=20270101p"></script>
+<script src="js/campaign.js?v=20270101p"></script>
+<script src="js/utils/chapter-land.js?v=20270101p"></script>
+<script src="js/utils/chapters.js?v=20270101p"></script>
+<script src="js/utils/waves.js?v=20270101p"></script>
+<script src="js/utils/boss-art.js?v=20270101p"></script>
+<script src="js/utils/pirates.js?v=20270101p"></script>
+<script src="js/utils/beach.js?v=20270101p"></script>
+<script src="js/utils/finale-art.js?v=20270101p"></script>
+<script src="js/utils/chapter-end.js?v=20270101p"></script>
+<script src="js/utils/comments.js?v=20270101p"></script>
+<script src="js/utils/players-list.js?v=20270101p"></script>
+<script src="js/utils/gate.js?v=20270101p"></script>
+<script src="js/utils/undo.js?v=20270101p"></script>
+<script src="js/utils/camp.js?v=20270101p"></script>
+<script src="js/utils/ending.js?v=20270101p"></script>
+<script src="js/utils/skills.js?v=20270101p"></script>
+<script src="js/utils/special-star.js?v=20270101p"></script>
+<script src="js/utils/easy.js?v=20270101p"></script>
+<script src="js/utils/hard.js?v=20270101p"></script>
+<script src="js/training.js?v=20270101p"></script>
+<script src="js/utils/turn-clock.js?v=20270101p"></script>
+<script src="js/utils/realtime.js?v=20270101p"></script>
+<script src="js/utils/realtime-queue.js?v=20270101p"></script>
+<script src="js/pvp.js?v=20270101p"></script>
+<script src="js/account.js?v=20270101p"></script>
+<script src="js/utils/player-icons.js?v=20270101p"></script>
+<script src="js/utils/friends.js?v=20270101p"></script>
+<script src="js/utils/waiting-room.js?v=20270101p"></script>
+<script src="js/utils/playtime.js?v=20270101p"></script>
+<script src="js/utils/progress.js?v=20270101p"></script>
+<script src="js/ai.js?v=20270101p"></script>
+<script src="js/game.js?v=20270101p"></script>
+<script src="js/drag.js?v=20270101p"></script>
+<script src="js/resize.js?v=20270101p"></script>
+<script src="js/utils/replay-record.js?v=20270101p"></script>
+<script src="js/utils/replay-store.js?v=20270101p"></script>
+<script src="js/utils/replay-view.js?v=20270101p"></script>
+<script src="js/utils/encyclopedia.js?v=20270101p"></script>
 <!-- trained AI (Play vs AI's opponents, AI vs AI); the engine, network and weights load only when needed -->
-<script src="js/netai.js?v=20270101o"></script>
-<script src="js/utils/ai-seat.js?v=20270101o"></script>
-<script src="js/utils/ai-seats.js?v=20270101o"></script>
-<script src="js/aivsai.js?v=20270101o"></script>
-<script src="js/update.js?v=20270101o"></script>
+<script src="js/netai.js?v=20270101p"></script>
+<script src="js/utils/ai-seat.js?v=20270101p"></script>
+<script src="js/utils/ai-seats.js?v=20270101p"></script>
+<script src="js/aivsai.js?v=20270101p"></script>
+<script src="js/update.js?v=20270101p"></script>
 </body>
 </html>

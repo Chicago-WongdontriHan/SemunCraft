@@ -699,7 +699,7 @@ SemunCraft/
     utils/player-icons.js -- the icon a signed-in player picks, and showing players' icons
     utils/progress.js   -- campaign and tutorial progress kept on a signed-in player's account
     utils/meteor.js     -- A meteor's fall and blast, and the turn waiting for it (landMeteors)
-    utils/landing.js    -- A piece that came in by order: it fires as it lands, and moves no more that turn (a lock on the piece shows it: `landedBadge`)
+    utils/landing.js    -- A piece that came in by order: it fires as it lands, and moves no more that turn (a crossed-out arrow on the piece shows it: `landedBadge`)
     utils/map-tiles.js  -- the maps as tiles to tap, for Play vs AI and the lobby
     utils/skill-guide.js -- the skill tree's lock until 2-1 and its first visit (skillsOpen, treeGuide)
     utils/new-guide.js -- the guide to each new piece and skill (NEW_HERE, newStep, makeStep)

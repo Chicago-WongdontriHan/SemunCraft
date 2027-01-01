@@ -513,7 +513,7 @@ function showFloatingMessage(text,tileIdx,opts){
   if(el){
     const r=el.getBoundingClientRect();
     cx=r.left+r.width/2;
-    cy=r.top+r.height/2;
+    cy=r.top+r.height/2+(opts&&opts.below?r.height*.85:0);
   }else{
     const center=sqCenter(tileIdx);
     cx=center.x;cy=center.y;
@@ -525,9 +525,11 @@ function showFloatingMessage(text,tileIdx,opts){
     +'padding:6px 14px;background:rgba(20,10,5,.92);border:2px solid #e05020;border-radius:6px;'
     +'color:#ffe8c0;font-family:var(--ui-font);font-size:14px;letter-spacing:.05em;'
     +'box-shadow:0 4px 14px rgba(0,0,0,.75),0 0 12px rgba(255,100,40,.4);'
-    +'white-space:nowrap;'
+    +'width:max-content;max-width:min(214px,calc(100vw - 12px));box-sizing:border-box;text-align:center;text-wrap:balance;'
     +'animation:floatMsg 1.6s ease-out forwards;';
   document.body.appendChild(msg);
+  const half=msg.offsetWidth/2+6;   // never past the edge of the screen
+  if(half>6)msg.style.left=Math.max(half,Math.min(innerWidth-half,cx))+'px';
   setTimeout(()=>msg.remove(),1700);
 }
 

@@ -431,8 +431,8 @@ function handleClick(i,additive,pt){
     const gCan=gSz>=2&&[...selectedPieces].every(si=>{const sp=pieces[si];return sp&&(sp.type==='pawn'||sp.type==='knight');});
     const hero=gSz===1&&pieces[[...selectedPieces][0]].hero;
     const stuck=gSz===1&&pieces[[...selectedPieces][0]].landed;
-    if(stuck)showFloatingMessage('Can’t move again this turn',[...selectedPieces][0]);
-    setStatus(stuck?LANDED_MSG:hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
+    if(stuck)showFloatingMessage(landedMsg([...selectedPieces][0]),[...selectedPieces][0],{below:true});   // clear of its Ambush button
+    setStatus(stuck?landedMsg([...selectedPieces][0]):hero?heroText(hero,p.color,p):gSz===1?'Tap a marker to act, or drag the piece':gSz>0?(gCan?gSz+' pcs — drag any to move group':gSz+' selected'):'Your turn');
     return;
   }
   kingSelected=false;selectedPieces=new Set();render();

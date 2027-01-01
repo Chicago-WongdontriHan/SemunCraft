@@ -33,6 +33,17 @@ ok('a challenge has a name, a turn limit and a hint',()=>{
   const c=L.filter(l=>l.stages[1]);assert.strictEqual(c.length,11);
   for(const l of c){const s=l.stages[1];assert(s.title&&s.check.turnLimit&&s.check.hint,l.id);}
 });
+ok('on a board with fog nobody of Black\'s is in sight at the start',()=>{
+  let fogs=0;
+  for(const l of L)for(const st of l.stages)if(st.board.fog){
+    fogs++;
+    for(const b of st.black)for(const w of st.white){
+      const r=Math.abs(b.r-w.r),c=Math.abs(b.c-w.c);
+      assert(Math.max(r,c)>(w.type==='guardian'?3:2)&&!(w.type==='bishop'&&r===3&&c===3),l.id+': '+w.type+' sees '+b.type);
+    }
+  }
+  assert(fogs>=3);
+});
 ok('the merging film shows the merges the game makes, each one once',()=>{
   const film=fs.readFileSync(path.join(__dirname,'../js/utils/merge-film.js'),'utf8'),act=fs.readFileSync(path.join(__dirname,'../js/actions.js'),'utf8').replace(/\r/g,'');
   const b=vm.createContext({elixir:{w:9},elixirCost:()=>0});

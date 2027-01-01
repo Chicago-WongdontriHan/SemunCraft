@@ -151,7 +151,8 @@ const TUT_LESSONS=[
       hint:'A piece sees 2 squares. Walk one close, or use Scry, and keep a shooter in reach.'}}]},
   {id:'scry',group:'moves',title:'Scry',sub:'A bishop lights up the dark',
    stages:[{board:{cols:5,rows:6,fog:true},
-     white:[{type:'bishop',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3}],
+     // the pawn is out of sight until the Scry: not on the bishop's diagonals either, along which it sees 3 squares (the user, 2027-01-01)
+     white:[{type:'bishop',r:5,c:1},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3}],
      prompts:[{guide:()=>{const b=tW('bishop')[0];return b===undefined?null:(pieces[b].mana||0)<2?gSkip('Scry needs 2 mana. End your turn until it is back.')
          :{do:'use',from:b,btn:'#btn-special',name:'your bishop',press:'Scry',then:tAt(2,3),text:'Scry lights up a 3x3 for 2 turns. It costs 2 mana.'};},
        done:c=>c.ev('scry').length>0&&c.ready}]}]},

@@ -9,7 +9,8 @@
 // stages: the guided board, then, for some, a challenge: a puzzle with a turn limit, never asked for unless it is picked.
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (null = none), elixir, upgrades (the ones
 // that can be researched, true for all; without it the panel is away), upgradePick and has (already researched). `reach`
-// names your piece whose range is marked, `watch` a part of the page to light up. Pieces: {type,r,c} plus hp, mana, fortified, first:false (no 2-square first
+// names your piece whose range is marked, `watch` a part of the page to light up,
+// `film` the film after the win and `before` the one before the first step (js/utils/merge-film.js). Pieces: {type,r,c} plus hp, mana, fortified, first:false (no 2-square first
 // move), dummy (never fires: only a challenge's targets are, so that nobody learns the enemy is harmless), ai ('hunt', 'march' or 'pace'; holds and fires without one).
 // A prompt: guide(), the step to show as js/utils/stage-guide.js takes it ({do, from, to, text}), read off the board each
 // time, so that another way round is followed too, or null when the board has gone past helping; and done(c), where
@@ -224,8 +225,8 @@ const TUT_LESSONS=[
      check:{turnLimit:16,winType:'destroy_all',judge:()=>{if(campaignKingHit){campaignDefeat='A helmet reached your King.';return 'lose';}return null;},
       text:'Three helmets march on your King. Destroy them <b>before one hits him</b>.',
       hint:'Walk the bishop to your King first. He takes off one helmet a turn, and your pieces do the rest.'}}]},
-  {id:'tower',group:'pieces',title:'Siege Tower',sub:'Two rooks. Shells over walls',
-   stages:[{board:{cols:6,rows:6,elixir:1},
+  {id:'tower',group:'elixir',title:'Siege Tower',sub:'Two rooks. Shells over walls',
+   stages:[{before:'elixir',board:{cols:6,rows:6,elixir:1},   // the four Elixir pieces are shown before the first is tried (the user, 2027-01-01)
      white:[{type:'rook',r:5,c:2},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:1,c:2},{type:'pawn',r:1,c:3}],
      prompts:[
       {guide:()=>gMerge(tW('rook')[0],tW('rook')[1],'Two rooks make a Siege Tower, for 1 Elixir. Merge them.'),done:c=>tW('siege').length>0&&c.ready},
@@ -233,7 +234,7 @@ const TUT_LESSONS=[
       {guide:()=>{const s=tW('siege')[0],to=s===undefined?undefined:adj8(s).find(j=>!pieces[j]&&!isTileBlocked(j));return to===undefined?null:{do:'move',from:s,to,text:'It rolls 1 square, and arrives after the enemy’s turn.'};},
        done:c=>c.ev('order').length>0&&c.ready},
      ]}]},
-  {id:'guardian',group:'pieces',title:'Guardian',sub:'Rook + knight. Hits a line, or an L',
+  {id:'guardian',group:'elixir',title:'Guardian',sub:'Rook + knight. Hits a line, or an L',
    stages:[{board:{cols:6,rows:6,elixir:1},reach:'guardian',
      white:[{type:'rook',r:5,c:2},{type:'knight',r:5,c:1}],black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:2},{type:'pawn',r:3,c:4}],   // the last one for the L
      prompts:[
@@ -248,7 +249,7 @@ const TUT_LESSONS=[
      black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:4,c:2,...DUMMY}],
      check:{turnLimit:2,winType:'destroy_all',text:'Destroy the three targets in <b>2 turns</b>.',
       hint:'Merge the knight onto the rook, so the Guardian stands in line with them. Then skip.'}}]},
-  {id:'paladin',group:'pieces',title:'Paladin',sub:'Two knights. Kills in one hit',
+  {id:'paladin',group:'elixir',title:'Paladin',sub:'Two knights. Kills in one hit',
    stages:[{board:{cols:6,rows:6,elixir:3},
      white:[{type:'knight',r:4,c:2},{type:'knight',r:5,c:2}],black:[{type:'queen',r:2,c:3}],
      prompts:[
@@ -257,14 +258,14 @@ const TUT_LESSONS=[
          return tHits(q)(p)?{do:'attack',from:p,to:q,text:'It kills in one hit, but only when you tell it to.'}:gWalk(p,tHits(q),'Jump to where it can strike the queen.');},
        done:c=>!tB().length&&c.ready},
      ]}]},
-  {id:'mage',group:'pieces',title:'Mage',sub:'Rook + bishop. Burns a bent line',
+  {id:'mage',group:'elixir',title:'Mage',sub:'Rook + bishop. Burns a bent line',
    stages:[{board:{cols:6,rows:6,elixir:2},reach:'mage',
      white:[{type:'bishop',r:5,c:3},{type:'rook',r:5,c:2}],black:[{type:'pawn',r:3,c:2},{type:'pawn',r:2,c:1}],
      prompts:[
       {guide:()=>gMerge(tW('rook')[0],tW('bishop')[0],'A rook and a bishop make a Mage, for 2 Elixir. Merge them.'),done:c=>tW('mage').length>0&&c.ready},
       {guide:()=>gShoot('mage',tB()[0],'Its fire bends, and burns everyone on the line. End your turn.'),done:c=>!tB().length&&c.ready},
      ]}]},
-  {id:'meteor',group:'pieces',title:'Meteor',sub:'The Mage’s own skill',
+  {id:'meteor',group:'elixir',title:'Meteor',sub:'The Mage’s own skill',
    stages:[{board:{cols:6,rows:6},
      white:[{type:'mage',r:4,c:2,mana:2}],black:[{type:'knight',r:1,c:2,hp:2},{type:'knight',r:2,c:2,hp:2}],
      prompts:[
@@ -322,9 +323,11 @@ const TUT_LESSONS=[
          :gWalk(tW('pawn')[0],at=>ROW(at)<3,'Same turn: now the pawn. Any kind of piece can go.');},done:c=>c.ev('move').length>0&&c.ready},
      ]}]},
 ];
-// The three pages of Advanced Tutorials
+// The four pages of Advanced Tutorials, in the order they are best taken: Next goes from each page on to the following one
+// (the user, 2027-01-01: "if I follow them, I cannot learn moves", "maybe moves after introducing bishop, rook, queen?")
 const TUT_GROUPS=[
+  {id:'pieces',name:'Pieces',icon:'♛',sub:'Bishop, queen and rook'},
   {id:'moves',name:'Moves',icon:'♟',sub:'Ambush, Fog, Gold and Elixir'},
-  {id:'pieces',name:'Pieces',icon:'♛',sub:'Try the pieces from the films yourself'},
+  {id:'elixir',name:'Elixir Pieces',icon:'♜',sub:'Siege Tower, Guardian, Paladin, Mage'},
   {id:'upgrades',name:'Upgrades',icon:'⬆',sub:'All seven, for games outside the campaign'},
 ].map(g=>({...g,lessons:TUT_LESSONS.filter(l=>l.group===g.id)}));

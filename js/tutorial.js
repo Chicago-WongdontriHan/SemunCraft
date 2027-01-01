@@ -38,6 +38,7 @@ function tutReady(){return !over&&!thinking&&whiteTurnCount===tutTurnSeen&&Date.
 
 function tutStartLesson(id,stage=0){
   const l=TUT_LESSONS.find(x=>x.id===id);if(!l)return;
+  const seen=tutTry();   // the film that has just played
   tutHideList();
   hideGameOver();
   if(trainingMode&&typeof leaveTraining==='function')leaveTraining();
@@ -46,6 +47,7 @@ function tutStartLesson(id,stage=0){
   document.getElementById('tutorial-overlay').classList.add('show');
   tutLesson=l;tutStage=l.stages[stage]?stage:0;tutFails=0;
   tutLoadStage();
+  const show=tutStageDef().before;if(show&&!(seen&&seen.id===id)){showMergeFilm(show,()=>tutAskTry(show));syncSkillTip();}   // not again on Restart
   if(!tutTimer)tutTimer=setInterval(tutPoll,200);
 }
 
@@ -128,11 +130,15 @@ function tutTurnLine(){
   const ck=tutStageDef().check;
   return ck.turnLimit?'Turn '+Math.min(whiteTurnCount+1,ck.turnLimit)+' of '+ck.turnLimit:'';
 }
-// what comes after this lesson on its page of the Advanced Tutorials, or null
+// what comes after this lesson in the Advanced Tutorials, page after page, or null
 function tutNextLesson(){
-  const g=TUT_GROUPS.find(x=>x.id===tutLesson.group);
-  return g&&g.lessons[g.lessons.indexOf(tutLesson)+1]||null;
+  const all=TUT_GROUPS.flatMap(g=>g.lessons);
+  return all[all.indexOf(tutLesson)+1]||null;
 }
+// the page it is on, when that is a new one
+function tutNextPage(){const l=tutNextLesson();return l&&l.group!==tutLesson.group?TUT_GROUPS.find(g=>g.id===l.group):null;}
+// a lesson about moves that has not been passed
+function tutMovesLeft(){return TUT_GROUPS.find(g=>g.id==='moves').lessons.find(l=>!tutPassed()[l.id]);}
 // a film has just shown some pieces: what comes next is trying them, from the first of them on (the user, 2027-01-01)
 const TUT_TRY={basic:{id:'bishop',what:'bishop, queen, rook'},elixir:{id:'tower',what:'Siege Tower, Guardian, Paladin, Mage'}};
 function tutTry(){const st=tutStageDef();return st&&st.film&&tutState==='done'?TUT_TRY[st.film]:null;}
@@ -207,7 +213,7 @@ function tutWatch(){
 // the step to show on the board now (guideNow in js/utils/stage-guide.js), or null
 function tutGuideNow(){
   const st=tutStageDef();
-  if(!st||st.check||tutState!=='play'||!tutReady()||filmOpen()||document.getElementById('tut-select').classList.contains('show'))return null;
+  if(!st||st.check||tutState!=='play'||!tutReady()||filmOpen()||tutAsking()||document.getElementById('tut-select').classList.contains('show'))return null;
   const pr=st.prompts[tutPrompt];
   if(!pr||pr.done(tutNow()))return null;
   return pr.guide()||{do:'tip',text:'That went another way. Press ↺ Restart to try again.'};
@@ -260,11 +266,13 @@ function tutShowResult(wait=900){
     at('text').innerHTML=tutResultText(st,lost,campaignDefeat);at('text').style.display=at('text').innerHTML?'':'none';
     at('next').textContent=lost?'↺ Try again':tutNextLabel();
     if(tutTry())at('next').insertAdjacentHTML('beforeend','<small>'+(first?'Advanced Tutorials: ':'')+tutTry().what+'</small>');
+    else if(!lost&&tutNextPage())at('next').insertAdjacentHTML('beforeend','<small>'+tutNextPage().name+': '+tutNextPage().sub+'</small>');
+    at('moves').style.display='none';
     at('next').className='go-btn '+(first?'secondary':'primary');
-    at('campaign').style.display=first?'':'none';
+    at('campaign').style.display=first?'':'none';at('campaign').className='go-btn primary';
     at('challenge').style.display=tutState==='done'&&tutLesson.stages[1]?'':'none';
     at('menu').textContent=first?'☰ Main menu':'📖 Tutorials';
-    document.getElementById('tut-clear').classList.toggle('lost',lost);
+    document.getElementById('tut-clear').classList.remove('ask');document.getElementById('tut-clear').classList.toggle('lost',lost);
     document.getElementById('tut-clear').classList.add('show');tutFitClear();
     at(first?'campaign':'next').focus({preventScroll:true});
   },wait);
@@ -272,19 +280,34 @@ function tutShowResult(wait=900){
 function tutResultText(st,lost,defeat){
   return lost?(defeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':''):st.outro||'';
 }
+// after the film that opens a lesson: try its pieces, or something else (the user, 2027-01-01). ✕ is trying them too
+function tutAsking(){return document.getElementById('tut-clear').matches('.ask.show');}
+function tutAskTry(film){
+  const at=id=>document.getElementById('tut-clear-'+id);
+  at('title').textContent=FILMS[film].title;at('stage').textContent='Advanced Tutorials';
+  at('text').textContent='Try these pieces yourself?';at('text').style.display='';
+  at('next').innerHTML='♛ Try These Pieces<small>'+TUT_TRY[film].what+'</small>';at('next').className='go-btn primary';
+  at('campaign').style.display='';at('campaign').className='go-btn secondary';at('challenge').style.display='none';
+  at('moves').style.display=tutMovesLeft()?'':'none';
+  at('menu').textContent='📖 Tutorials';
+  document.getElementById('tut-clear').classList.remove('lost');
+  document.getElementById('tut-clear').classList.add('ask','show');tutFitClear();
+  at('next').focus({preventScroll:true});
+}
 // one size for every board's box, cleared or failed (js/utils/fit-size.js)
 const TUT_LONG_DEFEAT='He shot your King first: one shot a turn is too slow';   // about the longest there is
 function tutFitClear(){
   const box=document.getElementById('tut-clear'),lost=box.classList.contains('lost'),shown=id=>document.getElementById('tut-clear-'+id).style.display;
-  keepSize(document.getElementById('tut-clear-box'),[lost,shown('campaign'),shown('challenge')].join(),
-    ()=>lost?TUT_LESSONS.flatMap(l=>l.stages.map(st=>tutResultText(st,true,TUT_LONG_DEFEAT))):[tutResultText(tutStageDef(),false)],
+  keepSize(document.getElementById('tut-clear-box'),[tutAsking(),lost,shown('campaign'),shown('challenge'),shown('moves')].join(),
+    ()=>tutAsking()?[document.getElementById('tut-clear-text').textContent]:lost?TUT_LESSONS.flatMap(l=>l.stages.map(st=>tutResultText(st,true,TUT_LONG_DEFEAT))):[tutResultText(tutStageDef(),false)],
     (b,x)=>{const t=b.querySelector('#tut-clear-text');t.innerHTML=x;t.style.display=x?'':'none';});
 }
-function tutHideCleared(){clearTimeout(tutClearTimer);document.getElementById('tut-clear').classList.remove('show');}
+function tutHideCleared(){clearTimeout(tutClearTimer);document.getElementById('tut-clear').classList.remove('show','ask');}
 function tutClearedPick(what){
-  const first=tutLesson&&tutLesson.id==='first';
+  const first=tutLesson&&tutLesson.id==='first',ask=tutAsking();
   tutHideCleared();
-  if(what==='next')tutPrimary();else if(what==='campaign')tutToCampaign();else if(what==='challenge')tutChallenge();
+  if(ask&&what==='next')return;   // the board is waiting
+  if(what==='next')tutPrimary();else if(what==='campaign')tutToCampaign();else if(what==='challenge')tutChallenge();else if(what==='moves')tutWhenIdle(()=>tutStartLesson((tutMovesLeft()||TUT_GROUPS[1].lessons[0]).id));
   else if(what==='again')tutRedo();else if(first)tutLeave();else tutShowList();
 }
 
@@ -409,7 +432,7 @@ function tutFitText(card){
 window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(isTutorialActive())tutPositionCard();}));   // after resizeBoard has laid the panels out
 
 // ── THE TUTORIAL'S MENU ──
-// The first battle and the three pages of Advanced Tutorials (tutShowMenu: 📖 Tutorial on the title screen), then a page's boards
+// The first battle and the four pages of Advanced Tutorials (tutShowMenu: 📖 Tutorial on the title screen), then a page's boards
 // (tutShowList; ☰ Tutorials on the card opens the page being played). Back goes up a step. A first visit's Learn to Play
 // skips it all and starts the battle (introPrimary in js/ui.js).
 function tutMenuRow(num,name,sub,tick,onclick){
@@ -436,8 +459,8 @@ function tutShowMenu(){
 function tutShowList(id=tutLesson&&tutLesson.group){
   const g=TUT_GROUPS.find(x=>x.id===id),passed=tutPassed();
   if(!g){tutShowMenu();return;}
-  const film=id==='pieces'?[tutMenuRow('▶','Film: Merging','Bishop, queen and rook','',()=>showMergeFilm('basic')),
-    tutMenuRow('▶','Film: Elixir Pieces','Merges that cost Elixir','',()=>showMergeFilm('elixir'))]:[];
+  const film=id==='pieces'?[tutMenuRow('▶','Film: Merging','Bishop, queen and rook','',()=>showMergeFilm('basic'))]
+    :id==='elixir'?[tutMenuRow('▶','Film: Elixir Pieces','Merges that cost Elixir','',()=>showMergeFilm('elixir'))]:[];
   tutOpenBox('Advanced: '+g.name,[...film,...g.lessons.map(l=>{
     const b=tutMenuRow('',l.title,l.sub,passed[l.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(l.id)));
     if(l.stages[1]){

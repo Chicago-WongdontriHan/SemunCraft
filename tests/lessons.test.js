@@ -20,7 +20,7 @@ ok('whatever a step says is 15 words at most, and a challenge 20',()=>{
 ok('every lesson is on a page, under an id an account can keep',()=>{
   assert.strictEqual(new Set(L.map(l=>l.id)).size,L.length);
   for(const l of L)assert(/^[a-z0-9-]{1,20}$/i.test(l.id)&&(l.group==='first'||G.some(g=>g.lessons.includes(l))),l.id);
-  for(const id of ['attack','health','masonry','deepMine','longStride','farSight','doubleMove'])assert(G[2].lessons.some(l=>l.id===id),'no board for '+id);
+  for(const id of ['attack','health','masonry','deepMine','longStride','farSight','doubleMove'])assert(G[3].lessons.some(l=>l.id===id),'no board for '+id);
 });
 ok('pieces stand on the board, one to a free square',()=>{
   for(const l of L)for(const st of l.stages){
@@ -44,10 +44,14 @@ ok('on a board with fog nobody of Black\'s is in sight at the start',()=>{
   }
   assert(fogs>=3);
 });
+ok('Next goes through the pieces, the moves, the Elixir pieces and the upgrades',()=>{
+  assert.strictEqual(G.map(g=>g.id).join(),'pieces,moves,elixir,upgrades');
+  assert(G[1].lessons[G[1].lessons.length-1].stages[0].film==='elixir'&&G[2].lessons[0].stages[0].before==='elixir');
+});
 ok('the button after a film starts a lesson that is there',()=>{
   const line=fs.readFileSync(path.join(__dirname,'../js/tutorial.js'),'utf8').match(/const TUT_TRY=.*/)[0],b=vm.createContext({});
   vm.runInContext(line+'\nthis.T=TUT_TRY;',b);
-  for(const l of L)for(const st of l.stages)if(st.film)assert(L.some(x=>x.id===b.T[st.film].id&&x.group==='pieces'),st.film);
+  for(const l of L)for(const st of l.stages)if(st.film)assert(L.some(x=>x.id===b.T[st.film].id&&['pieces','elixir'].includes(x.group)),st.film);
 });
 ok('the merging film shows the merges the game makes, each one once',()=>{
   const film=fs.readFileSync(path.join(__dirname,'../js/utils/merge-film.js'),'utf8'),act=fs.readFileSync(path.join(__dirname,'../js/actions.js'),'utf8').replace(/\r/g,'');

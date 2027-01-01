@@ -4,7 +4,7 @@
 // merged by video"). Drawn on the spot, so there is no video file to load. There are two
 // (the user, the same day: all at once "is too much"): the first battle's win shows the bishop, queen and rook (the
 // knight is made in the battle itself), and the pieces that cost Elixir wait for the Mine and Spring board, where
-// Elixir is met (`film` in js/utils/lessons.js). Advanced: Pieces opens either again.
+// Elixir is met (`film` in js/utils/lessons.js). Advanced: Pieces and Advanced: Elixir Pieces open them again.
 // It stays on a piece, showing the merge, its range and its blow again and again, until the button is pressed (the user: "the video
 // should not change until user presses next button"). The button goes on to the next merge, and closes only after the last;
 // a piece in the row above it goes to that piece, back or ahead

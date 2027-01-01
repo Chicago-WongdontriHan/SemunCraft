@@ -177,7 +177,7 @@ function tutPoll(){
     const pr=st.prompts[tutPrompt];
     if(pr&&pr.done(tutNow())){
       tutPrompt++;tutPromptFrom=tutEvents.length;tutPromptTurn=whiteTurnCount;
-      if(tutPrompt>=st.prompts.length)tutDone();else{tutRenderCard();if(pr.film)showMergeFilm();}
+      if(tutPrompt>=st.prompts.length)tutDone();else tutRenderCard();
     }
   }else if(tutState==='play'&&st.check&&!tutFails){
     const h=document.getElementById('tut-hint'),t=tutTurnLine();if(h&&h.textContent!==t)h.textContent=t;
@@ -188,7 +188,10 @@ function tutPoll(){
 // the guided board is finished
 function tutDone(){
   tutState='done';SFX.win();tutMarkPassed(tutLesson.id);
-  tutRenderCard();tutShowResult();
+  tutRenderCard();
+  if(!tutStageDef().film){tutShowResult();return;}
+  clearTimeout(tutClearTimer);
+  tutClearTimer=setTimeout(()=>{const st=tutStageDef();if(st&&st.film&&tutState==='done')showMergeFilm(st.film,()=>tutShowResult(0));},1100);
 }
 // the step to show on the board now (guideNow in js/utils/stage-guide.js), or null
 function tutGuideNow(){
@@ -235,7 +238,7 @@ function tutLevelEnd(result){
 // challenge, or the list; after a failed challenge, the reason and the hint, to try again. There is nothing to read on
 // it but that. It waits a moment, so the last shot is seen. ✕ closes it onto the finished board.
 let tutClearTimer=null;
-function tutShowResult(){
+function tutShowResult(wait=900){
   clearTimeout(tutClearTimer);
   tutClearTimer=setTimeout(()=>{
     const st=tutStageDef();
@@ -252,7 +255,7 @@ function tutShowResult(){
     document.getElementById('tut-clear').classList.toggle('lost',lost);
     document.getElementById('tut-clear').classList.add('show');tutFitClear();
     at(first?'campaign':'next').focus({preventScroll:true});
-  },900);
+  },wait);
 }
 function tutResultText(st,lost,defeat){
   return lost?(defeat||'Your pieces are gone').replace(/\.?$/,'.')+(st.check?'<br><span class="tut-clear-hint">Hint: '+st.check.hint+'</span>':''):st.outro||'';
@@ -421,7 +424,8 @@ function tutShowMenu(){
 function tutShowList(id=tutLesson&&tutLesson.group){
   const g=TUT_GROUPS.find(x=>x.id===id),passed=tutPassed();
   if(!g){tutShowMenu();return;}
-  const film=id==='pieces'?[tutMenuRow('▶','What makes what','Every merge, in a short film','',()=>showMergeFilm())]:[];
+  const film=id==='pieces'?[tutMenuRow('▶','Film: Merging','Bishop, queen and rook','',()=>showMergeFilm('basic')),
+    tutMenuRow('▶','Film: Elixir Pieces','Merges that cost Elixir','',()=>showMergeFilm('elixir'))]:[];
   tutOpenBox('📖 '+g.name,[...film,...g.lessons.map(l=>{
     const b=tutMenuRow('',l.title,l.sub,passed[l.id]?'✓':'',()=>tutWhenIdle(()=>tutStartLesson(l.id)));
     if(l.stages[1]){
@@ -443,7 +447,7 @@ function tutEnd(){
   try{localStorage.setItem(TUTORIAL_DONE_STORE,'1');}catch(e){}
   if(typeof progressEarned==='function')progressEarned();
   document.getElementById('tutorial-overlay').classList.remove('show');
-  tutHideList();tutHideCleared();closeMergeFilm();
+  tutHideList();tutHideCleared();closeMergeFilm(true);
   if(tutTimer){clearInterval(tutTimer);tutTimer=null;}
   if(tutQueued){clearInterval(tutQueued);tutQueued=null;}
   tutLesson=null;

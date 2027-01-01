@@ -10,10 +10,10 @@
 // board: cols, rows, theme, obstacles [[r,c]], tiles [[r,c,tile]], fog, gold (null = none), elixir, upgrades (the ones
 // that can be researched, true for all; without it the panel is away), upgradePick and has (already researched). `reach`
 // names your piece whose range is marked. Pieces: {type,r,c} plus hp, mana, fortified, first:false (no 2-square first
-// move), dummy (never fires), ai ('hunt', 'march' or 'pace'; holds and fires without one).
+// move), dummy (never fires: only a challenge's targets are, so that nobody learns the enemy is harmless), ai ('hunt', 'march' or 'pace'; holds and fires without one).
 // A prompt: guide(), the step to show as js/utils/stage-guide.js takes it ({do, from, to, text}), read off the board each
 // time, so that another way round is followed too, or null when the board has gone past helping; and done(c), where
-// c.ev(type) lists the events since the step began ('tap' is any touch), `film` plays the merging film once the step is done (js/utils/merge-film.js), `opening` marks words that come before the first step, c.turns counts the turns and c.ready says your turn has settled.
+// c.ev(type) lists the events since the step began ('tap' is any touch), `opening` marks words that come before the first step, c.turns counts the turns and c.ready says your turn has settled.
 
 // ── helpers the lessons are written with ──
 function tutAll(color,type){const o=[];pieces.forEach((p,i)=>{if(p&&p.color===color&&(!type||p.type===type))o.push(i);});return o;}
@@ -69,28 +69,32 @@ const tHelmet=()=>tW('pawn').find(i=>pieces[i].fortified);
 const TUT_LESSONS=[
   {id:'first',group:'first',title:'Your First Battle',sub:'Six steps to a win',
    // laid out as a regular game is, on a smaller board (the user, 2027-01-01): the King in his corner, three pawns on the
-   // enemy's side of him, and the enemy the same across from him. Nobody there fires, and their King falls to one hit
+   // enemy's side of him, and the enemy the same across from him. They play for real (the user, the same day: with nobody
+   // ever struck, it gave the "false impression that enemy never attacks me"): one pawn comes at you, the others strike
+   // whoever steps in, as the knight must. Only their King is weaker, 2 Health
    stages:[{board:{cols:5,rows:5,gold:8},
      white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:0},{type:'pawn',r:3,c:1},{type:'pawn',r:4,c:1}],
-     black:[{type:'king',r:0,c:4,hp:1,...DUMMY},{type:'pawn',r:0,c:3,...DUMMY},{type:'pawn',r:1,c:3,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
+     black:[{type:'king',r:0,c:4,hp:2},{type:'pawn',r:0,c:3},{type:'pawn',r:1,c:3,ai:'hunt'},{type:'pawn',r:1,c:4}],
+     film:'basic',   // the film after the win (js/utils/merge-film.js)
      goal:'Your goal: destroy the black King.',   // on the card all through, and said first (the user, 2027-01-01)
      outro:'Destroy the black King and you win. That is the whole game.',
      prompts:[
       {opening:true,guide:()=>tB('king').length?{do:'tap',to:tB('king')[0],text:'Your goal: destroy the black King.',say:'Tap him to begin.'}:null,
        done:c=>c.ev('tap').length>0},
-      {guide:()=>{const ok=at=>tB('pawn').some(t=>tHits(t)(at));
-         const best=tW('pawn').map(i=>({i,...tutTrip(i,ok)})).filter(x=>x.to>=0).sort((a,b)=>a.n-b.n)[0];
-         return best?gWalk(best.i,ok,'You move one piece a turn. Take this pawn to the ringed square.'):null;},
-       done:c=>tB('pawn').length<3||tW('pawn').some(i=>tB('pawn').some(t=>tHits(t)(i)))&&c.ready},
-      {guide:()=>gShoot('pawn',tB('pawn').find(tAims)??tB('pawn')[0],'Pawns strike diagonally, by themselves. End your turn and watch.'),
+      {guide:()=>{const from=pieces[tAt(3,1)]&&pieces[tAt(3,1)].type==='pawn'?tAt(3,1):tW('pawn')[0];
+         return gWalk(from,at=>at===tAt(2,1)||from!==tAt(3,1),'You move one piece a turn. Take this pawn to the ringed square.');},
+       done:c=>c.turns>=1&&c.ready},
+      {guide:()=>gSkip(tB('pawn').some(tAims)?'An enemy came close, on a diagonal. End your turn: your pawn strikes first.':'Let them come to you. End your turn.'),
        done:c=>tB('pawn').length<3&&c.ready},
-      {guide:()=>{const k=tW('king')[0];return k!==undefined&&spawnRemaining()>=1&&spawnSquare(k)>=0?{do:'spawn',from:k,text:'Your King makes pawns, for 1 Gold each. Make one.'}:null;},
-       done:c=>(c.ev('spawn').length>0||tPlain().length>3||tW('knight').length>0)&&c.ready},
-      {film:true,guide:()=>gKnight(tB('king')[0],'Two pawns side by side make a knight. Merge them.'),
+      {guide:()=>{const k=tW('king')[0];return k!==undefined&&spawnRemaining()>=1?{do:'spawn',from:k,text:'Your King makes pawns, for 1 Gold each. Make one.'}:null;},
+       done:c=>(c.ev('spawn').length>0||tW('knight').length>0||tW('king').length>0&&spawnSquare(tW('king')[0])<0)&&c.ready},
+      {guide:()=>tPlain().length<2&&tW('king').length&&spawnRemaining()>=1?{do:'spawn',from:tW('king')[0],text:'A knight takes two pawns. Make one more.'}
+         :gKnight(tB('king')[0],'Two pawns side by side make a knight. Merge them.'),
        done:c=>tW('knight').length>0&&c.ready},
       {guide:()=>gWalk(tW('knight')[0],tHits(tB('king')[0]),'A knight jumps in an L. Jump toward the black King.'),
        done:c=>tW('knight').some(tHits(tB('king')[0]))&&c.ready},
-      {guide:()=>gShoot('knight',tB('king')[0],'Knights strike in an L too. End your turn and win!'),
+      {guide:()=>gShoot('knight',tB('king')[0],tB('king').some(i=>pieces[i].hp<2)?'Their King has 1 Health left. End your turn and win!'
+         :tW('knight').some(i=>pieces[i].hp<pieces[i].maxHp)?'Ouch! Their pawn hit your knight. Strike back: end your turn.':'Knights strike in an L too. End your turn.'),
        done:c=>!tB('king').length&&c.ready},
      ]}]},
 
@@ -109,7 +113,7 @@ const TUT_LESSONS=[
       hint:'Whoever steps in close is hit first. Skip your turn and let it come.'}}]},
   {id:'king',group:'moves',title:'The King Fights',sub:'He strikes all around him',
    stages:[{board:{cols:5,rows:5},
-     white:[{type:'king',r:3,c:2}],black:[{type:'pawn',r:2,c:2,...DUMMY}],
+     white:[{type:'king',r:3,c:2}],black:[{type:'pawn',r:2,c:2}],
      prompts:[{guide:()=>gShoot('king',tB()[0],'Your King strikes all 8 squares beside him. End your turn.'),done:c=>!tB().length&&c.ready}]},
     {title:'Three Shots',board:{cols:3,rows:7,gold:3},
      white:[{type:'king',r:6,c:1}],black:[{type:'king',r:0,c:1,hp:3,ai:'march'}],
@@ -118,7 +122,7 @@ const TUT_LESSONS=[
       hint:'Spawn a pawn on each side, one row ahead, then move your King up between them.'}}]},
   {id:'orders',group:'moves',title:'Ambush',sub:'Land after them and strike first',
    stages:[{board:{cols:5,rows:5},
-     white:[{type:'pawn',r:4,c:1}],black:[{type:'pawn',r:1,c:0,...DUMMY},{type:'pawn',r:0,c:2,...PACER}],
+     white:[{type:'pawn',r:4,c:1}],black:[{type:'pawn',r:1,c:0},{type:'pawn',r:0,c:2,...PACER}],
      prompts:[{guide:()=>{const s=gWalk(tW('pawn')[0],tHits(tFoes()[0]),'An ambush lands after the enemy’s turn, and strikes at once.');return s&&{...s,do:'ambush'};},
        done:c=>!tFoes().length&&c.ready}]},
     {title:'The Guard',board:{cols:5,rows:5},
@@ -128,7 +132,7 @@ const TUT_LESSONS=[
       hint:'Ambush the square 2 up, diagonally beside the guard: you land and strike first.'}}]},
   {id:'fog',group:'moves',title:'Fog',sub:'You strike only what you see',
    stages:[{board:{cols:5,rows:6,fog:true},
-     white:[{type:'rook',r:5,c:2},{type:'pawn',r:5,c:1,first:false}],black:[{type:'pawn',r:2,c:2,...DUMMY}],
+     white:[{type:'rook',r:5,c:2},{type:'pawn',r:5,c:1,first:false}],black:[{type:'pawn',r:2,c:2}],
      prompts:[{guide:()=>gWalk(tW('pawn')[0],at=>cheb(at,tAt(2,2))<=2,'Your rook strikes farther than it sees. Walk the pawn up to look.')||gSkip('Now your rook can see it. End your turn.'),
        done:c=>!tB().length&&c.ready}]},
     {title:'Find Them',board:{cols:7,rows:7,fog:true,obstacles:[[2,3],[4,6]]},
@@ -138,12 +142,12 @@ const TUT_LESSONS=[
       hint:'A piece sees 2 squares. Walk one close, or use Scry, and keep a shooter in reach.'}}]},
   {id:'scry',group:'moves',title:'Scry',sub:'A bishop lights up the dark',
    stages:[{board:{cols:5,rows:6,fog:true},
-     white:[{type:'bishop',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3,...DUMMY}],
+     white:[{type:'bishop',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3}],
      prompts:[{guide:()=>{const b=tW('bishop')[0];return b===undefined?null:(pieces[b].mana||0)<2?gSkip('Scry needs 2 mana. End your turn until it is back.')
          :{do:'use',from:b,btn:'#btn-special',name:'your bishop',press:'Scry',then:tAt(2,3),text:'Scry lights up a 3x3 for 2 turns. It costs 2 mana.'};},
        done:c=>c.ev('scry').length>0&&c.ready}]}]},
   {id:'economy',group:'moves',title:'Mine and Spring',sub:'More Gold, and Elixir',
-   stages:[{board:{cols:5,rows:5,gold:1,tiles:[[2,1,'mine'],[2,3,'spring']]},
+   stages:[{film:'elixir',board:{cols:5,rows:5,gold:1,tiles:[[2,1,'mine'],[2,3,'spring']]},
      white:[{type:'king',r:4,c:0},{type:'pawn',r:3,c:1,first:false},{type:'pawn',r:3,c:3,first:false}],black:[],
      prompts:[
       {guide:()=>pieces[tAt(2,1)]?gSkip('End your turn: the mine pays while the pawn stays.'):gWalk(tPlain().find(i=>i!==tAt(2,3)),at=>at===tAt(2,1),'A pawn standing on a gold mine earns you more Gold.'),
@@ -172,7 +176,7 @@ const TUT_LESSONS=[
      ]}]},
   {id:'queen',group:'pieces',title:'Queen',sub:'Knight + bishop. Strikes every way',
    stages:[{board:{cols:5,rows:6},
-     white:[{type:'bishop',r:4,c:1,mana:1},{type:'knight',r:3,c:2}],black:[{type:'pawn',r:2,c:3,...DUMMY}],
+     white:[{type:'bishop',r:4,c:1,mana:1},{type:'knight',r:3,c:2}],black:[{type:'pawn',r:2,c:3}],
      prompts:[
       {guide:()=>gMerge(tW('knight')[0],tW('bishop')[0],'A knight and a bishop make a queen. Merge them.'),done:c=>tW('queen').length>0&&c.ready},
       {guide:()=>gShoot('queen',tB()[0],'She strikes 2 squares in every direction. End your turn.'),done:c=>!tB().length&&c.ready},
@@ -185,7 +189,7 @@ const TUT_LESSONS=[
   {id:'rook',group:'pieces',title:'Rook',sub:'Helmet pawn + pawn. Strikes far',
    stages:[{board:{cols:6,rows:6,gold:1},
      white:[{type:'king',r:5,c:1},{type:'pawn',r:4,c:3,first:false},{type:'pawn',r:4,c:4,first:false}],
-     black:[{type:'pawn',r:1,c:3,...DUMMY},{type:'pawn',r:1,c:4,...DUMMY}],
+     black:[{type:'pawn',r:1,c:3},{type:'pawn',r:1,c:4}],
      prompts:[
       {guide:()=>tPlain().length&&spawnRemaining()>=1?{do:'fortify',from:tPlain()[0],text:'A helmet gives a pawn 3 Health, for 1 Gold.'}:null,done:c=>(tHelmet()!==undefined||tW('rook').length>0)&&c.ready},
       {guide:()=>gMerge(tHelmet(),tPlain()[0],'A helmet pawn and a plain pawn make a rook. Merge them.'),done:c=>tW('rook').length>0&&c.ready},
@@ -198,7 +202,7 @@ const TUT_LESSONS=[
       hint:'Move the rook 1 square up, not 2. Then tap the rook and the bishop to aim at him.'}}]},
   {id:'strip',group:'pieces',title:'Against Helmets',sub:'A bishop takes them off',
    stages:[{board:{cols:6,rows:6},
-     white:[{type:'bishop',r:4,c:2}],black:[{type:'pawn',r:2,c:2,fortified:true,...DUMMY}],
+     white:[{type:'bishop',r:4,c:2}],black:[{type:'pawn',r:2,c:2,fortified:true}],
      prompts:[
       {guide:()=>gSkip('A bishop takes off helmets within 2 squares, by himself. End your turn.'),done:c=>(c.ev('strip').length>0||!tB().length)&&c.ready},
       {guide:()=>gShoot('bishop',tB()[0],'It has 1 Health again. End your turn and strike it.'),done:c=>!tB().length&&c.ready},
@@ -211,7 +215,7 @@ const TUT_LESSONS=[
       hint:'Walk the bishop to your King first. He takes off one helmet a turn, and your pieces do the rest.'}}]},
   {id:'tower',group:'pieces',title:'Siege Tower',sub:'Two rooks. Shells over walls',
    stages:[{board:{cols:6,rows:6,elixir:1},
-     white:[{type:'rook',r:5,c:2},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:1,c:2,...DUMMY},{type:'pawn',r:1,c:3,...DUMMY}],
+     white:[{type:'rook',r:5,c:2},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:1,c:2},{type:'pawn',r:1,c:3}],
      prompts:[
       {guide:()=>gMerge(tW('rook')[0],tW('rook')[1],'Two rooks make a Siege Tower, for 1 Elixir. Merge them.'),done:c=>tW('siege').length>0&&c.ready},
       {guide:()=>tW('siege').length?gSkip('It shells 2 to 4 squares away, and splashes around. End your turn.'):null,done:c=>!tB().length&&c.ready},
@@ -220,7 +224,7 @@ const TUT_LESSONS=[
      ]}]},
   {id:'guardian',group:'pieces',title:'Guardian',sub:'Rook + knight. Hits a whole line',
    stages:[{board:{cols:6,rows:6,elixir:1},reach:'guardian',
-     white:[{type:'rook',r:5,c:2},{type:'knight',r:5,c:1}],black:[{type:'pawn',r:2,c:2,...DUMMY},{type:'pawn',r:3,c:2,...DUMMY}],
+     white:[{type:'rook',r:5,c:2},{type:'knight',r:5,c:1}],black:[{type:'pawn',r:2,c:2},{type:'pawn',r:3,c:2}],
      prompts:[
       {guide:()=>gMerge(tW('knight')[0],tW('rook')[0],'A rook and a knight make a Guardian, for 1 Elixir. Merge them.'),done:c=>tW('guardian').length>0&&c.ready},
       {guide:()=>gShoot('guardian',tB()[0],'It strikes everyone on a straight line at once. End your turn.'),done:c=>!tB().length&&c.ready},
@@ -232,7 +236,7 @@ const TUT_LESSONS=[
       hint:'Merge the knight onto the rook, so the Guardian stands in line with them. Then skip.'}}]},
   {id:'paladin',group:'pieces',title:'Paladin',sub:'Two knights. Kills in one hit',
    stages:[{board:{cols:6,rows:6,elixir:3},
-     white:[{type:'knight',r:4,c:2},{type:'knight',r:5,c:2}],black:[{type:'queen',r:2,c:3,...DUMMY}],
+     white:[{type:'knight',r:4,c:2},{type:'knight',r:5,c:2}],black:[{type:'queen',r:2,c:3}],
      prompts:[
       {guide:()=>gMerge(tW('knight')[1],tW('knight')[0],'Two knights make a Paladin, for 3 Elixir. Merge them.'),done:c=>tW('paladin').length>0&&c.ready},
       {guide:()=>{const p=tW('paladin')[0],q=tB()[0];if(p===undefined||q===undefined)return null;
@@ -241,14 +245,14 @@ const TUT_LESSONS=[
      ]}]},
   {id:'mage',group:'pieces',title:'Mage',sub:'Rook + bishop. Burns a bent line',
    stages:[{board:{cols:6,rows:6,elixir:2},reach:'mage',
-     white:[{type:'bishop',r:5,c:3},{type:'rook',r:5,c:2}],black:[{type:'pawn',r:3,c:2,...DUMMY},{type:'pawn',r:2,c:1,...DUMMY}],
+     white:[{type:'bishop',r:5,c:3},{type:'rook',r:5,c:2}],black:[{type:'pawn',r:3,c:2},{type:'pawn',r:2,c:1}],
      prompts:[
       {guide:()=>gMerge(tW('rook')[0],tW('bishop')[0],'A rook and a bishop make a Mage, for 2 Elixir. Merge them.'),done:c=>tW('mage').length>0&&c.ready},
       {guide:()=>gShoot('mage',tB()[0],'Its fire bends, and burns everyone on the line. End your turn.'),done:c=>!tB().length&&c.ready},
      ]}]},
   {id:'meteor',group:'pieces',title:'Meteor',sub:'The Mage’s own skill',
    stages:[{board:{cols:6,rows:6},
-     white:[{type:'mage',r:4,c:2,mana:2}],black:[{type:'knight',r:1,c:2,hp:2,...DUMMY},{type:'knight',r:2,c:2,hp:2,...DUMMY}],
+     white:[{type:'mage',r:4,c:2,mana:2}],black:[{type:'knight',r:1,c:2,hp:2},{type:'knight',r:2,c:2,hp:2}],
      prompts:[
       {guide:()=>{const m=tW('mage')[0],a=tAt(1,2);if(m===undefined)return null;if((pieces[m].mana||0)<2)return gSkip('A Meteor needs 2 mana. End your turn until it is back.');
          return meteorReach(m,a)?{do:'use',from:m,btn:'#btn-special',name:'your Mage',press:'Meteor',corner:a,text:'A Meteor hits 4 squares for 2 damage. It costs 2 mana.'}:null;},
@@ -293,7 +297,7 @@ const TUT_LESSONS=[
      prompts:[{guide:()=>gWalk(tW('rook')[0],at=>ROW(at)===0,'Rooks, bishops and queens now move as far as you can see.'),done:c=>tW('rook').some(i=>ROW(i)===0)&&c.ready}]}]},
   {id:'farSight',group:'upgrades',title:'Far Sight',sub:'Everyone sees 1 square farther',
    stages:[{board:{cols:5,rows:6,fog:true,upgrades:[],has:['farSight']},
-     white:[{type:'king',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3,...DUMMY}],
+     white:[{type:'king',r:5,c:0},{type:'rook',r:5,c:3}],black:[{type:'pawn',r:2,c:3}],
      prompts:[{guide:()=>gShoot('rook',tB().find(tAims)??tB()[0],'Everyone sees 3 squares, so your rook needs no help. End your turn.'),done:c=>!tB().length&&c.ready}]}]},
   {id:'doubleMove',group:'upgrades',title:'Double March',sub:'Two moves a turn',
    stages:[{board:{cols:5,rows:5,upgrades:[],has:['doubleMove']},

@@ -1,46 +1,55 @@
 // ── THE MERGING FILM ─────────────────────────────────────────────────────────
 // Which two pieces make which, played as a short loop with the game's own pieces: the two slide together and the new
 // one stands there, while the row under them fills up (the user, 2027-01-01: "show that more advanced pieces can be
-// merged by video"). Drawn on the spot, so there is no video file to load. The first battle shows it after its first
-// merge (`film` in js/utils/lessons.js), and Practice: Pieces opens it again.
+// merged by video"). Drawn on the spot, so there is no video file to load. There are two
+// (the user, the same day: all at once "is too much"): the first battle's win shows the bishop, queen and rook (the
+// knight is made in the battle itself), and the pieces that cost Elixir wait for the Mine and Spring board, where
+// Elixir is met (`film` in js/utils/lessons.js). Practice: Pieces opens either again.
 // With reduced motion asked for, nothing slides: each pair simply stands beside what it makes.
 const MERGE_FILM=[['pawn','pawn','knight'],['knight','pawn','bishop'],['knight','bishop','queen'],['helmet','pawn','rook'],
   ['rook','rook','siege'],['rook','knight','guardian'],['knight','knight','paladin'],['rook','bishop','mage']];
 const FILM_NAMES={helmet:'Helmet pawn',siege:'Siege Tower'},FILM_SCENE=1900,FILM_JOIN=850;   // ms
 const filmName=t=>FILM_NAMES[t]||t[0].toUpperCase()+t.slice(1);
 const filmPiece=(t,size)=>pieceSVG(t==='helmet'?pieceArt({type:'pawn',fortified:true}):t,'w',mapTheme,size,true);
-let filmTimers=[],filmDone=null;
+let filmTimers=[],filmDone=null,filmList=[];
+const FILMS={basic:{title:'Keep merging!',text:'Stronger pieces come from merging again.'},
+  elixir:{title:'Elixir pieces',text:'These merges cost Elixir too.'}};
+const filmMerges=which=>MERGE_FILM.filter(f=>f[2]!=='knight'&&(which==='elixir')===(f[2] in ELIXIR_COST));
 function filmOpen(){const el=document.getElementById('merge-film');return !!el&&el.classList.contains('show');}
-function showMergeFilm(done){
+function showMergeFilm(which,done=null){
   let el=document.getElementById('merge-film');
   if(!el){
     el=document.createElement('div');el.id='merge-film';
-    el.innerHTML='<div id="film-box" role="dialog" aria-modal="true" aria-labelledby="film-title"><h2 id="film-title">Keep merging!</h2>'
-      +'<p>Stronger pieces come from merging again.</p><div id="film-stage" aria-hidden="true"></div><div id="film-say"></div>'
-      +'<div id="film-row" role="list">'+MERGE_FILM.map(([a,b,c])=>'<span role="listitem" aria-label="'+filmName(a)+' and '+filmName(b)+' make '+filmName(c)+'"></span>').join('')+'</div>'
+    el.innerHTML='<div id="film-box" role="dialog" aria-modal="true" aria-labelledby="film-title"><h2 id="film-title"></h2>'
+      +'<p id="film-text"></p><div id="film-stage" aria-hidden="true"></div><div id="film-say"></div>'
+      +'<div id="film-row" role="list"></div>'
       +'<button class="go-btn primary" onclick="closeMergeFilm()">Got it ›</button></div>';
     document.body.append(el);
   }
-  filmDone=done||null;
-  [...document.getElementById('film-row').children].forEach((s,k)=>{s.innerHTML=filmPiece(MERGE_FILM[k][2],40);s.className='';});
+  filmDone=done;filmList=filmMerges(which);
+  document.getElementById('film-title').textContent=FILMS[which].title;document.getElementById('film-text').textContent=FILMS[which].text;
+  const row=document.getElementById('film-row');
+  row.style.gridTemplateColumns='repeat('+filmList.length+',1fr)';
+  row.innerHTML=filmList.map(([a,b,c])=>'<span role="listitem" aria-label="'+filmName(a)+' and '+filmName(b)+' make '+filmName(c)+'">'+filmPiece(c,40)+'</span>').join('');
   el.classList.add('show');
   filmScene(0);
   el.querySelector('button').focus({preventScroll:true});
 }
 function filmScene(k){
   filmTimers.forEach(clearTimeout);filmTimers=[];
-  const [a,b,c]=MERGE_FILM[k],stage=document.getElementById('film-stage'),row=document.getElementById('film-row').children,still=calm();
+  const [a,b,c]=filmList[k],stage=document.getElementById('film-stage'),row=document.getElementById('film-row').children,still=calm();
   if(!k)for(const s of row)s.classList.remove('lit');
   stage.className=still?'still':'';
   stage.innerHTML='<i class="film-a">'+filmPiece(a,84)+'</i><i class="film-b">'+filmPiece(b,84)+'</i><i class="film-c">'+filmPiece(c,104)+'</i>';
-  document.getElementById('film-say').innerHTML=filmName(a)+' + '+filmName(b).toLowerCase()+' = <b>'+filmName(c)+'</b>';
+  document.getElementById('film-say').innerHTML=filmName(a)+' + '+filmName(b).toLowerCase()+' = <b>'+filmName(c)+'</b>'+(ELIXIR_COST[c]?' · 💧'+ELIXIR_COST[c]:'');
   const made=()=>{for(const s of row)s.classList.remove('now');row[k].classList.add('lit','now');};
   if(still)made();else filmTimers.push(setTimeout(made,FILM_JOIN));
-  filmTimers.push(setTimeout(()=>filmScene((k+1)%MERGE_FILM.length),k===MERGE_FILM.length-1?FILM_SCENE+900:FILM_SCENE));
+  filmTimers.push(setTimeout(()=>filmScene((k+1)%filmList.length),k===filmList.length-1?FILM_SCENE+900:FILM_SCENE));
 }
-function closeMergeFilm(){
+// quiet: the lesson is being left, so nothing follows the film
+function closeMergeFilm(quiet){
   filmTimers.forEach(clearTimeout);filmTimers=[];
   const el=document.getElementById('merge-film'),done=filmDone;filmDone=null;
   if(el)el.classList.remove('show');
-  if(done)done();
+  if(done&&!quiet)done();
 }

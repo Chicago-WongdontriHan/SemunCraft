@@ -8,8 +8,8 @@
 // The opponents, in two ladders with the weakest at the top of each: the difficulties, and the challengers —
 // networks that each play a style of their own. Each `id` is a NETAI_LEVELS entry (js/netai.js), and its line
 // is shown under the ladders while it is picked. The challengers' order and strengths come from their games
-// against Master and each other (js/netai.js's notes): Strip 1-7-16 against Master, Trained 23-0-1, Guardians
-// 10-0-2 and 9-5-2 against Trained, Rush 24-0 and 14-2 against Guardians.
+// against Master and each other (js/netai.js's notes): against Master under the
+// rules of 2027-01-01 (wins-losses-draws): Rush 0-28-20, Strip 6-20-22, Guardians 31-15-2, Trained 46-2-0.
 const SP_OPPONENTS=[
   {id:'easy',     icon:'🌿',name:'Easy',     ladder:true,
    desc:'An early snapshot of the first training run. Loose play — good for learning the pieces.'},
@@ -19,14 +19,14 @@ const SP_OPPONENTS=[
    desc:'The same run after 8 more hours of training: the strongest of these three networks.'},
   {id:'master',   icon:'👑',name:'Master',   ladder:true,
    desc:'The hand-written AI: nine battle plans, a different one each game, and it guards its King.'},
-  {id:'strip',    icon:'✂', name:'Strip',
-   desc:'Builds Bishops to strip your pawns’ helmets. Slow — it draws most games against Master.'},
-  {id:'trained',  icon:'🧠',name:'Trained',
-   desc:'Races for a Paladin and strikes your King with it — one hit kills. Beats Master in most games.'},
-  {id:'guardians',icon:'🛡️',name:'Guardians',
-   desc:'A Guardian army that holds the mines and springs. Beats Master and Trained.'},
   {id:'rush',     icon:'⚡',name:'Rush',
-   desc:'A march of helmeted pawns, that lands by ambush. It rarely loses to Master.'},
+   desc:'A march of helmeted pawns, that lands by ambush. It holds Master to a draw at times.'},
+  {id:'strip',    icon:'✂', name:'Strip',
+   desc:'Builds Bishops to strip your pawns’ helmets. Slow — it draws many games against Master.'},
+  {id:'guardians',icon:'🛡️',name:'Guardians',
+   desc:'A Guardian army that holds the mines and springs. It beats Master more often than not.'},
+  {id:'trained',  icon:'🧠',name:'Trained',
+   desc:'The strongest AI here. It upgrades its Knights early and wins with them. Beats Master in most games.'},
 ];
 const SP_LEVELS=SP_OPPONENTS.map(o=>o.id);
 

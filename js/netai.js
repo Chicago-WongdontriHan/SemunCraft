@@ -10,14 +10,12 @@ const NETAI_VERSION=((document.currentScript&&/[?&]v=([^&]+)/.exec(document.curr
 // likely move); for Hard, 0.25 scored best of 0, 0.05, 0.25, 0.5 and 1 over 1,000 games each, and keeps some
 // variety. Every network here was trained when two pawns could be ordered in a turn; since 2026-12-27 an order
 // takes the whole turn, and the results below are from before that. `model:null` (Master) has no weights and no temperature: it's rl/scripted.js, always its one best
-// move. Trained is the run in training now, v3-halfturn at update 44,800 (2026-10-04): Rush retrained under
-// the half-turn order rule (after a pawn's order, only another pawn's order or the end of the turn), mostly by
-// self-play with Master in 15% of games, just after its fading bonuses for strips, Bishops and Elixir units
-// ran out. While they paid it built an army of Paladins off the springs; once they were gone it found that a
-// Paladin's hit, which takes all of whatever it strikes, kills a King outright: two Knights, 3 Elixir from a
-// spring, a Paladin by about its tenth turn, and a target lock on the King. 23 wins, 1 draw in 24 games
-// against Master (about 23 of its turns a game), 17-7 against Rush. (Before it: update 40,500, the Paladin
-// army; v3-strip2 update 32,000, the Queen army.) Rush is the strongest network yet: run v3-rook2's last
+// move. Trained is the last of run v4-upgrades (update 63,726, 2027-01-01), the first trained under all the rules of
+// the day, upgrades among them (encoding 4), from v3-onepawn's last. It opens with Attack for its Knights, then Health
+// for them, Deep Mine and Masonry, and wins with Knights, some recruited by the King. Under the live rules at
+// temperature .5: 46-2 against Master, 63-1 against Guardians, 64-0 against Rush and Strip, 61-3 against the Trained before it
+// (v3-halfturn update 44,800, the Paladin rush), 53-11 against v3-onepawn's last. The networks below never research:
+// they were trained before there were upgrades. Rush is run v3-rook2's last
 // (update 51,467, 2026-10-05), trained under the half-turn order rule and the 3-HP Bishop. Its run paid fading
 // bonuses for Rooks, Mages, Guardians, Sieges, Bishops and strips, and for a while it built them (a Guardian
 // army at update 47,700); once they were gone it went back to the march of helmeted pawns, now two pawn
